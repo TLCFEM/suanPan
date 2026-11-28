@@ -264,9 +264,9 @@ inline void barrier() {
 
 namespace suanpan {
 #ifdef SUANPAN_DLL
-    SUANPAN_IMPORT void print_message(const std::string& message, std::ostream& stream);
+    SUANPAN_IMPORT void print_message(std::string&& message, std::ostream& stream);
 #else
-    SUANPAN_EXPORT void print_message(const std::string& message, std::ostream& stream);
+    SUANPAN_EXPORT void print_message(std::string&& message, std::ostream& stream);
 #endif
 
     inline std::string pattern(const std::string_view header, const std::string_view file_path, const std::string_view format) {
@@ -289,14 +289,16 @@ namespace suanpan {
     }
 
     template<typename... T> void warning(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
-        std::atomic_ref<unsigned>(SUANPAN_WARNING_COUNT).fetch_add(1, std::memory_order_relaxed);
+        // ReSharper disable once CppExpressionWithoutSideEffects
+        std::atomic_ref(SUANPAN_WARNING_COUNT).fetch_add(1, std::memory_order_relaxed);
         if(!SUANPAN_PRINT) return;
         if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::gold), pattern("WARNING", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CWRN);
         else print_message(fmt::vformat(pattern("WARNING", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CWRN);
     }
 
     template<typename... T> void error(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
-        std::atomic_ref<unsigned>(SUANPAN_ERROR_COUNT).fetch_add(1, std::memory_order_relaxed);
+        // ReSharper disable once CppExpressionWithoutSideEffects
+        std::atomic_ref(SUANPAN_ERROR_COUNT).fetch_add(1, std::memory_order_relaxed);
         if(!SUANPAN_PRINT) return;
         if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::crimson), pattern("ERROR", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CERR);
         else print_message(fmt::vformat(pattern("ERROR", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CERR);
@@ -318,7 +320,7 @@ namespace suanpan {
 
     template<typename T> std::string format(const Col<T>& in_vec) {
         std::string output;
-        if(std::is_floating_point_v<T>)
+        if constexpr(std::is_floating_point_v<T>)
             for(const auto I : in_vec) output.append(format(" {: 1.4e}", I));
         else
             for(const auto I : in_vec) output.append(format(" {:6d}", I));
@@ -338,7 +340,7 @@ namespace suanpan {
         if(format_sv.back() != '\t' && format_sv.back() != '\n') output += '\n';
         output += format(in_vec);
         if(SUANPAN_COLOR) print_message(fmt::format(fg(fmt::color::spring_green), "{}", output), SUANPAN_COUT);
-        else print_message(output, SUANPAN_COUT);
+        else print_message(std::move(output), SUANPAN_COUT);
     }
 
     template<typename... T> void highlight(const std::string_view format_sv, const T&... args) {

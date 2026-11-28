@@ -34,15 +34,15 @@ namespace {
                                             async,
                                             switching };
 
-    // Guards the mode and serialises every stream write, including worker writes.
+    // Guards the mode and serializes every stream write, including worker writes.
     std::mutex mode_mutex;
 
     std::condition_variable mode_cv;
 
-    // Serialises mode changes so only one drain/flip runs at a time.
+    // Serializes mode changes so only one drain/flip runs at a time.
     std::mutex switch_mutex;
 
-    print_mode mode = print_mode::sync;
+    auto mode = print_mode::sync;
 
     unsigned depth = 0;
 
@@ -65,20 +65,24 @@ namespace {
 } // namespace
 
 namespace suanpan {
-    void print_message(const std::string& message, std::ostream& stream) {
+    void print_message(std::string&& message, std::ostream& stream) {
         std::unique_lock lock(mode_mutex);
         mode_cv.wait(lock, [] { return print_mode::switching != mode; });
 
-        if(print_mode::async == mode) get_print_pool().push_task([&stream, message] {
+        if(print_mode::sync == mode) {
+            stream << message;
+            return;
+        }
+
+        get_print_pool().push_task([&stream, msg = std::move(message)] {
             const std::scoped_lock write_lock(mode_mutex);
             // A failing stream must not recurse into the logger.
             try {
-                stream << message;
+                stream << msg;
             }
             catch(...) {
             }
         });
-        else stream << message;
     }
 
     void enable_async_print() {
@@ -103,7 +107,7 @@ namespace suanpan {
         get_print_pool().wait_for_tasks();
 
         lock.lock();
-        const restore_mode restore{lock, 0 == depth ? print_mode::sync : print_mode::async};
+        const restore_mode restore{.lock = lock, .next = 0 == depth ? print_mode::sync : print_mode::async};
     }
 
     void flush_print(std::ostream& stream) {
@@ -121,7 +125,7 @@ namespace suanpan {
         get_print_pool().wait_for_tasks();
 
         lock.lock();
-        const restore_mode restore{lock, 0 == depth ? print_mode::sync : print_mode::async};
+        const restore_mode restore{.lock = lock, .next = 0 == depth ? print_mode::sync : print_mode::async};
         stream.flush();
     }
 

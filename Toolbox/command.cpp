@@ -72,6 +72,7 @@ namespace {
     int benchmark() {
         constexpr auto N = 50;
         constexpr auto M = 5120;
+        constexpr auto W = 56;
 
         thread_pool pool(1);
 
@@ -82,12 +83,8 @@ namespace {
 
         for(auto I = 1; I <= N; ++I) {
             pool.push_task([I] {
-                const auto length = static_cast<int>(50. * I / N);
-                std::string progress{'['};
-                progress.append(length, '=');
-                progress.append(50 - length, '-');
-                progress.append("]\r");
-                suanpan::print_message(progress, SUANPAN_COUT);
+                const auto length = W * I / N;
+                suanpan_info("[{:=<{}}{:-<{}}]\r", "", length, "", W - length);
                 suanpan::flush_print(SUANPAN_COUT);
             });
             vec x = solve(A, b);
