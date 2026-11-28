@@ -1563,13 +1563,11 @@ int process_command(const shared_ptr<Bead>& model, const std::string_view comman
 
     if(is_equal_any(command_id, "analyze", "analyse")) {
         const auto options = get_remaining(command);
-        const auto warning_count = std::atomic_ref<unsigned>(SUANPAN_WARNING_COUNT).load(std::memory_order_relaxed);
-        if(warning_count > 0 && !if_contain(options, "ignore_warning") && !if_contain(options, "ignore-warning")) {
+        if(const auto warning_count = std::atomic_ref(SUANPAN_WARNING_COUNT).load(std::memory_order_relaxed); warning_count > 0 && !if_contain(options, "ignore_warning") && !if_contain(options, "ignore-warning")) {
             suanpan_warning("There are {} warnings, please fix them first or use `ignore-warning` to ignore them.\n", warning_count);
             return SUANPAN_SUCCESS;
         }
-        const auto error_count = std::atomic_ref<unsigned>(SUANPAN_ERROR_COUNT).load(std::memory_order_relaxed);
-        if(error_count > 0 && !if_contain(options, "ignore_error") && !if_contain(options, "ignore-error")) {
+        if(const auto error_count = std::atomic_ref(SUANPAN_ERROR_COUNT).load(std::memory_order_relaxed); error_count > 0 && !if_contain(options, "ignore_error") && !if_contain(options, "ignore-error")) {
             suanpan_warning("There are {} errors, please fix them first or use `ignore-error` to ignore them.\n", error_count);
             return SUANPAN_SUCCESS;
         }
@@ -2291,7 +2289,7 @@ copy of the Program in return for a fee.
     return SUANPAN_SUCCESS;
 }
 
-auto sanitize_command(std::string& line, const char delimiter) {
+static auto sanitize_command(std::string& line, const char delimiter) {
     while(!line.empty() && delimiter == line.back()) line.pop_back();
 }
 
