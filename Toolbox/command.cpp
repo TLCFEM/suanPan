@@ -54,9 +54,16 @@
 #include <Toolbox/resampling.h>
 #include <Toolbox/response_spectrum.h>
 #include <Toolbox/thread_pool.hpp>
-#include <linenoise/linenoise.hpp>
 #include <ranges>
 #include <regex>
+#ifdef SUANPAN_MSVC
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
+#include <linenoise/linenoise.hpp>
+#ifdef SUANPAN_MSVC
+#pragma warning(pop)
+#endif
 
 using std::ifstream;
 using std::vector;

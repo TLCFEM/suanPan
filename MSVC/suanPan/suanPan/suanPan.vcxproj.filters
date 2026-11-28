@@ -1540,6 +1540,15 @@
     <ClCompile Include="..\..\..\Recorder\ModalRecorder.cpp">
       <Filter>Recorder</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\Toolbox\async_print.cpp">
+      <Filter>Toolbox</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\Toolbox\eigen_arpack.cpp">
+      <Filter>Toolbox</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\Toolbox\eigen_feast.cpp">
+      <Filter>Toolbox</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestAsyncPrint.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
@@ -1558,10 +1567,19 @@
     <ClCompile Include="..\..\..\UnitTest\TestDafaliasManzari.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestDuncanSelig.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestEigen.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestExpression.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestFeast.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestFGMRES.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestHomotopy.cpp">
@@ -1623,18 +1641,6 @@
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestUtility.cpp">
       <Filter>UnitTest</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestDuncanSelig.cpp">
-      <Filter>UnitTest</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\Toolbox\async_print.cpp">
-      <Filter>Toolbox</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\Toolbox\eigen_arpack.cpp">
-      <Filter>Toolbox</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\Toolbox\eigen_feast.cpp">
-      <Filter>Toolbox</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

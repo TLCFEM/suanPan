@@ -550,6 +550,8 @@
     <ClCompile Include="..\..\..\UnitTest\TestDuncanSelig.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestEigen.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestExpression.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestFeast.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestFGMRES.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestHomotopy.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestIGAValidation.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestIntegration.cpp" />
