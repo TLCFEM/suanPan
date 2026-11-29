@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Resource/suanPan-ua.svg" width="150" alt="suanPan logo"/>
+<img src="Resource/suanPan-animated.svg" width="200" alt="suanPan logo"/>
 
 # suanPan
 
