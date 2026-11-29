@@ -64,8 +64,7 @@ namespace suanpan {
 
     template<sp_i IT, std::invocable<IT> F> void for_each(const IT start, const IT end, F&& FN) {
 #ifdef SUANPAN_MT
-        static tbb::affinity_partitioner ap;
-        tbb::parallel_for(start, end, std::forward<F>(FN), ap);
+        tbb::parallel_for(start, end, std::forward<F>(FN));
 #else
         for(IT I = start; I < end; ++I) FN(I);
 #endif
