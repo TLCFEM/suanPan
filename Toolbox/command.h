@@ -34,10 +34,6 @@ inline constexpr auto SUANPAN_MINOR = 4;
 inline constexpr auto SUANPAN_PATCH = 0;
 inline constexpr auto SUANPAN_CODE = "Deneb";
 
-#ifndef SUANPAN_DATE
-#define SUANPAN_DATE __DATE__
-#endif
-
 #include <suanPan.h>
 
 class Bead;

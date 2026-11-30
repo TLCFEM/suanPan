@@ -54,6 +54,10 @@
 #include <magma_auxiliary.h>
 #endif
 
+#ifndef SUANPAN_DATE
+#define SUANPAN_DATE __DATE__
+#endif
+
 using std::ifstream;
 using std::ofstream;
 
