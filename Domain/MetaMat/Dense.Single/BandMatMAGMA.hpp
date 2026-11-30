@@ -42,24 +42,21 @@ template<sp_d T> class BandMatMAGMA final : public BandMat<T> {
     std::size_t a_capacity{}, b_capacity{}, pivot_capacity{};
     bool single_storage{};
 
-    void release() {
+    void release(const bool reset_pivot = true) {
         magma_queue_sync(queue);
         magma_free(APTR);
         magma_free(BPTR);
-        magma_free(IPIV);
         APTR = BPTR = nullptr;
-        IPIV = nullptr;
-        a_capacity = b_capacity = pivot_capacity = 0;
+        a_capacity = b_capacity = 0;
+        if(reset_pivot) {
+            magma_free(IPIV);
+            IPIV = nullptr;
+            pivot_capacity = 0;
+        }
     }
 
     void ensure_capacity(const bool single, const std::size_t size_a, const std::size_t size_b, const magma_int_t n) {
-        if(APTR && single_storage != single) {
-            magma_queue_sync(queue);
-            magma_free(APTR);
-            magma_free(BPTR);
-            APTR = BPTR = nullptr;
-            a_capacity = b_capacity = 0;
-        }
+        if(APTR && single_storage != single) release(false);
 
         single_storage = single;
 
