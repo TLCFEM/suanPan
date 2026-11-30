@@ -102,6 +102,11 @@ TEST_CASE("MetaMat Validation", "[MetaMat.Validation]") {
     run_type_all_sizes<BandMatSpikeGPU<double>, BandMatSpikeGPU<float>>("GPUBandSpike", [&](const uword N) { return BandMatSpikeGPU<double>(N, band(N), band(N)); }, [&](const uword N) { return BandMatSpikeGPU<float>(N, band(N), band(N)); });
     run_type_all_sizes<SparseMatCUDA<double>, SparseMatCUDA<float>>("GPUSparse", [](const uword N) { return SparseMatCUDA<double>(N, N); }, [](const uword N) { return SparseMatCUDA<float>(N, N); });
 #endif
+
+#ifdef SUANPAN_MAGMA
+    run_type_all_sizes<BandMatMAGMA<double>, BandMatMAGMA<float>>("MAGMABand", [&](const uword N) { return BandMatMAGMA<double>(N, band(N), band(N)); }, [&](const uword N) { return BandMatMAGMA<float>(N, band(N), band(N)); });
+    run_type_all_sizes<SparseMatMAGMA<double>, SparseMatMAGMA<float>>("MAGMASparse", [](const uword N) { return SparseMatMAGMA<double>(N, N); }, [](const uword N) { return SparseMatMAGMA<float>(N, N); });
+#endif
 }
 
 //! @}
