@@ -72,7 +72,7 @@ install_tbb() {
   local EXTRACT_DIR="$1"
 
   rm -rf "$LIB_DIR/libtbb*"
-  rm -rf "$TBB_INCLUDE_DIR/*"
+  rm -rf "${TBB_INCLUDE_DIR:?}/"*
   find "$EXTRACT_DIR/tbb-install/lib" -name "lib*so*" -exec cp -P {} "$LIB_DIR" \;
   cp -a "$EXTRACT_DIR/tbb-install/include/." "$TBB_INCLUDE_DIR"
 }
