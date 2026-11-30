@@ -46,6 +46,12 @@ template<sp_d T> class FullMatCUDA final : public FullMat<T> {
         cudaStreamCreate(&stream);
         cusolverDnSetStream(handle, stream);
 
+        this->factored = false;
+    }
+
+    // the precision may be switched after construction, thus the workspace
+    // must be allocated according to the precision used by the solver
+    void allocate_workspace() {
         int work_size = 0;
         if(std::is_same_v<T, float> || Precision::MIXED == this->setting.precision) {
             d_A = cuda_ptr(sizeof(float), static_cast<size_t>(this->n_elem));
@@ -57,8 +63,6 @@ template<sp_d T> class FullMatCUDA final : public FullMat<T> {
             cusolverDnDgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<double>(), static_cast<int>(d_A.size), &work_size);
             d_work = cuda_ptr(sizeof(double), static_cast<size_t>(work_size));
         }
-
-        this->factored = false;
     }
 
     void release() const {
@@ -96,6 +100,7 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
         // pure float
         if(!this->factored) {
             this->factored = true;
+            allocate_workspace();
             d_A.copy_from(this->memptr(), stream);
             cusolverDnSgetrf(handle, NROW, NCOL, d_A.get<float>(), NROW, d_work.get<float>(), d_ipiv.get(), info.get());
         }
@@ -112,6 +117,7 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
         // mixed precision
         if(!this->factored) {
             this->factored = true;
+            allocate_workspace();
             this->s_memory = this->to_float();
             d_A.copy_from(this->s_memory.memptr(), stream);
             cusolverDnSgetrf(handle, NROW, NCOL, d_A.get<float>(), NROW, d_work.get<float>(), d_ipiv.get(), info.get());
@@ -142,11 +148,12 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
         // pure double
         if(!this->factored) {
             this->factored = true;
+            allocate_workspace();
             d_A.copy_from(this->memptr(), stream);
             cusolverDnDgetrf(handle, NROW, NCOL, d_A.get<double>(), NROW, d_work.get<double>(), d_ipiv.get(), info.get());
         }
 
-        const cuda_ptr d_x{sizeof(float), static_cast<size_t>(B.n_elem)};
+        const cuda_ptr d_x{sizeof(T), static_cast<size_t>(B.n_elem)};
         d_x.copy_from(B.memptr(), stream);
 
         cusolverDnDgetrs(handle, CUBLAS_OP_N, NROW, static_cast<int>(B.n_cols), d_A.get<double>(), NROW, d_ipiv.get(), d_x.get<double>(), NROW, info.get());
