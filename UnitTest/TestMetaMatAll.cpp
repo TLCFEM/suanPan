@@ -34,7 +34,6 @@
 #include "CatchHeader.h"
 
 #include <Domain/MetaMat/MetaMat>
-
 #include <functional>
 
 namespace {
