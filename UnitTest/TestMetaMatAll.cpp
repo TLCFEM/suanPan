@@ -84,7 +84,7 @@ namespace {
     }
 
     template<typename MTD, typename MTF> void run_type_all_sizes(const std::string& name, const std::function<MTD(uword)>& make_double, const std::function<MTF(uword)>& make_float) {
-        for(const uword N : {uword{256}, uword{512}}) run_type(name, make_double, make_float, N);
+        for(const uword N : {uword{2048}, uword{4096}}) run_type(name, make_double, make_float, N);
     }
 } // namespace
 

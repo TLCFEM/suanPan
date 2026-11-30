@@ -39,7 +39,11 @@ template<sp_d T> class FullMatCUDA final : public FullMat<T> {
     cusolverDnHandle_t handle = nullptr;
     cudaStream_t stream = nullptr;
 
-    cuda_ptr info{sizeof(int), 1}, d_ipiv{sizeof(int), static_cast<size_t>(this->n_rows)}, d_A{}, d_work{};
+    cuda_ptr info{sizeof(int), 1}, d_ipiv{sizeof(int), static_cast<size_t>(this->n_rows)}, d_A{}, d_work{}, d_x{};
+
+    static void ensure_capacity(cuda_ptr& ptr, const size_t unit, const size_t size) {
+        if(ptr.unit != unit || ptr.size != size) ptr = cuda_ptr(unit, size);
+    }
 
     void init_config() {
         cusolverDnCreate(&handle);
@@ -52,17 +56,18 @@ template<sp_d T> class FullMatCUDA final : public FullMat<T> {
     // the precision may be switched after construction, thus the workspace
     // must be allocated according to the precision used by the solver
     void allocate_workspace() {
+        const auto single_precision = std::is_same_v<T, float> || Precision::MIXED == this->setting.precision;
+        const auto unit = single_precision ? sizeof(float) : sizeof(double);
+
+        ensure_capacity(d_A, unit, static_cast<size_t>(this->n_elem));
+
         int work_size = 0;
-        if(std::is_same_v<T, float> || Precision::MIXED == this->setting.precision) {
-            d_A = cuda_ptr(sizeof(float), static_cast<size_t>(this->n_elem));
-            cusolverDnSgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<float>(), static_cast<int>(d_A.size), &work_size);
-            d_work = cuda_ptr(sizeof(float), static_cast<size_t>(work_size));
-        }
-        else {
-            d_A = cuda_ptr(sizeof(double), static_cast<size_t>(this->n_elem));
-            cusolverDnDgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<double>(), static_cast<int>(d_A.size), &work_size);
-            d_work = cuda_ptr(sizeof(double), static_cast<size_t>(work_size));
-        }
+        if(single_precision) cusolverDnSgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<float>(), static_cast<int>(d_A.size), &work_size);
+        else cusolverDnDgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<double>(), static_cast<int>(d_A.size), &work_size);
+
+        ensure_capacity(d_work, unit, static_cast<size_t>(work_size));
+        ensure_capacity(d_ipiv, sizeof(int), static_cast<size_t>(this->n_rows));
+        ensure_capacity(info, sizeof(int), 1);
     }
 
     void release() const {
@@ -105,7 +110,7 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
             cusolverDnSgetrf(handle, NROW, NCOL, d_A.get<float>(), NROW, d_work.get<float>(), d_ipiv.get(), info.get());
         }
 
-        const cuda_ptr d_x{sizeof(float), static_cast<size_t>(B.n_elem)};
+        ensure_capacity(d_x, sizeof(float), static_cast<size_t>(B.n_elem));
         d_x.copy_from(B.memptr(), stream);
 
         cusolverDnSgetrs(handle, CUBLAS_OP_N, NROW, static_cast<int>(B.n_cols), d_A.get<float>(), NROW, d_ipiv.get(), d_x.get<float>(), NROW, info.get());
@@ -123,7 +128,7 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
             cusolverDnSgetrf(handle, NROW, NCOL, d_A.get<float>(), NROW, d_work.get<float>(), d_ipiv.get(), info.get());
         }
 
-        const cuda_ptr d_x{sizeof(float), static_cast<size_t>(B.n_elem)};
+        ensure_capacity(d_x, sizeof(float), static_cast<size_t>(B.n_elem));
 
         X = arma::zeros(B.n_rows, B.n_cols);
 
@@ -153,7 +158,7 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
             cusolverDnDgetrf(handle, NROW, NCOL, d_A.get<double>(), NROW, d_work.get<double>(), d_ipiv.get(), info.get());
         }
 
-        const cuda_ptr d_x{sizeof(T), static_cast<size_t>(B.n_elem)};
+        ensure_capacity(d_x, sizeof(T), static_cast<size_t>(B.n_elem));
         d_x.copy_from(B.memptr(), stream);
 
         cusolverDnDgetrs(handle, CUBLAS_OP_N, NROW, static_cast<int>(B.n_cols), d_A.get<double>(), NROW, d_ipiv.get(), d_x.get<double>(), NROW, info.get());
