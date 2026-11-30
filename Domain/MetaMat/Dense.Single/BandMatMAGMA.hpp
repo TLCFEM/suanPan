@@ -39,11 +39,43 @@ template<sp_d T> class BandMatMAGMA final : public BandMat<T> {
 
     void *APTR{}, *BPTR{};
     magma_int_t* IPIV{};
+    std::size_t a_capacity{}, b_capacity{}, pivot_capacity{};
+    bool single_storage{};
 
-    void release() const {
+    void release(const bool reset_pivot = true) {
+        magma_queue_sync(queue);
         magma_free(APTR);
         magma_free(BPTR);
-        magma_free(IPIV);
+        APTR = BPTR = nullptr;
+        a_capacity = b_capacity = 0;
+        if(reset_pivot) {
+            magma_free(IPIV);
+            IPIV = nullptr;
+            pivot_capacity = 0;
+        }
+    }
+
+    void ensure_capacity(const bool single, const std::size_t size_a, const std::size_t size_b, const magma_int_t n) {
+        if(APTR && single_storage != single) release(false);
+
+        single_storage = single;
+
+        if(nullptr == APTR) {
+            if(single) magma_smalloc((magmaFloat_ptr*)&APTR, size_a);
+            else magma_dmalloc((magmaDouble_ptr*)&APTR, size_a);
+            a_capacity = size_a;
+        }
+        if(nullptr == BPTR || b_capacity < size_b) {
+            magma_free(BPTR);
+            if(single) magma_smalloc((magmaFloat_ptr*)&BPTR, size_b);
+            else magma_dmalloc((magmaDouble_ptr*)&BPTR, size_b);
+            b_capacity = size_b;
+        }
+        if(nullptr == IPIV || pivot_capacity < static_cast<std::size_t>(n)) {
+            magma_free(IPIV);
+            magma_imalloc(&IPIV, n);
+            pivot_capacity = static_cast<std::size_t>(n);
+        }
     }
 
 protected:
@@ -62,7 +94,10 @@ public:
     BandMatMAGMA& operator=(const BandMatMAGMA&) = delete;
     BandMatMAGMA& operator=(BandMatMAGMA&&) = delete;
 
-    ~BandMatMAGMA() override { magma_queue_destroy(queue); }
+    ~BandMatMAGMA() override {
+        release();
+        magma_queue_destroy(queue);
+    }
 
     unique_ptr<MetaMat<T>> unique_copy() override { return std::make_unique<BandMatMAGMA>(*this); }
 };
@@ -84,13 +119,10 @@ template<sp_d T> int BandMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
     const auto SIZEA = LDDAB * N;
     const auto SIZEB = LDDB * NRHS;
 
-    magma_imalloc(&IPIV, N);
-
     if constexpr(std::is_same_v<T, float>) {
         using E = float;
 
-        magma_smalloc((magmaFloat_ptr*)&APTR, SIZEA);
-        magma_smalloc((magmaFloat_ptr*)&BPTR, SIZEB);
+        ensure_capacity(true, SIZEA, SIZEB, N);
 
         magma_ssetmatrix(LDAB, N, (E*)this->memptr(), LDAB, (magmaFloat_ptr)APTR, LDDAB, queue);
         magma_ssetmatrix(N, NRHS, (E*)B.memptr(), LDB, (magmaFloat_ptr)BPTR, LDDB, queue);
@@ -102,8 +134,7 @@ template<sp_d T> int BandMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
     else if(Precision::FULL == this->setting.precision) {
         using E = double;
 
-        magma_dmalloc((magmaDouble_ptr*)&APTR, SIZEA);
-        magma_dmalloc((magmaDouble_ptr*)&BPTR, SIZEB);
+        ensure_capacity(false, SIZEA, SIZEB, N);
 
         magma_dsetmatrix(LDAB, N, (E*)this->memptr(), LDAB, (magmaDouble_ptr)APTR, LDDAB, queue);
         magma_dsetmatrix(N, NRHS, (E*)B.memptr(), LDB, (magmaDouble_ptr)BPTR, LDDB, queue);
@@ -113,8 +144,7 @@ template<sp_d T> int BandMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
         X = std::move(B);
     }
     else {
-        magma_smalloc((magmaFloat_ptr*)&APTR, SIZEA);
-        magma_smalloc((magmaFloat_ptr*)&BPTR, SIZEB);
+        ensure_capacity(true, SIZEA, SIZEB, N);
 
         this->s_memory = this->to_float();
 
@@ -134,8 +164,6 @@ template<sp_d T> int BandMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
         magma_igetmatrix(N, 1, IPIV, N, this->pivot.memptr(), N, queue);
     }
     else suanpan_error("Error code {} received, the matrix is probably singular.\n", INFO);
-
-    release();
 
     return INFO;
 }

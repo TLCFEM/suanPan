@@ -10,10 +10,12 @@ target_sources(${PROJECT_NAME} PRIVATE
         TestExpression.cpp
         TestFeast.cpp
         TestFGMRES.cpp
+        TestGPUBenchmark.cpp
         TestHomotopy.cpp
         TestIGAValidation.cpp
         TestIntegration.cpp
         TestMatrix.cpp
+        TestMetaMatAll.cpp
         TestMode.cpp
         TestNURBS.cpp
         TestNonlinearDruckerPrager.cpp
