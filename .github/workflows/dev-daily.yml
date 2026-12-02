@@ -34,12 +34,19 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ github.job }}-${{ runner.arch }}
+          max-size: 1G
       - name: Compile
         run: |
           sudo apt-get install patchelf lcov
           echo "SP_TIME=$(date +''%y%m%d'')" >> $GITHUB_ENV
           cmake -S . -B build \
           -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
           -DCMAKE_INSTALL_PREFIX=build/dist \
           -DSP_ENABLE_ASAN=ON \
           -DSP_ENABLE_CODECOV=OFF \
@@ -73,6 +80,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ github.job }}-${{ matrix.os }}
+          max-size: 1G
       - name: Compile
         run: |
           echo "SP_TIME=$(date +''%y%m%d'')" >> $GITHUB_ENV
@@ -81,6 +93,8 @@ jobs:
           export CC=gcc-15 && export CXX=g++-15 && export FC=gfortran-15
           cmake -S . -B build \
           -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
           -DCMAKE_PREFIX_PATH="$(brew --prefix gcc@15)" \
           -DSP_ENABLE_AVX2=OFF \
           -DCMAKE_INSTALL_PREFIX=build/dist

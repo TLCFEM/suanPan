@@ -56,6 +56,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler.c }}-${{ matrix.vtk }}-${{ matrix.avx }}-${{ matrix.mkl }}-${{ matrix.aocl }}
+          max-size: 1G
       - name: Golang
         uses: actions/setup-go@v7
         with:
@@ -94,7 +99,9 @@ jobs:
           cmake -S . -B build \
           -DCMAKE_BUILD_TYPE=${{ matrix.build }} \
           -DCMAKE_C_COMPILER=${{ matrix.compiler.c }} \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
           -DCMAKE_CXX_COMPILER=${{ matrix.compiler.cpp }} \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
           -DCMAKE_Fortran_COMPILER=${{ matrix.compiler.fortran }} \
           -DCMAKE_INSTALL_PREFIX=build/dist \
           -DSP_BUILD_DLL_EXAMPLE=${{ env.COVERAGE }} \
@@ -230,6 +237,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ github.job }}-${{ matrix.os }}
+          max-size: 1G
       - name: Golang
         uses: actions/setup-go@v7
         with:
@@ -247,6 +259,8 @@ jobs:
           go build Checker/updater.go
           cmake -S . -B build \
           -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
           -DCMAKE_INSTALL_PREFIX=build/dist \
           -DSP_BUILD_PARALLEL=ON \
           -DSP_ENABLE_64BIT_INDEXING=ON \
@@ -284,6 +298,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler }}-${{ matrix.vtk }}
+          max-size: 1G
       - name: Compile
         run: |
           brew install glfw glew go libomp
@@ -302,7 +321,9 @@ jobs:
             fi
             cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=${{ matrix.build }} \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_C_STANDARD_INCLUDE_DIRECTORIES=$(brew --prefix libomp)/include \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES=$(brew --prefix libomp)/include \
             -DCMAKE_Fortran_STANDARD_INCLUDE_DIRECTORIES=$(brew --prefix libomp)/include \
             -DCMAKE_PREFIX_PATH="$(brew --prefix libomp);$(brew --prefix gcc@15)" \
@@ -314,7 +335,9 @@ jobs:
             export CC=gcc-15 && export CXX=g++-15
             cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=${{ matrix.build }} \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_C_STANDARD_INCLUDE_DIRECTORIES=$(brew --prefix libomp)/include \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES=$(brew --prefix libomp)/include \
             -DCMAKE_Fortran_STANDARD_INCLUDE_DIRECTORIES=$(brew --prefix libomp)/include \
             -DCMAKE_PREFIX_PATH="$(brew --prefix libomp);$(brew --prefix gcc@15)" \
