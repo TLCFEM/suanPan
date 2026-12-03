@@ -1,9 +1,5 @@
 # Changelog
 
-## known issues
-
-1. Arc-length analysis is limited on both SMP and DMP, mainly due to the lack of determinant computation.
-
 ## version 4.4
 
 1. (**breaking**) pass the object tag as an additional argument to C++ external module creation functions and update module signatures accordingly
@@ -30,7 +26,8 @@
 22. refactor the Linux and macOS dependency scripts and add `AOCL` support [#424](https://github.com/TLCFEM/suanPan/pull/424)
 23. add `ccache` support for Linux and macOS CI builds [#425](https://github.com/TLCFEM/suanPan/pull/425)
 24. optimize CLI history management and refine asynchronous printing and command handling
-25. miscellaneous maintenance fixes
+25. add determinant sign support to distributed `MetaMat` classes and enable arc-length analysis for distributed builds
+26. miscellaneous maintenance fixes
 
 ## version 4.3
 
