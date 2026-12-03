@@ -66,6 +66,8 @@ public:
     }
 
     Mat<T> operator*(const Mat<T>&) const override;
+
+    [[nodiscard]] int sign_det() const override { return solver.sign_det(); }
 };
 
 template<sp_d T, typename solver_t> Mat<T> FullMatBaseCluster<T, solver_t>::operator*(const Mat<T>& B) const {

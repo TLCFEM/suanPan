@@ -92,6 +92,8 @@ public:
     }
 
     Mat<T> operator*(const Mat<T>&) const override;
+
+    [[nodiscard]] int sign_det() const override { return solver.sign_det(); }
 };
 
 template<sp_d T> T BandMatCluster<T>::bin = T(0);
