@@ -95,7 +95,7 @@ Use the repository [`.clang-format`](.clang-format) file. It is based on the LLV
 - includes sorted and regrouped;
 - one space before trailing comments.
 
-Also run [`.clang-tidy`](.clang-tidy) where practical. Do not disable checks or add blanket suppressions to silence warnings. Fix the cause, or suppress a single diagnostic with a short justification.
+Also run [`.clang-tidy`](.clang-tidy) where practical, for example via [`Script/Tidy.sh`](Script/Tidy.sh). Do not disable checks or add blanket suppressions to silence warnings. Fix the cause, or suppress a single diagnostic with a short justification.
 
 ### Naming
 
