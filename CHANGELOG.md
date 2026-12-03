@@ -25,7 +25,12 @@
 17. minimize redundant includes via include tree analysis [#420](https://github.com/TLCFEM/suanPan/pull/420)
 18. apply `constexpr` best practices and rewrite the contribution guide [#421](https://github.com/TLCFEM/suanPan/pull/421)
 19. use `size_t` for `CUDA` pointer buffer sizes [#418](https://github.com/TLCFEM/suanPan/pull/418)
-20. miscellaneous maintenance: replace manual Euclidean norm computations with `std::hypot` for improved numerical robustness, limit container thread pools to visible CPU count, safeguard global variables, suppress Catch2 test output, improve the coverage runner script, refresh Sublime completions, icons and MSVC solution files, and update daily build configuration
+20. add `parallel_invoke` for independent hot-path work [#422](https://github.com/TLCFEM/suanPan/pull/422)
+21. fix `FullMatCUDA` precision and `MAGMA` band matrix handling, with added `MetaMat` validation benchmarks [#423](https://github.com/TLCFEM/suanPan/pull/423)
+22. refactor the Linux and macOS dependency scripts and add `AOCL` support [#424](https://github.com/TLCFEM/suanPan/pull/424)
+23. add `ccache` support for Linux and macOS CI builds [#425](https://github.com/TLCFEM/suanPan/pull/425)
+24. optimize CLI history management and refine asynchronous printing and command handling
+25. miscellaneous maintenance fixes
 
 ## version 4.3
 
