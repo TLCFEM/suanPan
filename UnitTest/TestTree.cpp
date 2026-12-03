@@ -6,7 +6,8 @@
 TEST_CASE("Quadtree Benchmark", "[Utility.Tree]") {
     constexpr auto size = 1000.;
     constexpr auto n = 30'000;
-    std::mt19937 gen(42);
+    std::random_device rd;
+    std::mt19937 gen(rd());
     std::uniform_real_distribution dis(-size, size);
 
     using tree_t = QuadTree<double, 2>;

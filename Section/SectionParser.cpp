@@ -651,7 +651,7 @@ namespace {
         }
 
         mat poly_set;
-        if(const auto para_set = get_remaining<double>(command); para_set.size() > 0) {
+        if(const auto para_set = get_remaining<double>(command); !para_set.empty()) {
             if(para_set.size() % 3 != 0) {
                 suanpan_error("A valid parameter set is required.\n");
                 return;
@@ -677,7 +677,7 @@ namespace {
         }
 
         mat poly_set;
-        if(const auto para_set = get_remaining<double>(command); para_set.size() > 0) {
+        if(const auto para_set = get_remaining<double>(command); !para_set.empty()) {
             if(para_set.size() % 4 != 0) {
                 suanpan_error("A valid parameter set is required.\n");
                 return;
@@ -698,7 +698,7 @@ namespace {
         }
 
         mat poly_set;
-        if(const auto para_set = get_remaining<double>(command); para_set.size() > 0) {
+        if(const auto para_set = get_remaining<double>(command); !para_set.empty()) {
             const auto p_size = 13u == size ? 3 : 4;
 
             if(para_set.size() % p_size != 0) {
