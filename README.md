@@ -343,7 +343,7 @@ Additional libraries used in **suanPan** are listed below.
 <details>
 <summary>Click to expand the full dependency list</summary>
 
-- [**AMD Optimizing CPU Libraries (AOCL)**](https://www.amd.com/en/developer/aocl.html) version 5.3
+- [**AMD Optimizing CPU Libraries (AOCL)**](https://www.amd.com/en/developer/aocl.html) version 6.0
 - [**ARPACK**](https://github.com/opencollab/arpack-ng)
 - [**Armadillo**](http://arma.sourceforge.net/) version 15.8.0
 - [**CUDA**](https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/) version 12.9
@@ -363,7 +363,7 @@ Additional libraries used in **suanPan** are listed below.
 - [**ezp**](https://github.com/TLCFEM/ezp)
 - [**fmt**](https://github.com/fmtlib/fmt) version 12.2.1
 - [**magic_enum**](https://github.com/Neargye/magic_enum) version 0.10.0
-- [**oneMKL**](https://software.intel.com/content/www/us/en/develop/tools/oneapi/components/onemkl.html) version 2026.2.0
+- [**oneMKL**](https://software.intel.com/content/www/us/en/develop/tools/oneapi/components/onemkl.html) version 2026.2.2
 - [**whereami**](https://github.com/gpakosz/whereami)
 
 </details>

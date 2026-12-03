@@ -8,7 +8,7 @@ FROM debian:12 AS build
 
 RUN apt-get update -y && apt-get install -y --no-install-recommends wget gnupg ca-certificates gcc g++ gfortran cmake git libxt-dev freeglut3-dev libxcursor-dev file dpkg-dev && rm -rf /var/lib/apt/lists/*
 
-RUN wget -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/97415287-271a-4d14-967f-72e2d9ceeb1e/intel-onemkl-2026.2.0.890_offline.sh && sh ./intel-onemkl-2026.2.0.890_offline.sh -a --silent --eula accept && rm ./intel-onemkl-2026.2.0.890_offline.sh
+RUN wget -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/21985c73-68ae-4909-bbd5-0727107dbeef/intel-onemkl-2026.2.2.8_offline.sh && sh ./intel-onemkl-2026.2.2.8_offline.sh -a --silent --eula accept && rm ./intel-onemkl-2026.2.2.8_offline.sh
 
 RUN mkdir vtk-build && cd vtk-build && \
     wget -q https://www.vtk.org/files/release/9.7/VTK-9.7.2.tar.gz && tar xf VTK-9.7.2.tar.gz && \
