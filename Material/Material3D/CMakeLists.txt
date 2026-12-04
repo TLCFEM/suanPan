@@ -4,6 +4,7 @@ target_sources(${PROJECT_NAME} PRIVATE
         Clay/CamClay/ExpCC.cpp
         Clay/CamClay/NonlinearCamClay.cpp
         Clay/CamClay/ParabolicCC.cpp
+        Clay/HSBrick.cpp
         Concrete/CDP.cpp
         Concrete/CDPM2.cpp
         Concrete/CustomCDP.cpp

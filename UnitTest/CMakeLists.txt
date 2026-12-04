@@ -12,6 +12,7 @@ target_sources(${PROJECT_NAME} PRIVATE
         TestFGMRES.cpp
         TestGPUBenchmark.cpp
         TestHomotopy.cpp
+        TestHSBrick.cpp
         TestIGAValidation.cpp
         TestIntegration.cpp
         TestMatrix.cpp

@@ -645,6 +645,7 @@ void cli_mode(const shared_ptr<Bead>& model) {
         "Flag02",
         "Fluid",
         "Gap01",
+        "HSBrick",
         "Kelvin",
         "Laminated",
         "LinearDamage",

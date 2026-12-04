@@ -2605,6 +2605,16 @@ namespace {
         return_obj = std::make_unique<Rotation2D>(tag, full_tag, a);
     }
 
+    void new_hsbrick(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {
+        vec pool{30E3, 90E3, .2, .5, 100., 1., 35., 5., 3E-4, 100E3, .9, .6, 20E3, 0., 10., 0.};
+        if(!get_optional_input(command, pool)) {
+            suanpan_error("A valid parameter is required.\n");
+            return;
+        }
+
+        return_obj = std::make_unique<HSBrick>(tag, pool(0), pool(1), pool(2), pool(3), pool(4), pool(5), pool(6), pool(7), pool(8), pool(9), pool(10), pool(11), pool(12), pool(13), static_cast<unsigned>(pool(14)), pool(15));
+    }
+
     void new_simplesand(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {
         vec pool{10E4, .2, .01, -.7, 5., 1.25, 1.1, 3.5, 1.915, -130., .02, 2., 0.};
         if(!get_optional_input(command, pool)) {
@@ -3107,6 +3117,7 @@ int create_new_material(const shared_ptr<DomainBase>& domain, std::istringstream
         {"Flag02", new_flag02},
         {"Fluid", new_fluid},
         {"Gap01", new_gap01},
+        {"HSBrick", new_hsbrick},
         {"Kelvin", new_kelvin},
         {"Laminated", new_laminated},
         {"LinearDamage", new_lineardamage},

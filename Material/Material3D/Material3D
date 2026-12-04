@@ -3,6 +3,7 @@
 #include "Clay/CamClay/ExpCC.h"
 #include "Clay/CamClay/NonlinearCamClay.h"
 #include "Clay/CamClay/ParabolicCC.h"
+#include "Clay/HSBrick.h"
 #include "Concrete/CDP.h"
 #include "Concrete/CDPM2.h"
 #include "Concrete/CustomCDP.h"

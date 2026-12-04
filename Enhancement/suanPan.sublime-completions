@@ -1153,6 +1153,12 @@
       "contents": "grouppenaltybc ${1:(1)} ${2:(2)} ${3:(3...)}\n# (1) int, unique tag\n# (2) string, dof identifier\n# (3...) int, tags of groups to be constrained"
     },
     {
+      "trigger": "HSBrick",
+      "details": "hardening soil model with brick small strain stiffness",
+      "kind": "type",
+      "contents": "material HSBrick ${1:(1)} ${2:(2)} ${3:(3)} ${4:(4)} ${5:(5)} ${6:(6)} ${7:(7)} ${8:(8)} ${9:(9)} ${10:(10)} ${11:(11)} ${12:(12)} ${13:(13)} ${14:(14)} ${15:[15]} ${16:[16]} ${17:[17]}\n# (1) int, unique material tag\n# (2) double, E50_ref, reference secant stiffness\n# (3) double, Eur_ref, reference unloading-reloading stiffness\n# (4) double, Poisson's ratio\n# (5) double, m, stiffness barotropy exponent\n# (6) double, p_ref, reference pressure\n# (7) double, c, effective cohesion\n# (8) double, phi, effective friction angle, degree\n# (9) double, psi, dilatancy angle, degree\n# (10) double, gamma_0.7, shear strain at 0.7G0\n# (11) double, G0_ref, reference small strain shear modulus\n# (12) double, R_f, failure ratio\n# (13) double, alpha, cap shape parameter\n# (14) double, H_pp, cap hardening modulus\n# [15] double, initial preconsolidation pressure, default: p_ref\n# [16] unsigned, number of bricks, default: 10\n# [17] double, density, default: 0.0"
+    },
+    {
       "trigger": "HSection2D",
       "details": "2d h-section",
       "kind": "type",
