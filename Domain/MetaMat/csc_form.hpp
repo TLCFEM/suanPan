@@ -34,8 +34,6 @@
 template<sp_d data_t, sp_i index_t> class csr_form;
 
 template<sp_d data_t, sp_i index_t> class csc_form final {
-    const data_t bin = data_t(0);
-
     using index_ptr = std::unique_ptr<index_t[]>;
     using data_ptr = std::unique_ptr<data_t[]>;
 
@@ -122,7 +120,7 @@ public:
         if(in_row < n_rows && in_col < n_cols)
             for(auto I = col_ptr[in_col]; I < col_ptr[in_col + 1]; ++I)
                 if(in_row == row_idx[I]) return val_idx[I];
-        return access::rw(bin) = data_t(0);
+        return data_t(0);
     }
 
     Mat<data_t> operator*(const Col<data_t>& in_mat) const {
@@ -134,8 +132,21 @@ public:
 
     Mat<data_t> operator*(const Mat<data_t>& in_mat) const {
         Mat<data_t> out_mat = arma::zeros<Mat<data_t>>(in_mat.n_rows, in_mat.n_cols);
-        for(index_t I = 0; I < n_cols; ++I)
-            for(auto J = col_ptr[I]; J < col_ptr[I + 1]; ++J) out_mat.row(row_idx[J]) += val_idx[J] * in_mat.row(I);
+
+        if(1 == in_mat.n_cols) {
+            const auto* const src = in_mat.memptr();
+            auto* const dst = out_mat.memptr();
+            for(index_t I = 0; I < n_cols; ++I)
+                for(auto J = col_ptr[I]; J < col_ptr[I + 1]; ++J) dst[row_idx[J]] += val_idx[J] * src[I];
+        }
+        else
+            for(index_t I = 0; I < n_cols; ++I)
+                for(auto J = col_ptr[I]; J < col_ptr[I + 1]; ++J) {
+                    const auto row = static_cast<uword>(row_idx[J]);
+                    const auto val = val_idx[J];
+                    for(uword K{0}; K < in_mat.n_cols; ++K) out_mat(row, K) += val * in_mat(static_cast<uword>(I), K);
+                }
+
         return out_mat;
     }
 };

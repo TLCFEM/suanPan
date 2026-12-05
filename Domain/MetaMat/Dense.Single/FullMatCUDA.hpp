@@ -130,24 +130,18 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
 
         ensure_capacity(d_x, sizeof(float), static_cast<size_t>(B.n_elem));
 
-        X = arma::zeros(B.n_rows, B.n_cols);
-
-        mat full_residual = B;
-
-        std::uint8_t counter{0};
-        while(counter++ < this->setting.iterative_refinement) {
-            const auto multiplier = norm(full_residual);
-            if(multiplier < this->setting.tolerance) break;
-            suanpan_debug("Mixed precision algorithm multiplier: {:.5E}.\n", multiplier);
-
-            auto residual = conv_to<fmat>::from(full_residual / multiplier);
+        this->mixed_trs(X, Mat<T>(B), [&](fmat& residual) {
             d_x.copy_from(residual.memptr(), stream);
 
             cusolverDnSgetrs(handle, CUBLAS_OP_N, NROW, static_cast<int>(B.n_cols), d_A.get<float>(), NROW, d_ipiv.get(), d_x.get<float>(), NROW, info.get());
 
             d_x.copy_to(residual.memptr(), stream);
-            full_residual = B - this->operator*(X += multiplier * conv_to<mat>::from(residual));
-        }
+
+            int code;
+            info.copy_to(&code, stream);
+
+            return code;
+        });
     }
     else {
         // pure double

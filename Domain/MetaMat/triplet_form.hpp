@@ -71,8 +71,6 @@ public:
 };
 
 template<sp_d data_t, sp_i index_t> class triplet_form final {
-    const data_t bin = data_t(0);
-
     using index_ptr = std::unique_ptr<index_t[]>;
     using data_ptr = std::unique_ptr<data_t[]>;
 
@@ -206,7 +204,7 @@ public:
     data_t operator()(const index_t row, const index_t col) const {
         for(index_t I = 0; I < n_elem; ++I)
             if(row == row_idx[I] && col == col_idx[I]) return val_idx[I];
-        return access::rw(bin) = 0.;
+        return data_t(0);
     }
 
     data_t& at(index_t, index_t);
@@ -285,7 +283,18 @@ public:
     Mat<data_t> operator*(const Mat<data_t>& in_mat) const {
         Mat<data_t> out_mat(in_mat.n_rows, in_mat.n_cols, fill::zeros);
 
-        for(index_t I = 0; I < n_elem; ++I) out_mat.row(static_cast<uword>(row_idx[I])) += val_idx[I] * in_mat.row(static_cast<uword>(col_idx[I]));
+        if(1 == in_mat.n_cols) {
+            const auto* const src = in_mat.memptr();
+            auto* const dst = out_mat.memptr();
+            for(index_t I = 0; I < n_elem; ++I) dst[static_cast<uword>(row_idx[I])] += val_idx[I] * src[static_cast<uword>(col_idx[I])];
+        }
+        else
+            for(index_t I = 0; I < n_elem; ++I) {
+                const auto row = static_cast<uword>(row_idx[I]);
+                const auto col = static_cast<uword>(col_idx[I]);
+                const auto val = val_idx[I];
+                for(uword K{0}; K < in_mat.n_cols; ++K) out_mat(row, K) += val * in_mat(col, K);
+            }
 
         return out_mat;
     }
@@ -354,7 +363,7 @@ template<sp_d data_t, sp_i index_t> triplet_form<data_t, index_t>::triplet_form(
     , csr_sorted{in_mat.csr_sorted}
     , n_rows{in_mat.n_rows}
     , n_cols{in_mat.n_cols} {
-    init(in_mat.n_alloc);
+    init(in_mat.n_elem);
     in_mat.copy_to(row_idx, col_idx, val_idx, 0, 0, 0, 1);
     access::rw(n_elem) = in_mat.n_elem;
 }
@@ -376,7 +385,7 @@ template<sp_d data_t, sp_i index_t> triplet_form<data_t, index_t>& triplet_form<
     csr_sorted = in_mat.csr_sorted;
     access::rw(n_rows) = in_mat.n_rows;
     access::rw(n_cols) = in_mat.n_cols;
-    init(in_mat.n_alloc);
+    init(in_mat.n_elem);
     in_mat.copy_to(row_idx, col_idx, val_idx, 0, 0, 0, 1);
     access::rw(n_elem) = in_mat.n_elem;
     return *this;
@@ -411,10 +420,11 @@ template<sp_d data_t, sp_i index_t> template<sp_d in_dt, sp_i in_it> triplet_for
     , n_cols(index_t(in_mat.n_cols)) {
     if(in_mat.is_empty()) return;
 
-    init(index_t(in_mat.n_alloc));
-
+    // condense first: a full condensation may add missing diagonal entries
     if(full) in_mat.full_csc_condense();
     else in_mat.csc_condense();
+
+    init(index_t(in_mat.n_elem));
 
     const sp_i auto shift = index_t(base);
 
