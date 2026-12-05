@@ -35,7 +35,7 @@
 template<sp_d T> class BandSymmMat final : public DenseMat<T> {
     static constexpr auto UPLO = 'L';
 
-    static T bin;
+    static thread_local T bin;
 
     const uword band;
     const uword m_rows; // memory block layout
@@ -84,7 +84,7 @@ public:
     [[nodiscard]] int sign_det() const override { return 1; }
 };
 
-template<sp_d T> T BandSymmMat<T>::bin = T(0);
+template<sp_d T> thread_local T BandSymmMat<T>::bin = T(0);
 
 template<sp_d T> Mat<T> BandSymmMat<T>::operator*(const Mat<T>& X) const {
     Mat<T> Y(arma::size(X));

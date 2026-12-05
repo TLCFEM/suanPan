@@ -60,7 +60,8 @@ template<sp_d T> class BandMatMAGMA final : public BandMat<T> {
 
         single_storage = single;
 
-        if(nullptr == APTR) {
+        if(nullptr == APTR || a_capacity < size_a) {
+            magma_free(APTR);
             if(single) magma_smalloc((magmaFloat_ptr*)&APTR, size_a);
             else magma_dmalloc((magmaDouble_ptr*)&APTR, size_a);
             a_capacity = size_a;
@@ -146,7 +147,11 @@ template<sp_d T> int BandMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
     else {
         ensure_capacity(true, SIZEA, SIZEB, N);
 
-        this->s_memory = this->to_float();
+        // the single precision copy only depends on the matrix, keep it until invalidated
+        if(!this->factored) {
+            this->s_memory = this->to_float();
+            this->factored = true;
+        }
 
         this->mixed_trs(X, std::move(B), [&](fmat& residual) {
             // todo: avoid copy

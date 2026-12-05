@@ -88,7 +88,13 @@ protected:
     template<std::invocable<fmat&> F> int mixed_trs(mat& X, mat&& B, F&& trs) {
         auto INFO = 0;
 
-        X = arma::zeros(size(B));
+        X.zeros(B.n_rows, B.n_cols);
+
+        if(0 == this->setting.iterative_refinement) return INFO;
+
+        // reuse the same buffers for every refinement iteration
+        fmat residual(arma::size(B));
+        mat incre(arma::size(B));
 
         std::uint8_t counter{0};
         while(counter++ < this->setting.iterative_refinement) {
@@ -96,11 +102,14 @@ protected:
             if(multiplier < this->setting.tolerance) break;
             suanpan_debug("Mixed precision algorithm multiplier: {:.5E}.\n", multiplier);
 
-            auto residual = conv_to<fmat>::from(B / multiplier);
+            auto* const residual_ptr = residual.memptr();
+            const auto* const rhs_ptr = B.memptr();
+            suanpan::for_each(B.n_elem, [&](const uword I) { residual_ptr[I] = static_cast<float>(rhs_ptr[I] / multiplier); });
 
             if(0 != (INFO = trs(residual))) break;
 
-            const mat incre = multiplier * conv_to<mat>::from(residual);
+            auto* const incre_ptr = incre.memptr();
+            suanpan::for_each(B.n_elem, [&](const uword I) { incre_ptr[I] = multiplier * static_cast<double>(residual_ptr[I]); });
 
             X += incre;
             B -= this->operator*(incre);
@@ -272,11 +281,12 @@ template<sp_d data_t, sp_i index_t> triplet_form<data_t, index_t> to_triplet_for
 
     const sp_i auto n_rows = index_t(in_mat->n_rows);
     const sp_i auto n_cols = index_t(in_mat->n_cols);
-    const sp_i auto n_elem = index_t(in_mat->n_elem);
 
-    triplet_form<data_t, index_t> out_mat(n_rows, n_cols, n_elem);
+    // skip structural zeros instead of materialising a dense triplet form
+    triplet_form<data_t, index_t> out_mat(n_rows, n_cols);
     for(index_t J = 0; J < n_cols; ++J)
-        for(index_t I = 0; I < n_rows; ++I) out_mat.at(I, J) = in_mat->operator()(I, J);
+        for(index_t I = 0; I < n_rows; ++I)
+            if(const auto value = in_mat->operator()(I, J); value != data_t(0)) out_mat.at(I, J) = value;
 
     return out_mat;
 }

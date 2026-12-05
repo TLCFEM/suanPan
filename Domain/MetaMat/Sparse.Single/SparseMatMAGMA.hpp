@@ -301,6 +301,9 @@ template<sp_d T> class SparseMatMAGMA final : public SparseMat<T> {
 
     magma_queue_t queue{};
 
+    bool precond_ready{false};
+    std::string applied_option{};
+
 protected:
     int direct_solve(Mat<T>& out_mat, const Mat<T>& in_mat) override { return this->direct_solve(out_mat, Mat<T>(in_mat)); }
 
@@ -351,6 +354,7 @@ template<sp_d T> int SparseMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
 
     if(!this->factored) {
         this->factored = true;
+        precond_ready = false;
         csr_mat = csr_form<T, magma_index_t>(this->triplet_mat, SparseBase::ZERO);
         magma_s::csrset(csr_mat.n_rows, csr_mat.n_cols, csr_mat.row_mem(), csr_mat.col_mem(), csr_mat.val_mem(), &A_host, queue);
         magma_s::mtransfer(A_host, &A_device, Magma_CPU, Magma_DEV, queue);
@@ -361,7 +365,12 @@ template<sp_d T> int SparseMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
     magma_s::vset(b_rows, b_cols, (T*)B.memptr(), &b_host, queue);
     magma_s::mtransfer(b_host, &b_device, Magma_CPU, Magma_DEV, queue);
 
-    magma_s::precondsetup(A_device, b_device, &opts.solver_par, &opts.precond_par, queue);
+    // the preconditioner only depends on the matrix and the solver options
+    if(!precond_ready || applied_option != this->setting.option) {
+        magma_s::precondsetup(A_device, b_device, &opts.solver_par, &opts.precond_par, queue);
+        applied_option = this->setting.option;
+        precond_ready = true;
+    }
 
     magma_s::vinit(&x_device, Magma_DEV, b_rows, b_cols, T(0), queue);
 

@@ -38,7 +38,7 @@
 template<sp_d T> class BandMatSpikeBase : public DenseMat<T> {
     static constexpr auto TRAN = 'N';
 
-    static T bin;
+    static thread_local T bin;
 
 protected:
     const uword l_band;
@@ -90,7 +90,7 @@ public:
     Mat<T> operator*(const Mat<T>&) const override;
 };
 
-template<sp_d T> T BandMatSpikeBase<T>::bin = T(0);
+template<sp_d T> thread_local T BandMatSpikeBase<T>::bin = T(0);
 
 template<sp_d T> Mat<T> BandMatSpikeBase<T>::operator*(const Mat<T>& X) const {
     Mat<T> Y(arma::size(X));
