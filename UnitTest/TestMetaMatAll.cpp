@@ -43,7 +43,6 @@
 #include "CatchHeader.h"
 
 #include <Domain/MetaMat/MetaMat>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -233,8 +232,7 @@ namespace {
         add<double>(entries, "SparseMatClusterLIS", [](const Problem<double>& p) { return std::make_shared<SparseMatClusterLIS<double>>(p.n, p.n); }, [](MetaMat<double>& A) {
             std::istringstream empty;
             A.get_solver_setting().set_lis_option(empty);
-            A.get_solver_setting().option += " -tol 1e-10";
-        }, 1E-8);
+            A.get_solver_setting().option += " -tol 1e-10"; }, 1E-8);
 #endif
     }
 } // namespace
