@@ -47,14 +47,7 @@ jobs:
           git diff --exit-code
   clang-tidy:
     needs: guard
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Static Analysis
-        run: |
-          sudo apt-get update && sudo apt-get install -y clang-tidy
-          bash Script/Tidy.sh
+    uses: ./.github/workflows/tidy.yml
   linux-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.linux]') && !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: guard

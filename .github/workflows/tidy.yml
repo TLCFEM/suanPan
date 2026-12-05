@@ -1,0 +1,26 @@
+jobs:
+  clang-tidy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Static Analysis
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang-tidy
+          if [ "${{ github.event_name }}" == "pull_request" ]; then
+            base="origin/${{ github.base_ref }}"
+          elif [ "${{ github.ref }}" == "refs/heads/dev" ] || [ "${{ github.ref }}" == "refs/heads/master" ]; then
+            if git rev-parse --verify --quiet HEAD^ >/dev/null; then
+              base="HEAD^"
+            else
+              base=$(git hash-object -t tree /dev/null)
+            fi
+          else
+            base="origin/${{ github.event.repository.default_branch }}"
+          fi
+          bash Script/Tidy.sh --base "$base"
+name: Tidy
+'on':
+  workflow_call:
