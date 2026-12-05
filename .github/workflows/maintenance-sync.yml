@@ -3,21 +3,23 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 jobs:
   guard:
+    name: Guard
     uses: ./.github/workflows/guard.yml
   sync:
+    name: Sync mirrors
     needs: guard
     permissions:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - env:
           CODEBERG_TOKEN: ${{ secrets.CODEBERG_SYNC }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC }}
-        name: Push
+        name: Push to mirrors
         uses: nick-fields/retry@v4
         with:
           command: |

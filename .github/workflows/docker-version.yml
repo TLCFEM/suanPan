@@ -3,20 +3,21 @@ concurrency:
   group: ${{ github.workflow }}-${{ inputs.version }}
 jobs:
   image-build:
+    name: Build image / ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     steps:
-      - name: Clone
+      - name: Fetch Dockerfile
         run: |
           curl -fsSLo Rocky.Dockerfile https://raw.githubusercontent.com/TLCFEM/suanPan/suanPan-v${{ inputs.version }}/Script/${{ matrix.arch }}/Rocky.Dockerfile
           sed -i "s/--branch dev/--branch suanPan-v${{ inputs.version }}/g" ./Rocky.Dockerfile
-      - name: Login
+      - name: Log in to Docker Hub
         uses: docker/login-action@v4
         with:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           username: ${{ secrets.DOCKERHUB_USERNAME }}
-      - name: Buildx
+      - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
-      - name: Base ${{ matrix.arch }}
+      - name: Build ${{ matrix.arch }} image
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -35,27 +36,28 @@ jobs:
             runner: ubuntu-24.04-arm
     timeout-minutes: 600
   image-publish:
+    name: Publish image
     needs: image-build
     runs-on: ubuntu-24.04
     steps:
-      - name: Login Docker
+      - name: Log in to Docker Hub
         uses: docker/login-action@v4
         with:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           username: ${{ secrets.DOCKERHUB_USERNAME }}
-      - name: Login GitHub
+      - name: Log in to GHCR
         uses: docker/login-action@v4
         with:
           password: ${{ secrets.GITHUB_TOKEN }}
           registry: ghcr.io
           username: ${{ github.actor }}
-      - name: Buildx
+      - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
       - env:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           VERSION: ${{ inputs.version }}
-        name: Combine
+        name: Publish multi-arch image
         run: |
           docker buildx imagetools create -t "tlcfem/suanpan:${VERSION}" "tlcfem/suanpan:${VERSION}-amd64" "tlcfem/suanpan:${VERSION}-arm64"
           docker buildx imagetools create -t "ghcr.io/tlcfem/suanpan:${VERSION}" "tlcfem/suanpan:${VERSION}"

@@ -1,10 +1,12 @@
 jobs:
   guard:
     if: github.repository == 'TLCFEM/suanPan'
+    name: Guard
     permissions: {}
     runs-on: ubuntu-slim
     steps:
-      - run: echo "Hello, World!"
+      - name: Repository guard
+        run: echo "Hello, World!"
     timeout-minutes: 5
 name: 'Internal: Guard'
 'on':

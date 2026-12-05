@@ -1,20 +1,21 @@
 jobs:
   compare:
     continue-on-error: true
+    name: Compare benchmarks
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 10
-      - name: Python
+      - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: 3.x
       - env:
           STATIC_HOST: ${{ secrets.STATIC_HOST }}
           STATIC_KEY: ${{ secrets.STATIC_KEY }}
-        name: Compare
+        name: Compare benchmark results
         run: |
           umask 077
           trap 'rm -f key.pem' EXIT
