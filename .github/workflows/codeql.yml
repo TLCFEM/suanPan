@@ -23,6 +23,7 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql-config.yml
           languages: ${{ matrix.language }}
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v4

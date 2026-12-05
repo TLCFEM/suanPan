@@ -1,0 +1,6 @@
+name: 'suanPan CodeQL configuration'
+
+# Do not analyze vendored dependencies; only the project sources are relevant.
+paths-ignore:
+  - Include/**
+  - 'Toolbox/*-src/**'
