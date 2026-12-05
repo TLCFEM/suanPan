@@ -1,30 +1,34 @@
 jobs:
-  flatpak:
+  guard:
+    uses: ./.github/workflows/guard.yml
+  update-flathub:
     needs: guard
     permissions:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: commit
-        name: Commit
-        run: git fetch origin dev && echo "sha=$(git rev-parse origin/dev)" >> "$GITHUB_OUTPUT"
-      - name: Checkout
+        name: Resolve dev commit
+        run: |
+          git fetch origin dev
+          echo "sha=$(git rev-parse origin/dev)" >> "$GITHUB_OUTPUT"
+      - name: Checkout Flathub repository
         uses: actions/checkout@v7
         with:
           path: flathub
           ref: beta
           repository: flathub/io.github.tlcfem.suanPan
           token: ${{ secrets.ALL }}
-      - name: Update
+      - name: Update Flathub manifest
         run: |
           sed -Ei "s|^([[:space:]]*commit:[[:space:]]*)[0-9a-f]{40}[[:space:]]*$|\1${{ steps.commit.outputs.sha }}|" flathub/io.github.tlcfem.suanPan.yml
           today=$(date '+%b %-d %Y')
           sed -Ei "s/[A-Z][a-z]{2} [0-9]{1,2} [0-9]{4}/$today/g" flathub/io.github.tlcfem.suanPan.yml
-      - name: PR
+      - name: Create pull request
         uses: peter-evans/create-pull-request@v8
         with:
           base: beta
@@ -34,12 +38,13 @@ jobs:
           path: flathub
           title: Update commit ${{ steps.commit.outputs.sha }}
           token: ${{ secrets.ALL }}
-  guard:
-    if: github.repository == 'TLCFEM/suanPan'
-    runs-on: ubuntu-slim
-    steps:
-      - run: echo "Hello, World!"
-name: Flatpak
+    timeout-minutes: 30
+name: 'Release: Flatpak'
 'on':
-  workflow_call: null
+  workflow_call:
+    secrets:
+      ALL:
+        required: true
   workflow_dispatch: null
+permissions:
+  contents: read

@@ -1,42 +1,37 @@
 concurrency:
-  cancel-in-progress: true
+  cancel-in-progress: false
   group: ${{ github.workflow }}-${{ github.ref }}
 env:
   ARTIFACT: ''
   SP_TIME: ''
 jobs:
-  guard:
-    if: github.repository == 'TLCFEM/suanPan'
-    runs-on: ubuntu-slim
-    steps:
-      - run: echo "Hello, World!"
-  linux-master:
+  build-linux-stable:
     needs: guard
     runs-on: ${{ matrix.os }}
     steps:
-      - name: Clone
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
           submodules: recursive
-      - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+      - name: Restore ccache
+        uses: hendrikmuhs/ccache-action@v1
         with:
           key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.vtk }}-${{ matrix.avx }}-${{ matrix.mkl }}-${{ matrix.aocl }}
           max-size: 1G
-      - name: Golang
+      - name: Set up Go
         uses: actions/setup-go@v7
         with:
           cache: false
-      - name: Prepare
+      - name: Prepare build environment
         run: |
-          echo "SP_TIME=daily-$(date +''%y%m%d'')" >> $GITHUB_ENV
+          echo "SP_TIME=daily-$(date +%y%m%d)" >> "$GITHUB_ENV"
       - if: matrix.mkl == 'ON'
-        name: MKL
+        name: Install Intel MKL
         run: |
           wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
           echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" | sudo tee /etc/apt/sources.list.d/oneAPI.list
           sudo apt-get update && sudo apt-get install intel-oneapi-mkl-devel
-      - name: Compile
+      - name: Configure and build
         run: |
           sudo apt-get update && sudo apt-get install libglvnd-dev dpkg-dev xz-utils patchelf
           go build Checker/updater.go
@@ -59,11 +54,11 @@ jobs:
           cmake --build build --target package
           ./Script/linux-patcher.sh ./build/dist/bin/suanPan
           cp updater build/dist/bin
-      - name: Cosign
+      - name: Sign artifacts with Sigstore
         uses: sigstore/gh-action-sigstore-python@v3.5.0
         with:
           inputs: build/dist/bin/*
-      - name: Pack
+      - name: Package artifacts
         run: |
           file_name="suanPan-linux"
           file_name+=$([[ "${{ matrix.os }}" != *"arm"* ]] && echo "-amd64" || echo "-arm64")
@@ -81,7 +76,7 @@ jobs:
           file_name+=".tar.gz"
           echo "ARTIFACT=$file_name" >> "$GITHUB_ENV"
           tar czf $file_name -C build/dist .
-      - name: Release
+      - name: Upload release asset
         uses: svenstaro/upload-release-action@v2
         with:
           asset_name: ${{ env.ARTIFACT }}
@@ -120,33 +115,39 @@ jobs:
           - 'ON'
           - 'OFF'
     timeout-minutes: 60
-  linux-master-mpi:
+  build-linux-stable-mpi:
     needs: guard
     runs-on: ${{ matrix.os }}
     steps:
-      - name: Clone
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
           submodules: recursive
-      - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+      - name: Restore ccache
+        uses: hendrikmuhs/ccache-action@v1
         with:
           key: ${{ github.job }}-${{ matrix.os }}
           max-size: 1G
-      - name: Golang
+      - name: Set up Go
         uses: actions/setup-go@v7
         with:
           cache: false
-      - name: Prepare
+      - name: Prepare build environment
         run: |
-          echo "SP_TIME=daily-$(date +''%y%m%d'')" >> $GITHUB_ENV
-      - name: VTK
+          echo "SP_TIME=daily-$(date +%y%m%d)" >> "$GITHUB_ENV"
+      - name: Install VTK
         run: |
-          wget -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-${{ matrix.os }}.tar.gz && tar xf VTK-9.7.2-${{ matrix.os }}.tar.gz
+          wget -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-${{ matrix.os }}.tar.gz
+          case "${{ matrix.os }}" in
+            ubuntu-24.04) echo "e0f62d1da849b39437d30b79c6267bf874a1956a316c77cd771ac2045d9bda07  VTK-9.7.2-${{ matrix.os }}.tar.gz" | sha256sum -c - ;;
+            ubuntu-24.04-arm) echo "be4733b6c2a1c28103260f4f6bc18cc0744b614f5b4b0f1df1f401ad5dcfe91b  VTK-9.7.2-${{ matrix.os }}.tar.gz" | sha256sum -c - ;;
+            *) echo "Unsupported VTK platform: ${{ matrix.os }}" >&2 && exit 1 ;;
+          esac
+          tar xf VTK-9.7.2-${{ matrix.os }}.tar.gz
           wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
           echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" | sudo tee /etc/apt/sources.list.d/oneAPI.list
           sudo apt-get update && sudo apt-get install intel-oneapi-mkl-devel intel-oneapi-mpi-devel libglvnd-dev dpkg-dev xz-utils patchelf
-      - name: Compile
+      - name: Configure and build
         run: |
           go build Checker/updater.go
           source /opt/intel/oneapi/setvars.sh
@@ -168,16 +169,16 @@ jobs:
           cmake --build build --target package
           ./Script/linux-patcher.sh ./build/dist/bin/suanPan
           cp updater build/dist/bin
-      - name: Cosign
+      - name: Sign artifacts with Sigstore
         uses: sigstore/gh-action-sigstore-python@v3.5.0
         with:
           inputs: build/dist/bin/*
-      - name: Pack
+      - name: Package artifacts
         run: |
           file_name="suanPan-linux-amd64-mkl-vtk-mpi-no-avx-ilp64.tar.gz"
           echo "ARTIFACT=$file_name" >> "$GITHUB_ENV"
           tar czf $file_name -C build/dist .
-      - name: Release
+      - name: Upload release asset
         uses: svenstaro/upload-release-action@v2
         with:
           asset_name: ${{ env.ARTIFACT }}
@@ -193,23 +194,23 @@ jobs:
         os:
           - ubuntu-24.04
     timeout-minutes: 60
-  macos-master:
+  build-macos-stable:
     needs: guard
     runs-on: ${{ matrix.os }}
     steps:
-      - name: Clone
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
           submodules: recursive
-      - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+      - name: Restore ccache
+        uses: hendrikmuhs/ccache-action@v1
         with:
           key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.vtk }}
           max-size: 1G
-      - name: Prepare
+      - name: Prepare build environment
         run: |
-          echo "SP_TIME=daily-$(date +''%y%m%d'')" >> $GITHUB_ENV
-      - name: Compile
+          echo "SP_TIME=daily-$(date +%y%m%d)" >> "$GITHUB_ENV"
+      - name: Configure and build
         run: |
           brew install glfw glew go libomp
           go build Checker/updater.go
@@ -239,11 +240,11 @@ jobs:
           cmake --build build --target install --config Release -j 3
           cp updater build/dist/bin
           ./Script/mac-patcher.sh build/dist
-      - name: Cosign
+      - name: Sign artifacts with Sigstore
         uses: sigstore/gh-action-sigstore-python@v3.5.0
         with:
           inputs: build/dist/bin/*
-      - name: Pack
+      - name: Package artifacts
         run: |
           file_name="suanPan-${{ matrix.os }}-openblas"
           file_name="${file_name//xlarge/arm64}"
@@ -253,7 +254,7 @@ jobs:
           file_name+=".tar.gz"
           echo "ARTIFACT=$file_name" >> "$GITHUB_ENV"
           tar czf $file_name -C build/dist .
-      - name: Release
+      - name: Upload release asset
         uses: svenstaro/upload-release-action@v2
         with:
           asset_name: ${{ env.ARTIFACT }}
@@ -275,48 +276,31 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 100
-  virustotal-scan:
-    if: github.event_name == 'push'
-    needs:
-      - linux-master
-      - linux-master-mpi
-      - macos-master
-      - windows-master
-      - windows-gcc-master
-    runs-on: ubuntu-slim
-    steps:
-      - name: Prepare
-        run: |
-          echo "SP_TIME=daily-$(date +''%y%m%d'')" >> $GITHUB_ENV
-      - name: VirusTotal
-        uses: cssnr/virustotal-action@v2
-        with:
-          release_heading: '### 🛡️ VirusTotal Results'
-          release_id: ${{ env.SP_TIME }}
-          vt_api_key: ${{ secrets.VIRUSTOTAL_KEY }}
-  windows-gcc-master:
+  build-windows-gcc-stable:
     needs: guard
     runs-on: windows-2025
     steps:
-      - name: Clone
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
           submodules: recursive
-      - name: Golang
+      - name: Set up Go
         uses: actions/setup-go@v7
         with:
           cache: false
-      - name: Prepare
+      - name: Prepare build environment
         run: |
           echo ("SP_TIME=daily-"+(get-date -format "yyMMdd")) >> $env:GITHUB_ENV
           C:/msys64/usr/bin/wget.exe -q https://github.com/brechtsanders/winlibs_mingw/releases/download/15.3.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z
+          if ((Get-FileHash winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z -Algorithm SHA256).Hash -ne '7BD06101E7A472B41506B13F79B2C56E3369DA13A72165CBE8FD8A18B6E9D116') { throw 'WinLibs checksum mismatch' }
           7z x winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z
       - if: matrix.vtk == 'ON'
-        name: VTK
+        name: Install VTK
         run: |
           C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-win-gcc.7z
+          if ((Get-FileHash VTK-9.7.2-win-gcc.7z -Algorithm SHA256).Hash -ne '7368DE2AC222D5BDC30B5674B0624D2557B8B8E8E36C85FA95CBC7031AD1F06E') { throw 'VTK checksum mismatch' }
           7z x VTK-9.7.2-win-gcc.7z -oVTK
-      - name: Compile
+      - name: Configure and build
         run: |
           go build Checker/updater.go
           cmake -G "MinGW Makefiles" -S . -B build `
@@ -331,7 +315,7 @@ jobs:
           -DVTK_PATH=D:/a/suanPan/suanPan/VTK/lib/cmake/vtk-9.7
           cmake --build build --target install --config Release -j 4
           cp ./updater.exe build/dist/bin
-      - name: Name
+      - name: Set artifact name
         run: |
           file_name="suanPan-win-gcc-openblas"
           [[ "${{ matrix.vtk }}" == "ON" ]] && file_name+="-vtk"
@@ -342,13 +326,13 @@ jobs:
         shell: bash
       - id: upload-unsigned-gcc
         if: ${{ github.event_name == 'push' }}
-        name: Unsigned
+        name: Upload unsigned artifact
         uses: actions/upload-artifact@v7
         with:
           name: unsigned-${{ env.ARTIFACT }}
           path: build/dist/bin/*.exe
       - if: ${{ github.event_name == 'push' }}
-        name: Sign
+        name: Sign executable
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH }}
@@ -358,12 +342,12 @@ jobs:
           project-slug: suanPan
           signing-policy-slug: release-signing
           wait-for-completion: true
-      - name: Pack
+      - name: Package artifacts
         run: |
           cd build/dist/bin
           7z a -tzip ../../../${{ env.ARTIFACT }} ./*
         shell: bash
-      - name: Release
+      - name: Upload release asset
         uses: svenstaro/upload-release-action@v2
         with:
           asset_name: ${{ env.ARTIFACT }}
@@ -383,23 +367,23 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 120
-  windows-master:
+  build-windows-msvc-stable:
     needs: guard
     runs-on: windows-2025
     steps:
-      - name: Clone
+      - name: Checkout repository
         uses: actions/checkout@v7
         with:
           submodules: recursive
-      - name: Golang
+      - name: Set up Go
         uses: actions/setup-go@v7
         with:
           cache: false
-      - name: Prepare
+      - name: Prepare build environment
         run: |
           echo ("SP_TIME=daily-"+(get-date -format "yyMMdd")) >> $env:GITHUB_ENV
       - if: matrix.mkl == 'ON'
-        name: MKL
+        name: Install Intel MKL
         run: |
           C:/msys64/usr/bin/wget.exe -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/22e1bcc9-3bba-4d66-8b82-96b963fff5a3/intel-onemkl-2026.2.2.9_offline.exe
           C:/msys64/usr/bin/wget.exe -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/749d20f8-fa1d-4838-a07f-1375db9ee482/intel-fortran-compiler-2026.2.1.9_offline.exe
@@ -407,11 +391,12 @@ jobs:
           intel-fortran-compiler-2026.2.1.9_offline.exe -s -a --silent --eula accept
         shell: cmd
       - if: matrix.vtk == 'ON'
-        name: VTK
+        name: Install VTK
         run: |
           C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-win.7z
+          if ((Get-FileHash VTK-9.7.2-win.7z -Algorithm SHA256).Hash -ne 'F70FE0E47366C03A70A1108CC9F2F9D6874E4283E8E95635E676D7D3BD86D6A6') { throw 'VTK checksum mismatch' }
           7z x VTK-9.7.2-win.7z
-      - name: Compile
+      - name: Configure and build
         run: |
           go build Checker/updater.go
           if (Test-Path "C:/Program Files (x86)/Intel/oneAPI/") {
@@ -428,7 +413,7 @@ jobs:
           -DVTK_PATH=D:/a/suanPan/suanPan/lib/cmake/vtk-9.7/
           cmake --build build --target install --config Release -j 4
           cp ./updater.exe build/dist/bin
-      - name: Name
+      - name: Set artifact name
         run: |
           file_name="suanPan-win"
           file_name+=$([[ "${{ matrix.mkl }}" == "ON" ]] && echo "-mkl" || echo "-openblas")
@@ -440,13 +425,13 @@ jobs:
         shell: bash
       - id: upload-unsigned-vs
         if: ${{ github.event_name == 'push' }}
-        name: Unsigned
+        name: Upload unsigned artifact
         uses: actions/upload-artifact@v7
         with:
           name: unsigned-${{ env.ARTIFACT }}
           path: build/dist/bin/*.exe
       - if: ${{ github.event_name == 'push' }}
-        name: Sign
+        name: Sign executable
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH }}
@@ -456,12 +441,12 @@ jobs:
           project-slug: suanPan
           signing-policy-slug: release-signing
           wait-for-completion: true
-      - name: Pack
+      - name: Package artifacts
         run: |
           cd build/dist/bin
           7z a -tzip ../../../${{ env.ARTIFACT }} ./*
         shell: bash
-      - name: Release
+      - name: Upload release asset
         uses: svenstaro/upload-release-action@v2
         with:
           asset_name: ${{ env.ARTIFACT }}
@@ -473,7 +458,7 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ env.SP_TIME }}
       - if: matrix.mkl == 'ON' && matrix.vtk == 'ON' && matrix.avx == 'ON'
-        name: CHOCO
+        name: Build and publish Chocolatey package
         run: |
           python Enhancement/suanPan.py build/dist/bin
           ls -halt
@@ -483,7 +468,7 @@ jobs:
           fi
         shell: bash
       - if: matrix.mkl == 'ON' && matrix.vtk == 'ON' && matrix.avx == 'ON'
-        name: Release SHA256
+        name: Upload SHA-256 checksum
         uses: svenstaro/upload-release-action@v2
         with:
           asset_name: suanPan-win-mkl-vtk.sha256
@@ -495,7 +480,7 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ env.SP_TIME }}
       - if: matrix.mkl == 'ON' && matrix.vtk == 'ON' && matrix.avx == 'ON'
-        name: Release NUPKG
+        name: Upload Chocolatey package
         uses: svenstaro/upload-release-action@v2
         with:
           asset_name: suanpan.4.4.0.nupkg
@@ -517,7 +502,32 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 120
-name: Stable
+  guard:
+    uses: ./.github/workflows/guard.yml
+  run-clang-tidy:
+    needs: guard
+    uses: ./.github/workflows/quality-tidy.yml
+  scan-virustotal:
+    if: github.event_name == 'push'
+    needs:
+      - build-linux-stable
+      - build-linux-stable-mpi
+      - build-macos-stable
+      - build-windows-gcc-stable
+      - build-windows-msvc-stable
+    runs-on: ubuntu-slim
+    steps:
+      - name: Prepare scan
+        run: |
+          echo "SP_TIME=daily-$(date +%y%m%d)" >> "$GITHUB_ENV"
+      - name: Scan with VirusTotal
+        uses: cssnr/virustotal-action@v2
+        with:
+          release_heading: '### 🛡️ VirusTotal Results'
+          release_id: ${{ env.SP_TIME }}
+          vt_api_key: ${{ secrets.VIRUSTOTAL_KEY }}
+    timeout-minutes: 15
+name: 'Build: Stable'
 'on':
   pull_request:
     branches:

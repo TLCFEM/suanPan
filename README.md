@@ -22,7 +22,7 @@
 <a href="https://www.codefactor.io/repository/github/tlcfem/suanpan"><img src="https://www.codefactor.io/repository/github/tlcfem/suanpan/badge" alt="CodeFactor"/></a>
 </br>
 <a href="https://github.com/TLCFEM/suanPan/releases"><img src="https://img.shields.io/github/release-pre/TLCFEM/suanPan.svg?color=44cc11" alt="Release"/></a>
-<a href="https://github.com/TLCFEM/suanPan/actions/workflows/dev-all.yml"><img src="https://github.com/TLCFEM/suanPan/actions/workflows/dev-all.yml/badge.svg?branch=dev" alt="CI/CD"/></a>
+<a href="https://github.com/TLCFEM/suanPan/actions/workflows/build-develop.yml"><img src="https://github.com/TLCFEM/suanPan/actions/workflows/build-develop.yml/badge.svg?branch=dev" alt="CI/CD"/></a>
 <a href="https://copr.fedorainfracloud.org/coprs/tlcfem/suanPan/"><img src="https://copr.fedorainfracloud.org/coprs/tlcfem/suanPan/package/suanPan/status_image/last_build.png" alt="Copr build"/></a>
 <a href="https://github.com/TLCFEM/suanPan/issues"><img src="https://img.shields.io/github/issues/TLCFEM/suanPan.svg?color=44cc11" alt="Issues"/></a>
 </br>

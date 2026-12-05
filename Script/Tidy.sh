@@ -1,24 +1,60 @@
 #!/usr/bin/env bash
 # -----------------------------------------------------------------------------
-# Tidy.sh - Run clang-tidy over the project
+# Tidy.sh - Run clang-tidy over the project or over changed files
 #
 # Configures a build directory to generate compile_commands.json and runs
-# clang-tidy on all project sources in parallel. Third-party code is excluded.
+# clang-tidy in parallel. Third-party code is excluded. When a base revision is
+# given, only source files changed relative to that revision are checked.
 # Warnings are treated as errors so that the script can be used as a CI gate.
 #
-# Usage: ./Tidy.sh [build_folder]
+# Usage: ./Tidy.sh [--base <ref>] [build_folder]
+#   --base <ref>: Git revision to compare against, using the merge base between
+#                 <ref> and HEAD. Only changed source files are processed.
+#                 Without it, all project sources are checked.
 #   build_folder: Directory used for configuration, defaults to build-tidy
 #
 # Environment:
 #   CLANG_TIDY: clang-tidy executable to use, defaults to clang-tidy
 #   JOBS:       Number of parallel jobs, defaults to the number of processors
 #
-# Example: ./Tidy.sh ./build-tidy
+# Example: ./Tidy.sh --base origin/dev ./build-tidy
 # -----------------------------------------------------------------------------
 set -uo pipefail
 
 ROOT_DIR=$(dirname "$(dirname "$(realpath "$0")")")
-BUILD_DIR=${1:-"$ROOT_DIR/build-tidy"}
+BUILD_DIR="$ROOT_DIR/build-tidy"
+BASE_REF=
+
+usage() {
+  sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --base)
+      if [ $# -lt 2 ]; then
+        echo "Error: --base requires a revision." >&2
+        exit 1
+      fi
+      BASE_REF=$2
+      shift 2
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*)
+      echo "Error: unknown option '$1'." >&2
+      usage >&2
+      exit 1
+      ;;
+    *)
+      BUILD_DIR=$1
+      shift
+      ;;
+  esac
+done
+
 CLANG_TIDY=${CLANG_TIDY:-clang-tidy}
 JOBS=${JOBS:-$(nproc)}
 
@@ -38,6 +74,49 @@ mapfile -t FILES < <(
 if [ ${#FILES[@]} -eq 0 ]; then
   echo "Error: no source files found in $BUILD_DIR/compile_commands.json." >&2
   exit 1
+fi
+
+resolve_path() {
+  case "$1" in
+    /*) realpath -m "$1" ;;
+    *) realpath -m "$ROOT_DIR/$1" ;;
+  esac
+}
+
+if [ -n "$BASE_REF" ]; then
+  if git -C "$ROOT_DIR" rev-parse --verify --quiet "${BASE_REF}^{commit}" >/dev/null 2>&1; then
+    DIFF_ARGS=("${BASE_REF}...HEAD")
+  elif git -C "$ROOT_DIR" rev-parse --verify --quiet "${BASE_REF}^{tree}" >/dev/null 2>&1; then
+    # Allow an empty tree to lint the root commit.
+    DIFF_ARGS=("$BASE_REF" HEAD)
+  else
+    echo "Error: '$BASE_REF' is not a valid Git revision." >&2
+    exit 1
+  fi
+
+  mapfile -t CHANGED < <(git -C "$ROOT_DIR" diff --name-only --diff-filter=ACMR "${DIFF_ARGS[@]}")
+  if [ ${#CHANGED[@]} -eq 0 ]; then
+    echo "No files changed relative to '$BASE_REF'; nothing to check."
+    exit 0
+  fi
+
+  declare -A CHANGED_SET=()
+  for FILE in "${CHANGED[@]}"; do
+    CHANGED_SET["$(resolve_path "$FILE")"]=1
+  done
+
+  SELECTED=()
+  for FILE in "${FILES[@]}"; do
+    if [[ -n "${CHANGED_SET["$(resolve_path "$FILE")"]+x}" ]]; then
+      SELECTED+=("$FILE")
+    fi
+  done
+  FILES=("${SELECTED[@]}")
+
+  if [ ${#FILES[@]} -eq 0 ]; then
+    echo "No changed source files to check relative to '$BASE_REF'."
+    exit 0
+  fi
 fi
 
 # -Wno-error: the project compiles with -Werror, which turns diagnostics that
