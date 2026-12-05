@@ -2,8 +2,7 @@ concurrency:
   cancel-in-progress: false
   group: ${{ github.workflow }}
 jobs:
-  stale:
-    name: Close stale issues and pull requests
+  close-stale:
     permissions:
       issues: write
       pull-requests: write

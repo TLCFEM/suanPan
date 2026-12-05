@@ -7,65 +7,9 @@ env:
   IOMP: ''
   SP_TIME: ''
 jobs:
-  benchmark-compare:
-    name: Compare benchmarks
-    needs: linux-dev
-    secrets:
-      STATIC_HOST: ${{ secrets.STATIC_HOST }}
-      STATIC_KEY: ${{ secrets.STATIC_KEY }}
-    uses: ./.github/workflows/benchmark-compare.yml
-  clang-tidy:
-    name: Run clang-tidy
-    needs: guard
-    uses: ./.github/workflows/quality-tidy.yml
-  cleanup:
-    if: github.event_name == 'push'
-    name: Cleanup deployments and packages
-    needs: linux-dev
-    secrets:
-      ALL: ${{ secrets.ALL }}
-    uses: ./.github/workflows/maintenance-cleanup.yml
-  cookbook:
-    name: Trigger cookbook build
-    needs: flatpak
-    permissions: {}
-    runs-on: ubuntu-slim
-    steps:
-      - env:
-          GH_TOKEN: ${{ secrets.ALL }}
-        name: Dispatch cookbook workflow
-        run: gh workflow run pdf.yml --repo TLCFEM/constitutive-modelling-cookbook --ref master
-    timeout-minutes: 10
-  flatpak:
-    if: github.event_name == 'push'
-    name: Update Flathub
-    needs:
-      - linux-dev
-      - macos-dev
-      - windows-msvc-dev
-      - windows-gcc-dev
-    secrets:
-      ALL: ${{ secrets.ALL }}
-    uses: ./.github/workflows/release-flatpak.yml
-  guard:
-    if: github.repository == 'TLCFEM/suanPan'
-    name: Check formatting
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Run clang-format
-        run: |
-          wget -q -O "$RUNNER_TEMP/cf" https://github.com/cpp-linter/clang-tools-static-binaries/releases/download/2026.09.01-5fb8802d/clang-format-23_linux-amd64
-          echo "4909c1d145739e829e714bbf91bf2c7d1fcdd8afaedcddb8faa795c18c9f6ed9  $RUNNER_TEMP/cf" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/cf"
-          PATH="$RUNNER_TEMP:$PATH" bash Script/Format.sh
-          git diff --exit-code
-    timeout-minutes: 15
-  linux-dev:
+  build-linux-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.linux]') && !contains(github.event.head_commit.message, '[skip.all]') }}
-    name: Linux / ${{ matrix.compiler.c }} / ${{ matrix.os }}
-    needs: guard
+    needs: check-formatting
     permissions:
       contents: read
       id-token: write
@@ -239,10 +183,9 @@ jobs:
         vtk:
           - 'OFF'
     timeout-minutes: 120
-  linux-dev-mpi:
+  build-linux-dev-mpi:
     if: ${{ !contains(github.event.head_commit.message, '[skip.linux]') && !contains(github.event.head_commit.message, '[skip.all]') }}
-    name: Linux MPI
-    needs: guard
+    needs: check-formatting
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -301,10 +244,9 @@ jobs:
         os:
           - ubuntu-24.04
     timeout-minutes: 90
-  macos-dev:
+  build-macos-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.macos]') && !contains(github.event.head_commit.message, '[skip.all]') }}
-    name: macOS / ${{ matrix.os }}
-    needs: guard
+    needs: check-formatting
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -404,10 +346,9 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 90
-  windows-gcc-dev:
+  build-windows-gcc-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.windows.gcc]') && !contains(github.event.head_commit.message, '[skip.windows]') && !contains(github.event.head_commit.message, '[skip.all]') }}
-    name: Windows GCC
-    needs: guard
+    needs: check-formatting
     runs-on: windows-2025
     steps:
       - name: Checkout repository
@@ -484,10 +425,9 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 90
-  windows-msvc-dev:
+  build-windows-msvc-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.windows.vs]') && !contains(github.event.head_commit.message, '[skip.windows]') && !contains(github.event.head_commit.message, '[skip.all]') }}
-    name: Windows MSVC / small memory ${{ matrix.small_memory }}
-    needs: guard
+    needs: check-formatting
     runs-on: windows-2025
     steps:
       - name: Checkout repository
@@ -562,6 +502,55 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 90
+  check-formatting:
+    if: github.repository == 'TLCFEM/suanPan'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Run clang-format
+        run: |
+          wget -q -O "$RUNNER_TEMP/cf" https://github.com/cpp-linter/clang-tools-static-binaries/releases/download/2026.09.01-5fb8802d/clang-format-23_linux-amd64
+          echo "4909c1d145739e829e714bbf91bf2c7d1fcdd8afaedcddb8faa795c18c9f6ed9  $RUNNER_TEMP/cf" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/cf"
+          PATH="$RUNNER_TEMP:$PATH" bash Script/Format.sh
+          git diff --exit-code
+    timeout-minutes: 15
+  cleanup:
+    if: github.event_name == 'push'
+    needs: build-linux-dev
+    secrets:
+      ALL: ${{ secrets.ALL }}
+    uses: ./.github/workflows/maintenance-cleanup.yml
+  compare-benchmarks:
+    needs: build-linux-dev
+    secrets:
+      STATIC_HOST: ${{ secrets.STATIC_HOST }}
+      STATIC_KEY: ${{ secrets.STATIC_KEY }}
+    uses: ./.github/workflows/benchmark-compare.yml
+  run-clang-tidy:
+    needs: check-formatting
+    uses: ./.github/workflows/quality-tidy.yml
+  trigger-cookbook:
+    needs: update-flathub
+    permissions: {}
+    runs-on: ubuntu-slim
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.ALL }}
+        name: Dispatch cookbook workflow
+        run: gh workflow run pdf.yml --repo TLCFEM/constitutive-modelling-cookbook --ref master
+    timeout-minutes: 10
+  update-flathub:
+    if: github.event_name == 'push'
+    needs:
+      - build-linux-dev
+      - build-macos-dev
+      - build-windows-gcc-dev
+      - build-windows-msvc-dev
+    secrets:
+      ALL: ${{ secrets.ALL }}
+    uses: ./.github/workflows/release-flatpak.yml
 name: 'Build: Develop'
 'on':
   pull_request:

@@ -3,10 +3,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 jobs:
   guard:
-    name: Guard
     uses: ./.github/workflows/guard.yml
-  sync:
-    name: Sync mirrors
+  sync-mirrors:
     needs: guard
     permissions:
       contents: read

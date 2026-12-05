@@ -2,8 +2,7 @@ concurrency:
   cancel-in-progress: false
   group: ${{ github.workflow }}-${{ inputs.version }}
 jobs:
-  image-build:
-    name: Build image / ${{ matrix.arch }}
+  build-suanpan-image:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Fetch Dockerfile
@@ -35,9 +34,8 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     timeout-minutes: 600
-  image-publish:
-    name: Publish image
-    needs: image-build
+  publish-suanpan-image:
+    needs: build-suanpan-image
     runs-on: ubuntu-24.04
     steps:
       - name: Log in to Docker Hub

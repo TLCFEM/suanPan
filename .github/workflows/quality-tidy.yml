@@ -1,6 +1,5 @@
 jobs:
-  clang-tidy:
-    name: Run clang-tidy
+  run-clang-tidy:
     permissions:
       contents: read
     runs-on: ubuntu-24.04

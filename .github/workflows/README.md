@@ -1,10 +1,11 @@
 # Workflow conventions
 
 - Workflow display names use `<Category>: <Subject>`, for example `Build: Develop`, `Docker: Latest` and `Quality: Tidy`.
-- Build jobs use `<platform>-<channel>[-<toolchain>]`, for example `linux-dev`, `macos-stable` and `windows-msvc-dev`.
-- Docker jobs use `<image>-build` and `<image>-publish`, for example `image-build` and `base-publish`.
-- Utility jobs use short kebab-case names such as `benchmark-compare`, `delete-package` and `virustotal-scan`.
-- Job IDs stay stable because `needs` references them; set a job `name` for the Actions UI and include matrix values where they help identify a failure, for example `Windows GCC / AVX ${{ matrix.avx }}`.
+- Job IDs use imperative kebab-case `<verb>-<subject>[-<variant>]`, for example `compare-benchmarks`, `check-formatting` and `delete-packages`.
+- Build jobs use `build-<platform>[-<toolchain>]-<channel>[-<variant>]`, for example `build-linux-dev`, `build-macos-stable`, `build-windows-msvc-dev` and `build-linux-dev-mpi`.
+- Docker jobs use `build-<image>-image` and `publish-<image>-image`, for example `build-base-image`, `publish-base-image`, `build-suanpan-image` and `build-cuda-image`.
+- Utility jobs use short imperative names such as `sync-mirrors`, `trigger-cookbook` and `scan-virustotal`; the shared repository gate keeps the reserved name `guard`.
+- Job IDs are also the job display names, so they stay stable and descriptive because `needs` references them.
 - Step names use short imperative phrases such as `Checkout repository`, `Configure and build` and `Upload artifacts`.
 - Reusable workflows live in this folder and are called with `uses: ./.github/workflows/<name>.yml`.
 - Actions are pinned to the latest maintained major tag so Dependabot can update them automatically. Use a `major.minor` tag when the action does not publish a major tag, and fall back to a full version only when no coarser tag exists.

@@ -4,12 +4,8 @@ concurrency:
 env:
   version: 4.4.0
 jobs:
-  guard:
-    name: Guard
-    uses: ./.github/workflows/guard.yml
-  image-build:
+  build-suanpan-image:
     if: ${{ !contains(github.event.head_commit.message, '[skip.all]') }}
-    name: Build image / ${{ matrix.arch }}
     needs: guard
     runs-on: ${{ matrix.runner }}
     steps:
@@ -41,9 +37,10 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     timeout-minutes: 600
-  image-publish:
-    name: Publish image
-    needs: image-build
+  guard:
+    uses: ./.github/workflows/guard.yml
+  publish-suanpan-image:
+    needs: build-suanpan-image
     runs-on: ubuntu-24.04
     steps:
       - name: Log in to Docker Hub

@@ -1,6 +1,5 @@
 jobs:
   delete-deployment:
-    name: Delete deployment
     needs: guard
     permissions: {}
     runs-on: ubuntu-slim
@@ -11,8 +10,7 @@ jobs:
           environment: github-pages
           token: ${{ secrets.ALL }}
     timeout-minutes: 10
-  delete-package:
-    name: Delete packages
+  delete-packages:
     needs: guard
     permissions: {}
     runs-on: ubuntu-latest
@@ -26,7 +24,6 @@ jobs:
           untagged_only: true
     timeout-minutes: 10
   guard:
-    name: Guard
     uses: ./.github/workflows/guard.yml
 name: 'Maintenance: Cleanup'
 'on':

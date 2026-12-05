@@ -1,7 +1,6 @@
 jobs:
   guard:
     if: github.repository == 'TLCFEM/suanPan'
-    name: Guard
     permissions: {}
     runs-on: ubuntu-slim
     steps:

@@ -5,15 +5,7 @@ env:
   ARTIFACT: ''
   SP_TIME: ''
 jobs:
-  clang-tidy:
-    name: Run clang-tidy
-    needs: guard
-    uses: ./.github/workflows/quality-tidy.yml
-  guard:
-    name: Guard
-    uses: ./.github/workflows/guard.yml
-  linux-stable:
-    name: Linux / ${{ matrix.os }} / MKL ${{ matrix.mkl }} / AOCL ${{ matrix.aocl }} / VTK ${{ matrix.vtk }} / AVX ${{ matrix.avx }}
+  build-linux-stable:
     needs: guard
     runs-on: ${{ matrix.os }}
     steps:
@@ -123,8 +115,7 @@ jobs:
           - 'ON'
           - 'OFF'
     timeout-minutes: 60
-  linux-stable-mpi:
-    name: Linux MPI
+  build-linux-stable-mpi:
     needs: guard
     runs-on: ${{ matrix.os }}
     steps:
@@ -203,8 +194,7 @@ jobs:
         os:
           - ubuntu-24.04
     timeout-minutes: 60
-  macos-stable:
-    name: macOS / ${{ matrix.os }}
+  build-macos-stable:
     needs: guard
     runs-on: ${{ matrix.os }}
     steps:
@@ -286,29 +276,7 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 100
-  virustotal-scan:
-    if: github.event_name == 'push'
-    name: VirusTotal scan
-    needs:
-      - linux-stable
-      - linux-stable-mpi
-      - macos-stable
-      - windows-msvc-stable
-      - windows-gcc-stable
-    runs-on: ubuntu-slim
-    steps:
-      - name: Prepare scan
-        run: |
-          echo "SP_TIME=daily-$(date +%y%m%d)" >> "$GITHUB_ENV"
-      - name: Scan with VirusTotal
-        uses: cssnr/virustotal-action@v2
-        with:
-          release_heading: '### 🛡️ VirusTotal Results'
-          release_id: ${{ env.SP_TIME }}
-          vt_api_key: ${{ secrets.VIRUSTOTAL_KEY }}
-    timeout-minutes: 15
-  windows-gcc-stable:
-    name: Windows GCC / AVX ${{ matrix.avx }} / VTK ${{ matrix.vtk }}
+  build-windows-gcc-stable:
     needs: guard
     runs-on: windows-2025
     steps:
@@ -399,8 +367,7 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 120
-  windows-msvc-stable:
-    name: Windows MSVC / AVX ${{ matrix.avx }}
+  build-windows-msvc-stable:
     needs: guard
     runs-on: windows-2025
     steps:
@@ -535,6 +502,31 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 120
+  guard:
+    uses: ./.github/workflows/guard.yml
+  run-clang-tidy:
+    needs: guard
+    uses: ./.github/workflows/quality-tidy.yml
+  scan-virustotal:
+    if: github.event_name == 'push'
+    needs:
+      - build-linux-stable
+      - build-linux-stable-mpi
+      - build-macos-stable
+      - build-windows-gcc-stable
+      - build-windows-msvc-stable
+    runs-on: ubuntu-slim
+    steps:
+      - name: Prepare scan
+        run: |
+          echo "SP_TIME=daily-$(date +%y%m%d)" >> "$GITHUB_ENV"
+      - name: Scan with VirusTotal
+        uses: cssnr/virustotal-action@v2
+        with:
+          release_heading: '### 🛡️ VirusTotal Results'
+          release_id: ${{ env.SP_TIME }}
+          vt_api_key: ${{ secrets.VIRUSTOTAL_KEY }}
+    timeout-minutes: 15
 name: 'Build: Stable'
 'on':
   pull_request:

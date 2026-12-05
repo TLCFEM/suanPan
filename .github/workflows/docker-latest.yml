@@ -2,11 +2,7 @@ concurrency:
   cancel-in-progress: true
   group: ${{ github.workflow }}-${{ github.ref }}
 jobs:
-  guard:
-    name: Guard
-    uses: ./.github/workflows/guard.yml
-  image-build:
-    name: Build image / ${{ matrix.arch }}
+  build-suanpan-image:
     needs: guard
     runs-on: ${{ matrix.runner }}
     steps:
@@ -43,10 +39,11 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     timeout-minutes: 1200
-  image-publish:
-    name: Publish image
+  guard:
+    uses: ./.github/workflows/guard.yml
+  publish-suanpan-image:
     needs:
-      - image-build
+      - build-suanpan-image
     runs-on: ubuntu-latest
     steps:
       - name: Log in to Docker Hub

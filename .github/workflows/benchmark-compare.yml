@@ -1,7 +1,6 @@
 jobs:
-  compare:
+  compare-benchmarks:
     continue-on-error: true
-    name: Compare benchmarks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

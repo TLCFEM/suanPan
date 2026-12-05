@@ -1,6 +1,7 @@
 jobs:
-  flatpak:
-    name: Update Flathub
+  guard:
+    uses: ./.github/workflows/guard.yml
+  update-flathub:
     needs: guard
     permissions:
       contents: read
@@ -38,9 +39,6 @@ jobs:
           title: Update commit ${{ steps.commit.outputs.sha }}
           token: ${{ secrets.ALL }}
     timeout-minutes: 30
-  guard:
-    name: Guard
-    uses: ./.github/workflows/guard.yml
 name: 'Release: Flatpak'
 'on':
   workflow_call:
