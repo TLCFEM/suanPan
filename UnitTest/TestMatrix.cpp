@@ -1,6 +1,7 @@
 #include "CatchHeader.h"
 
 #include <Domain/MetaMat/MetaMat>
+#include <sstream>
 
 namespace {
     template<typename MT, typename ET, std::invocable T> void test_mat_solve(MT& A, const Mat<ET>& D, const Col<ET>& C, T clear_mat) {
@@ -763,3 +764,32 @@ TEST_CASE("Aligned Round", "[Matrix.Utility]") {
     REQUIRE(8 == round_up<double>(8));
     REQUIRE(16 == round_up<float>(8));
 }
+
+#if defined(SUANPAN_DISTRIBUTED) && defined(SUANPAN_MKL)
+TEST_CASE("LIS Default Solver", "[Matrix.Sparse][LIS]") {
+    constexpr uword n = 400;
+
+    SparseMatClusterLIS<double> A(n, n, 4 * n);
+
+    Col<double> exact(n);
+    for(uword I = 0; I < n; ++I) exact(I) = std::sin(.1 * static_cast<double>(I + 1));
+
+    // non-symmetric banded system with a large diagonal magnitude spread
+    for(uword I = 0; I < n; ++I) {
+        const auto scale = std::pow(10., -3. + 6. * static_cast<double>(I) / static_cast<double>(n - 1));
+        A.at(I, I) += 4. * scale;
+        if(I > 0) A.at(I, I - 1) += -1.2 * scale;
+        if(I + 1 < n) A.at(I, I + 1) += -.6 * scale;
+        if(I + 2 < n) A.at(I, I + 2) += .3 * scale;
+    }
+
+    const Col<double> rhs = A * exact;
+
+    std::istringstream empty;
+    A.get_solver_setting().set_lis_option(empty);
+
+    Col<double> sol;
+    REQUIRE(0 == A.solve(sol, rhs));
+    REQUIRE(arma::norm(sol - exact, "inf") < 1E-8);
+}
+#endif
