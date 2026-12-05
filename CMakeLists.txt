@@ -169,8 +169,12 @@ if (SP_ENABLE_MKL)
         message(NOTICE "64-bit indexing is enabled.")
         add_compile_definitions(SUANSPAN_64BIT_INT)
         add_compile_definitions(EZP_INT64)
+        # keep the vendored LIS ABI in sync with the ezp index width
+        set(EZP_USE_64BIT_INT ON CACHE BOOL "" FORCE)
         set(MKL_INTERFACE ilp64)
     else ()
+        # avoid a stale ON value when reconfiguring an existing build tree
+        set(EZP_USE_64BIT_INT OFF CACHE BOOL "" FORCE)
         set(MKL_INTERFACE lp64)
     endif ()
     if (SP_ENABLE_MPI)
