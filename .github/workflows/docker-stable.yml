@@ -1,12 +1,12 @@
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
 env:
   version: 4.4.0
 jobs:
   guard:
-    if: github.repository == 'TLCFEM/suanPan'
-    runs-on: ubuntu-slim
-    steps:
-      - run: echo "Hello, World!"
-  linux-base:
+    uses: ./.github/workflows/guard.yml
+  image-build:
     if: ${{ !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: guard
     runs-on: ${{ matrix.runner }}
@@ -39,8 +39,8 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     timeout-minutes: 600
-  linux-combine:
-    needs: linux-base
+  image-publish:
+    needs: image-build
     runs-on: ubuntu-24.04
     steps:
       - name: Login Docker
@@ -56,17 +56,23 @@ jobs:
           username: ${{ github.actor }}
       - name: Buildx
         uses: docker/setup-buildx-action@v4
-      - name: Combine
+      - env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        name: Combine
         run: |
-          VERSION="${{ env.version }}"
-          VERSION="${VERSION%.0}"
-          docker buildx imagetools create -t tlcfem/suanpan:${VERSION} tlcfem/suanpan:${{ env.version }}-amd64 tlcfem/suanpan:${{ env.version }}-arm64
-          docker buildx imagetools create -t ghcr.io/tlcfem/suanpan:${VERSION} tlcfem/suanpan:${VERSION}
-          JWT=$(curl -s -H "Content-Type: application/json" -X POST -d "{\"username\": \"${{ secrets.DOCKERHUB_USERNAME }}\", \"password\": \"${{ secrets.DOCKERHUB_TOKEN }}\"}" https://hub.docker.com/v2/users/login/ | jq -r .token)
-          curl -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan/tags/${{ env.version }}-amd64/
-          curl -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan/tags/${{ env.version }}-arm64/
-name: Docker Stable
+          VERSION="${version%.0}"
+          docker buildx imagetools create -t "tlcfem/suanpan:${VERSION}" "tlcfem/suanpan:${version}-amd64" "tlcfem/suanpan:${version}-arm64"
+          docker buildx imagetools create -t "ghcr.io/tlcfem/suanpan:${VERSION}" "tlcfem/suanpan:${VERSION}"
+          JWT=$(curl -fsS -H "Content-Type: application/json" -X POST --data "$(jq -cn --arg username "$DOCKERHUB_USERNAME" --arg password "$DOCKERHUB_TOKEN" '{username: $username, password: $password}')" https://hub.docker.com/v2/users/login/ | jq -er .token)
+          curl -fsS -X DELETE -H "Authorization: JWT $JWT" "https://hub.docker.com/v2/repositories/tlcfem/suanpan/tags/${version}-amd64/"
+          curl -fsS -X DELETE -H "Authorization: JWT $JWT" "https://hub.docker.com/v2/repositories/tlcfem/suanpan/tags/${version}-arm64/"
+    timeout-minutes: 30
+name: 'Docker: Stable'
 'on':
   push:
     branches:
       - master
+permissions:
+  contents: read
+  packages: write

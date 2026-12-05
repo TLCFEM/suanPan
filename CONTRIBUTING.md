@@ -224,11 +224,11 @@ Add a new section at the top of `CHANGELOG.md` for the release. Describe user-vi
 
 ### 2. Merge the release to `master`
 
-Open a pull request from `dev` to `master` and merge it after CI passes. Merging to `master` triggers the `Stable` CI/CD workflow.
+Open a pull request from `dev` to `master` and merge it after CI passes. Merging to `master` triggers the `Build: Stable` CI/CD workflow.
 
 ### 3. Promote the CI release
 
-1. Open the Actions tab and wait for the `Stable` workflow for the release merge commit to finish. It creates a prerelease tagged `daily-YYMMDD` and uploads the platform archives.
+1. Open the Actions tab and wait for the `Build: Stable` workflow for the release merge commit to finish. It creates a prerelease tagged `daily-YYMMDD` and uploads the platform archives.
 2. Open the repository's Releases page and edit the `daily-YYMMDD` release.
 3. Rename the tag to `suanPan-vX.Y.Z`.
 4. Set the release title to `suanPan vX.Y.Z`.
@@ -256,7 +256,7 @@ The spec uses the `rpkg` `git_dir_*` macros, so build from the release tag or th
 
 ### 6. Create the Flatpak release pull request
 
-1. Run the `Flatpak` workflow from the Actions tab, or open the pull request manually.
+1. Run the `Release: Flatpak` workflow from the Actions tab, or open the pull request manually.
 2. The pull request must target `flathub/io.github.tlcfem.suanPan` on the `beta` branch.
 3. Update the pinned source commit and the release date in `io.github.tlcfem.suanPan.yml`.
 4. Confirm that the pinned commit is the release commit, not an arbitrary `dev` commit.
@@ -287,7 +287,7 @@ The tag triggers the Read the Docs build for that version. Confirm that the new 
 - [ ] `CITATION.cff` date and version updated
 - [ ] `CHANGELOG.md` entry added
 - [ ] Release merged to `master`
-- [ ] `Stable` workflow completed successfully
+- [ ] `Build: Stable` workflow completed successfully
 - [ ] `daily-YYMMDD` release renamed to `suanPan-vX.Y.Z` with release notes
 - [ ] Fedora rpkg/COPR build triggered and green
 - [ ] Snapcraft builds triggered and promoted

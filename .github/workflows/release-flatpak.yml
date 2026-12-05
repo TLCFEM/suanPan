@@ -11,7 +11,9 @@ jobs:
           fetch-depth: 0
       - id: commit
         name: Commit
-        run: git fetch origin dev && echo "sha=$(git rev-parse origin/dev)" >> "$GITHUB_OUTPUT"
+        run: |
+          git fetch origin dev
+          echo "sha=$(git rev-parse origin/dev)" >> "$GITHUB_OUTPUT"
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -34,12 +36,15 @@ jobs:
           path: flathub
           title: Update commit ${{ steps.commit.outputs.sha }}
           token: ${{ secrets.ALL }}
+    timeout-minutes: 30
   guard:
-    if: github.repository == 'TLCFEM/suanPan'
-    runs-on: ubuntu-slim
-    steps:
-      - run: echo "Hello, World!"
-name: Flatpak
+    uses: ./.github/workflows/guard.yml
+name: 'Release: Flatpak'
 'on':
-  workflow_call: null
+  workflow_call:
+    secrets:
+      ALL:
+        required: true
   workflow_dispatch: null
+permissions:
+  contents: read

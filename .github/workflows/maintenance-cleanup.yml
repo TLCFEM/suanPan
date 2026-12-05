@@ -1,6 +1,7 @@
 jobs:
-  deployment:
+  delete-deployment:
     needs: guard
+    permissions: {}
     runs-on: ubuntu-slim
     steps:
       - name: Delete Deployment
@@ -8,13 +9,10 @@ jobs:
         with:
           environment: github-pages
           token: ${{ secrets.ALL }}
-  guard:
-    if: github.repository == 'TLCFEM/suanPan'
-    runs-on: ubuntu-slim
-    steps:
-      - run: echo "Hello, World!"
-  package:
+    timeout-minutes: 10
+  delete-package:
     needs: guard
+    permissions: {}
     runs-on: ubuntu-latest
     steps:
       - name: Delete Package
@@ -24,7 +22,14 @@ jobs:
           package_name: suanpan
           token: ${{ secrets.ALL }}
           untagged_only: true
-name: Delete
+    timeout-minutes: 10
+  guard:
+    uses: ./.github/workflows/guard.yml
+name: 'Maintenance: Cleanup'
 'on':
-  workflow_call: null
+  workflow_call:
+    secrets:
+      ALL:
+        required: true
   workflow_dispatch: null
+permissions: {}

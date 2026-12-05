@@ -1,0 +1,11 @@
+jobs:
+  guard:
+    if: github.repository == 'TLCFEM/suanPan'
+    permissions: {}
+    runs-on: ubuntu-slim
+    steps:
+      - run: echo "Hello, World!"
+    timeout-minutes: 5
+name: 'Internal: Guard'
+'on':
+  workflow_call: null

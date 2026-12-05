@@ -1,0 +1,40 @@
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+jobs:
+  guard:
+    uses: ./.github/workflows/guard.yml
+  sync:
+    needs: guard
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - env:
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_SYNC }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_SYNC }}
+        name: Push
+        uses: nick-fields/retry@v4
+        with:
+          command: |
+            git config user.name "Theodore Chang"
+            git config user.email "tlcfem@gmail.com"
+            git push "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITHUB_REPOSITORY}.git" "+HEAD:refs/heads/${GITHUB_REF_NAME}" --follow-tags
+            git push "https://tlcfem:${CODEBERG_TOKEN}@codeberg.org/${GITHUB_REPOSITORY}.git" "+HEAD:refs/heads/${GITHUB_REF_NAME}" --follow-tags
+          max_attempts: 3
+          retry_on: error
+          timeout_minutes: 5
+    timeout-minutes: 10
+name: 'Maintenance: Sync'
+'on':
+  push:
+    branches:
+      - dev
+      - master
+  workflow_dispatch: null
+permissions:
+  contents: read

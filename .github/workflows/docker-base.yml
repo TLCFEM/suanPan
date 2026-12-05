@@ -2,14 +2,9 @@ concurrency:
   cancel-in-progress: true
   group: ${{ github.workflow }}-${{ github.ref }}
 jobs:
-  guard:
-    if: github.repository == 'TLCFEM/suanPan'
-    runs-on: ubuntu-slim
-    steps:
-      - run: echo "Hello, World!"
-  ide-image-base:
+  base-build:
     needs: guard
-    runs-on: ${{ matrix.arch == 'amd64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Clone
         uses: actions/checkout@v7
@@ -33,12 +28,14 @@ jobs:
           tags: tlcfem/suanpan-env:${{ matrix.arch }}
     strategy:
       matrix:
-        arch:
-          - amd64
-          - arm64
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     timeout-minutes: 3000
-  ide-image-combine:
-    needs: ide-image-base
+  base-publish:
+    needs: base-build
     runs-on: ubuntu-24.04
     steps:
       - name: Login
@@ -48,13 +45,17 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
       - name: Buildx
         uses: docker/setup-buildx-action@v4
-      - name: Combine
+      - env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        name: Combine
         run: |
           docker buildx imagetools create -t tlcfem/suanpan-env:latest tlcfem/suanpan-env:amd64 tlcfem/suanpan-env:arm64
-          JWT=$(curl -s -H "Content-Type: application/json" -X POST -d "{\"username\": \"${{ secrets.DOCKERHUB_USERNAME }}\", \"password\": \"${{ secrets.DOCKERHUB_TOKEN }}\"}" https://hub.docker.com/v2/users/login/ | jq -r .token)
-          curl -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan-env/tags/amd64/
-          curl -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan-env/tags/arm64/
-  ide-image-cuda:
+          JWT=$(curl -fsS -H "Content-Type: application/json" -X POST --data "$(jq -cn --arg username "$DOCKERHUB_USERNAME" --arg password "$DOCKERHUB_TOKEN" '{username: $username, password: $password}')" https://hub.docker.com/v2/users/login/ | jq -er .token)
+          curl -fsS -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan-env/tags/amd64/
+          curl -fsS -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan-env/tags/arm64/
+    timeout-minutes: 30
+  cuda-build:
     needs: guard
     runs-on: ubuntu-24.04
     steps:
@@ -77,8 +78,12 @@ jobs:
           push: true
           tags: tlcfem/suanpan-env:cuda
     timeout-minutes: 3000
-name: Docker Base Image
+  guard:
+    uses: ./.github/workflows/guard.yml
+name: 'Docker: Base'
 'on':
   schedule:
     - cron: 30 5 1 * *
   workflow_dispatch: null
+permissions:
+  contents: read

@@ -1,38 +1,47 @@
 concurrency:
   cancel-in-progress: true
-  group: ${{ github.workflow }}-${{ github.ref_name }}
+  group: ${{ github.workflow }}-${{ github.ref }}
 env:
   ARTIFACT: ''
   COVERAGE: ''
   IOMP: ''
   SP_TIME: ''
 jobs:
-  compare:
+  benchmark-compare:
     needs: linux-dev
-    secrets: inherit
-    uses: ./.github/workflows/compare.yml
+    secrets:
+      STATIC_HOST: ${{ secrets.STATIC_HOST }}
+      STATIC_KEY: ${{ secrets.STATIC_KEY }}
+    uses: ./.github/workflows/benchmark-compare.yml
+  clang-tidy:
+    needs: guard
+    uses: ./.github/workflows/quality-tidy.yml
+  cleanup:
+    if: github.event_name == 'push'
+    needs: linux-dev
+    secrets:
+      ALL: ${{ secrets.ALL }}
+    uses: ./.github/workflows/maintenance-cleanup.yml
   cookbook:
     needs: flatpak
+    permissions: {}
     runs-on: ubuntu-slim
     steps:
       - env:
           GH_TOKEN: ${{ secrets.ALL }}
         name: Cookbook
         run: gh workflow run pdf.yml --repo TLCFEM/constitutive-modelling-cookbook --ref master
-  delete:
-    if: github.event_name == 'push'
-    needs: linux-dev
-    secrets: inherit
-    uses: ./.github/workflows/delete.yml
+    timeout-minutes: 10
   flatpak:
     if: github.event_name == 'push'
     needs:
       - linux-dev
       - macos-dev
-      - windows-dev
+      - windows-msvc-dev
       - windows-gcc-dev
-    secrets: inherit
-    uses: ./.github/workflows/flatpak.yml
+    secrets:
+      ALL: ${{ secrets.ALL }}
+    uses: ./.github/workflows/release-flatpak.yml
   guard:
     if: github.repository == 'TLCFEM/suanPan'
     runs-on: ubuntu-24.04
@@ -41,17 +50,17 @@ jobs:
         uses: actions/checkout@v7
       - name: Formatting
         run: |
-          wget -q -O /usr/local/bin/cf https://github.com/cpp-linter/clang-tools-static-binaries/releases/download/2026.09.01-5fb8802d/clang-format-23_linux-amd64
-          chmod +x /usr/local/bin/cf
-          bash Script/Format.sh
+          wget -q -O "$RUNNER_TEMP/cf" https://github.com/cpp-linter/clang-tools-static-binaries/releases/download/2026.09.01-5fb8802d/clang-format-23_linux-amd64
+          echo "4909c1d145739e829e714bbf91bf2c7d1fcdd8afaedcddb8faa795c18c9f6ed9  $RUNNER_TEMP/cf" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/cf"
+          PATH="$RUNNER_TEMP:$PATH" bash Script/Format.sh
           git diff --exit-code
-  clang-tidy:
-    needs: guard
-    uses: ./.github/workflows/tidy.yml
+    timeout-minutes: 15
   linux-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.linux]') && !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: guard
     permissions:
+      contents: read
       id-token: write
     runs-on: ${{ matrix.os }}
     steps:
@@ -60,7 +69,7 @@ jobs:
         with:
           submodules: recursive
       - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+        uses: hendrikmuhs/ccache-action@v1
         with:
           key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler.c }}-${{ matrix.vtk }}-${{ matrix.avx }}-${{ matrix.mkl }}-${{ matrix.aocl }}
           max-size: 1G
@@ -170,13 +179,16 @@ jobs:
         with:
           name: Results-${{ github.sha }}
           path: ./build/Results
-      - if: ${{ matrix.os == 'ubuntu-24.04-arm' && env.COVERAGE == 'ON' && matrix.aocl == 'OFF' }}
+      - env:
+          STATIC_HOST: ${{ secrets.STATIC_HOST }}
+          STATIC_KEY: ${{ secrets.STATIC_KEY }}
+        if: ${{ matrix.os == 'ubuntu-24.04-arm' && env.COVERAGE == 'ON' && matrix.aocl == 'OFF' }}
         name: Cache
         run: |
-          echo "${{ secrets.STATIC_KEY }}" > key.pem
-          chmod 600 key.pem
-          scp -i key.pem -o StrictHostKeyChecking=no ./build/Results.tar.gz ${{ secrets.STATIC_HOST }}:~/Documents/fleet/hub/suanpan-results/Results-${{ github.sha }}.tar.gz
-          rm -f key.pem
+          umask 077
+          trap 'rm -f key.pem' EXIT
+          printf '%s\n' "$STATIC_KEY" > key.pem
+          scp -i key.pem -o StrictHostKeyChecking=no ./build/Results.tar.gz "$STATIC_HOST:~/Documents/fleet/hub/suanpan-results/Results-${GITHUB_SHA}.tar.gz"
       - env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         if: ${{ hashFiles('./build/coverage.info') != '' }}
@@ -207,21 +219,10 @@ jobs:
               cpp: icpx
               fortran: ifx
             mkl: 'OFF'
-          - aocl: 'ON'
-            compiler:
-              c: icx
-              cpp: icpx
-              fortran: ifx
-          - aocl: 'ON'
-            mkl: 'ON'
           - compiler:
               c: icx
               cpp: icpx
               fortran: ifx
-            os: ubuntu-24.04-arm
-          - aocl: 'ON'
-            os: ubuntu-24.04-arm
-          - mkl: 'ON'
             os: ubuntu-24.04-arm
         mkl:
           - 'OFF'
@@ -241,7 +242,7 @@ jobs:
         with:
           submodules: recursive
       - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+        uses: hendrikmuhs/ccache-action@v1
         with:
           key: ${{ github.job }}-${{ matrix.os }}
           max-size: 1G
@@ -302,7 +303,7 @@ jobs:
         with:
           submodules: recursive
       - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+        uses: hendrikmuhs/ccache-action@v1
         with:
           key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler }}-${{ matrix.vtk }}
           max-size: 1G
@@ -389,87 +390,8 @@ jobs:
           - RelWithDebInfo
         compiler:
           - clang
-        exclude:
-          - compiler: gcc
-            vtk: 'ON'
         os:
           - macos-26-xlarge
-        vtk:
-          - 'ON'
-    timeout-minutes: 90
-  windows-dev:
-    if: ${{ !contains(github.event.head_commit.message, '[skip.windows.vs]') && !contains(github.event.head_commit.message, '[skip.windows]') && !contains(github.event.head_commit.message, '[skip.all]') }}
-    needs: guard
-    runs-on: windows-2025
-    steps:
-      - name: Clone
-        uses: actions/checkout@v7
-        with:
-          submodules: recursive
-      - name: Golang
-        uses: actions/setup-go@v7
-        with:
-          cache: false
-      - if: matrix.mkl == 'ON'
-        name: MKL
-        run: |
-          C:/msys64/usr/bin/wget.exe -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/22e1bcc9-3bba-4d66-8b82-96b963fff5a3/intel-onemkl-2026.2.2.9_offline.exe
-          C:/msys64/usr/bin/wget.exe -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/749d20f8-fa1d-4838-a07f-1375db9ee482/intel-fortran-compiler-2026.2.1.9_offline.exe
-          intel-onemkl-2026.2.2.9_offline.exe -s -a --silent --eula accept
-          intel-fortran-compiler-2026.2.1.9_offline.exe -s -a --silent --eula accept
-        shell: cmd
-      - if: matrix.vtk == 'ON'
-        name: VTK
-        run: |
-          C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-win.7z
-          7z x VTK-9.7.2-win.7z
-      - name: Compile
-        run: |
-          go build Checker/updater.go
-          if (Test-Path "C:/Program Files (x86)/Intel/oneAPI/") {
-            cmd.exe "/K" '"C:\Program Files (x86)\Intel\oneAPI\setvars.bat" && powershell'
-          }
-          cmake -G "${{ matrix.compiler }}" -T fortran=ifx -S . -B build `
-          -DCMAKE_BUILD_TYPE=${{ matrix.build }} `
-          -DCMAKE_INSTALL_PREFIX=build/dist `
-          -DSP_ENABLE_ARMA_SMALL_MEMORY=${{ matrix.small_memory }} `
-          -DSP_ENABLE_AVX2=${{ matrix.avx }} `
-          -DSP_ENABLE_MKL=${{ matrix.mkl }} `
-          -DSP_ENABLE_SHARED_MKL=OFF `
-          -DSP_ENABLE_VTK=${{ matrix.vtk }} `
-          -DVTK_PATH=D:/a/suanPan/suanPan/lib/cmake/vtk-9.7/
-          cmake --build build --target install --config ${{ matrix.build }} -j 4
-          cp ./updater.exe build/dist/bin
-      - name: Pack
-        run: |
-          file_name="suanPan-win"
-          file_name+=$([[ "${{ matrix.build }}" == "Debug" ]] && echo "-debug" || echo "-release")
-          file_name+=$([[ "${{ matrix.mkl }}" == "ON" ]] && echo "-mkl" || echo "-openblas")
-          file_name+=$([[ "${{ matrix.avx }}" == "ON" ]] && echo "-avx" || echo "-no-avx")
-          [[ "${{ matrix.vtk }}" == "ON" ]] && file_name+="-vtk"
-          echo "ARTIFACT=$file_name" >> "$GITHUB_ENV"
-          ./Script/win-patcher.sh build/dist/bin/suanPan.exe
-          ./build/dist/bin/suanPan.exe -v
-        shell: bash
-      - name: Upload
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.ARTIFACT }}
-          path: build/dist/bin
-    strategy:
-      fail-fast: false
-      matrix:
-        avx:
-          - 'OFF'
-        build:
-          - Release
-        compiler:
-          - Visual Studio 18 2026
-        mkl:
-          - 'OFF'
-        small_memory:
-          - 'ON'
-          - 'OFF'
         vtk:
           - 'ON'
     timeout-minutes: 90
@@ -489,11 +411,13 @@ jobs:
       - name: GCC
         run: |
           C:/msys64/usr/bin/wget.exe -q https://github.com/brechtsanders/winlibs_mingw/releases/download/15.3.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z
+          if ((Get-FileHash winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z -Algorithm SHA256).Hash -ne '7BD06101E7A472B41506B13F79B2C56E3369DA13A72165CBE8FD8A18B6E9D116') { throw 'WinLibs checksum mismatch' }
           7z x winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z
       - if: matrix.vtk == 'ON'
         name: VTK
         run: |
           C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-win-gcc.7z
+          if ((Get-FileHash VTK-9.7.2-win-gcc.7z -Algorithm SHA256).Hash -ne '7368DE2AC222D5BDC30B5674B0624D2557B8B8E8E36C85FA95CBC7031AD1F06E') { throw 'VTK checksum mismatch' }
           7z x VTK-9.7.2-win-gcc.7z -oVTK
       - name: Compile
         run: |
@@ -550,7 +474,84 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 90
-name: Develop
+  windows-msvc-dev:
+    if: ${{ !contains(github.event.head_commit.message, '[skip.windows.vs]') && !contains(github.event.head_commit.message, '[skip.windows]') && !contains(github.event.head_commit.message, '[skip.all]') }}
+    needs: guard
+    runs-on: windows-2025
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Golang
+        uses: actions/setup-go@v7
+        with:
+          cache: false
+      - if: matrix.mkl == 'ON'
+        name: MKL
+        run: |
+          C:/msys64/usr/bin/wget.exe -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/22e1bcc9-3bba-4d66-8b82-96b963fff5a3/intel-onemkl-2026.2.2.9_offline.exe
+          C:/msys64/usr/bin/wget.exe -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/749d20f8-fa1d-4838-a07f-1375db9ee482/intel-fortran-compiler-2026.2.1.9_offline.exe
+          intel-onemkl-2026.2.2.9_offline.exe -s -a --silent --eula accept
+          intel-fortran-compiler-2026.2.1.9_offline.exe -s -a --silent --eula accept
+        shell: cmd
+      - if: matrix.vtk == 'ON'
+        name: VTK
+        run: |
+          C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-win.7z
+          if ((Get-FileHash VTK-9.7.2-win.7z -Algorithm SHA256).Hash -ne 'F70FE0E47366C03A70A1108CC9F2F9D6874E4283E8E95635E676D7D3BD86D6A6') { throw 'VTK checksum mismatch' }
+          7z x VTK-9.7.2-win.7z
+      - name: Compile
+        run: |
+          go build Checker/updater.go
+          if (Test-Path "C:/Program Files (x86)/Intel/oneAPI/") {
+            cmd.exe "/K" '"C:\Program Files (x86)\Intel\oneAPI\setvars.bat" && powershell'
+          }
+          cmake -G "${{ matrix.compiler }}" -T fortran=ifx -S . -B build `
+          -DCMAKE_BUILD_TYPE=${{ matrix.build }} `
+          -DCMAKE_INSTALL_PREFIX=build/dist `
+          -DSP_ENABLE_ARMA_SMALL_MEMORY=${{ matrix.small_memory }} `
+          -DSP_ENABLE_AVX2=${{ matrix.avx }} `
+          -DSP_ENABLE_MKL=${{ matrix.mkl }} `
+          -DSP_ENABLE_SHARED_MKL=OFF `
+          -DSP_ENABLE_VTK=${{ matrix.vtk }} `
+          -DVTK_PATH=D:/a/suanPan/suanPan/lib/cmake/vtk-9.7/
+          cmake --build build --target install --config ${{ matrix.build }} -j 4
+          cp ./updater.exe build/dist/bin
+      - name: Pack
+        run: |
+          file_name="suanPan-win"
+          file_name+=$([[ "${{ matrix.build }}" == "Debug" ]] && echo "-debug" || echo "-release")
+          file_name+=$([[ "${{ matrix.mkl }}" == "ON" ]] && echo "-mkl" || echo "-openblas")
+          file_name+=$([[ "${{ matrix.avx }}" == "ON" ]] && echo "-avx" || echo "-no-avx")
+          [[ "${{ matrix.vtk }}" == "ON" ]] && file_name+="-vtk"
+          echo "ARTIFACT=$file_name" >> "$GITHUB_ENV"
+          ./Script/win-patcher.sh build/dist/bin/suanPan.exe
+          ./build/dist/bin/suanPan.exe -v
+        shell: bash
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: build/dist/bin
+    strategy:
+      fail-fast: false
+      matrix:
+        avx:
+          - 'OFF'
+        build:
+          - Release
+        compiler:
+          - Visual Studio 18 2026
+        mkl:
+          - 'OFF'
+        small_memory:
+          - 'ON'
+          - 'OFF'
+        vtk:
+          - 'ON'
+    timeout-minutes: 90
+name: 'Build: Develop'
 'on':
   pull_request:
     branches:
@@ -558,3 +559,5 @@ name: Develop
   push:
     branches:
       - dev
+permissions:
+  contents: read
