@@ -33,8 +33,7 @@
 #include <Solver/Solver.h>
 #include <Step/ArcLength.h>
 #include <Toolbox/Expression.h>
-#include <Toolbox/sort_color.hpp>
-#include <Toolbox/sort_rcm.h>
+#include <Toolbox/graph.h>
 #include <ranges>
 
 Domain::Domain(const unsigned T)
@@ -814,9 +813,9 @@ void Domain::set_color_model(const ColorMethod B) {
 
 const std::vector<std::vector<unsigned>>& Domain::get_color_map() const { return color_map; }
 
-std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_connectivity(const bool all_elements) {
+std::pair<std::vector<unsigned>, suanpan::csr_graph> Domain::get_element_connectivity(const bool all_elements) {
     // node tag <--> pool of connected elements
-    suanpan::unordered_map<uword, suanpan::unordered_set<unsigned>> node_register;
+    suanpan::unordered_map<uword, std::vector<unsigned>> node_register;
 
     // element tag mapping
     std::vector<unsigned> element_map; // new_idx -> old_tag
@@ -826,8 +825,8 @@ std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_c
 
     auto populate = [&](const shared_ptr<Element>& t_element) {
         element_map.emplace_back(t_element->get_tag());
-        suanpan::for_all(t_element->get_node_encoding(), [&](const uword t_node) { node_register[t_node].insert(element_tag); });
-        element_tag++;
+        for(const auto t_node : t_element->get_node_encoding()) node_register[t_node].emplace_back(element_tag);
+        ++element_tag;
     };
 
     if(all_elements)
@@ -835,11 +834,12 @@ std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_c
     else
         for(auto& t_element : element_pond.get()) populate(t_element);
 
-    suanpan::graph<unsigned> element_register(element_tag);
+    std::vector<std::vector<unsigned>> adjacency(element_tag);
 
-    suanpan::for_all(node_register, [&](const std::pair<uword, suanpan::unordered_set<unsigned>>& t_node) { for(const auto& t_element = t_node.second; const auto I : t_element) element_register[I].insert(t_element.cbegin(), t_element.cend()); });
+    for(const auto& [node, elements] : node_register)
+        for(const auto I : elements) adjacency[I].insert(adjacency[I].end(), elements.cbegin(), elements.cend());
 
-    return std::make_pair(std::move(element_map), std::move(element_register));
+    return {std::move(element_map), suanpan::csr_graph::from_adjacency(std::move(adjacency))};
 }
 
 const DomainBase::TagMap& Domain::get_compact_node_map() const { return compact_node; }
@@ -870,32 +870,33 @@ int Domain::reorder_dof() {
 
     // RCM optimization
     // collect connectivity
-    std::vector<suanpan::unordered_set<uword>> adjacency(dof_counter);
+    std::vector<std::vector<unsigned>> adjacency(dof_counter);
     suanpan::for_all(element_pond.get(), [&](const shared_ptr<Element>& t_element) {
         t_element->update_dof_encoding();
-        for(auto& t_encoding = t_element->get_dof_encoding(); const auto I : t_encoding) adjacency[I].insert(t_encoding.cbegin(), t_encoding.cend());
+        for(auto& t_encoding = t_element->get_dof_encoding(); const auto I : t_encoding) adjacency[I].insert(adjacency[I].end(), t_encoding.cbegin(), t_encoding.cend());
     });
 
     // for nonlinear constraint
     // need to consider all constraints including inactive ones
     suanpan::for_all(constraint_pond, [&](const dual<Constraint>& t_constraint) {
         if(!t_constraint.second->is_connected()) return;
-        std::set<uword> t_encoding;
+        std::vector<unsigned> t_encoding;
         for(const auto t_tag : t_constraint.second->get_involving_nodes(shared_from_this()))
             if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) {
                 auto& t_dof = t_node->get_original_dof();
-                t_encoding.insert(t_dof.cbegin(), t_dof.cend());
+                t_encoding.insert(t_encoding.end(), t_dof.cbegin(), t_dof.cend());
             }
-        for(const auto t_dof : t_encoding) adjacency[t_dof].insert(t_encoding.cbegin(), t_encoding.cend());
+        for(const auto t_dof : t_encoding) adjacency[t_dof].insert(adjacency[t_dof].end(), t_encoding.cbegin(), t_encoding.cend());
     });
 
-    const auto idx_rcm = sort_rcm(adjacency);
+    const auto graph = suanpan::csr_graph::from_adjacency(std::move(adjacency));
+    const auto idx_rcm = suanpan::rcm(graph);
     const uvec idx_sorted = sort_index(idx_rcm);
 
     // get bandwidth
     auto low_bw = 0, up_bw = 0;
     for(unsigned i{0}; i < dof_counter; ++i)
-        for(const auto j : adjacency[idx_rcm(i)]) {
+        for(const auto j : graph[idx_rcm(i)]) {
             if(const auto t_bw = static_cast<int>(idx_sorted(j)) - static_cast<int>(i); t_bw > low_bw) low_bw = t_bw;
             else if(t_bw < up_bw) up_bw = t_bw;
         }
@@ -914,11 +915,9 @@ int Domain::reorder_dof() {
 int Domain::assign_color() {
     // deal with k-coloring optimization
     if(ColorMethod::OFF != color_model) {
-        const auto color_algorithm = ColorMethod::WP == color_model ? sort_color_wp<unsigned> : sort_color_mis<unsigned>;
-
         const auto [element_map, element_register] = get_element_connectivity(false);
 
-        color_map = color_algorithm(element_register);
+        color_map = ColorMethod::JP == color_model ? suanpan::color_jp(element_register) : suanpan::color_mis(element_register);
 
         suanpan::for_all(color_map, [&](std::vector<unsigned>& color) { std::ranges::transform(color, color.begin(), [&](const unsigned element) { return element_map[element]; }); });
 

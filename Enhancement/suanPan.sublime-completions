@@ -2392,7 +2392,7 @@
       "trigger": "color_model",
       "details": "set coloring algorithm",
       "kind": "keyword",
-      "contents": "set color_model ${1:(1)}\n# (1) string, color algorithm, one of WP, MIS, and false"
+      "contents": "set color_model ${1:(1)}\n# (1) string, color algorithm, one of WP, MIS, JP, and false"
     },
     {
       "trigger": "command",
