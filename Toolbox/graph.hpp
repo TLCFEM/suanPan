@@ -35,10 +35,12 @@
 
 #include <Toolbox/utility.h>
 #include <algorithm>
+#include <atomic>
 #include <concepts>
 #include <cstddef>
 #include <numeric>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace suanpan {
@@ -103,6 +105,123 @@ namespace suanpan {
             return result;
         }
     };
+
+    namespace detail {
+        template<std::unsigned_integral T> struct incidence {
+            std::vector<T> off;
+            std::vector<T> edge;
+            std::vector<T> vertex;
+
+            [[nodiscard]] T rank(const T I) const { return vertex.empty() ? I : static_cast<T>(std::lower_bound(vertex.cbegin(), vertex.cend(), I) - vertex.cbegin()); }
+        };
+
+        // Dense counting sort for compact ids, sorted pairs otherwise.
+        template<std::unsigned_integral T> incidence<T> build_incidence(const std::vector<T>& edge_off, const std::vector<T>& edge_idx, const T num_vertex) {
+            incidence<T> result;
+
+            const auto num_edge = edge_off.empty() ? T{0} : static_cast<T>(edge_off.size()) - 1;
+            if(0 == num_edge || edge_idx.empty() || 0 == num_vertex) return result;
+
+            const auto num_entry = static_cast<std::size_t>(edge_idx.size());
+
+            if(static_cast<std::size_t>(num_vertex) <= std::max<std::size_t>(std::size_t{1} << 20U, 4 * num_entry)) {
+                result.off.assign(static_cast<std::size_t>(num_vertex) + 1, T{0});
+
+                std::vector<std::atomic<T>> count(num_vertex);
+                each(num_vertex, [&](const T I) { count[I].store(0, std::memory_order_relaxed); });
+                each(num_edge, [&](const T I) {
+                    for(T K = edge_off[I]; K < edge_off[I + 1]; ++K) count[edge_idx[K]].fetch_add(1, std::memory_order_relaxed);
+                });
+
+                for(T I = 0; I < num_vertex; ++I) result.off[I + 1] = result.off[I] + count[I].load(std::memory_order_relaxed);
+
+                result.edge.resize(result.off.back());
+
+                std::vector<std::atomic<T>> cursor(num_vertex);
+                each(num_vertex, [&](const T I) { cursor[I].store(result.off[I], std::memory_order_relaxed); });
+                each(num_edge, [&](const T I) {
+                    for(T K = edge_off[I]; K < edge_off[I + 1]; ++K) {
+                        const auto J = edge_idx[K];
+                        result.edge[cursor[J].fetch_add(1, std::memory_order_relaxed)] = I;
+                    }
+                });
+
+                return result;
+            }
+
+            std::vector<std::pair<T, T>> pair(num_entry);
+            each(num_edge, [&](const T I) {
+                for(T K = edge_off[I]; K < edge_off[I + 1]; ++K) pair[K] = {edge_idx[K], I};
+            });
+            suanpan_sort(pair.begin(), pair.end());
+
+            result.off.emplace_back(0);
+            for(std::size_t I = 0; I < pair.size();) {
+                auto J = I + 1;
+                while(J < pair.size() && pair[J].first == pair[I].first) ++J;
+                result.vertex.emplace_back(pair[I].first);
+                result.off.emplace_back(static_cast<T>(J));
+                I = J;
+            }
+
+            result.edge.resize(num_entry);
+            std::ranges::transform(pair, result.edge.begin(), [](const auto& item) { return item.second; });
+
+            return result;
+        }
+    } // namespace detail
+
+    // Hyperedges sharing a vertex become adjacent.
+    template<std::unsigned_integral T> graph<T> clique_graph(const std::vector<T>& edge_off, const std::vector<T>& edge_idx, const T num_vertex) {
+        const auto num_edge = edge_off.empty() ? T{0} : static_cast<T>(edge_off.size()) - 1;
+        if(0 == num_edge || 0 == num_vertex) return {};
+        if(edge_idx.empty()) return graph<T>(num_edge);
+
+        const auto incidence = detail::build_incidence(edge_off, edge_idx, num_vertex);
+
+        std::vector<std::vector<T>> adjacency(num_edge);
+        detail::each(num_edge, [&](const T I) {
+            auto& row = adjacency[I];
+
+            std::size_t total{0};
+            for(T K = edge_off[I]; K < edge_off[I + 1]; ++K) {
+                const auto R = incidence.rank(edge_idx[K]);
+                total += incidence.off[R + 1] - incidence.off[R];
+            }
+            row.reserve(total);
+
+            for(T K = edge_off[I]; K < edge_off[I + 1]; ++K) {
+                const auto R = incidence.rank(edge_idx[K]);
+                row.insert(row.end(), incidence.edge.cbegin() + incidence.off[R], incidence.edge.cbegin() + incidence.off[R + 1]);
+            }
+        });
+
+        return graph<T>::from_adjacency(std::move(adjacency));
+    }
+
+    // Vertices sharing a hyperedge become adjacent.
+    template<std::unsigned_integral T> graph<T> incidence_graph(const std::vector<T>& edge_off, const std::vector<T>& edge_idx, const T num_vertex) {
+        if(0 == num_vertex) return {};
+        if(edge_idx.empty()) return graph<T>(num_vertex);
+
+        const auto incidence = detail::build_incidence(edge_off, edge_idx, num_vertex);
+
+        std::vector<std::vector<T>> adjacency(num_vertex);
+        detail::each(static_cast<T>(incidence.off.size()) - 1, [&](const T I) {
+            auto& row = adjacency[incidence.vertex.empty() ? I : incidence.vertex[I]];
+
+            std::size_t total{0};
+            for(T K = incidence.off[I]; K < incidence.off[I + 1]; ++K) total += edge_off[incidence.edge[K] + 1] - edge_off[incidence.edge[K]];
+            row.reserve(total);
+
+            for(T K = incidence.off[I]; K < incidence.off[I + 1]; ++K) {
+                const auto E = incidence.edge[K];
+                row.insert(row.end(), edge_idx.cbegin() + edge_off[E], edge_idx.cbegin() + edge_off[E + 1]);
+            }
+        });
+
+        return graph<T>::from_adjacency(std::move(adjacency));
+    }
 
     namespace detail {
         inline std::uint64_t mix_priority(const std::uint64_t I) {
