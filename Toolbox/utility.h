@@ -70,7 +70,11 @@ namespace suanpan {
 #endif
     }
 
-    template<sp_i IT, std::invocable<IT> F> void for_each(const IT end, F&& FN) { return for_each(IT{0}, end, std::forward<F>(FN)); }
+    template<auto PARALLEL_THRESHOLD = 0, sp_i IT, std::invocable<IT> F> void for_each(const IT end, F&& FN) {
+        if(std::cmp_less(end, PARALLEL_THRESHOLD))
+            for(IT I = 0; I < end; ++I) FN(I);
+        else for_each(IT{0}, end, std::forward<F>(FN));
+    }
 
     template<typename T> constexpr T max_element(T start, T end) {
         return std::max_element(
@@ -82,7 +86,7 @@ namespace suanpan {
     }
 
     template<typename T> [[maybe_unused]] const std::vector<T>& unique(std::vector<T>& container) {
-        std::sort(container.begin(), container.end());
+        suanpan_sort(container.begin(), container.end());
         container.erase(std::unique(container.begin(), container.end()), container.end());
         container.shrink_to_fit();
         return container;

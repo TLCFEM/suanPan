@@ -1029,7 +1029,7 @@ int Domain::initialize() {
             remove_list.insert(t_element.first);
         }
     });
-    for(const auto I : remove_list) erase_element(I);
+    for(const auto idx : remove_list) erase_element(idx);
     element_pond.update();
 
     // initialise nodal variables with proper number of DoFs
@@ -1068,7 +1068,7 @@ int Domain::initialize() {
         t_element->update_status();
         if(t_element->is_nlgeom()) nlgeom = true;
     });
-    for(const auto I : remove_list) erase_element(I);
+    for(const auto idx : remove_list) erase_element(idx);
     element_pond.update();
     if(element_pond.get().empty()) {
         suanpan_warning("No active elements.\n");
@@ -1159,7 +1159,7 @@ int Domain::initialize_material() {
 
         t_material.second->set_initialized(true);
     });
-    for(const auto I : remove_list) erase_material(I);
+    for(const auto idx : remove_list) erase_material(idx);
     material_pond.update();
 
     return SUANPAN_SUCCESS;
@@ -1181,7 +1181,7 @@ int Domain::initialize_section() {
 
         t_section.second->set_initialized(true);
     });
-    for(const auto I : remove_list) erase_section(I);
+    for(const auto idx : remove_list) erase_section(idx);
     section_pond.update();
 
     return SUANPAN_SUCCESS;

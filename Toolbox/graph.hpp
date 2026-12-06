@@ -42,16 +42,6 @@
 #include <vector>
 
 namespace suanpan {
-    namespace detail {
-        inline constexpr auto PARALLEL_THRESHOLD = 8192U;
-
-        template<typename T, typename F> void each(const T N, F&& FN) {
-            if(N < PARALLEL_THRESHOLD)
-                for(T I = 0; I < N; ++I) FN(I);
-            else suanpan::for_each(N, std::forward<F>(FN));
-        }
-    } // namespace detail
-
     template<std::unsigned_integral T> struct graph {
         std::vector<T> off; // size n + 1
         std::vector<T> idx; // neighbour indices
@@ -71,7 +61,7 @@ namespace suanpan {
             const auto num_node = size();
 
             std::vector<T> degree_list(num_node);
-            detail::each(num_node, [&](const T I) { degree_list[I] = degree(I); });
+            suanpan::for_each<1024>(num_node, [&](const T I) { degree_list[I] = degree(I); });
 
             return degree_list;
         }
@@ -88,7 +78,7 @@ namespace suanpan {
             graph result;
             result.off.resize(num_node + 1, T{0});
 
-            detail::each(num_node, [&](const T I) {
+            suanpan::for_each(num_node, [&](const T I) {
                 auto& row = adjacency[I];
                 std::ranges::sort(row);
                 row.erase(std::ranges::unique(row).begin(), row.end());
@@ -98,20 +88,13 @@ namespace suanpan {
             for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
 
             result.idx.resize(result.off.back());
-            detail::each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
+            suanpan::for_each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
 
             return result;
         }
     };
 
     namespace detail {
-        inline std::uint64_t mix_priority(const std::uint64_t I) {
-            auto X = I + 0x9E3779B97F4A7C15ULL;
-            X = (X ^ (X >> 30U)) * 0xBF58476D1CE4E5B9ULL;
-            X = (X ^ (X >> 27U)) * 0x94D049BB133111EBULL;
-            return X ^ (X >> 31U);
-        }
-
         template<std::unsigned_integral T> std::vector<std::vector<T>> to_color_map(const std::span<const T> color) {
             std::vector<std::vector<T>> color_map(color.empty() ? T{0} : static_cast<T>(*std::ranges::max_element(color) + 1));
             for(auto I = std::size_t{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
@@ -162,6 +145,7 @@ namespace suanpan {
         auto root = order.front();
         T depth{0};
 
+        // ReSharper disable once CppTooWideScope
         std::vector<T> level;
         std::vector<char> visited(num_node, false);
 
@@ -175,8 +159,7 @@ namespace suanpan {
         // Cuthill--McKee traversal, neighbours are visited in increasing degree.
         std::ranges::fill(visited, false);
 
-        std::vector<T> queue;
-        std::vector<T> next;
+        std::vector<T> queue, next;
         queue.reserve(num_node);
         next.reserve(num_node);
 
@@ -197,7 +180,7 @@ namespace suanpan {
                 }
 
                 std::ranges::sort(next, by_degree);
-                queue.insert(queue.end(), next.begin(), next.end());
+                suanpan::append_to(queue, next);
             }
         };
 
@@ -205,7 +188,6 @@ namespace suanpan {
         for(const auto node : order)
             if(!visited[node]) traverse(node);
 
-        // RCM is the reverse of the Cuthill--McKee ordering.
         std::ranges::reverse(permutation);
 
         return permutation;
@@ -221,8 +203,7 @@ namespace suanpan {
         std::iota(order.begin(), order.end(), T{0});
         std::ranges::sort(order, [&](const T A, const T B) { return degree_list[A] > degree_list[B] || (degree_list[A] == degree_list[B] && A < B); });
 
-        std::vector<T> color(num_node, num_node);
-        std::vector<T> mark(num_node, T{0});
+        std::vector<T> color(num_node, num_node), mark(num_node, T{0});
 
         T stamp{0};
         for(const auto node : order) {
@@ -244,7 +225,12 @@ namespace suanpan {
 
         std::vector<T> color(num_node, num_node);
         std::vector<std::uint64_t> priority(num_node);
-        detail::each(num_node, [&](const T I) { priority[I] = detail::mix_priority(I); });
+        suanpan::for_each(num_node, [&](const std::uint64_t I) {
+            auto X = I + 0x9E3779B97F4A7C15ULL;
+            X = (X ^ (X >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+            X = (X ^ (X >> 27U)) * 0x94D049BB133111EBULL;
+            priority[I] = X ^ (X >> 31U);
+        });
 
         std::vector<char> is_max(num_node);
         std::vector<T> maxima;
@@ -252,7 +238,7 @@ namespace suanpan {
 
         T num_colored{0};
         while(num_colored < num_node) {
-            detail::each(num_node, [&](const T I) {
+            suanpan::for_each(num_node, [&](const T I) {
                 if(color[I] != num_node) {
                     is_max[I] = 0;
                     return;
@@ -271,13 +257,13 @@ namespace suanpan {
             });
 
             maxima.clear();
-            for(T I = 0; I < num_node; ++I)
+            for(T I{0}; I < num_node; ++I)
                 if(is_max[I]) maxima.push_back(I);
 
             // Priorities form a strict total order, so this is unreachable.
             if(maxima.empty()) break;
 
-            detail::each(maxima.size(), [&](const auto I) {
+            suanpan::for_each(maxima.size(), [&](const auto I) {
                 const auto node = maxima[I];
 
                 T C{0};
