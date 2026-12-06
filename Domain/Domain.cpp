@@ -861,16 +861,16 @@ uvec Domain::flatten_group(const uvec& groups) {
 
 int Domain::reorder_dof() {
     // assign dof label for active dof
-    auto dof_counter = 0u;
-    for(const auto& t_node : node_pond.get()) t_node->set_original_dof(dof_counter);
-    if(0u == dof_counter) return SUANPAN_FAIL;
+    auto global_num_dof = 0u;
+    for(const auto& t_node : node_pond.get()) t_node->set_original_dof(global_num_dof);
+    if(0u == global_num_dof) return SUANPAN_FAIL;
     // active flag is now properly set for node and element
 
     suanpan::for_all(element_pond.get(), [](const shared_ptr<Element>& t_element) { t_element->update_dof_encoding(); });
 
     // RCM optimization
     // collect connectivity
-    std::vector<std::vector<unsigned>> adjacency(dof_counter);
+    std::vector<std::vector<unsigned>> adjacency(global_num_dof);
 
     for(auto& t_element : element_pond.get())
         for(auto& t_encoding = t_element->get_dof_encoding(); const auto idx : t_encoding) suanpan::append_to(adjacency[idx], t_encoding);
@@ -891,17 +891,17 @@ int Domain::reorder_dof() {
 
     // get bandwidth
     auto low_bw = 0, up_bw = 0;
-    for(unsigned i{0}; i < dof_counter; ++i)
+    for(unsigned i{0}; i < global_num_dof; ++i)
         for(const auto j : graph[idx_rcm(i)])
             if(const auto t_bw = static_cast<int>(idx_sorted(j)) - static_cast<int>(i); t_bw > low_bw) low_bw = t_bw;
             else if(t_bw < up_bw) up_bw = t_bw;
 
-    suanpan_debug("The global matrix has a size of {} with bandwidth {} (lower) and {} (upper).\n", dof_counter, low_bw, -up_bw);
+    suanpan_debug("The global matrix has a size of {} with bandwidth {} (lower) and {} (upper).\n", global_num_dof, low_bw, -up_bw);
 
     // assign new labels to active nodes
     suanpan::for_all(node_pond.get(), [&](const shared_ptr<Node>& t_node) { t_node->set_reordered_dof(idx_sorted); });
 
-    factory->set_size(dof_counter);
+    factory->set_size(global_num_dof);
     factory->set_bandwidth(static_cast<unsigned>(low_bw), static_cast<unsigned>(-up_bw));
 
     return SUANPAN_SUCCESS;
@@ -1007,7 +1007,7 @@ int Domain::initialize() {
     initialize_material();
     initialize_section();
 
-    // set dof number to zero before first initialisation of elements
+    // set dof number to zero before first initialization of elements
     // for restart analysis that may reassign dof
     suanpan::for_all(node_pond, [](const dual<Node>& t_node) { t_node.second->deinitialize(); });
     node_pond.update();
@@ -1022,7 +1022,7 @@ int Domain::initialize() {
     remove_list.clear();
     suanpan::for_all(element_pond, [&](const dual<Element>& t_element) {
         if(!t_element.second->is_active()) return;
-        // clear node pointer array to enable initialisation
+        // clear node pointer array to enable initialization
         t_element.second->clear_node_ptr();
         if(SUANPAN_SUCCESS != t_element.second->initialize_base(shared_from_this())) {
             disable_element(t_element.first);
@@ -1032,7 +1032,7 @@ int Domain::initialize() {
     for(const auto idx : remove_list) erase_element(idx);
     element_pond.update();
 
-    // initialise nodal variables with proper number of DoFs
+    // initialize nodal variables with proper number of DoFs
     suanpan::for_all(node_pond, [&](const dual<Node>& t_node) { t_node.second->initialize(shared_from_this()); });
     node_pond.update();
 
@@ -1045,27 +1045,19 @@ int Domain::initialize() {
     auto nlgeom = false;
     // initialize derived elements
     suanpan::for_all(element_pond.get(), [&](const shared_ptr<Element>& t_element) {
-        if(t_element->is_initialized()) {
-            // model changed due to addition/deletion of elements, etc.
-            // the element itself is not modified, just update dof encoding
-            t_element->update_dof_encoding();
-            // cannot update status here due to some unknown reason
-            // maybe machine error or inconsistent tolerance due to material models
-            if(t_element->is_nlgeom()) nlgeom = true;
-            return;
+        if(!t_element->is_initialized()) {
+            // if first initialization fails, the element can be safely deleted
+            if(SUANPAN_SUCCESS != t_element->initialize(shared_from_this())) {
+                disable_element(t_element->get_tag());
+                remove_list.insert(t_element->get_tag());
+                return;
+            }
+
+            t_element->set_initialized(true);
+            t_element->update_status(); // to get the very first matrix
         }
 
-        // if first initialisation fails, the element can be safely deleted
-        if(SUANPAN_SUCCESS != t_element->initialize(shared_from_this())) {
-            disable_element(t_element->get_tag());
-            remove_list.insert(t_element->get_tag());
-            return;
-        }
-
-        t_element->set_initialized(true);
         t_element->update_dof_encoding();
-        // to get the very first matrix
-        t_element->update_status();
         if(t_element->is_nlgeom()) nlgeom = true;
     });
     for(const auto idx : remove_list) erase_element(idx);
@@ -1083,7 +1075,7 @@ int Domain::initialize() {
     if(auto& t_modifier_pool = access::rw(modifier_pond.get()); t_modifier_pool.size() > 1)
         suanpan_sort(t_modifier_pool.begin(), t_modifier_pool.end(), [&](const shared_ptr<Modifier>& a, const shared_ptr<Modifier>& b) { return a->get_tag() < b->get_tag(); });
 
-    // set some factory properties for later initialisation
+    // set some factory properties for later initialization
     factory->set_nlgeom(nlgeom);
     factory->set_nonviscous(nonviscous);
 
@@ -1127,7 +1119,7 @@ int Domain::initialize_reference() {
     // need to initialize it for updating of load factor
     const auto ref_dof = to_uvec(factory->get_reference_dof());
 
-    // eigenanalysis does not initialise displacement vectors
+    // eigenanalysis does not initialize displacement vectors
     if(ref_dof.is_empty() || AnalysisType::EIGEN == factory->get_analysis_type()) return SUANPAN_SUCCESS;
 
     factory->initialize_settlement();
@@ -1236,7 +1228,7 @@ int Domain::process_load(const bool full) {
 
 int Domain::process_constraint(const bool full) {
     // ! Tasks:
-    // ! 1. process initialised constraints
+    // ! 1. process initialized constraints
     // ! 2. clear previous auxiliary variables as they may change size
     // ! 3. assemble constraint resistance
     // ! 4. assemble auxiliary resistance, load, and stiffness
