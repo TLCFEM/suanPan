@@ -33,7 +33,6 @@
 #include <Solver/Solver.h>
 #include <Step/ArcLength.h>
 #include <Toolbox/Expression.h>
-#include <Toolbox/graph.hpp>
 #include <ranges>
 #include <unordered_map>
 

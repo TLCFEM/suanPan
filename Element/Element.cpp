@@ -21,7 +21,6 @@
 #include <Domain/Group/Group.h>
 #include <Material/Material.h>
 #include <Section/Section.h>
-#include <Toolbox/utility.h>
 
 void ConstantMass(DataElement* E) {
     E->update_mass = false;

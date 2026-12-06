@@ -18,7 +18,6 @@
 #include "CatchHeader.h"
 
 #include <Domain/DomainBase.h>
-#include <Toolbox/graph.hpp>
 #include <random>
 
 namespace {

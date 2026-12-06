@@ -39,7 +39,6 @@
 #include <cstddef>
 #include <numeric>
 #include <span>
-#include <suanPan.h>
 #include <vector>
 
 namespace suanpan {

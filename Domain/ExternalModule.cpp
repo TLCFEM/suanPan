@@ -19,7 +19,6 @@
 #include "ExternalModule.h"
 
 #include <Material/ExternalMaterial.h>
-#include <algorithm>
 
 #ifdef SUANPAN_WIN
 #include <Windows.h>

@@ -21,7 +21,6 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <Toolbox/utility.h>
 
 const uvec NonlocalCP4::UD{0, 1, 3, 4, 6, 7, 9, 10};
 const uvec NonlocalCP4::DD{2, 5, 8, 11};

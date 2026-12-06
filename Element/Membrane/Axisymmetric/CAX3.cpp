@@ -19,7 +19,6 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material2D/Material2D.h>
-#include <Toolbox/utility.h>
 
 CAX3::CAX3(const unsigned T, uvec&& NT, const unsigned MT, const bool R)
     : MaterialElement2D(T, m_node, m_dof, std::move(NT), uvec{MT}, R, {Node::DOF::RADIAL, Node::DOF::AXIAL}) {}

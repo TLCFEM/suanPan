@@ -18,7 +18,6 @@
 #include "GroupGroup.h"
 
 #include <Domain/DomainBase.h>
-#include <Toolbox/utility.h>
 
 GroupGroup::GroupGroup(const unsigned T, uvec&& GT)
     : Group(T)

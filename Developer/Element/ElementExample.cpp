@@ -19,7 +19,6 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material.h>
-#include <Toolbox/utility.h>
 
 SUANPAN_EXPORT void new_elementexample(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
     std::vector<uword> node_tag(3);

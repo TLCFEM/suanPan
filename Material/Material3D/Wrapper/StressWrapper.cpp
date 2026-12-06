@@ -18,7 +18,6 @@
 #include "StressWrapper.h"
 
 #include <Domain/DomainBase.h>
-#include <set>
 
 int StressWrapper::form_stiffness(mat& condensed_mat, const mat& full_stiffness) const {
     if(mat aux_mat; solve(aux_mat, full_stiffness(F2, F2), full_stiffness(F2, F1))) {

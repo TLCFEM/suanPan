@@ -19,7 +19,6 @@
 
 #include <Domain/DomainBase.h>
 #include <Recorder/OutputType.h>
-#include <Toolbox/utility.h>
 
 Node::Node(const unsigned T, vec&& C)
     : UniqueTag(T) { coordinate = std::move(C); }
