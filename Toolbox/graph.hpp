@@ -42,58 +42,16 @@
 #include <vector>
 
 namespace suanpan {
-    template<std::unsigned_integral T> class graph;
-}
+    namespace detail {
+        inline constexpr auto PARALLEL_THRESHOLD = 8192U;
 
-namespace suanpan::detail {
-    inline constexpr auto PARALLEL_THRESHOLD = 8192U;
-
-    template<typename T, typename F> void each(const T N, F&& FN) {
-        if(N < PARALLEL_THRESHOLD)
-            for(T I = 0; I < N; ++I) FN(I);
-        else suanpan::for_each(N, std::forward<F>(FN));
-    }
-
-    inline std::uint64_t mix_priority(const std::uint64_t I) {
-        auto X = I + 0x9E3779B97F4A7C15ULL;
-        X = (X ^ (X >> 30U)) * 0xBF58476D1CE4E5B9ULL;
-        X = (X ^ (X >> 27U)) * 0x94D049BB133111EBULL;
-        return X ^ (X >> 31U);
-    }
-
-    template<std::unsigned_integral T> std::vector<std::vector<T>> to_color_map(const std::span<const T> color) {
-        std::vector<std::vector<T>> color_map(color.empty() ? T{0} : static_cast<T>(*std::ranges::max_element(color) + 1));
-        for(auto I = std::size_t{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
-        return color_map;
-    }
-
-    template<std::unsigned_integral T> T bfs_levels(const graph<T>& graph, const T root, std::vector<T>& level, std::vector<char>& visited) {
-        std::ranges::fill(visited, false);
-
-        visited[root] = true;
-        level.assign(1, root);
-
-        std::vector<T> next;
-        T depth{1};
-
-        while(true) {
-            next.clear();
-            for(const auto parent : level)
-                for(const auto child : graph[parent]) {
-                    if(child == parent || visited[child]) continue;
-                    visited[child] = true;
-                    next.push_back(child);
-                }
-            if(next.empty()) break;
-            level.swap(next);
-            ++depth;
+        template<typename T, typename F> void each(const T N, F&& FN) {
+            if(N < PARALLEL_THRESHOLD)
+                for(T I = 0; I < N; ++I) FN(I);
+            else suanpan::for_each(N, std::forward<F>(FN));
         }
+    } // namespace detail
 
-        return depth;
-    }
-} // namespace suanpan::detail
-
-namespace suanpan {
     template<std::unsigned_integral T> struct graph {
         std::vector<T> off; // size n + 1
         std::vector<T> idx; // neighbour indices
@@ -109,7 +67,14 @@ namespace suanpan {
 
         template<std::integral U> [[nodiscard]] std::span<const T> operator[](const U I) const { return std::span<const T>(idx).subspan(off[I], degree(I)); }
 
-        [[nodiscard]] std::vector<T> degrees() const;
+        [[nodiscard]] std::vector<T> degrees() const {
+            const auto num_node = size();
+
+            std::vector<T> degree_list(num_node);
+            detail::each(num_node, [&](const T I) { degree_list[I] = degree(I); });
+
+            return degree_list;
+        }
 
         /**
          * @brief Build a graph from adjacency lists.
@@ -117,38 +82,67 @@ namespace suanpan {
          * Each row is sorted and deduplicated. Passing an rvalue avoids one copy.
          * Every neighbour index must lie in `[0, adjacency.size())`.
          */
-        [[nodiscard]] static graph from_adjacency(std::vector<std::vector<T>> adjacency);
+        [[nodiscard]] static graph from_adjacency(std::vector<std::vector<T>> adjacency) {
+            const auto num_node = static_cast<T>(adjacency.size());
+
+            graph result;
+            result.off.resize(num_node + 1, T{0});
+
+            detail::each(num_node, [&](const T I) {
+                auto& row = adjacency[I];
+                std::ranges::sort(row);
+                row.erase(std::ranges::unique(row).begin(), row.end());
+                result.off[I + 1] = static_cast<T>(row.size());
+            });
+
+            for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
+
+            result.idx.resize(result.off.back());
+            detail::each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
+
+            return result;
+        }
     };
 
-    template<std::unsigned_integral T> std::vector<T> graph<T>::degrees() const {
-        const auto num_node = size();
+    namespace detail {
+        inline std::uint64_t mix_priority(const std::uint64_t I) {
+            auto X = I + 0x9E3779B97F4A7C15ULL;
+            X = (X ^ (X >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+            X = (X ^ (X >> 27U)) * 0x94D049BB133111EBULL;
+            return X ^ (X >> 31U);
+        }
 
-        std::vector<T> degree_list(num_node);
-        detail::each(num_node, [&](const T I) { degree_list[I] = degree(I); });
+        template<std::unsigned_integral T> std::vector<std::vector<T>> to_color_map(const std::span<const T> color) {
+            std::vector<std::vector<T>> color_map(color.empty() ? T{0} : static_cast<T>(*std::ranges::max_element(color) + 1));
+            for(auto I = std::size_t{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
+            return color_map;
+        }
 
-        return degree_list;
-    }
+        template<std::unsigned_integral T> T bfs_levels(const graph<T>& graph, const T root, std::vector<T>& level, std::vector<char>& visited) {
+            std::ranges::fill(visited, false);
 
-    template<std::unsigned_integral T> graph<T> graph<T>::from_adjacency(std::vector<std::vector<T>> adjacency) {
-        const auto num_node = static_cast<T>(adjacency.size());
+            visited[root] = true;
+            level.assign(1, root);
 
-        graph<T> result;
-        result.off.resize(num_node + 1, T{0});
+            std::vector<T> next;
+            T depth{1};
 
-        detail::each(num_node, [&](const T I) {
-            auto& row = adjacency[I];
-            std::ranges::sort(row);
-            row.erase(std::ranges::unique(row).begin(), row.end());
-            result.off[I + 1] = static_cast<T>(row.size());
-        });
+            while(true) {
+                next.clear();
+                for(const auto parent : level)
+                    for(const auto child : graph[parent]) {
+                        if(child == parent || visited[child]) continue;
+                        visited[child] = true;
+                        next.push_back(child);
+                    }
+                if(next.empty()) break;
+                level.swap(next);
+                ++depth;
+            }
 
-        for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
-
-        result.idx.resize(result.off.back());
-        detail::each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
-
-        return result;
-    }
+            return depth;
+        }
+    } // namespace detail
 
     template<std::unsigned_integral T> uvec rcm(const graph<T>& graph) {
         const auto num_node = graph.size();
@@ -166,7 +160,7 @@ namespace suanpan {
 
         // GPS pseudo-peripheral vertex search.
         auto root = order.front();
-        auto depth = T{0};
+        T depth{0};
 
         std::vector<T> level;
         std::vector<char> visited(num_node, false);
@@ -256,7 +250,7 @@ namespace suanpan {
         std::vector<T> maxima;
         maxima.reserve(num_node);
 
-        auto num_colored = T{0};
+        T num_colored{0};
         while(num_colored < num_node) {
             detail::each(num_node, [&](const T I) {
                 if(color[I] != num_node) {
@@ -286,7 +280,7 @@ namespace suanpan {
             detail::each(maxima.size(), [&](const auto I) {
                 const auto node = maxima[I];
 
-                auto C = T{0};
+                T C{0};
                 while(true) {
                     auto occupied = false;
                     for(const auto J : graph[node])
