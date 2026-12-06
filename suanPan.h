@@ -387,7 +387,8 @@ namespace suanpan {
 
     template<std::integral T> std::vector<T>& append_to(std::vector<T>& a, const uvec& b) {
         a.reserve(a.size() + b.size());
-        a.insert(a.end(), b | std::views::transform([](const auto val) { return static_cast<T>(val); }));
+        auto casted_view = b | std::views::transform([](auto val) { return static_cast<T>(val); });
+        a.insert(a.end(), casted_view.begin(), casted_view.end());
         return a;
     }
 
