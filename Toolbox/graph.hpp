@@ -116,10 +116,10 @@ namespace suanpan {
         [[nodiscard]] T size() const { return off.empty() ? T{0} : static_cast<T>(off.size()) - 1; }
         [[nodiscard]] bool empty() const { return 0 == size(); }
 
-        template<std::unsigned_integral U> [[nodiscard]] T degree(const U I) const { return off[I + 1] - off[I]; }
+        template<std::integral U> [[nodiscard]] T degree(const U I) const { return off[I + 1] - off[I]; }
 
         // Precondition: I < size().
-        template<std::unsigned_integral U> [[nodiscard]] std::span<const T> operator[](const U I) const { return std::span<const T>(idx).subspan(off[I], degree(I)); }
+        template<std::integral U> [[nodiscard]] std::span<const T> operator[](const U I) const { return std::span<const T>(idx).subspan(off[I], degree(I)); }
 
         [[nodiscard]] std::vector<T> degrees() const;
 
