@@ -378,35 +378,13 @@ namespace suanpan {
         suanpan_for_each(target.begin(), target.end(), std::forward<Handler>(func));
     }
 
-    template<typename T, std::ranges::forward_range R> requires std::ranges::common_range<R> && std::constructible_from<T, std::ranges::range_reference_t<R>> std::vector<T>& append_to(std::vector<T>& a, R&& r) {
-        if constexpr(std::is_same_v<std::remove_cvref_t<R>, std::vector<T>>) {
-            if(&a == &r) {
-                // Self-append: the source must stay intact while appending.
-                const std::vector<T> tmp(r);
-                a.reserve(a.size() + tmp.size());
-                a.insert(a.end(), tmp.begin(), tmp.end());
-                return a;
-            }
+    template<class T, std::ranges::input_range R> requires std::move_constructible<T> && std::constructible_from<T, std::ranges::range_reference_t<R>> std::vector<T>& append_to(std::vector<T>& a, R&& b) {
+        std::vector<T> tmp;
+        if constexpr(std::ranges::sized_range<R>) tmp.reserve(static_cast<std::vector<T>::size_type>(std::ranges::size(b)));
+        for(auto&& value : b) tmp.emplace_back(std::forward<decltype(value)>(value));
 
-            if constexpr(std::is_same_v<R, std::vector<T>>) {
-                if(a.empty()) {
-                    a = std::forward<R>(r);
-                    return a;
-                }
-            }
-
-            a.reserve(a.size() + r.size());
-
-            if constexpr(std::is_same_v<R, std::vector<T>>)
-                // GCC 13 can emit a spurious stringop-overflow warning for insert() with move iterators, so move element-wise.
-                for(auto& v : r) a.push_back(std::move(v));
-            else
-                a.insert(a.end(), r.begin(), r.end());
-        }
-        else {
-            if constexpr(std::ranges::sized_range<R>) a.reserve(a.size() + std::ranges::size(r));
-            for(auto&& v : r) a.emplace_back(v);
-        }
+        a.reserve(a.size() + tmp.size());
+        for(auto& value : tmp) a.push_back(std::move(value));
 
         return a;
     }
