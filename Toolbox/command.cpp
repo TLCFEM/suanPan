@@ -55,7 +55,6 @@
 #include <Toolbox/resampling.h>
 #include <Toolbox/response_spectrum.h>
 #include <Toolbox/thread_pool.hpp>
-#include <ranges>
 #include <regex>
 #ifdef SUANPAN_MSVC
 #pragma warning(push)
