@@ -100,7 +100,7 @@ public:
         OFF,
         MIS,
         JP,
-        WP = MIS
+        WP = MIS // Welsh--Powell is the MIS coloring.
     };
 
     enum class ModalAttribute : std::uint8_t {

@@ -836,7 +836,7 @@ std::pair<std::vector<unsigned>, suanpan::csr_graph> Domain::get_element_connect
 
     std::vector<std::vector<unsigned>> adjacency(element_tag);
 
-    for(const auto& [node, elements] : node_register)
+    for(const auto& elements : node_register | std::views::values)
         for(const auto I : elements) adjacency[I].insert(adjacency[I].end(), elements.cbegin(), elements.cend());
 
     return {std::move(element_map), suanpan::csr_graph::from_adjacency(std::move(adjacency))};
@@ -871,15 +871,20 @@ int Domain::reorder_dof() {
     // RCM optimization
     // collect connectivity
     std::vector<std::vector<unsigned>> adjacency(dof_counter);
-    suanpan::for_all(element_pond.get(), [&](const shared_ptr<Element>& t_element) {
-        t_element->update_dof_encoding();
-        for(auto& t_encoding = t_element->get_dof_encoding(); const auto I : t_encoding) adjacency[I].insert(adjacency[I].end(), t_encoding.cbegin(), t_encoding.cend());
-    });
+
+    // Each element owns its encoding, so the update can be parallelised.
+    suanpan::for_all(element_pond.get(), [](const shared_ptr<Element>& t_element) { t_element->update_dof_encoding(); });
+
+    // Several elements may append to the same DOF row, so assemble serially.
+    for(const auto& t_element : element_pond.get()) {
+        const auto& t_encoding = t_element->get_dof_encoding();
+        for(const auto I : t_encoding) adjacency[I].insert(adjacency[I].end(), t_encoding.cbegin(), t_encoding.cend());
+    }
 
     // for nonlinear constraint
     // need to consider all constraints including inactive ones
-    suanpan::for_all(constraint_pond, [&](const dual<Constraint>& t_constraint) {
-        if(!t_constraint.second->is_connected()) return;
+    for(const auto& t_constraint : constraint_pond) {
+        if(!t_constraint.second->is_connected()) continue;
         std::vector<unsigned> t_encoding;
         for(const auto t_tag : t_constraint.second->get_involving_nodes(shared_from_this()))
             if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) {
@@ -887,7 +892,7 @@ int Domain::reorder_dof() {
                 t_encoding.insert(t_encoding.end(), t_dof.cbegin(), t_dof.cend());
             }
         for(const auto t_dof : t_encoding) adjacency[t_dof].insert(adjacency[t_dof].end(), t_encoding.cbegin(), t_encoding.cend());
-    });
+    }
 
     const auto graph = suanpan::csr_graph::from_adjacency(std::move(adjacency));
     const auto idx_rcm = suanpan::rcm(graph);
