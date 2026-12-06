@@ -977,6 +977,7 @@ namespace {
                 suanpan_error("A valid value is required.\n");
             else if(is_equal(value, "WP")) domain->set_color_model(DomainBase::ColorMethod::WP);
             else if(is_equal(value, "MIS")) domain->set_color_model(DomainBase::ColorMethod::MIS);
+            else if(is_equal(value, "JP")) domain->set_color_model(DomainBase::ColorMethod::JP);
             else domain->set_color_model(DomainBase::ColorMethod::OFF);
 
             return SUANPAN_SUCCESS;

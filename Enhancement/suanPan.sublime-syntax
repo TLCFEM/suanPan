@@ -371,7 +371,7 @@ contexts:
     captures:
       1: entity.name.tag
       2: support.constant
-  - match: (?i)\bWP|MIS|LAPACK|SPIKE|SUPERLU|LIS|MUMPS|CUDA|MAGMA|PARDISO|FGMRES|DOUBLE|FULL|SINGLE|MIXED|\$\S+\b
+  - match: (?i)\bWP|MIS|JP|LAPACK|SPIKE|SUPERLU|LIS|MUMPS|CUDA|MAGMA|PARDISO|FGMRES|DOUBLE|FULL|SINGLE|MIXED|\$\S+\b
     captures:
       0: variable
   - match: (?i)^(section)\s+(EU2D|EU3D|EU2DA|EU3DA|NZ2D|NZ3D|NZ2DA|NZ3DA|US2D|US3D|US2DC|US3DC|US2DA|US3DA|US2DAC|US3DAC|\$\S+)\s+(\S+)\s+(\d+)\b

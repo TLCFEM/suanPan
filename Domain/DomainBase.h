@@ -98,7 +98,8 @@ public:
     enum class ColorMethod : std::uint8_t {
         OFF,
         WP, // alias of MIS
-        MIS
+        MIS,
+        JP
     };
 
     enum class ModalAttribute : std::uint8_t {
