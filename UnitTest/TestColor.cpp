@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Toolbox/graph.h>
+#include <random>
 
 namespace {
     suanpan::csr_graph make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges) {
@@ -34,13 +35,15 @@ namespace {
         return suanpan::csr_graph::from_adjacency(std::move(adjacency));
     }
 
-    suanpan::csr_graph make_random_graph(const unsigned N, const double density) {
+    suanpan::csr_graph make_random_graph(const unsigned N, const double density, std::mt19937& engine) {
+        std::uniform_real_distribution<double> distribution(0., 1.);
+
         std::vector<std::vector<unsigned>> adjacency(N);
 
         for(auto I = unsigned{0}; I < N; ++I) {
             adjacency[I].push_back(I);
             for(auto J = I + 1; J < N; ++J)
-                if(randu() < density) {
+                if(distribution(engine) < density) {
                     adjacency[I].push_back(J);
                     adjacency[J].push_back(I);
                 }
@@ -131,6 +134,20 @@ TEST_CASE("Coloring Nodes With Only Self Loops", "[Utility.Color]") {
     REQUIRE(1 == suanpan::color_jp(graph).size());
 }
 
+TEST_CASE("Coloring Isolated Nodes", "[Utility.Color]") {
+    constexpr unsigned N = 6;
+
+    const suanpan::csr_graph graph(N);
+
+    const auto mis = suanpan::color_mis(graph);
+    REQUIRE(1 == mis.size());
+    REQUIRE(N == mis[0].size());
+
+    const auto jp = suanpan::color_jp(graph);
+    REQUIRE(1 == jp.size());
+    REQUIRE(N == jp[0].size());
+}
+
 TEST_CASE("Coloring Paths And Cycles", "[Utility.Color]") {
     constexpr unsigned N = 50;
     constexpr unsigned ODD_N = 49;
@@ -170,8 +187,10 @@ TEST_CASE("Coloring Bipartite Graph", "[Utility.Color]") {
 TEST_CASE("Coloring Random Graphs", "[Utility.Color]") {
     constexpr unsigned N = 80;
 
+    std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
+
     for(const auto density : {.01, .05, .1, .25})
-        for(auto trial = 0; trial < 5; ++trial) validate_both(make_random_graph(N, density));
+        for(auto trial = 0; trial < 5; ++trial) validate_both(make_random_graph(N, density, engine));
 }
 
 TEST_CASE("Jones-Plassmann Parallel Rounds", "[Utility.Color]") {
@@ -189,9 +208,31 @@ TEST_CASE("Jones-Plassmann Parallel Rounds", "[Utility.Color]") {
     REQUIRE(2 == color_map.size());
 }
 
+TEST_CASE("Jones-Plassmann Parallel Grid", "[Utility.Color]") {
+    // A grid forces conflicting neighbours across several parallel rounds.
+    constexpr unsigned WIDTH = 100;
+    constexpr unsigned N = WIDTH * WIDTH;
+
+    std::vector<std::pair<unsigned, unsigned>> edges;
+    edges.reserve(2 * N);
+    for(auto I = 0u; I < WIDTH; ++I)
+        for(auto J = 0u; J < WIDTH; ++J) {
+            if(I + 1 < WIDTH) edges.emplace_back(I * WIDTH + J, (I + 1) * WIDTH + J);
+            if(J + 1 < WIDTH) edges.emplace_back(I * WIDTH + J, I * WIDTH + J + 1);
+        }
+
+    const auto graph = make_graph(N, edges);
+    const auto color_map = suanpan::color_jp(graph);
+
+    validate_coloring(graph, color_map);
+    REQUIRE(5 >= color_map.size()); // at most max_degree + 1
+}
+
 TEST_CASE("Coloring Benchmark", "[.benchmark]") {
+    std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
+
     for(const auto N : {256u, 1024u}) {
-        const auto graph = make_random_graph(N, .01);
+        const auto graph = make_random_graph(N, .01, engine);
 
         BENCHMARK(std::string("MIS N=" + std::to_string(N)).c_str()) { return suanpan::color_mis(graph); };
         BENCHMARK(std::string("JP N=" + std::to_string(N)).c_str()) { return suanpan::color_jp(graph); };

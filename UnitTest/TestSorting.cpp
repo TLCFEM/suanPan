@@ -18,6 +18,7 @@
 #include "CatchHeader.h"
 
 #include <Toolbox/graph.h>
+#include <random>
 
 namespace {
     suanpan::csr_graph make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges, const bool self_loop = true) {
@@ -34,13 +35,15 @@ namespace {
         return suanpan::csr_graph::from_adjacency(std::move(adjacency));
     }
 
-    suanpan::csr_graph make_random_graph(const unsigned N, const double density) {
+    suanpan::csr_graph make_random_graph(const unsigned N, const double density, std::mt19937& engine) {
+        std::uniform_real_distribution<double> distribution(0., 1.);
+
         std::vector<std::vector<unsigned>> adjacency(N);
 
         for(auto I = unsigned{0}; I < N; ++I) {
             adjacency[I].push_back(I);
             for(auto J = I + 1; J < N; ++J)
-                if(randu() < density) {
+                if(distribution(engine) < density) {
                     adjacency[I].push_back(J);
                     adjacency[J].push_back(I);
                 }
@@ -113,7 +116,9 @@ TEST_CASE("CSR Graph Empty And Isolated", "[Utility.Graph]") {
 TEST_CASE("RCM Is A Valid Permutation", "[Utility.Sorting]") {
     constexpr unsigned N = 100;
 
-    for(auto trial = 0; trial < 10; ++trial) validate_permutation(suanpan::rcm(make_random_graph(N, .02)), N);
+    std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
+
+    for(auto trial = 0; trial < 10; ++trial) validate_permutation(suanpan::rcm(make_random_graph(N, .02, engine)), N);
 }
 
 TEST_CASE("RCM Handles Empty And Singular Graphs", "[Utility.Sorting]") {
@@ -123,6 +128,9 @@ TEST_CASE("RCM Handles Empty And Singular Graphs", "[Utility.Sorting]") {
     for(auto N = unsigned{1}; N < 6; ++N) {
         const auto graph = make_graph(N, {});
         validate_permutation(suanpan::rcm(graph), N);
+
+        const suanpan::csr_graph isolated(N);
+        validate_permutation(suanpan::rcm(isolated), N);
     }
 }
 
@@ -171,8 +179,10 @@ TEST_CASE("RCM Of Complete Graph Is A Valid Permutation", "[Utility.Sorting]") {
 }
 
 TEST_CASE("RCM Benchmark", "[.benchmark]") {
+    std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
+
     for(const auto N : {256u, 1024u}) {
-        const auto graph = make_random_graph(N, .01);
+        const auto graph = make_random_graph(N, .01, engine);
         BENCHMARK(std::string("RCM N=" + std::to_string(N)).c_str()) { return suanpan::rcm(graph); };
     }
 }
