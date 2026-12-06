@@ -31,13 +31,12 @@
 #include <Toolbox/graph.hpp>
 #include <random>
 
-namespace graph_test {
-    inline suanpan::graph<unsigned> make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges, const bool self_loop = true) {
+namespace suanpan::test {
+    inline suanpan::graph<unsigned> make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges) {
         std::vector<std::vector<unsigned>> cliques;
-        cliques.reserve(edges.size() + (self_loop ? N : 0u));
+        cliques.reserve(edges.size() + N);
 
-        if(self_loop)
-            for(auto I = unsigned{0}; I < N; ++I) cliques.push_back({I});
+        for(auto I = unsigned{0}; I < N; ++I) cliques.push_back({I});
 
         for(const auto& [A, B] : edges) cliques.push_back({A, B});
 
@@ -59,7 +58,7 @@ namespace graph_test {
 
         return make_graph(N, edges);
     }
-} // namespace graph_test
+} // namespace suanpan::test
 
 #endif
 

@@ -19,8 +19,8 @@
 #include "GraphTest.h"
 
 namespace {
-    using graph_test::make_graph;
-    using graph_test::make_random_graph;
+    using suanpan::test::make_graph;
+    using suanpan::test::make_random_graph;
 
     unsigned bandwidth(const suanpan::graph<unsigned>& graph, const uvec& order) {
         const uvec inverse = sort_index(order);

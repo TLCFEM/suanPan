@@ -21,8 +21,8 @@
 #include <Domain/DomainBase.h>
 
 namespace {
-    using graph_test::make_graph;
-    using graph_test::make_random_graph;
+    using suanpan::test::make_graph;
+    using suanpan::test::make_random_graph;
 
     void validate_coloring(const suanpan::graph<unsigned>& graph, const std::vector<std::vector<unsigned>>& color_map) {
         std::vector<unsigned> color(graph.size(), graph.size());
