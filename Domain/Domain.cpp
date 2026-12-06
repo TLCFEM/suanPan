@@ -813,16 +813,16 @@ void Domain::set_color_model(const ColorMethod B) {
 const std::vector<std::vector<unsigned>>& Domain::get_color_map() const { return color_map; }
 
 std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_connectivity(const bool all_elements) {
-    // element tag mapping
-    std::vector<unsigned> element_map; // new_idx -> old_tag
-    element_map.reserve(element_pond.size());
-
     const auto for_each_element = [&](auto&& fn) {
         if(all_elements)
-            for(auto& t_element : element_pond | std::views::values) fn(t_element);
+            for(const auto& t_element : element_pond | std::views::values) fn(t_element);
         else
             for(auto& t_element : element_pond.get()) fn(t_element);
     };
+
+    // element tag mapping
+    std::vector<unsigned> element_map; // dense index -> tag
+    element_map.reserve(element_pond.size());
 
     // compact node tags: tag -> dense index
     std::unordered_map<uword, unsigned> node_map;
@@ -844,15 +844,13 @@ std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_c
     // node -> incident elements
     std::vector<unsigned> node_idx(node_off.back());
     std::vector<unsigned> cursor(node_off.cbegin(), node_off.cend() - 1);
-    auto element_tag = 0u;
+    auto element_tag{0u};
     for_each_element([&](const shared_ptr<Element>& t_element) {
         for(const auto t_tag : t_element->get_node_encoding()) node_idx[cursor[node_map.at(t_tag)]++] = element_tag;
         ++element_tag;
     });
 
-    const auto cliques = suanpan::make_cliques(node_off, node_idx);
-
-    return {std::move(element_map), suanpan::graph<unsigned>::from_connectivity(cliques, element_tag)};
+    return {std::move(element_map), suanpan::graph<unsigned>::from_connectivity(suanpan::make_cliques(node_off, node_idx), element_tag)};
 }
 
 const DomainBase::TagMap& Domain::get_compact_node_map() const { return compact_node; }
@@ -876,25 +874,22 @@ uvec Domain::flatten_group(const uvec& groups) {
 
 int Domain::reorder_dof() {
     // assign dof label for active dof
-    auto global_num_dof = 0u;
+    auto global_num_dof{0u};
     for(const auto& t_node : node_pond.get()) t_node->set_original_dof(global_num_dof);
     if(0u == global_num_dof) return SUANPAN_FAIL;
     // active flag is now properly set for node and element
 
     suanpan::for_all(element_pond.get(), [](const shared_ptr<Element>& t_element) { t_element->update_dof_encoding(false); });
 
+    auto& elements = element_pond.get();
+
     // RCM optimization
     // collect connectivity
-    std::vector<unsigned> encoded;
-    std::vector<unsigned> off{0};
+    std::vector<unsigned> encoded, off{0};
+    encoded.reserve(std::accumulate(elements.cbegin(), elements.cend(), std::size_t{0}, [](std::size_t sum, auto& t_element) { return sum + t_element->get_dof_encoding().n_elem; }));
     off.reserve(element_pond.size() + constraint_pond.size() + 1);
 
-    const auto& elements = element_pond.get();
-    std::size_t total{0};
-    for(const auto& t_element : elements) total += t_element->get_dof_encoding().n_elem;
-    encoded.reserve(total);
-
-    for(const auto& t_element : elements) {
+    for(auto& t_element : elements) {
         suanpan::append_to(encoded, t_element->get_dof_encoding());
         off.emplace_back(static_cast<unsigned>(encoded.size()));
     }
@@ -908,9 +903,7 @@ int Domain::reorder_dof() {
         off.emplace_back(static_cast<unsigned>(encoded.size()));
     }
 
-    const auto cliques = suanpan::make_cliques(off, encoded);
-
-    const auto graph = suanpan::graph<unsigned>::from_connectivity(cliques, global_num_dof);
+    const auto graph = suanpan::graph<unsigned>::from_connectivity(suanpan::make_cliques(off, encoded), global_num_dof);
     const auto idx_rcm = suanpan::rcm(graph);
     const uvec idx_sorted = sort_index(idx_rcm);
 
