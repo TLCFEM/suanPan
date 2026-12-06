@@ -850,9 +850,7 @@ std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_c
         ++element_tag;
     });
 
-    std::vector<std::span<const unsigned>> cliques;
-    cliques.reserve(node_off.size() - 1);
-    for(auto I = std::size_t{0}; I + 1 < node_off.size(); ++I) cliques.emplace_back(node_idx.data() + node_off[I], node_off[I + 1] - node_off[I]);
+    const auto cliques = suanpan::make_cliques(node_off, node_idx);
 
     return {std::move(element_map), suanpan::graph<unsigned>::from_connectivity(cliques, element_tag)};
 }
@@ -910,9 +908,7 @@ int Domain::reorder_dof() {
         off.emplace_back(static_cast<unsigned>(encoded.size()));
     }
 
-    std::vector<std::span<const unsigned>> cliques;
-    cliques.reserve(off.size() - 1);
-    for(auto I = std::size_t{0}; I + 1 < off.size(); ++I) cliques.emplace_back(encoded.data() + off[I], off[I + 1] - off[I]);
+    const auto cliques = suanpan::make_cliques(off, encoded);
 
     const auto graph = suanpan::graph<unsigned>::from_connectivity(cliques, global_num_dof);
     const auto idx_rcm = suanpan::rcm(graph);

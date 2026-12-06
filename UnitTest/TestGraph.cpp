@@ -38,13 +38,12 @@ namespace {
 } // namespace
 
 TEST_CASE("Graph Construction From Connectivity", "[Utility][Utility.Graph]") {
-    const std::vector<std::vector<unsigned>> cliques{{0, 1, 2}, {2, 3}, {3, 3}};
+    const std::vector<unsigned> off{0, 3, 5, 7}, idx{0, 1, 2, 2, 3, 3, 3};
+    const auto cliques = suanpan::make_cliques(off, idx);
 
-    std::vector<std::span<const unsigned>> spans;
-    spans.reserve(cliques.size());
-    for(const auto& clique : cliques) spans.emplace_back(clique);
+    REQUIRE(3 == cliques.size());
 
-    const auto graph = suanpan::graph<unsigned>::from_connectivity(spans, 4u);
+    const auto graph = suanpan::graph<unsigned>::from_connectivity(cliques, 4u);
 
     REQUIRE(4 == graph.size());
     REQUIRE(3 == graph.degree(0));

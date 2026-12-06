@@ -43,6 +43,23 @@
 #include <vector>
 
 namespace suanpan {
+    /**
+     * @brief Build clique views from an offset/index CSR pair.
+     *
+     * `off` holds one more entry than the number of cliques and starts at zero.
+     * The returned spans refer to `idx`, which must outlive them.
+     */
+    template<std::unsigned_integral T> [[nodiscard]] std::vector<std::span<const T>> make_cliques(const std::vector<T>& off, const std::vector<T>& idx) {
+        std::vector<std::span<const T>> cliques;
+
+        if(off.empty()) return cliques;
+
+        cliques.reserve(off.size() - 1);
+        for(auto I = std::size_t{0}; I + 1 < off.size(); ++I) cliques.emplace_back(idx.data() + off[I], off[I + 1] - off[I]);
+
+        return cliques;
+    }
+
     template<std::unsigned_integral T> struct graph {
         std::vector<T> off; // size n + 1
         std::vector<T> idx; // neighbour indices
