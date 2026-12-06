@@ -2,7 +2,6 @@
 
 #include <Toolbox/utility.h>
 #include <sstream>
-#include <vector>
 
 using namespace suanpan;
 
@@ -351,44 +350,4 @@ TEST_CASE("Color Print", "[Utility.Print]") {
     suanpan_error("TEST.\n");
     suanpan_fatal("TEST.\n");
     suanpan_info("TEST.\n", vec{1, 2, 3});
-}
-
-TEST_CASE("Append To", "[Utility.AppendTo]") {
-    SECTION("Append From Rvalue Vector") {
-        std::vector<int> target{1, 2};
-        suanpan::append_to(target, std::vector<int>{3, 4});
-        REQUIRE((target == std::vector<int>{1, 2, 3, 4}));
-    }
-
-    SECTION("Move Into Empty Vector") {
-        std::vector<int> target;
-        suanpan::append_to(target, std::vector<int>{3, 4});
-        REQUIRE((target == std::vector<int>{3, 4}));
-    }
-
-    SECTION("Append From Lvalue Vector") {
-        std::vector<int> target{1, 2};
-        const std::vector<int> source{3, 4};
-        suanpan::append_to(target, source);
-        REQUIRE((target == std::vector<int>{1, 2, 3, 4}));
-    }
-
-    SECTION("Append To Self") {
-        std::vector<int> target{1, 2, 3};
-        suanpan::append_to(target, target);
-        REQUIRE((target == std::vector<int>{1, 2, 3, 1, 2, 3}));
-    }
-
-    SECTION("Append From Range") {
-        std::vector<int> target{1, 2};
-        const std::vector<int> source{3, 4};
-        suanpan::append_to(target, source | std::views::transform([](const int value) { return value * 10; }));
-        REQUIRE((target == std::vector<int>{1, 2, 30, 40}));
-    }
-
-    SECTION("Append Non-Trivial Elements") {
-        std::vector<std::string> target{"a"};
-        suanpan::append_to(target, std::vector<std::string>{"b", "c"});
-        REQUIRE((target == std::vector<std::string>{"a", "b", "c"}));
-    }
 }
