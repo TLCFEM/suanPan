@@ -879,7 +879,8 @@ int Domain::reorder_dof() {
     // Several elements may append to the same DOF row, so assemble serially.
     for(const auto& t_element : element_pond.get()) {
         const auto& t_encoding = t_element->get_dof_encoding();
-        for(const auto I : t_encoding) adjacency[I].insert(adjacency[I].end(), t_encoding.cbegin(), t_encoding.cend());
+        auto casted_view = t_encoding | std::views::transform([](const auto val) { return static_cast<unsigned>(val); });
+        for(const auto I : t_encoding) adjacency[I].insert(adjacency[I].end(), casted_view.begin(), casted_view.end());
     }
 
     // for nonlinear constraint
@@ -890,7 +891,9 @@ int Domain::reorder_dof() {
         for(const auto t_tag : t_constraint.second->get_involving_nodes(shared_from_this()))
             if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) {
                 auto& t_dof = t_node->get_original_dof();
-                t_encoding.insert(t_encoding.end(), t_dof.cbegin(), t_dof.cend());
+                auto casted_view = t_dof | std::views::transform([](const auto val) { return static_cast<unsigned>(val); });
+
+                t_encoding.insert(t_encoding.end(), casted_view.begin(), casted_view.end());
             }
         for(const auto t_dof : t_encoding) adjacency[t_dof].insert(adjacency[t_dof].end(), t_encoding.cbegin(), t_encoding.cend());
     }
