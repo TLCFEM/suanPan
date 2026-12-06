@@ -872,8 +872,8 @@ int Domain::reorder_dof() {
     // collect connectivity
     std::vector<std::vector<unsigned>> adjacency(dof_counter);
 
-    for(const auto& t_element : element_pond.get())
-        for(const auto& t_encoding = t_element->get_dof_encoding(); const auto idx : t_encoding) suanpan::append_to(adjacency[idx], t_encoding);
+    for(auto& t_element : element_pond.get())
+        for(auto& t_encoding = t_element->get_dof_encoding(); const auto idx : t_encoding) suanpan::append_to(adjacency[idx], t_encoding);
 
     // for nonlinear constraint
     // need to consider all constraints including inactive ones
@@ -892,10 +892,9 @@ int Domain::reorder_dof() {
     // get bandwidth
     auto low_bw = 0, up_bw = 0;
     for(unsigned i{0}; i < dof_counter; ++i)
-        for(const auto j : graph[idx_rcm(i)]) {
+        for(const auto j : graph[idx_rcm(i)])
             if(const auto t_bw = static_cast<int>(idx_sorted(j)) - static_cast<int>(i); t_bw > low_bw) low_bw = t_bw;
             else if(t_bw < up_bw) up_bw = t_bw;
-        }
 
     suanpan_debug("The global matrix has a size of {} with bandwidth {} (lower) and {} (upper).\n", dof_counter, low_bw, -up_bw);
 

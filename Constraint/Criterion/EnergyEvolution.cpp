@@ -57,7 +57,7 @@ int EnergyEvolution::process(const shared_ptr<DomainBase>& D) {
             current_energy(I) = 0.;
             state(I) = -1; // not defined
         }
-        else if(const auto& t_element = D->get<Element>(index[I]); !t_element->is_active()) {
+        else if(auto& t_element = D->get<Element>(index[I]); !t_element->is_active()) {
             current_energy(I) = 0.;
             state(I) = 0; // disabled
         }

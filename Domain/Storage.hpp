@@ -98,8 +98,8 @@ template<typename T> class Storage : public std::enable_shared_from_this<Storage
 
     const shared_ptr<T> empty = nullptr;
 
-    using const_iterator = typename suanpan::unordered_map<unsigned, shared_ptr<T>>::const_iterator;
-    using iterator = typename suanpan::unordered_map<unsigned, shared_ptr<T>>::iterator;
+    using const_iterator = suanpan::unordered_map<unsigned, shared_ptr<T>>::const_iterator;
+    using iterator = suanpan::unordered_map<unsigned, shared_ptr<T>>::iterator;
 
     suanpan::unordered_set<unsigned> bait;                /**< data storage */
     suanpan::unordered_map<unsigned, shared_ptr<T>> pond; /**< data storage */
@@ -138,13 +138,13 @@ public:
     [[nodiscard]] size_t size() const;
 };
 
-template<typename T> typename Storage<T>::const_iterator Storage<T>::cbegin() const { return pond.cbegin(); }
+template<typename T> Storage<T>::const_iterator Storage<T>::cbegin() const { return pond.cbegin(); }
 
-template<typename T> typename Storage<T>::const_iterator Storage<T>::cend() const { return pond.cend(); }
+template<typename T> Storage<T>::const_iterator Storage<T>::cend() const { return pond.cend(); }
 
-template<typename T> typename Storage<T>::iterator Storage<T>::begin() { return pond.begin(); }
+template<typename T> Storage<T>::iterator Storage<T>::begin() { return pond.begin(); }
 
-template<typename T> typename Storage<T>::iterator Storage<T>::end() { return pond.end(); }
+template<typename T> Storage<T>::iterator Storage<T>::end() { return pond.end(); }
 
 template<typename T> bool Storage<T>::insert(const shared_ptr<T>& I) {
     auto flag = pond.insert({I->get_tag(), I}).second;
@@ -201,13 +201,13 @@ template<typename T> void Storage<T>::clear() {
 
 template<typename T> size_t Storage<T>::size() const { return pond.size(); }
 
-template<typename T> typename Storage<T>::const_iterator cbegin(const Storage<T>& S) { return S.cbegin(); }
+template<typename T> Storage<T>::const_iterator cbegin(const Storage<T>& S) { return S.cbegin(); }
 
-template<typename T> typename Storage<T>::const_iterator cend(const Storage<T>& S) { return S.cend(); }
+template<typename T> Storage<T>::const_iterator cend(const Storage<T>& S) { return S.cend(); }
 
-template<typename T> typename Storage<T>::iterator begin(Storage<T>& S) { return S.begin(); }
+template<typename T> Storage<T>::iterator begin(Storage<T>& S) { return S.begin(); }
 
-template<typename T> typename Storage<T>::iterator end(Storage<T>& S) { return S.end(); }
+template<typename T> Storage<T>::iterator end(Storage<T>& S) { return S.end(); }
 
 template<typename T> using dual = std::pair<unsigned, shared_ptr<T>>;
 
