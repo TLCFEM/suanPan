@@ -43,7 +43,7 @@ namespace {
     };
 } // namespace
 
-TEST_CASE("Async Print Preserves Order", "[Utility.AsyncPrint]") {
+TEST_CASE("Async Print Preserves Order", "[Utility][Utility.AsyncPrint]") {
     suanpan::disable_async_print();
 
     std::ostringstream buffer;
@@ -61,7 +61,7 @@ TEST_CASE("Async Print Preserves Order", "[Utility.AsyncPrint]") {
     REQUIRE(expected == buffer.str());
 }
 
-TEST_CASE("Async Print Flush", "[Utility.AsyncPrint]") {
+TEST_CASE("Async Print Flushes Pending Messages", "[Utility][Utility.AsyncPrint]") {
     suanpan::disable_async_print();
 
     std::ostringstream buffer;
@@ -77,7 +77,7 @@ TEST_CASE("Async Print Flush", "[Utility.AsyncPrint]") {
     suanpan::disable_async_print();
 }
 
-TEST_CASE("Async Print Flushes Stream", "[Utility.AsyncPrint]") {
+TEST_CASE("Async Print Flushes Stream", "[Utility][Utility.AsyncPrint]") {
     suanpan::disable_async_print();
 
     counting_buf buffer;
@@ -98,7 +98,7 @@ TEST_CASE("Async Print Flushes Stream", "[Utility.AsyncPrint]") {
     REQUIRE("[====]\rasync\r" == buffer.str());
 }
 
-TEST_CASE("Nested Async Print Guards", "[Utility.AsyncPrint]") {
+TEST_CASE("Nested Async Print Guards", "[Utility][Utility.AsyncPrint]") {
     suanpan::disable_async_print();
 
     counting_buf buffer;
@@ -118,7 +118,7 @@ TEST_CASE("Nested Async Print Guards", "[Utility.AsyncPrint]") {
     REQUIRE("inner\nouter\n" == buffer.str());
 }
 
-TEST_CASE("Nested Async Print Guard Drains Inner Scope", "[Utility.AsyncPrint]") {
+TEST_CASE("Nested Async Print Guard Drains Inner Scope", "[Utility][Utility.AsyncPrint]") {
     suanpan::disable_async_print();
 
     std::ostringstream stream;
@@ -133,7 +133,7 @@ TEST_CASE("Nested Async Print Guard Drains Inner Scope", "[Utility.AsyncPrint]")
     }
 }
 
-TEST_CASE("Async Print Disable With Concurrent Producers", "[Utility.AsyncPrint]") {
+TEST_CASE("Async Print Disable With Concurrent Producers", "[Utility][Utility.AsyncPrint]") {
     suanpan::disable_async_print();
 
     counting_buf buffer;
@@ -165,7 +165,7 @@ TEST_CASE("Async Print Disable With Concurrent Producers", "[Utility.AsyncPrint]
         for(auto i = 0; i < message_count; ++i) REQUIRE(std::string::npos != output.find(fmt::format("{:d}:{:d}\n", t, i)));
 }
 
-TEST_CASE("Async Print Via Logging Helpers", "[Utility.AsyncPrint]") {
+TEST_CASE("Async Print Via Logging Helpers", "[Utility][Utility.AsyncPrint]") {
     suanpan::disable_async_print();
 
     const auto print_backup = SUANPAN_PRINT;

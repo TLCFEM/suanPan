@@ -2,7 +2,7 @@
 
 #include <Section/SectionNM/SurfaceNM2D.h>
 
-TEST_CASE("2D Surface", "[NM.Surface]") {
+TEST_CASE("Surface Nodal Mass", "[Section][Section.Surface]") {
     const SurfaceNM2D A(1.);
 
     const auto F = A.compute_sf(vec{.5, .9}, ones(2));

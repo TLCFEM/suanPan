@@ -237,7 +237,7 @@ namespace {
     }
 } // namespace
 
-TEST_CASE("MetaMat Validation", "[MetaMat.Validation]") {
+TEST_CASE("MetaMat Validation", "[MetaMat][MetaMat.Validation]") {
     const Problem<double> P_D(N_VALIDATION);
     auto entries_d = make_entries(P_D);
     add_double_only(entries_d);
@@ -251,7 +251,7 @@ TEST_CASE("MetaMat Validation", "[MetaMat.Validation]") {
     for(const auto& entry : make_entries(P_F)) validate(entry, P_F, Precision::FULL);
 }
 
-TEST_CASE("MetaMat Benchmark", "[MetaMat.Benchmark]") {
+TEST_CASE("MetaMat Benchmark", "[.benchmark][MetaMat][MetaMat.Benchmark]") {
     const auto N = benchmark_size();
 
     const Problem<double> P_D(N);

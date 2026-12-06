@@ -84,19 +84,19 @@ namespace {
     }
 } // namespace
 
-TEST_CASE("Color Method Aliases", "[Utility.Color]") {
+TEST_CASE("Color Method Aliases", "[Utility][Utility.Color]") {
     STATIC_REQUIRE(DomainBase::ColorMethod::WP == DomainBase::ColorMethod::MIS);
     STATIC_REQUIRE(DomainBase::ColorMethod::JP != DomainBase::ColorMethod::MIS);
     STATIC_REQUIRE(DomainBase::ColorMethod::JP != DomainBase::ColorMethod::OFF);
 }
 
-TEST_CASE("Coloring Empty Graph", "[Utility.Color]") {
+TEST_CASE("Coloring Empty Graph", "[Utility][Utility.Color]") {
     const suanpan::graph<unsigned> empty;
     REQUIRE(suanpan::color_mis(empty).empty());
     REQUIRE(suanpan::color_jp(empty).empty());
 }
 
-TEST_CASE("Coloring Single Node Graph", "[Utility.Color]") {
+TEST_CASE("Coloring Single Node Graph", "[Utility][Utility.Color]") {
     const auto graph = make_graph(1, {});
 
     const auto mis = suanpan::color_mis(graph);
@@ -110,7 +110,7 @@ TEST_CASE("Coloring Single Node Graph", "[Utility.Color]") {
     REQUIRE(0 == jp[0][0]);
 }
 
-TEST_CASE("Coloring Complete Graph", "[Utility.Color]") {
+TEST_CASE("Coloring Complete Graph", "[Utility][Utility.Color]") {
     constexpr unsigned N = 7;
 
     std::vector<std::pair<unsigned, unsigned>> edges;
@@ -124,7 +124,7 @@ TEST_CASE("Coloring Complete Graph", "[Utility.Color]") {
     REQUIRE(N == suanpan::color_jp(graph).size());
 }
 
-TEST_CASE("Coloring Nodes With Only Self Loops", "[Utility.Color]") {
+TEST_CASE("Coloring Nodes With Only Self Loops", "[Utility][Utility.Color]") {
     constexpr unsigned N = 17;
     const auto graph = make_graph(N, {});
     validate_both(graph);
@@ -133,7 +133,7 @@ TEST_CASE("Coloring Nodes With Only Self Loops", "[Utility.Color]") {
     REQUIRE(1 == suanpan::color_jp(graph).size());
 }
 
-TEST_CASE("Coloring Isolated Nodes", "[Utility.Color]") {
+TEST_CASE("Coloring Isolated Nodes", "[Utility][Utility.Color]") {
     constexpr unsigned N = 6;
 
     const suanpan::graph<unsigned> graph(N);
@@ -147,7 +147,7 @@ TEST_CASE("Coloring Isolated Nodes", "[Utility.Color]") {
     REQUIRE(N == jp[0].size());
 }
 
-TEST_CASE("Coloring Paths And Cycles", "[Utility.Color]") {
+TEST_CASE("Coloring Paths And Cycles", "[Utility][Utility.Color]") {
     constexpr unsigned N = 50;
     constexpr unsigned ODD_N = 49;
 
@@ -169,7 +169,7 @@ TEST_CASE("Coloring Paths And Cycles", "[Utility.Color]") {
     REQUIRE(3 == suanpan::color_jp(odd_cycle).size());
 }
 
-TEST_CASE("Coloring Bipartite Graph", "[Utility.Color]") {
+TEST_CASE("Coloring Bipartite Graph", "[Utility][Utility.Color]") {
     constexpr unsigned N = 20;
 
     std::vector<std::pair<unsigned, unsigned>> edges;
@@ -183,7 +183,7 @@ TEST_CASE("Coloring Bipartite Graph", "[Utility.Color]") {
     REQUIRE(2 == suanpan::color_jp(graph).size());
 }
 
-TEST_CASE("Coloring Random Graphs", "[Utility.Color]") {
+TEST_CASE("Coloring Random Graphs", "[Utility][Utility.Color]") {
     constexpr unsigned N = 80;
 
     std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
@@ -192,7 +192,7 @@ TEST_CASE("Coloring Random Graphs", "[Utility.Color]") {
         for(auto trial = 0; trial < 5; ++trial) validate_both(make_random_graph(N, density, engine));
 }
 
-TEST_CASE("Jones-Plassmann Parallel Rounds", "[Utility.Color]") {
+TEST_CASE("Jones-Plassmann Parallel Rounds", "[Utility][Utility.Color]") {
     // Enough independent maxima to exercise the parallel coloring rounds.
     constexpr unsigned N = 20000;
 
@@ -207,7 +207,7 @@ TEST_CASE("Jones-Plassmann Parallel Rounds", "[Utility.Color]") {
     REQUIRE(2 == color_map.size());
 }
 
-TEST_CASE("Jones-Plassmann Parallel Grid", "[Utility.Color]") {
+TEST_CASE("Jones-Plassmann Parallel Grid", "[Utility][Utility.Color]") {
     // A grid forces conflicting neighbours across several parallel rounds.
     constexpr unsigned WIDTH = 100;
     constexpr unsigned N = WIDTH * WIDTH;
@@ -227,7 +227,7 @@ TEST_CASE("Jones-Plassmann Parallel Grid", "[Utility.Color]") {
     REQUIRE(5 >= color_map.size()); // at most max_degree + 1
 }
 
-TEST_CASE("Coloring Benchmark", "[.benchmark]") {
+TEST_CASE("Coloring Benchmark", "[.benchmark][Utility][Utility.Color]") {
     std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
 
     for(const auto N : {256u, 1024u}) {

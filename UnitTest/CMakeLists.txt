@@ -5,19 +5,19 @@ target_sources(${PROJECT_NAME} PRIVATE
         TestCDPM2.cpp
         TestDafaliasManzari.cpp
         TestDuncanSelig.cpp
+        TestDruckerPrager.cpp
         TestEigen.cpp
         TestExpression.cpp
-        TestFeast.cpp
         TestFGMRES.cpp
         TestGPUBenchmark.cpp
+        TestGraph.cpp
         TestHomotopy.cpp
-        TestIGAValidation.cpp
+        TestIGA.cpp
+        TestIGAReference.cpp
         TestIntegration.cpp
         TestMatrix.cpp
         TestMetaMatAll.cpp
         TestMode.cpp
-        TestNURBS.cpp
-        TestNonlinearDruckerPrager.cpp
         TestQuaternion.cpp
         TestRootFinding.cpp
         TestSampling.cpp

@@ -93,7 +93,7 @@ namespace {
 
 } // namespace
 
-TEST_CASE("FGMRES convergence", "[Utility.FGMRES]") {
+TEST_CASE("FGMRES Convergence", "[Utility][Utility.FGMRES][Backend.MKL]") {
     constexpr uword n = 8;
     const auto a = make_diagonally_dominant(n);
     const auto expected = make_reference(n);
@@ -101,7 +101,7 @@ TEST_CASE("FGMRES convergence", "[Utility.FGMRES]") {
     const DenseKernel kernel{&a, n};
     const vec diagonal = a.diag();
 
-    SECTION("converges on a diagonally dominant system") {
+    SECTION("Diagonally Dominant System") {
         vec x(n, arma::fill::zeros);
         MKL_INT iterations = -1;
 
@@ -112,7 +112,7 @@ TEST_CASE("FGMRES convergence", "[Utility.FGMRES]") {
         REQUIRE_THAT(max_difference(x, expected), Catch::Matchers::WithinAbs(0., 1E-8));
     }
 
-    SECTION("converges on a non-symmetric system") {
+    SECTION("Non-symmetric System") {
         const auto asymmetric = make_nonsymmetric(n);
         const auto reference = make_reference(n);
         vec rhs = asymmetric * reference;
@@ -128,7 +128,7 @@ TEST_CASE("FGMRES convergence", "[Utility.FGMRES]") {
         REQUIRE_THAT(max_difference(x, reference), Catch::Matchers::WithinAbs(0., 1E-8));
     }
 
-    SECTION("honours a nonzero initial guess") {
+    SECTION("Nonzero Initial Guess") {
         const auto initial = .9 * expected;
         vec x = initial;
         MKL_INT iterations = -1;
@@ -138,7 +138,7 @@ TEST_CASE("FGMRES convergence", "[Utility.FGMRES]") {
         REQUIRE_THAT(relative_residual(a, x, b), Catch::Matchers::WithinAbs(0., 1E-10));
     }
 
-    SECTION("does not modify the right-hand side") {
+    SECTION("Preserves Right-hand Side") {
         const vec original_b = b;
         vec x(n, arma::fill::zeros);
 
@@ -146,14 +146,14 @@ TEST_CASE("FGMRES convergence", "[Utility.FGMRES]") {
         REQUIRE_THAT(max_difference(b, original_b), Catch::Matchers::WithinAbs(0., 0.));
     }
 
-    SECTION("iteration count is optional") {
+    SECTION("Optional Iteration Count") {
         vec x(n, arma::fill::zeros);
 
         REQUIRE(0 == fgmres_solve(kernel, diagonal, x.memptr(), b.memptr(), 1E-12));
         REQUIRE_THAT(relative_residual(a, x, b), Catch::Matchers::WithinAbs(0., 1E-10));
     }
 
-    SECTION("handles several right-hand sides independently") {
+    SECTION("Multiple Right-hand Sides") {
         for(uword i = 0; i < 3; ++i) {
             const vec scaled = static_cast<double>(i + 2) * expected;
             vec rhs = a * scaled;
@@ -164,7 +164,7 @@ TEST_CASE("FGMRES convergence", "[Utility.FGMRES]") {
         }
     }
 
-    SECTION("handles a system larger than the default Krylov dimension") {
+    SECTION("Large Krylov Dimension") {
         constexpr uword large_n = 160;
         const auto large_a = make_diagonally_dominant(large_n);
         const auto large_expected = make_reference(large_n);
@@ -182,7 +182,7 @@ TEST_CASE("FGMRES convergence", "[Utility.FGMRES]") {
     }
 }
 
-TEST_CASE("FGMRES input validation", "[Utility.FGMRES]") {
+TEST_CASE("FGMRES Input Validation", "[Utility][Utility.FGMRES][Backend.MKL]") {
     constexpr uword n = 8;
     const auto a = make_diagonally_dominant(n);
     vec b = a * make_reference(n);
@@ -190,7 +190,7 @@ TEST_CASE("FGMRES input validation", "[Utility.FGMRES]") {
     const vec diagonal = a.diag();
     vec x(n, arma::fill::zeros);
 
-    SECTION("rejects a zero-sized problem") {
+    SECTION("Rejects Zero-sized Problem") {
         const mat empty(0, 0);
         const DenseKernel empty_kernel{&empty, 0};
         double dummy = 0.;
@@ -198,25 +198,25 @@ TEST_CASE("FGMRES input validation", "[Utility.FGMRES]") {
         REQUIRE(-1 == fgmres_solve(empty_kernel, vec(), &dummy, &dummy, 1E-12));
     }
 
-    SECTION("rejects null vectors") {
+    SECTION("Rejects Null Vectors") {
         REQUIRE(-1 == fgmres_solve(kernel, diagonal, nullptr, b.memptr(), 1E-12));
         REQUIRE(-1 == fgmres_solve(kernel, diagonal, x.memptr(), nullptr, 1E-12));
     }
 
-    SECTION("rejects invalid tolerances") {
+    SECTION("Rejects Invalid Tolerances") {
         REQUIRE(-1 == fgmres_solve(kernel, diagonal, x.memptr(), b.memptr(), 0.));
         REQUIRE(-1 == fgmres_solve(kernel, diagonal, x.memptr(), b.memptr(), -1E-12));
         REQUIRE(-1 == fgmres_solve(kernel, diagonal, x.memptr(), b.memptr(), datum::nan));
         REQUIRE(-1 == fgmres_solve(kernel, diagonal, x.memptr(), b.memptr(), datum::inf));
     }
 
-    SECTION("rejects a mis-sized preconditioner") {
+    SECTION("Rejects Mis-sized Preconditioner") {
         REQUIRE(-1 == fgmres_solve(kernel, vec(n + 1), x.memptr(), b.memptr(), 1E-12));
         REQUIRE(-1 == fgmres_solve(kernel, vec(n - 1), x.memptr(), b.memptr(), 1E-12));
         REQUIRE(-1 == fgmres_solve(kernel, vec(), x.memptr(), b.memptr(), 1E-12));
     }
 
-    SECTION("rejects zero and non-finite preconditioner entries") {
+    SECTION("Rejects Zero And Non-finite Preconditioner Entries") {
         vec zero_diagonal = diagonal;
         zero_diagonal[0] = 0.;
         REQUIRE(-1 == fgmres_solve(kernel, zero_diagonal, x.memptr(), b.memptr(), 1E-12));
@@ -227,7 +227,7 @@ TEST_CASE("FGMRES input validation", "[Utility.FGMRES]") {
     }
 }
 
-TEST_CASE("FGMRES failure reporting", "[Utility.FGMRES]") {
+TEST_CASE("FGMRES Failure Reporting", "[Utility][Utility.FGMRES][Backend.MKL]") {
     constexpr uword n = 8;
     const auto a = make_diagonally_dominant(n);
     const auto expected = make_reference(n);
@@ -235,7 +235,7 @@ TEST_CASE("FGMRES failure reporting", "[Utility.FGMRES]") {
     const DenseKernel kernel{&a, n};
     const vec diagonal = a.diag();
 
-    SECTION("reports non-convergence for an unattainable tolerance") {
+    SECTION("Reports Non-convergence For Unattainable Tolerance") {
         vec x(n, arma::fill::zeros);
         MKL_INT iterations = -1;
 
@@ -245,14 +245,14 @@ TEST_CASE("FGMRES failure reporting", "[Utility.FGMRES]") {
         REQUIRE_THAT(relative_residual(a, x, b), Catch::Matchers::WithinAbs(0., 1E-8));
     }
 
-    SECTION("reports a malformed matrix-vector product") {
+    SECTION("Reports Malformed Matrix-vector Product") {
         const MalformedKernel malformed{n};
         vec x(n, arma::fill::zeros);
 
         REQUIRE(-4 == fgmres_solve(malformed, diagonal, x.memptr(), b.memptr(), 1E-12));
     }
 
-    SECTION("handles a singular system with a consistent right-hand side") {
+    SECTION("Singular System With Consistent Right-hand Side") {
         // Two identical rows, but a nonzero diagonal so the preconditioner is valid.
         mat singular(n, n, arma::fill::eye);
         singular(0, 1) = 1.;
@@ -270,7 +270,7 @@ TEST_CASE("FGMRES failure reporting", "[Utility.FGMRES]") {
         REQUIRE_THAT(arma::norm(x, 2), Catch::Matchers::WithinAbs(0., 1E-8));
     }
 
-    SECTION("solves repeatedly without leaking state between calls") {
+    SECTION("Repeated Solves Without Leaking State") {
         for(uword i = 0; i < 4; ++i) {
             vec x(n, arma::fill::zeros);
             MKL_INT iterations = -1;

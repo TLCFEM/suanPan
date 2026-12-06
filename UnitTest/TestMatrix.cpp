@@ -344,7 +344,7 @@ namespace {
     }
 } // namespace
 
-TEST_CASE("Mixed Precision", "[Matrix.Benchmark]") {
+TEST_CASE("Mixed Precision", "[.benchmark][Matrix][Matrix.Benchmark]") {
     for(auto I = 0x0020; I < 0x0100; I *= 2) {
         benchmark_mat_setup<FullMat<double>, double>(I);
         benchmark_mat_setup<SymmPackMat<double>, double>(I);
@@ -365,7 +365,7 @@ TEST_CASE("Mixed Precision", "[Matrix.Benchmark]") {
 #endif
 }
 
-TEST_CASE("Large Mixed Precision", "[Matrix.Benchmark]") {
+TEST_CASE("Large Mixed Precision", "[.benchmark][Matrix][Matrix.Benchmark]") {
     for(auto I = 0x400; I < 0x500; I *= 2) {
         benchmark_mat_setup<BandMat<double>, double>(I);
         benchmark_mat_setup<BandMatSpike<double>, double>(I);
@@ -374,7 +374,7 @@ TEST_CASE("Large Mixed Precision", "[Matrix.Benchmark]") {
     }
 }
 
-TEST_CASE("Large Sparse Solve Type", "[Matrix.Benchmark]") {
+TEST_CASE("Large Sparse Solve Type", "[.benchmark][Matrix][Matrix.Benchmark]") {
     for(auto I = 0x1000; I < 0x5000; I *= 2) {
         benchmark_mat_setup<BandMat<double>, double>(I);
         benchmark_mat_setup<SparseMatSuperLU<double>, double>(I);
@@ -385,15 +385,15 @@ TEST_CASE("Large Sparse Solve Type", "[Matrix.Benchmark]") {
     }
 }
 
-TEST_CASE("FullMat", "[Matrix.Dense]") { test_dense_mat_setup<double>(create_new<FullMat<double>>); }
+TEST_CASE("FullMat Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<double>(create_new<FullMat<double>>); }
 
-TEST_CASE("SymmPackMat", "[Matrix.Dense]") { test_dense_mat_setup<double>(create_new<SymmPackMat<double>>); }
+TEST_CASE("SymmPackMat Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<double>(create_new<SymmPackMat<double>>); }
 
-TEST_CASE("BandMat", "[Matrix.Dense]") { test_dense_mat_setup<double>(create_new<BandMat<double>>); }
+TEST_CASE("BandMat Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<double>(create_new<BandMat<double>>); }
 
-TEST_CASE("BandMatSpike", "[Matrix.Dense]") { test_dense_mat_setup<double>(create_new<BandMatSpike<double>>); }
+TEST_CASE("BandMatSpike Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<double>(create_new<BandMatSpike<double>>); }
 
-TEST_CASE("BandMatSpike Sign", "[Matrix.Dense]") {
+TEST_CASE("BandMatSpike Determinant Sign", "[Matrix][Matrix.Dense]") {
     test_spike_sign_det<double>(Precision::FULL);
     test_spike_sign_det<double>(Precision::MIXED);
     test_spike_sign_det<float>(Precision::FULL);
@@ -401,7 +401,7 @@ TEST_CASE("BandMatSpike Sign", "[Matrix.Dense]") {
 
 // the default SPIKE ratios must not shrink a partition below the bandwidth
 // otherwise SPIKE indexes outside its work arrays while factorizing
-TEST_CASE("Spike Partitioning", "[Matrix.Dense]") {
+TEST_CASE("SPIKE Partition Sizing", "[Matrix][Matrix.Dense]") {
     la_it N = 200;
     la_it KLU = 3;
 
@@ -415,55 +415,55 @@ TEST_CASE("Spike Partitioning", "[Matrix.Dense]") {
         REQUIRE(ajmin[p + 1] - ajmin[p] >= 2 * KLU);
 }
 
-TEST_CASE("BandSymmMat", "[Matrix.Dense]") { test_dense_mat_setup<double>(create_new<BandSymmMat<double>>); }
+TEST_CASE("BandSymmMat Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<double>(create_new<BandSymmMat<double>>); }
 
-TEST_CASE("FullMatFloat", "[Matrix.Dense]") { test_dense_mat_setup<float>(create_new<FullMat<float>>); }
+TEST_CASE("FullMat Float Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<float>(create_new<FullMat<float>>); }
 
-TEST_CASE("SymmPackMatFloat", "[Matrix.Dense]") { test_dense_mat_setup<float>(create_new<SymmPackMat<float>>); }
+TEST_CASE("SymmPackMat Float Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<float>(create_new<SymmPackMat<float>>); }
 
-TEST_CASE("BandMatFloat", "[Matrix.Dense]") { test_dense_mat_setup<float>(create_new<BandMat<float>>); }
+TEST_CASE("BandMat Float Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<float>(create_new<BandMat<float>>); }
 
-TEST_CASE("BandMatSpikeFloat", "[Matrix.Dense]") { test_dense_mat_setup<float>(create_new<BandMatSpike<float>>); }
+TEST_CASE("BandMatSpike Float Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<float>(create_new<BandMatSpike<float>>); }
 
-TEST_CASE("BandSymmMatFloat", "[Matrix.Dense]") { test_dense_mat_setup<float>(create_new<BandSymmMat<float>>); }
+TEST_CASE("BandSymmMat Float Solve", "[Matrix][Matrix.Dense]") { test_dense_mat_setup<float>(create_new<BandSymmMat<float>>); }
 
-TEST_CASE("SparseMatSuperLU", "[Matrix.Sparse]") { test_sparse_mat_setup<double>(create_new<SparseMatSuperLU<double>>); }
+TEST_CASE("SparseMatSuperLU Solve", "[Matrix][Matrix.Sparse]") { test_sparse_mat_setup<double>(create_new<SparseMatSuperLU<double>>); }
 
-TEST_CASE("SparseMatSuperLUFloat", "[Matrix.Sparse]") { test_sparse_mat_setup<float>(create_new<SparseMatSuperLU<float>>); }
+TEST_CASE("SparseMatSuperLU Float Solve", "[Matrix][Matrix.Sparse]") { test_sparse_mat_setup<float>(create_new<SparseMatSuperLU<float>>); }
 
 #ifdef SUANPAN_MKL
-TEST_CASE("SparseMatPARDISO", "[Matrix.Sparse]") { test_sparse_mat_setup<double>(create_new<SparseMatPARDISO<double>>); }
+TEST_CASE("SparseMatPARDISO Solve", "[Matrix][Matrix.Sparse][Backend.MKL]") { test_sparse_mat_setup<double>(create_new<SparseMatPARDISO<double>>); }
 
-TEST_CASE("SparseMatPARDISOFloat", "[Matrix.Sparse]") { test_sparse_mat_setup<float>(create_new<SparseMatPARDISO<float>>); }
+TEST_CASE("SparseMatPARDISO Float Solve", "[Matrix][Matrix.Sparse][Backend.MKL]") { test_sparse_mat_setup<float>(create_new<SparseMatPARDISO<float>>); }
 
-TEST_CASE("SparseMatFGMRES", "[Matrix.Sparse]") { test_sparse_mat_setup<double>(create_new<SparseMatFGMRES<double>>); }
+TEST_CASE("SparseMatFGMRES Solve", "[Matrix][Matrix.Sparse][Backend.MKL]") { test_sparse_mat_setup<double>(create_new<SparseMatFGMRES<double>>); }
 
 #ifdef SUANPAN_DISTRIBUTED
-TEST_CASE("SparseMatClusterPARDISO", "[Matrix.Sparse]") { test_sparse_mat_setup<double>(create_new<SparseMatClusterPARDISO<double>>); }
+TEST_CASE("SparseMatClusterPARDISO Solve", "[Matrix][Matrix.Sparse][Backend.MKL][Backend.MPI]") { test_sparse_mat_setup<double>(create_new<SparseMatClusterPARDISO<double>>); }
 
-TEST_CASE("SparseMatClusterPARDISOFloat", "[Matrix.Sparse]") { test_sparse_mat_setup<float>(create_new<SparseMatClusterPARDISO<float>>); }
+TEST_CASE("SparseMatClusterPARDISO Float Solve", "[Matrix][Matrix.Sparse][Backend.MKL][Backend.MPI]") { test_sparse_mat_setup<float>(create_new<SparseMatClusterPARDISO<float>>); }
 #endif
 #endif
 
 #ifdef SUANPAN_CUDA
-TEST_CASE("BandMatSpikeGPU", "[Matrix.Dense]") { test_dense_mat_setup<double>(create_new<BandMatSpikeGPU<double>>); }
+TEST_CASE("BandMatSpikeGPU Solve", "[Matrix][Matrix.Dense][Backend.CUDA]") { test_dense_mat_setup<double>(create_new<BandMatSpikeGPU<double>>); }
 
-TEST_CASE("BandMatSpikeGPUFloat", "[Matrix.Dense]") { test_dense_mat_setup<float>(create_new<BandMatSpikeGPU<float>>); }
+TEST_CASE("BandMatSpikeGPU Float Solve", "[Matrix][Matrix.Dense][Backend.CUDA]") { test_dense_mat_setup<float>(create_new<BandMatSpikeGPU<float>>); }
 
-TEST_CASE("SparseMatCUDA", "[Matrix.Sparse]") { test_sparse_mat_setup<double>(create_new<SparseMatCUDA<double>>); }
+TEST_CASE("SparseMatCUDA Solve", "[Matrix][Matrix.Sparse][Backend.CUDA]") { test_sparse_mat_setup<double>(create_new<SparseMatCUDA<double>>); }
 
-TEST_CASE("SparseMatCUDAFloat", "[Matrix.Sparse]") { test_sparse_mat_setup<float>(create_new<SparseMatCUDA<float>>); }
+TEST_CASE("SparseMatCUDA Float Solve", "[Matrix][Matrix.Sparse][Backend.CUDA]") { test_sparse_mat_setup<float>(create_new<SparseMatCUDA<float>>); }
 
 #ifdef SUANPAN_MAGMA
-TEST_CASE("BandMatMAGMA", "[Matrix.Dense]") { test_dense_mat_setup<double>(create_new<BandMatMAGMA<double>>); }
+TEST_CASE("BandMatMAGMA Solve", "[Matrix][Matrix.Dense][Backend.CUDA][Backend.MAGMA]") { test_dense_mat_setup<double>(create_new<BandMatMAGMA<double>>); }
 
-TEST_CASE("BandMatMAGMAFloat", "[Matrix.Dense]") { test_dense_mat_setup<float>(create_new<BandMatMAGMA<float>>); }
+TEST_CASE("BandMatMAGMA Float Solve", "[Matrix][Matrix.Dense][Backend.CUDA][Backend.MAGMA]") { test_dense_mat_setup<float>(create_new<BandMatMAGMA<float>>); }
 
-TEST_CASE("SparseMatMAGMA", "[Matrix.Sparse]") { test_sparse_mat_setup<double>(create_new<SparseMatMAGMA<double>>); }
+TEST_CASE("SparseMatMAGMA Solve", "[Matrix][Matrix.Sparse][Backend.CUDA][Backend.MAGMA]") { test_sparse_mat_setup<double>(create_new<SparseMatMAGMA<double>>); }
 
-TEST_CASE("SparseMatMAGMAFloat", "[Matrix.Sparse]") { test_sparse_mat_setup<float>(create_new<SparseMatMAGMA<float>>); }
+TEST_CASE("SparseMatMAGMA Float Solve", "[Matrix][Matrix.Sparse][Backend.CUDA][Backend.MAGMA]") { test_sparse_mat_setup<float>(create_new<SparseMatMAGMA<float>>); }
 
-TEST_CASE("Large CUDA Sparse", "[Matrix.Benchmark]") {
+TEST_CASE("Large CUDA Sparse", "[.benchmark][Matrix][Matrix.Benchmark]") {
     for(auto I = 0x4000; I < 0x10000; I *= 2) {
         benchmark_mat_setup<BandSymmMat<double>, double>(I);
         benchmark_mat_setup<BandMatMAGMA<double>, double>(I);
@@ -477,10 +477,11 @@ TEST_CASE("Large CUDA Sparse", "[Matrix.Benchmark]") {
         benchmark_mat_setup<SparseMatCUDA<float>, float>(I);
     }
 }
+
 #endif
 #endif
 
-TEST_CASE("Triplet/CSR/CSC Sparse", "[Matrix.Sparse]") {
+TEST_CASE("Sparse Matrix Products", "[Matrix][Matrix.Sparse]") {
     constexpr auto N = 100;
 
     triplet_form<double, uword> B(N, N);
@@ -513,7 +514,7 @@ TEST_CASE("Triplet/CSR/CSC Sparse", "[Matrix.Sparse]") {
     }
 }
 
-TEST_CASE("Benchmark Triplet Assembly", "[Matrix.Sparse]") {
+TEST_CASE("Triplet Assembly Benchmark", "[.benchmark][Matrix][Matrix.Sparse]") {
     constexpr unsigned long long N = 1024;
     constexpr unsigned long long REPEAT = 8;
     constexpr unsigned long long NNZ = 1024;
@@ -536,7 +537,7 @@ TEST_CASE("Benchmark Triplet Assembly", "[Matrix.Sparse]") {
         };
 }
 
-TEST_CASE("Triplet/CSR/CSC Conversion", "[Matrix.Sparse]") {
+TEST_CASE("Sparse Storage Conversion", "[Matrix][Matrix.Sparse]") {
     constexpr auto N = 128;
 
     for(auto J = 2; J != N; J *= 2) {
@@ -658,7 +659,7 @@ namespace {
     }
 } // namespace
 
-TEST_CASE("Triplet/CSR/CSC Conversion Empty Rows/Columns", "[Matrix.Sparse]") {
+TEST_CASE("Sparse Storage Conversion With Empty Rows And Columns", "[Matrix][Matrix.Sparse]") {
     // leading, trailing and interior empty rows/columns in a rectangular matrix
     mat A(7, 5, fill::zeros);
     A(1, 1) = 1.;
@@ -699,66 +700,33 @@ TEST_CASE("Triplet/CSR/CSC Conversion Empty Rows/Columns", "[Matrix.Sparse]") {
     }
 }
 
-TEST_CASE("Benchmark Triplet Measure", "[Matrix.Sparse]") {
-    constexpr unsigned long long N = 1024;
-    constexpr unsigned long long REPEAT = 8;
-    constexpr unsigned long long NNZ = 1024;
+TEST_CASE("FullMat Unify", "[Matrix][Matrix.Utility]") { test_dense_mat_unify(FullMat<double>(10, 10)); }
 
-    const triplet_form<double, uword> B(sprandu<sp_mat>(N, N, NNZ * pow(static_cast<double>(N), -2.)));
+TEST_CASE("BandMat Unify", "[Matrix][Matrix.Utility]") { test_dense_mat_unify(BandMat<double>(10, 2, 3)); }
 
-    REQUIRE(B.n_elem == NNZ);
+TEST_CASE("BandSymmMat Unify", "[Matrix][Matrix.Utility]") { test_dense_mat_unify(BandSymmMat<double>(10, 2)); }
 
-    for(auto J = 2; J != REPEAT; J *= 2) {
-        constexpr unsigned long long S = 100;
-        std::chrono::duration<double> assemble_mean(0);
-        std::chrono::duration<double> compress_mean(0);
-        for(auto K = 0llu; K < S; ++K) {
-            triplet_form<double, uword> C(N + REPEAT, N + REPEAT, B.n_elem * REPEAT);
+TEST_CASE("BandMatSpike Unify", "[Matrix][Matrix.Utility]") { test_dense_mat_unify(BandMatSpike<double>(10, 2, 3)); }
 
-            auto start = std::chrono::high_resolution_clock::now();
-            for(auto I = 0; I < J; ++I) C.assemble(B, I, I, randu<double>());
-            auto end = std::chrono::high_resolution_clock::now();
-            assemble_mean += end - start;
+TEST_CASE("SymmPackMat Unify", "[Matrix][Matrix.Utility]") { test_dense_mat_unify(SymmPackMat<double>(10)); }
 
-            REQUIRE(C.n_elem == NNZ * J);
-
-            start = std::chrono::high_resolution_clock::now();
-            C.csc_condense();
-            end = std::chrono::high_resolution_clock::now();
-            compress_mean += end - start;
-        }
-        // suanpan_info("Assemble: {:.3f}\n", assemble_mean.count() / static_cast<double>(S));
-        // suanpan_info("Compress: {:.3f}\n", compress_mean.count() / static_cast<double>(S));
-    }
-}
-
-TEST_CASE("Unify FullMat", "[Matrix.Utility]") { test_dense_mat_unify(FullMat<double>(10, 10)); }
-
-TEST_CASE("Unify BandMat", "[Matrix.Utility]") { test_dense_mat_unify(BandMat<double>(10, 2, 3)); }
-
-TEST_CASE("Unify BandSymmMat", "[Matrix.Utility]") { test_dense_mat_unify(BandSymmMat<double>(10, 2)); }
-
-TEST_CASE("Unify BandMatSpike", "[Matrix.Utility]") { test_dense_mat_unify(BandMatSpike<double>(10, 2, 3)); }
-
-TEST_CASE("Unify SymmPackMat", "[Matrix.Utility]") { test_dense_mat_unify(SymmPackMat<double>(10)); }
-
-TEST_CASE("Unify SparseMatSuperLU", "[Matrix.Utility]") { test_sparse_mat_unify(SparseMatSuperLU<double>(10, 10)); }
+TEST_CASE("SparseMatSuperLU Unify", "[Matrix][Matrix.Utility]") { test_sparse_mat_unify(SparseMatSuperLU<double>(10, 10)); }
 
 #ifdef SUANPAN_MKL
-TEST_CASE("Unify SparseMatPARDISO", "[Matrix.Utility]") { test_sparse_mat_unify(SparseMatPARDISO<double>(10, 10)); }
+TEST_CASE("SparseMatPARDISO Unify", "[Matrix][Matrix.Utility][Backend.MKL]") { test_sparse_mat_unify(SparseMatPARDISO<double>(10, 10)); }
 #endif
 
 #ifdef SUANPAN_CUDA
-TEST_CASE("Unify BandMatSpikeGPU", "[Matrix.Utility]") { test_dense_mat_unify(BandMatSpikeGPU<double>(10, 2, 3)); }
+TEST_CASE("BandMatSpikeGPU Unify", "[Matrix][Matrix.Utility][Backend.CUDA]") { test_dense_mat_unify(BandMatSpikeGPU<double>(10, 2, 3)); }
 
-TEST_CASE("Unify SparseMatCUDA", "[Matrix.Utility]") { test_sparse_mat_unify(SparseMatCUDA<double>(10, 10)); }
+TEST_CASE("SparseMatCUDA Unify", "[Matrix][Matrix.Utility][Backend.CUDA]") { test_sparse_mat_unify(SparseMatCUDA<double>(10, 10)); }
 
 #ifdef SUANPAN_MAGMA
-TEST_CASE("Unify BandMatMAGMA", "[Matrix.Utility]") { test_dense_mat_unify(BandMatMAGMA<double>(10, 2, 3)); }
+TEST_CASE("BandMatMAGMA Unify", "[Matrix][Matrix.Utility][Backend.CUDA][Backend.MAGMA]") { test_dense_mat_unify(BandMatMAGMA<double>(10, 2, 3)); }
 #endif
 #endif
 
-TEST_CASE("Aligned Round", "[Matrix.Utility]") {
+TEST_CASE("Aligned Allocation Size", "[Matrix][Matrix.Utility]") {
     REQUIRE(0 == round_up<double>(0));
     REQUIRE(0 == round_up<float>(0));
     REQUIRE(8 == round_up<double>(8));
@@ -766,7 +734,7 @@ TEST_CASE("Aligned Round", "[Matrix.Utility]") {
 }
 
 #if defined(SUANPAN_DISTRIBUTED) && defined(SUANPAN_MKL)
-TEST_CASE("LIS Default Solver", "[Matrix.Sparse][LIS]") {
+TEST_CASE("LIS Default Solver", "[Matrix][Matrix.Sparse][Backend.MKL][Backend.MPI]") {
     constexpr uword n = 400;
 
     SparseMatClusterLIS<double> A(n, n, 4 * n);
@@ -793,3 +761,25 @@ TEST_CASE("LIS Default Solver", "[Matrix.Sparse][LIS]") {
     REQUIRE(arma::norm(sol - exact, "inf") < 1E-8);
 }
 #endif
+
+TEST_CASE("Dense Matrix Allocation Benchmark", "[.benchmark][Matrix][Matrix.Dense]") {
+    BENCHMARK("Static Size 20") {
+        mat::fixed<20, 20> A(fill::randn);
+        A(10, 10) = 1.;
+        REQUIRE(A.n_elem == 400);
+        return A;
+    };
+
+    BENCHMARK("Dynamic Size 20") {
+        mat A(20, 20, fill::randn);
+        A(10, 10) = 1.;
+        REQUIRE(A.n_elem == 400);
+        return A;
+    };
+}
+
+TEST_CASE("Vector Resize Benchmark", "[.benchmark][Matrix][Matrix.Dense]") {
+    BENCHMARK("Upsize") { return vec(4).resize(6); };
+
+    BENCHMARK("Downsize") { return vec(4).resize(2); };
+}

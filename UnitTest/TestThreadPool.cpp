@@ -3,7 +3,7 @@
 #include <Toolbox/thread_pool.hpp>
 #include <numeric>
 
-TEST_CASE("Thread Pool Submit Values", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Submit Returns Values", "[Utility][Utility.ThreadPool]") {
     thread_pool pool(4);
     REQUIRE(4 == pool.get_thread_count());
 
@@ -18,7 +18,7 @@ TEST_CASE("Thread Pool Submit Values", "[Utility.ThreadPool]") {
     REQUIRE(42 == f3.get());
 }
 
-TEST_CASE("Thread Pool Submit On Default Thread Count", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Submit On Default Thread Count", "[Utility][Utility.ThreadPool]") {
     thread_pool pool; // auto thread count
     REQUIRE(pool.get_thread_count() > 0);
 
@@ -27,7 +27,7 @@ TEST_CASE("Thread Pool Submit On Default Thread Count", "[Utility.ThreadPool]") 
     REQUIRE(Approx(5.) == future.get());
 }
 
-TEST_CASE("Thread Pool Vector Accumulation", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Vector Accumulation", "[Utility][Utility.ThreadPool]") {
     constexpr auto N = 1000;
     std::vector<int> data(N);
     std::iota(data.begin(), data.end(), 0);
@@ -46,7 +46,7 @@ TEST_CASE("Thread Pool Vector Accumulation", "[Utility.ThreadPool]") {
     REQUIRE(expected == sum.load());
 }
 
-TEST_CASE("Thread Pool Push Loop Bounds", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Push Loop Bounds", "[Utility][Utility.ThreadPool]") {
     thread_pool pool(3);
 
     // the 3-argument push_loop passes each block's [start, end) range to the loop
@@ -59,7 +59,7 @@ TEST_CASE("Thread Pool Push Loop Bounds", "[Utility.ThreadPool]") {
     REQUIRE(2 + 3 + 4 + 5 + 6 == counter.load());
 }
 
-TEST_CASE("Thread Pool Reversed Push Loop Bounds", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Reversed Push Loop Bounds", "[Utility][Utility.ThreadPool]") {
     // push_loop swaps reversed iteration bounds
     thread_pool pool(3);
 
@@ -72,7 +72,7 @@ TEST_CASE("Thread Pool Reversed Push Loop Bounds", "[Utility.ThreadPool]") {
     REQUIRE(5 == counter.load());
 }
 
-TEST_CASE("Thread Pool Submit Exception Propagation", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Submit Exception Propagation", "[Utility][Utility.ThreadPool]") {
     thread_pool pool(2);
 
     auto future = pool.submit([]() -> int { throw std::runtime_error("boom"); });
@@ -81,7 +81,7 @@ TEST_CASE("Thread Pool Submit Exception Propagation", "[Utility.ThreadPool]") {
     REQUIRE_THROWS_AS(future.get(), std::runtime_error);
 }
 
-TEST_CASE("Thread Pool Void Task", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Void Task", "[Utility][Utility.ThreadPool]") {
     thread_pool pool(2);
 
     std::atomic done{false};
@@ -92,7 +92,7 @@ TEST_CASE("Thread Pool Void Task", "[Utility.ThreadPool]") {
     REQUIRE(done.load());
 }
 
-TEST_CASE("Thread Pool Many Tasks", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Many Tasks", "[Utility][Utility.ThreadPool]") {
     thread_pool pool(8);
 
     constexpr auto N = 500;
@@ -109,7 +109,7 @@ TEST_CASE("Thread Pool Many Tasks", "[Utility.ThreadPool]") {
     }
 }
 
-TEST_CASE("Thread Pool Survives Throwing Task", "[Utility.ThreadPool]") {
+TEST_CASE("Thread Pool Survives Throwing Task", "[Utility][Utility.ThreadPool]") {
     thread_pool pool(1);
 
     const auto error_count = std::atomic_ref<unsigned>(SUANPAN_ERROR_COUNT).load();

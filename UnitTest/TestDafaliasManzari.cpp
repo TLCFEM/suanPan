@@ -25,7 +25,7 @@
  * @{
  */
 
-#include "CatchHeader.h"
+#include "MaterialTest.h"
 
 #include <Material/Material3D/Sand/DafaliasManzari.h>
 #include <Toolbox/tensor.h>
@@ -49,40 +49,17 @@ namespace {
         }
         return material;
     }
-
-    void require_consistent_tangent(const vec& increment, const double relative_tolerance = 1E-4) {
-        auto material = make_confined();
-        const vec target = material->get_current_strain() + increment;
-
-        REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(target));
-
-        const mat tangent = material->get_trial_stiffness();
-        const vec stress = material->get_trial_stress();
-
-        mat numerical(6, 6, fill::none);
-
-        for(auto I = 0u; I < 6u; ++I) {
-            const auto delta = 1E-8 * std::max(1., std::fabs(target(I)));
-            auto perturbed = target;
-            perturbed(I) += delta;
-
-            auto other = make_confined();
-            REQUIRE(SUANPAN_SUCCESS == other->update_trial_status(perturbed));
-
-            numerical.col(I) = (other->get_trial_stress() - stress) / delta;
-        }
-
-        REQUIRE(norm(tangent - numerical) < relative_tolerance * norm(tangent));
-    }
 } // namespace
 
-TEST_CASE("DafaliasManzari Consistent Tangent", "[Material.DafaliasManzari]") {
-    SECTION("Compression") { require_consistent_tangent(vec{-1.5E-3, -1.5E-3, 0., 0., 0., 0.}); }
-    SECTION("Compression And Shear") { require_consistent_tangent(vec{-1E-3, -3E-4, -3E-4, 0., 2E-3, 0.}); }
-    SECTION("Shear") { require_consistent_tangent(vec{-1E-4, 0., 0., 0., 2E-3, 0.}); }
+TEST_CASE("DafaliasManzari Consistent Tangent", "[Material][Material.DafaliasManzari]") {
+    using suanpan::test::require_consistent_tangent;
+
+    SECTION("Compression") { require_consistent_tangent(make_confined, vec{-1.5E-3, -1.5E-3, 0., 0., 0., 0.}); }
+    SECTION("Compression And Shear") { require_consistent_tangent(make_confined, vec{-1E-3, -3E-4, -3E-4, 0., 2E-3, 0.}); }
+    SECTION("Shear") { require_consistent_tangent(make_confined, vec{-1E-4, 0., 0., 0., 2E-3, 0.}); }
 }
 
-TEST_CASE("DafaliasManzari Material Properties", "[Material.DafaliasManzari]") {
+TEST_CASE("DafaliasManzari Material Properties", "[Material][Material.DafaliasManzari]") {
     const auto material = make_dm();
 
     constexpr auto gi = .2 * 125. * 130.;
@@ -105,18 +82,11 @@ TEST_CASE("DafaliasManzari Material Properties", "[Material.DafaliasManzari]") {
     REQUIRE_NOTHROW(material->print());
 }
 
-TEST_CASE("DafaliasManzari Zero Increment", "[Material.DafaliasManzari]") {
-    const auto material = make_confined();
-
-    const auto stress = material->get_current_stress();
-    const auto stiffness = material->get_current_stiffness();
-
-    REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(material->get_current_strain()));
-    REQUIRE(norm(material->get_trial_stress() - stress) < 1E-12);
-    REQUIRE(norm(material->get_trial_stiffness() - stiffness) < 1E-12);
+TEST_CASE("DafaliasManzari Zero Increment", "[Material][Material.DafaliasManzari]") {
+    suanpan::test::require_zero_increment(make_confined());
 }
 
-TEST_CASE("DafaliasManzari Small Strain Response", "[Material.DafaliasManzari]") {
+TEST_CASE("DafaliasManzari Small Strain Response", "[Material][Material.DafaliasManzari]") {
     SECTION("Elastic Compression") {
         const auto material = make_dm();
 
@@ -138,7 +108,7 @@ TEST_CASE("DafaliasManzari Small Strain Response", "[Material.DafaliasManzari]")
     }
 }
 
-TEST_CASE("DafaliasManzari Drained Shearing", "[Material.DafaliasManzari]") {
+TEST_CASE("DafaliasManzari Drained Shearing", "[Material][Material.DafaliasManzari]") {
     SECTION("Contractive") {
         const auto material = make_dm();
 
@@ -178,7 +148,7 @@ TEST_CASE("DafaliasManzari Drained Shearing", "[Material.DafaliasManzari]") {
     }
 }
 
-TEST_CASE("DafaliasManzari Tension Cap", "[Material.DafaliasManzari]") {
+TEST_CASE("DafaliasManzari Tension Cap", "[Material][Material.DafaliasManzari]") {
     SECTION("Elastic Tension") {
         const auto material = make_dm();
 

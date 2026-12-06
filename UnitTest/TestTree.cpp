@@ -3,7 +3,7 @@
 #include <Toolbox/tree/quadtree.hpp>
 #include <random>
 
-TEST_CASE("Quadtree Benchmark", "[Utility.Tree]") {
+TEST_CASE("Quadtree Benchmark", "[.benchmark][Utility][Utility.Tree]") {
     constexpr auto size = 1000.;
     constexpr auto n = 30'000;
     std::random_device rd;

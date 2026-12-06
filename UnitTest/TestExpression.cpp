@@ -3,7 +3,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/utility.h>
 
-TEST_CASE("Variable Split", "[Utility.Expression]") {
+TEST_CASE("Variable List Split", "[Utility][Utility.Expression]") {
     for(const auto test_list = std::vector<std::string>{"x|y|d_z", "\"x|y|d_z\"", R"("x""y""d_z")"}; const auto& I : test_list) {
         const auto variable_list = suanpan::expression::split(I);
 
@@ -14,7 +14,7 @@ TEST_CASE("Variable Split", "[Utility.Expression]") {
     }
 }
 
-TEST_CASE("Simple Scalar Evaluation", "[Utility.Expression]") {
+TEST_CASE("Scalar Expression Evaluation", "[Utility][Utility.Expression]") {
     const auto expression = std::make_unique<SimpleScalarExpression>(0, "x|y");
 
     REQUIRE(expression->compile("x^2+y^2+2*x*y") == true);
@@ -33,7 +33,7 @@ TEST_CASE("Simple Scalar Evaluation", "[Utility.Expression]") {
     });
 }
 
-TEST_CASE("Simple Dot Evaluation", "[Utility.Expression]") {
+TEST_CASE("Dot Expression Evaluation", "[Utility][Utility.Expression]") {
     const auto expression = std::make_unique<SimpleScalarExpression>(0, "x|2");
 
     REQUIRE(expression->compile("sum(x)") == true);
@@ -51,7 +51,7 @@ TEST_CASE("Simple Dot Evaluation", "[Utility.Expression]") {
     });
 }
 
-TEST_CASE("Simple Vector Evaluation", "[Utility.Expression]") {
+TEST_CASE("Vector Expression Evaluation", "[Utility][Utility.Expression]") {
     const auto expression = std::make_unique<SimpleVectorExpression>(0, "x|3", "\"y|2\"");
 
     REQUIRE(expression->compile("y[0]:=x[0]+x[1]+x[2];y[1]:=x[0]*x[1]*x[2];") == true);
@@ -64,4 +64,14 @@ TEST_CASE("Simple Vector Evaluation", "[Utility.Expression]") {
         REQUIRE(f.at(0) == Approx(sum(test_data.col(I))));
         REQUIRE(f.at(1) == Approx(prod(test_data.col(I))));
     });
+}
+
+TEST_CASE("Expression Split Rejects Invalid Input", "[Utility][Utility.Expression]") {
+    const auto r1 = suanpan::expression::split("x|y");
+    REQUIRE(2 == r1.size());
+    REQUIRE(1u == r1[0].second);
+    REQUIRE(1u == r1[1].second);
+
+    // a leading integer means an invalid expression
+    REQUIRE(suanpan::expression::split("5|x").empty());
 }
