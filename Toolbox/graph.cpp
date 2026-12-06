@@ -44,24 +44,24 @@ namespace {
         return X ^ (X >> 31U);
     }
 
-    std::vector<std::vector<unsigned>> to_color_map(const std::span<const unsigned> color) {
-        auto number_color = 0u;
-        for(const auto C : color) number_color = std::max(number_color, C + 1);
+    template<std::unsigned_integral T> std::vector<std::vector<T>> to_color_map(const std::span<const T> color) {
+        auto number_color = T{0};
+        for(const auto C : color) number_color = std::max(number_color, static_cast<T>(C + 1));
 
-        std::vector<std::vector<unsigned>> color_map(number_color);
-        for(auto I = 0u; I < color.size(); ++I) color_map[color[I]].push_back(I);
+        std::vector<std::vector<T>> color_map(number_color);
+        for(auto I = std::size_t{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
 
         return color_map;
     }
 
-    unsigned bfs_levels(const suanpan::csr_graph& graph, const unsigned root, std::vector<unsigned>& level, std::vector<char>& visited) {
+    template<std::unsigned_integral T> T bfs_levels(const suanpan::graph<T>& graph, const T root, std::vector<T>& level, std::vector<char>& visited) {
         std::ranges::fill(visited, false);
 
         visited[root] = true;
         level.assign(1, root);
 
-        std::vector<unsigned> next;
-        auto depth = 1u;
+        std::vector<T> next;
+        auto depth = T{1};
 
         while(true) {
             next.clear();
@@ -81,37 +81,37 @@ namespace {
 } // namespace
 
 namespace suanpan {
-    std::vector<unsigned> csr_graph::degrees() const {
+    template<std::unsigned_integral T> std::vector<T> graph<T>::degrees() const {
         const auto num_node = size();
 
-        std::vector<unsigned> degree_list(num_node);
-        each(num_node, [&](const unsigned I) { degree_list[I] = degree(I); });
+        std::vector<T> degree_list(num_node);
+        each(num_node, [&](const T I) { degree_list[I] = degree(I); });
 
         return degree_list;
     }
 
-    csr_graph csr_graph::from_adjacency(std::vector<std::vector<unsigned>> adjacency) {
-        const auto num_node = static_cast<unsigned>(adjacency.size());
+    template<std::unsigned_integral T> graph<T> graph<T>::from_adjacency(std::vector<std::vector<T>> adjacency) {
+        const auto num_node = static_cast<T>(adjacency.size());
 
-        csr_graph graph;
-        graph.off.resize(num_node + 1, 0);
+        graph result;
+        result.off.resize(num_node + 1, T{0});
 
-        each(num_node, [&](const unsigned I) {
+        each(num_node, [&](const T I) {
             auto& row = adjacency[I];
             std::ranges::sort(row);
             row.erase(std::ranges::unique(row).begin(), row.end());
-            graph.off[I + 1] = static_cast<unsigned>(row.size());
+            result.off[I + 1] = static_cast<T>(row.size());
         });
 
-        for(auto I = 0u; I < num_node; ++I) graph.off[I + 1] += graph.off[I];
+        for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
 
-        graph.idx.resize(graph.off.back());
-        each(num_node, [&](const unsigned I) { std::ranges::copy(adjacency[I], graph.idx.begin() + static_cast<std::ptrdiff_t>(graph.off[I])); });
+        result.idx.resize(result.off.back());
+        each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
 
-        return graph;
+        return result;
     }
 
-    uvec rcm(const csr_graph& graph) {
+    template<std::unsigned_integral T> uvec rcm(const graph<T>& graph) {
         const auto num_node = graph.size();
 
         uvec permutation(num_node, fill::none);
@@ -119,17 +119,17 @@ namespace suanpan {
 
         const auto degree_list = graph.degrees();
 
-        const auto by_degree = [&](const unsigned A, const unsigned B) { return degree_list[A] < degree_list[B] || (degree_list[A] == degree_list[B] && A < B); };
+        const auto by_degree = [&](const T A, const T B) { return degree_list[A] < degree_list[B] || (degree_list[A] == degree_list[B] && A < B); };
 
-        std::vector<unsigned> order(num_node);
-        std::iota(order.begin(), order.end(), 0u);
+        std::vector<T> order(num_node);
+        std::iota(order.begin(), order.end(), T{0});
         std::ranges::sort(order, by_degree);
 
         // GPS pseudo-peripheral vertex search.
         auto root = order.front();
-        auto depth = 0u;
+        auto depth = T{0};
 
-        std::vector<unsigned> level;
+        std::vector<T> level;
         std::vector<char> visited(num_node, false);
 
         while(true) {
@@ -142,13 +142,13 @@ namespace suanpan {
         // Cuthill--McKee traversal, neighbours are visited in increasing degree.
         std::ranges::fill(visited, false);
 
-        std::vector<unsigned> queue;
-        std::vector<unsigned> next;
+        std::vector<T> queue;
+        std::vector<T> next;
         queue.reserve(num_node);
         next.reserve(num_node);
 
         auto position = uword{0};
-        auto traverse = [&](const unsigned start) {
+        auto traverse = [&](const T start) {
             queue.assign(1, start);
             visited[start] = true;
 
@@ -178,48 +178,48 @@ namespace suanpan {
         return permutation;
     }
 
-    std::vector<std::vector<unsigned>> color_mis(const csr_graph& graph) {
+    template<std::unsigned_integral T> std::vector<std::vector<T>> color_mis(const graph<T>& graph) {
         const auto num_node = graph.size();
         if(0 == num_node) return {};
 
         const auto degree_list = graph.degrees();
 
-        std::vector<unsigned> order(num_node);
-        std::iota(order.begin(), order.end(), 0u);
-        std::ranges::sort(order, [&](const unsigned A, const unsigned B) { return degree_list[A] > degree_list[B] || (degree_list[A] == degree_list[B] && A < B); });
+        std::vector<T> order(num_node);
+        std::iota(order.begin(), order.end(), T{0});
+        std::ranges::sort(order, [&](const T A, const T B) { return degree_list[A] > degree_list[B] || (degree_list[A] == degree_list[B] && A < B); });
 
-        std::vector<unsigned> color(num_node, num_node);
-        std::vector<unsigned> mark(num_node, 0);
+        std::vector<T> color(num_node, num_node);
+        std::vector<T> mark(num_node, T{0});
 
-        auto stamp = 0u;
+        auto stamp = T{0};
         for(const auto node : order) {
             ++stamp;
             for(const auto neighbour : graph[node])
                 if(const auto C = color[neighbour]; C < num_node) mark[C] = stamp;
 
-            auto C = 0u;
+            auto C = T{0};
             while(C < num_node && mark[C] == stamp) ++C;
             color[node] = C;
         }
 
-        return to_color_map(color);
+        return to_color_map<T>(color);
     }
 
-    std::vector<std::vector<unsigned>> color_jp(const csr_graph& graph) {
+    template<std::unsigned_integral T> std::vector<std::vector<T>> color_jp(const graph<T>& graph) {
         const auto num_node = graph.size();
         if(0 == num_node) return {};
 
-        std::vector<unsigned> color(num_node, num_node);
+        std::vector<T> color(num_node, num_node);
         std::vector<std::uint64_t> priority(num_node);
-        each(num_node, [&](const unsigned I) { priority[I] = mix_priority(I); });
+        each(num_node, [&](const T I) { priority[I] = mix_priority(I); });
 
         std::vector<char> is_max(num_node);
-        std::vector<unsigned> maxima;
+        std::vector<T> maxima;
         maxima.reserve(num_node);
 
-        auto num_colored = 0u;
+        auto num_colored = T{0};
         while(num_colored < num_node) {
-            each(num_node, [&](const unsigned I) {
+            each(num_node, [&](const T I) {
                 if(color[I] != num_node) {
                     is_max[I] = 0;
                     return;
@@ -238,7 +238,7 @@ namespace suanpan {
             });
 
             maxima.clear();
-            for(auto I = 0u; I < num_node; ++I)
+            for(T I = 0; I < num_node; ++I)
                 if(is_max[I]) maxima.push_back(I);
 
             // Priorities form a strict total order, so this is unreachable.
@@ -247,7 +247,7 @@ namespace suanpan {
             each(maxima.size(), [&](const auto I) {
                 const auto node = maxima[I];
 
-                auto C = 0u;
+                auto C = T{0};
                 while(true) {
                     auto occupied = false;
                     for(const auto J : graph[node])
@@ -262,9 +262,14 @@ namespace suanpan {
                 color[node] = C;
             });
 
-            num_colored += static_cast<unsigned>(maxima.size());
+            num_colored += static_cast<T>(maxima.size());
         }
 
-        return to_color_map(color);
+        return to_color_map<T>(color);
     }
+
+    template class graph<unsigned>;
+    template uvec rcm(const graph<unsigned>&);
+    template std::vector<std::vector<unsigned>> color_mis(const graph<unsigned>&);
+    template std::vector<std::vector<unsigned>> color_jp(const graph<unsigned>&);
 } // namespace suanpan

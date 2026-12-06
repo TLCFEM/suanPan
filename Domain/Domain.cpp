@@ -35,6 +35,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/graph.h>
 #include <ranges>
+#include <unordered_map>
 
 Domain::Domain(const unsigned T)
     : DomainBase(T)
@@ -813,9 +814,9 @@ void Domain::set_color_model(const ColorMethod B) {
 
 const std::vector<std::vector<unsigned>>& Domain::get_color_map() const { return color_map; }
 
-std::pair<std::vector<unsigned>, suanpan::csr_graph> Domain::get_element_connectivity(const bool all_elements) {
+std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_connectivity(const bool all_elements) {
     // node tag <--> pool of connected elements
-    suanpan::unordered_map<uword, std::vector<unsigned>> node_register;
+    std::unordered_map<uword, std::vector<unsigned>> node_register;
 
     // element tag mapping
     std::vector<unsigned> element_map; // new_idx -> old_tag
@@ -839,7 +840,7 @@ std::pair<std::vector<unsigned>, suanpan::csr_graph> Domain::get_element_connect
     for(const auto& elements : node_register | std::views::values)
         for(const auto I : elements) adjacency[I].insert(adjacency[I].end(), elements.cbegin(), elements.cend());
 
-    return {std::move(element_map), suanpan::csr_graph::from_adjacency(std::move(adjacency))};
+    return {std::move(element_map), suanpan::graph<unsigned>::from_adjacency(std::move(adjacency))};
 }
 
 const DomainBase::TagMap& Domain::get_compact_node_map() const { return compact_node; }
@@ -894,7 +895,7 @@ int Domain::reorder_dof() {
         for(const auto t_dof : t_encoding) adjacency[t_dof].insert(adjacency[t_dof].end(), t_encoding.cbegin(), t_encoding.cend());
     }
 
-    const auto graph = suanpan::csr_graph::from_adjacency(std::move(adjacency));
+    const auto graph = suanpan::graph<unsigned>::from_adjacency(std::move(adjacency));
     const auto idx_rcm = suanpan::rcm(graph);
     const uvec idx_sorted = sort_index(idx_rcm);
 

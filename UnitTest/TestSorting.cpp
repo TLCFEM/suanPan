@@ -21,7 +21,7 @@
 #include <random>
 
 namespace {
-    suanpan::csr_graph make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges, const bool self_loop = true) {
+    suanpan::graph<unsigned> make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges, const bool self_loop = true) {
         std::vector<std::vector<unsigned>> adjacency(N);
 
         if(self_loop)
@@ -32,10 +32,10 @@ namespace {
             adjacency[B].push_back(A);
         }
 
-        return suanpan::csr_graph::from_adjacency(std::move(adjacency));
+        return suanpan::graph<unsigned>::from_adjacency(std::move(adjacency));
     }
 
-    suanpan::csr_graph make_random_graph(const unsigned N, const double density, std::mt19937& engine) {
+    suanpan::graph<unsigned> make_random_graph(const unsigned N, const double density, std::mt19937& engine) {
         std::uniform_real_distribution<double> distribution(0., 1.);
 
         std::vector<std::vector<unsigned>> adjacency(N);
@@ -49,10 +49,10 @@ namespace {
                 }
         }
 
-        return suanpan::csr_graph::from_adjacency(std::move(adjacency));
+        return suanpan::graph<unsigned>::from_adjacency(std::move(adjacency));
     }
 
-    unsigned bandwidth(const suanpan::csr_graph& graph, const uvec& order) {
+    unsigned bandwidth(const suanpan::graph<unsigned>& graph, const uvec& order) {
         const uvec inverse = sort_index(order);
 
         auto width = unsigned{0};
@@ -71,7 +71,7 @@ namespace {
 
 TEST_CASE("CSR Graph Construction", "[Utility.Graph]") {
     const std::vector<std::vector<unsigned>> adjacency{{2, 1, 1}, {2, 0}, {0, 1, 2}};
-    const auto graph = suanpan::csr_graph::from_adjacency(adjacency);
+    const auto graph = suanpan::graph<unsigned>::from_adjacency(adjacency);
 
     REQUIRE(3 == graph.size());
     REQUIRE_FALSE(graph.empty());
@@ -97,15 +97,15 @@ TEST_CASE("CSR Graph Construction", "[Utility.Graph]") {
 }
 
 TEST_CASE("CSR Graph Empty And Isolated", "[Utility.Graph]") {
-    const suanpan::csr_graph empty;
+    const suanpan::graph<unsigned> empty;
     REQUIRE(empty.empty());
     REQUIRE(0 == empty.size());
 
-    const auto built_empty = suanpan::csr_graph::from_adjacency({});
+    const auto built_empty = suanpan::graph<unsigned>::from_adjacency({});
     REQUIRE(built_empty.empty());
     REQUIRE(0 == built_empty.size());
 
-    const suanpan::csr_graph isolated(5);
+    const suanpan::graph<unsigned> isolated(5);
     REQUIRE(5 == isolated.size());
     for(auto I = unsigned{0}; I < 5; ++I) {
         REQUIRE(0 == isolated.degree(I));
@@ -122,14 +122,14 @@ TEST_CASE("RCM Is A Valid Permutation", "[Utility.Sorting]") {
 }
 
 TEST_CASE("RCM Handles Empty And Singular Graphs", "[Utility.Sorting]") {
-    const uvec empty = suanpan::rcm(suanpan::csr_graph{});
+    const uvec empty = suanpan::rcm(suanpan::graph<unsigned>{});
     REQUIRE(0 == empty.n_elem);
 
     for(auto N = unsigned{1}; N < 6; ++N) {
         const auto graph = make_graph(N, {});
         validate_permutation(suanpan::rcm(graph), N);
 
-        const suanpan::csr_graph isolated(N);
+        const suanpan::graph<unsigned> isolated(N);
         validate_permutation(suanpan::rcm(isolated), N);
     }
 }

@@ -45,7 +45,7 @@ class EnergyEvolution : public Criterion {
 
     const double tolerance;
 
-    suanpan::csr_graph map;
+    suanpan::graph<unsigned> map;
     std::vector<unsigned> index;
 
     unsigned current_level = incre_level;

@@ -348,7 +348,7 @@ public:
 
     virtual void set_color_model(ColorMethod) = 0;
     [[nodiscard]] virtual const std::vector<std::vector<unsigned>>& get_color_map() const = 0;
-    [[nodiscard]] virtual std::pair<std::vector<unsigned>, suanpan::csr_graph> get_element_connectivity(bool) = 0;
+    [[nodiscard]] virtual std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> get_element_connectivity(bool) = 0;
 
     using TagMap = std::unordered_map<uword, uword>;
     using TagMapCollection = std::unordered_map<uword, TagMap>;

@@ -336,7 +336,7 @@ public:
 
     void set_color_model(ColorMethod) override;
     const std::vector<std::vector<unsigned>>& get_color_map() const override;
-    std::pair<std::vector<unsigned>, suanpan::csr_graph> get_element_connectivity(bool) override;
+    std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> get_element_connectivity(bool) override;
 
     const TagMap& get_compact_node_map() const override;
     const TagMapCollection& get_compact_node_map_per_material() const override;

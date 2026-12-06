@@ -22,7 +22,7 @@
 #include <random>
 
 namespace {
-    suanpan::csr_graph make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges) {
+    suanpan::graph<unsigned> make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges) {
         std::vector<std::vector<unsigned>> adjacency(N);
 
         for(auto I = unsigned{0}; I < N; ++I) adjacency[I].push_back(I); // self loop
@@ -32,10 +32,10 @@ namespace {
             adjacency[B].push_back(A);
         }
 
-        return suanpan::csr_graph::from_adjacency(std::move(adjacency));
+        return suanpan::graph<unsigned>::from_adjacency(std::move(adjacency));
     }
 
-    suanpan::csr_graph make_random_graph(const unsigned N, const double density, std::mt19937& engine) {
+    suanpan::graph<unsigned> make_random_graph(const unsigned N, const double density, std::mt19937& engine) {
         std::uniform_real_distribution<double> distribution(0., 1.);
 
         std::vector<std::vector<unsigned>> adjacency(N);
@@ -49,10 +49,10 @@ namespace {
                 }
         }
 
-        return suanpan::csr_graph::from_adjacency(std::move(adjacency));
+        return suanpan::graph<unsigned>::from_adjacency(std::move(adjacency));
     }
 
-    void validate_coloring(const suanpan::csr_graph& graph, const std::vector<std::vector<unsigned>>& color_map) {
+    void validate_coloring(const suanpan::graph<unsigned>& graph, const std::vector<std::vector<unsigned>>& color_map) {
         std::vector<unsigned> color(graph.size(), graph.size());
 
         for(auto C = unsigned{0}; C < color_map.size(); ++C) {
@@ -72,7 +72,7 @@ namespace {
         }
     }
 
-    void validate_both(const suanpan::csr_graph& graph) {
+    void validate_both(const suanpan::graph<unsigned>& graph) {
         const auto mis = suanpan::color_mis(graph);
         validate_coloring(graph, mis);
 
@@ -92,7 +92,7 @@ TEST_CASE("Color Method Aliases", "[Utility.Color]") {
 }
 
 TEST_CASE("Coloring Empty Graph", "[Utility.Color]") {
-    const suanpan::csr_graph empty;
+    const suanpan::graph<unsigned> empty;
     REQUIRE(suanpan::color_mis(empty).empty());
     REQUIRE(suanpan::color_jp(empty).empty());
 }
@@ -137,7 +137,7 @@ TEST_CASE("Coloring Nodes With Only Self Loops", "[Utility.Color]") {
 TEST_CASE("Coloring Isolated Nodes", "[Utility.Color]") {
     constexpr unsigned N = 6;
 
-    const suanpan::csr_graph graph(N);
+    const suanpan::graph<unsigned> graph(N);
 
     const auto mis = suanpan::color_mis(graph);
     REQUIRE(1 == mis.size());
