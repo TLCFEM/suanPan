@@ -34,7 +34,10 @@ EnergyEvolution::EnergyEvolution(const unsigned T, const unsigned IL, const unsi
     , get_energy(nullptr) {}
 
 int EnergyEvolution::initialize(const shared_ptr<DomainBase>& D) {
-    std::tie(index, map) = D->get_element_connectivity(true);
+    auto [element_map, element_register] = D->get_element_connectivity(true);
+
+    index = std::move(element_map);
+    map = std::move(element_register);
 
     energy.zeros(static_cast<uword>(map.size()));
 
