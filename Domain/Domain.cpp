@@ -914,11 +914,10 @@ int Domain::reorder_dof() {
 int Domain::assign_color() {
     // deal with k-coloring optimization
     if(ColorMethod::OFF != color_model) {
-        const auto color_algorithm = ColorMethod::WP == color_model ? sort_color_wp<unsigned> : sort_color_mis<unsigned>;
-
         const auto [element_map, element_register] = get_element_connectivity(false);
 
-        color_map = color_algorithm(element_register);
+        // WP is kept as an alias of the MIS implementation
+        color_map = sort_color_mis<unsigned>(element_register);
 
         suanpan::for_all(color_map, [&](std::vector<unsigned>& color) { std::ranges::transform(color, color.begin(), [&](const unsigned element) { return element_map[element]; }); });
 

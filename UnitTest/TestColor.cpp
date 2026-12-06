@@ -4,17 +4,13 @@
 
 namespace {
     /**
-     * @brief Build a graph of N nodes where every node gets a self-loop and the given
-     *        inter-node edges are added symmetrically.
+     * @brief Build a graph of N nodes without any edges.
      *
-     * Note: the coloring algorithms require every node to possess at least one
-     * neighbour (the self-loop) in order to terminate, mirroring the convention used
-     * by the rest of the test suite.
+     * Self-loops are not required by the coloring algorithm. Tests that need
+     * self-loops add them explicitly.
      */
     auto make_graph(const uword N) {
-        suanpan::graph<unsigned> g(N);
-        for(uword I = 0; I < N; ++I) g[I].insert(static_cast<unsigned>(I)); // self loop
-        return g;
+        return suanpan::graph<unsigned>(N);
     }
 
     void connect(suanpan::graph<unsigned>& g, const uword A, const uword B) {
@@ -53,20 +49,15 @@ namespace {
 
 TEST_CASE("Coloring Empty Graph", "[Utility.Color]") {
     const suanpan::graph<unsigned> empty{};
-    REQUIRE(sort_color_wp(empty).empty());
     REQUIRE(sort_color_mis(empty).empty());
 }
 
 TEST_CASE("Coloring Single Node Graph", "[Utility.Color]") {
     const auto g = make_graph(1);
-    const auto wp = sort_color_wp(g);
-    REQUIRE(1 == wp.size());
-    REQUIRE(1 == wp[0].size());
-    REQUIRE(0u == wp[0][0]);
-
     const auto mis = sort_color_mis(g);
     REQUIRE(1 == mis.size());
     REQUIRE(1 == mis[0].size());
+    REQUIRE(0u == mis[0][0]);
 }
 
 TEST_CASE("Coloring Complete Graph", "[Utility.Color]") {
@@ -76,10 +67,6 @@ TEST_CASE("Coloring Complete Graph", "[Utility.Color]") {
     for(uword I = 0; I < N; ++I)
         for(uword J = I + 1; J < N; ++J) connect(g, I, J);
 
-    const auto wp = sort_color_wp(g);
-    REQUIRE(N == wp.size());
-    validate_coloring(g, wp);
-
     const auto mis = sort_color_mis(g);
     REQUIRE(N == mis.size());
     validate_coloring(g, mis);
@@ -88,12 +75,19 @@ TEST_CASE("Coloring Complete Graph", "[Utility.Color]") {
 TEST_CASE("Coloring Nodes With Only Self Loops", "[Utility.Color]") {
     // nodes with only self-loops are effectively independent: one color suffices
     constexpr uword N = 7;
-    const auto isolated = make_graph(N);
+    auto isolated = make_graph(N);
+    for(uword I = 0; I < N; ++I) isolated[I].insert(static_cast<unsigned>(I)); // self loop
 
-    const auto wp = sort_color_wp(isolated);
-    REQUIRE(1 == wp.size());
-    REQUIRE(N == wp[0].size());
-    validate_coloring(isolated, wp);
+    const auto mis = sort_color_mis(isolated);
+    REQUIRE(1 == mis.size());
+    REQUIRE(N == mis[0].size());
+    validate_coloring(isolated, mis);
+}
+
+TEST_CASE("Coloring Nodes Without Self Loops", "[Utility.Color]") {
+    // self-loops must not be required for termination
+    constexpr uword N = 7;
+    const auto isolated = make_graph(N);
 
     const auto mis = sort_color_mis(isolated);
     REQUIRE(1 == mis.size());
@@ -108,8 +102,16 @@ TEST_CASE("Coloring Bipartite Graph", "[Utility.Color]") {
     for(uword I = 0; I < N / 2; ++I)
         for(uword J = N / 2; J < N; ++J) connect(g, I, J);
 
-    const auto wp = sort_color_wp(g);
-    validate_coloring(g, wp);
+    const auto mis = sort_color_mis(g);
+    validate_coloring(g, mis);
+}
+
+TEST_CASE("Coloring Graph With Isolated Nodes", "[Utility.Color]") {
+    // a connected component plus isolated nodes must still be fully colored
+    constexpr uword N = 6;
+    auto g = make_graph(N);
+    connect(g, 0, 1);
+    connect(g, 1, 2);
 
     const auto mis = sort_color_mis(g);
     validate_coloring(g, mis);
@@ -123,8 +125,6 @@ TEST_CASE("Coloring Random Graphs", "[Utility.Color]") {
             for(uword J = I + 1; J < N; ++J)
                 if(randu() < .1) connect(g, I, J);
 
-        const auto wp = sort_color_wp(g);
-        validate_coloring(g, wp);
         const auto mis = sort_color_mis(g);
         validate_coloring(g, mis);
     }

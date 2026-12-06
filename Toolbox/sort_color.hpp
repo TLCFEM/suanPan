@@ -15,8 +15,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ******************************************************************************/
 /**
- * @fn sort_color
- * @brief A color sorting algorithm.
+ * @fn sort_color_mis
+ * @brief A greedy graph coloring algorithm.
  * @author tlc
  * @date 22/02/2022
  * @version 0.1.2
@@ -32,54 +32,7 @@
 #include "container.h"
 #include "utility.h"
 
-#include <set>
-
-template<typename T> std::vector<std::vector<T>> sort_color_wp(const suanpan::graph<T>& node_register) {
-    wall_clock timer;
-    timer.tic();
-
-    const auto num_node = static_cast<uword>(node_register.size());
-
-    uvec weight(num_node, fill::none);
-
-    suanpan::for_each(num_node, [&](const auto I) { weight(I) = static_cast<uword>(node_register[I].size()); });
-
-    auto comparator = [&](const T A, const T B) { return weight[A] > weight[B]; };
-
-    std::multiset<T, decltype(comparator)> degree(comparator);
-    for(T I = 0; I < num_node; ++I) degree.insert(I);
-
-    std::vector<std::vector<T>> color_map;
-
-    while(!degree.empty()) {
-        color_map.emplace_back();
-        auto& color = color_map.back();
-
-        color.emplace_back(*degree.begin());
-        for(auto node = degree.erase(degree.begin()); node != degree.end();) {
-            auto flag = false;
-            for(const auto colored : color) {
-                if(colored == *node) continue;
-                if(node_register[colored].contains(*node)) {
-                    flag = true;
-                    break;
-                }
-            }
-            if(flag) ++node;
-            else {
-                color.emplace_back(*node);
-                node = degree.erase(node);
-            }
-        }
-    }
-
-    for(auto& color : color_map) color.shrink_to_fit();
-    color_map.shrink_to_fit();
-
-    suanpan_debug("Coloring algorithm takes {:.5E} seconds.\n", timer.toc());
-
-    return color_map;
-}
+#include <vector>
 
 template<typename T> std::vector<std::vector<T>> sort_color_mis(const suanpan::graph<T>& node_register) {
     wall_clock timer;
@@ -91,27 +44,32 @@ template<typename T> std::vector<std::vector<T>> sort_color_mis(const suanpan::g
 
     suanpan::for_each(num_node, [&](const auto I) { weight(I) = static_cast<uword>(node_register[I].size()); });
 
-    auto counter = num_node;
-    for(const auto I : sort_index(weight, "descend").eval()) weight[I] = --counter;
+    // stable descending degree, equal degrees keep ascending node index
+    const auto order = sort_index(weight, "descend").eval();
 
-    auto comparator = [&](const T A, const T B) { return weight[A] > weight[B]; };
-
-    std::multiset<T, decltype(comparator)> degree(comparator);
-    for(T I = 0; I < num_node; ++I) degree.insert(I);
+    // stamp[I] == generation marks a node adjacent to a colored node of the current color
+    std::vector<uword> stamp(num_node, 0);
+    std::vector<char> colored(num_node, false);
 
     std::vector<std::vector<T>> color_map;
 
-    while(!degree.empty()) {
+    uword generation = 0;
+    uword colored_count = 0;
+    while(colored_count < num_node) {
+        ++generation;
         color_map.emplace_back();
         auto& color = color_map.back();
 
-        auto degree_copy = degree;
-        do {
-            const auto node_to_color = *degree_copy.begin();
-            color.emplace_back(node_to_color);
-            degree.erase(node_to_color);
-            for(auto neighbour : node_register[node_to_color]) degree_copy.erase(neighbour);
-        } while(!degree_copy.empty());
+        for(const auto I : order) {
+            if(colored[I] || stamp[I] == generation) continue;
+
+            color.emplace_back(static_cast<T>(I));
+            colored[I] = true;
+            ++colored_count;
+            stamp[I] = generation;
+
+            for(const auto neighbour : node_register[I]) stamp[static_cast<uword>(neighbour)] = generation;
+        }
     }
 
     for(auto& color : color_map) color.shrink_to_fit();

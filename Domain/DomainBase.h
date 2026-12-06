@@ -97,7 +97,7 @@ class DomainBase : public UniqueTag {
 public:
     enum class ColorMethod : std::uint8_t {
         OFF,
-        WP,
+        WP, // alias of MIS
         MIS
     };
 
