@@ -1,3 +1,20 @@
+/*******************************************************************************
+ * Copyright (C) 2017-2026 Theodore Chang
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ ******************************************************************************/
+
 #include "CatchHeader.h"
 
 #include <Domain/DomainBase.h>
@@ -155,6 +172,21 @@ TEST_CASE("Coloring Random Graphs", "[Utility.Color]") {
 
     for(const auto density : {.01, .05, .1, .25})
         for(auto trial = 0; trial < 5; ++trial) validate_both(make_random_graph(N, density));
+}
+
+TEST_CASE("Jones-Plassmann Parallel Rounds", "[Utility.Color]") {
+    // Enough independent maxima to exercise the parallel coloring rounds.
+    constexpr unsigned N = 20000;
+
+    std::vector<std::pair<unsigned, unsigned>> edges;
+    edges.reserve(N / 2);
+    for(auto I = 0u; I < N; I += 2) edges.emplace_back(I, I + 1);
+
+    const auto graph = make_graph(N, edges);
+    const auto color_map = suanpan::color_jp(graph);
+
+    validate_coloring(graph, color_map);
+    REQUIRE(2 == color_map.size());
 }
 
 TEST_CASE("Coloring Benchmark", "[.benchmark]") {

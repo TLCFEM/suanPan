@@ -98,6 +98,10 @@ TEST_CASE("CSR Graph Empty And Isolated", "[Utility.Graph]") {
     REQUIRE(empty.empty());
     REQUIRE(0 == empty.size());
 
+    const auto built_empty = suanpan::csr_graph::from_adjacency({});
+    REQUIRE(built_empty.empty());
+    REQUIRE(0 == built_empty.size());
+
     const suanpan::csr_graph isolated(5);
     REQUIRE(5 == isolated.size());
     for(auto I = unsigned{0}; I < 5; ++I) {
