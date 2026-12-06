@@ -37,7 +37,7 @@
 
 #include <Domain/Tag.h>
 #include <Toolbox/container.h>
-#include <Toolbox/graph.h>
+#include <Toolbox/graph.hpp>
 #include <future>
 
 template<sp_d T> class Factory;

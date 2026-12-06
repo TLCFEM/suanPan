@@ -32,7 +32,7 @@
 #define ENERGYEVOLUTION_H
 
 #include <Constraint/Criterion/Criterion.h>
-#include <Toolbox/graph.h>
+#include <Toolbox/graph.hpp>
 
 class Element;
 

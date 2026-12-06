@@ -999,9 +999,6 @@
     <ClCompile Include="..\..\..\Toolbox\IntegrationPlan.cpp">
       <Filter>Toolbox</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\Toolbox\graph.cpp">
-      <Filter>Toolbox</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\..\Toolbox\utility.cpp">
       <Filter>Toolbox</Filter>
     </ClCompile>
@@ -2442,7 +2439,7 @@
     <ClInclude Include="..\..\..\Toolbox\IntegrationPlan.h">
       <Filter>Toolbox</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\Toolbox\graph.h">
+    <ClInclude Include="..\..\..\Toolbox\graph.hpp">
       <Filter>Toolbox</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\Toolbox\Quaternion.hpp">

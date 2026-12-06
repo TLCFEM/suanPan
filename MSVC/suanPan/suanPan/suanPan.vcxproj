@@ -534,7 +534,6 @@
     <ClCompile Include="..\..\..\Toolbox\eigen_feast.cpp" />
     <ClCompile Include="..\..\..\Toolbox\Expression.cpp" />
     <ClCompile Include="..\..\..\Toolbox\ExpressionParser.cpp" />
-    <ClCompile Include="..\..\..\Toolbox\graph.cpp" />
     <ClCompile Include="..\..\..\Toolbox\HDF5Wrapper.cpp" />
     <ClCompile Include="..\..\..\Toolbox\IntegrationPlan.cpp" />
     <ClCompile Include="..\..\..\Toolbox\misc.cpp" />
@@ -1025,7 +1024,7 @@
     <ClInclude Include="..\..\..\Toolbox\HDF5Wrapper.h" />
     <ClInclude Include="..\..\..\Toolbox\LBFGS.hpp" />
     <ClInclude Include="..\..\..\Toolbox\IntegrationPlan.h" />
-    <ClInclude Include="..\..\..\Toolbox\graph.h" />
+    <ClInclude Include="..\..\..\Toolbox\graph.hpp" />
     <ClInclude Include="..\..\..\Toolbox\misc.h" />
     <ClInclude Include="..\..\..\Toolbox\Quaternion.hpp" />
     <ClInclude Include="..\..\..\Toolbox\resampling.h" />

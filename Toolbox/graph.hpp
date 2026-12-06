@@ -14,19 +14,41 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ******************************************************************************/
+/**
+ * @class graph
+ * @brief A compact CSR graph together with graph ordering and coloring algorithms.
+ *
+ * The graph is undirected: each edge must be stored in both adjacency lists.
+ * Self-loops are permitted. The coloring algorithms ignore them, while RCM simply
+ * does not visit a vertex twice.
+ *
+ * @author tlc
+ * @date 06/12/2026
+ * @version 0.1.0
+ * @file graph.hpp
+ * @addtogroup Utility
+ * @{
+ */
 
-#include "graph.h"
+#ifndef GRAPH_HPP
+#define GRAPH_HPP
 
-#include <Toolbox/container.h>
 #include <Toolbox/utility.h>
 #include <algorithm>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
-#include <utility>
+#include <span>
+#include <suanPan.h>
+#include <vector>
 
-namespace {
-    constexpr auto PARALLEL_THRESHOLD = 8192U;
+namespace suanpan {
+    template<std::unsigned_integral T> class graph;
+}
+
+namespace suanpan::detail {
+    inline constexpr auto PARALLEL_THRESHOLD = 8192U;
 
     template<typename T, typename F> void each(const T N, F&& FN) {
         // Avoid parallel scheduling overhead for small workloads.
@@ -37,7 +59,7 @@ namespace {
         suanpan::for_each(N, std::forward<F>(FN));
     }
 
-    std::uint64_t mix_priority(const std::uint64_t I) {
+    inline std::uint64_t mix_priority(const std::uint64_t I) {
         auto X = I + 0x9E3779B97F4A7C15ULL;
         X = (X ^ (X >> 30U)) * 0xBF58476D1CE4E5B9ULL;
         X = (X ^ (X >> 27U)) * 0x94D049BB133111EBULL;
@@ -54,7 +76,7 @@ namespace {
         return color_map;
     }
 
-    template<std::unsigned_integral T> T bfs_levels(const suanpan::graph<T>& graph, const T root, std::vector<T>& level, std::vector<char>& visited) {
+    template<std::unsigned_integral T> T bfs_levels(const graph<T>& graph, const T root, std::vector<T>& level, std::vector<char>& visited) {
         std::ranges::fill(visited, false);
 
         visited[root] = true;
@@ -78,14 +100,61 @@ namespace {
 
         return depth;
     }
-} // namespace
+} // namespace suanpan::detail
 
 namespace suanpan {
+    template<std::unsigned_integral T = unsigned> class graph {
+    public:
+        std::vector<T> off; // size n + 1
+        std::vector<T> idx; // neighbour indices
+
+        graph() = default;
+        // Create N isolated vertices with no neighbours.
+        explicit graph(const T N)
+            : off(static_cast<std::size_t>(N) + 1, T{0}) {}
+
+        [[nodiscard]] T size() const { return off.empty() ? T{0} : static_cast<T>(off.size()) - 1; }
+        [[nodiscard]] bool empty() const { return 0 == size(); }
+
+        [[nodiscard]] T degree(const T I) const { return off[I + 1] - off[I]; }
+
+        // Precondition: I < size().
+        [[nodiscard]] std::span<const T> operator[](const T I) const { return std::span<const T>(idx).subspan(off[I], degree(I)); }
+
+        [[nodiscard]] std::vector<T> degrees() const;
+
+        /**
+         * @brief Build a graph from adjacency lists.
+         *
+         * Each row is sorted and deduplicated. Passing an rvalue avoids one copy.
+         * Every neighbour index must lie in `[0, adjacency.size())`.
+         */
+        [[nodiscard]] static graph from_adjacency(std::vector<std::vector<T>> adjacency);
+    };
+
+    /**
+     * @brief Reverse Cuthill--McKee reordering.
+     * @return A permutation in which entry `i` stores the old index placed at `i`.
+     */
+    template<std::unsigned_integral T> [[nodiscard]] uvec rcm(const graph<T>&);
+
+    /**
+     * @brief Maximal independent-set (Welsh--Powell) coloring.
+     * @return Color classes, each storing vertex indices.
+     */
+    template<std::unsigned_integral T> [[nodiscard]] std::vector<std::vector<T>> color_mis(const graph<T>&);
+
+    /**
+     * @brief Parallel Jones--Plassmann coloring.
+     * @return Color classes, each storing vertex indices.
+     */
+    template<std::unsigned_integral T> [[nodiscard]] std::vector<std::vector<T>> color_jp(const graph<T>&);
+
     template<std::unsigned_integral T> std::vector<T> graph<T>::degrees() const {
         const auto num_node = size();
 
         std::vector<T> degree_list(num_node);
-        each(num_node, [&](const T I) { degree_list[I] = degree(I); });
+        detail::each(num_node, [&](const T I) { degree_list[I] = degree(I); });
 
         return degree_list;
     }
@@ -93,10 +162,10 @@ namespace suanpan {
     template<std::unsigned_integral T> graph<T> graph<T>::from_adjacency(std::vector<std::vector<T>> adjacency) {
         const auto num_node = static_cast<T>(adjacency.size());
 
-        graph result;
+        graph<T> result;
         result.off.resize(num_node + 1, T{0});
 
-        each(num_node, [&](const T I) {
+        detail::each(num_node, [&](const T I) {
             auto& row = adjacency[I];
             std::ranges::sort(row);
             row.erase(std::ranges::unique(row).begin(), row.end());
@@ -106,7 +175,7 @@ namespace suanpan {
         for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
 
         result.idx.resize(result.off.back());
-        each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
+        detail::each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
 
         return result;
     }
@@ -133,7 +202,7 @@ namespace suanpan {
         std::vector<char> visited(num_node, false);
 
         while(true) {
-            const auto current_depth = bfs_levels(graph, root, level, visited);
+            const auto current_depth = detail::bfs_levels(graph, root, level, visited);
             if(current_depth <= depth) break;
             depth = current_depth;
             root = *std::ranges::min_element(level, by_degree);
@@ -202,7 +271,7 @@ namespace suanpan {
             color[node] = C;
         }
 
-        return to_color_map<T>(color);
+        return detail::to_color_map<T>(color);
     }
 
     template<std::unsigned_integral T> std::vector<std::vector<T>> color_jp(const graph<T>& graph) {
@@ -211,7 +280,7 @@ namespace suanpan {
 
         std::vector<T> color(num_node, num_node);
         std::vector<std::uint64_t> priority(num_node);
-        each(num_node, [&](const T I) { priority[I] = mix_priority(I); });
+        detail::each(num_node, [&](const T I) { priority[I] = detail::mix_priority(I); });
 
         std::vector<char> is_max(num_node);
         std::vector<T> maxima;
@@ -219,7 +288,7 @@ namespace suanpan {
 
         auto num_colored = T{0};
         while(num_colored < num_node) {
-            each(num_node, [&](const T I) {
+            detail::each(num_node, [&](const T I) {
                 if(color[I] != num_node) {
                     is_max[I] = 0;
                     return;
@@ -244,7 +313,7 @@ namespace suanpan {
             // Priorities form a strict total order, so this is unreachable.
             if(maxima.empty()) break;
 
-            each(maxima.size(), [&](const auto I) {
+            detail::each(maxima.size(), [&](const auto I) {
                 const auto node = maxima[I];
 
                 auto C = T{0};
@@ -265,11 +334,10 @@ namespace suanpan {
             num_colored += static_cast<T>(maxima.size());
         }
 
-        return to_color_map<T>(color);
+        return detail::to_color_map<T>(color);
     }
-
-    template class graph<unsigned>;
-    template uvec rcm(const graph<unsigned>&);
-    template std::vector<std::vector<unsigned>> color_mis(const graph<unsigned>&);
-    template std::vector<std::vector<unsigned>> color_jp(const graph<unsigned>&);
 } // namespace suanpan
+
+#endif
+
+//! @}

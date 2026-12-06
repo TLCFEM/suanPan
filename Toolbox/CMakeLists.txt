@@ -4,7 +4,6 @@ target_sources(${PROJECT_NAME} PRIVATE
         command.cpp
         Expression.cpp
         ExpressionParser.cpp
-        graph.cpp
         HDF5Wrapper.cpp
         IntegrationPlan.cpp
         misc.cpp

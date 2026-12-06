@@ -17,7 +17,7 @@
 
 #include "CatchHeader.h"
 
-#include <Toolbox/graph.h>
+#include <Toolbox/graph.hpp>
 #include <random>
 
 namespace {
