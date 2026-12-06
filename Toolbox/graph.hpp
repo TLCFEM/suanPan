@@ -69,33 +69,6 @@ namespace suanpan {
         }
 
         /**
-         * @brief Build a graph from adjacency lists.
-         *
-         * Each row is sorted and deduplicated. Passing an rvalue avoids one copy.
-         * Every neighbour index must lie in `[0, adjacency.size())`.
-         */
-        [[nodiscard]] static graph from_adjacency(std::vector<std::vector<T>> adjacency) {
-            const auto num_node = static_cast<T>(adjacency.size());
-
-            graph result;
-            result.off.resize(num_node + 1, T{0});
-
-            suanpan::for_each(num_node, [&](const T I) {
-                auto& row = adjacency[I];
-                std::ranges::sort(row);
-                row.erase(std::ranges::unique(row).begin(), row.end());
-                result.off[I + 1] = static_cast<T>(row.size());
-            });
-
-            for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
-
-            result.idx.resize(result.off.back());
-            suanpan::for_each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
-
-            return result;
-        }
-
-        /**
          * @brief Build a graph from connectivity cliques.
          *
          * Each clique connects all of its entries. Rows are deduplicated but not sorted.

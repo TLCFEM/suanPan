@@ -28,7 +28,6 @@
 #include "CatchHeader.h"
 
 #include <Toolbox/graph.hpp>
-#include <random>
 
 namespace {
     std::vector<unsigned> sorted_row(const std::span<const unsigned> row) {
@@ -38,37 +37,11 @@ namespace {
     }
 } // namespace
 
-TEST_CASE("Graph Construction From Adjacency", "[Utility][Utility.Graph]") {
-    const std::vector<std::vector<unsigned>> adjacency{{2, 1, 1}, {2, 0}, {0, 1, 2}};
-    const auto graph = suanpan::graph<unsigned>::from_adjacency(adjacency);
-
-    REQUIRE(3 == graph.size());
-    REQUIRE_FALSE(graph.empty());
-
-    REQUIRE(2 == graph.degree(0));
-    REQUIRE(2 == graph.degree(1));
-    REQUIRE(3 == graph.degree(2));
-
-    REQUIRE(2 == graph[0].size());
-    REQUIRE(1 == graph[0][0]);
-    REQUIRE(2 == graph[0][1]);
-
-    REQUIRE(3 == graph[2].size());
-    REQUIRE(0 == graph[2][0]);
-    REQUIRE(1 == graph[2][1]);
-    REQUIRE(2 == graph[2][2]);
-
-    const auto degree_list = graph.degrees();
-    REQUIRE(3 == degree_list.size());
-    REQUIRE(2 == degree_list[0]);
-    REQUIRE(2 == degree_list[1]);
-    REQUIRE(3 == degree_list[2]);
-}
-
 TEST_CASE("Graph Construction From Connectivity", "[Utility][Utility.Graph]") {
     const std::vector<std::vector<unsigned>> cliques{{0, 1, 2}, {2, 3}, {3, 3}};
 
     std::vector<std::span<const unsigned>> spans;
+    spans.reserve(cliques.size());
     for(const auto& clique : cliques) spans.emplace_back(clique);
 
     const auto graph = suanpan::graph<unsigned>::from_connectivity(spans, 4u);
@@ -90,38 +63,12 @@ TEST_CASE("Graph Construction From Connectivity", "[Utility][Utility.Graph]") {
     for(auto I = unsigned{0}; I < 3; ++I) REQUIRE(0 == isolated.degree(I));
 }
 
-TEST_CASE("Graph From Connectivity Matches Adjacency", "[Utility][Utility.Graph]") {
-    constexpr unsigned N = 30;
-
-    std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
-    std::uniform_int_distribution<unsigned> node(0, N - 1), size(0, 6);
-
-    for(auto trial = 0; trial < 10; ++trial) {
-        std::vector<std::vector<unsigned>> cliques(20);
-        std::vector<std::vector<unsigned>> adjacency(N);
-        for(auto& clique : cliques) {
-            clique.resize(size(engine));
-            for(auto& I : clique) I = node(engine);
-            for(const auto I : clique) suanpan::append_to(adjacency[I], clique);
-        }
-
-        std::vector<std::span<const unsigned>> spans;
-        for(const auto& clique : cliques) spans.emplace_back(clique);
-
-        const auto expected = suanpan::graph<unsigned>::from_adjacency(std::move(adjacency));
-        const auto actual = suanpan::graph<unsigned>::from_connectivity(spans, N);
-
-        REQUIRE(expected.off == actual.off);
-        for(auto I = unsigned{0}; I < N; ++I) REQUIRE(sorted_row(expected[I]) == sorted_row(actual[I]));
-    }
-}
-
 TEST_CASE("Graph Empty And Isolated Nodes", "[Utility][Utility.Graph]") {
     const suanpan::graph<unsigned> empty;
     REQUIRE(empty.empty());
     REQUIRE(0 == empty.size());
 
-    const auto built_empty = suanpan::graph<unsigned>::from_adjacency({});
+    const auto built_empty = suanpan::graph<unsigned>::from_connectivity<unsigned>({}, 0u);
     REQUIRE(built_empty.empty());
     REQUIRE(0 == built_empty.size());
 
