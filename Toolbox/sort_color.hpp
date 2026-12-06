@@ -36,12 +36,6 @@
 #include "container.h"
 #include "utility.h"
 
-#include <algorithm>
-#include <atomic>
-#include <cstddef>
-#include <cstdint>
-#include <vector>
-
 namespace sort_color_detail {
     inline std::vector<int>& color_buffer() {
         thread_local std::vector<int> buffer;
@@ -83,8 +77,7 @@ template<typename T> std::vector<std::vector<T>> sort_color_mis(const suanpan::g
     uword colored_count = 0;
     while(colored_count < num_node) {
         ++generation;
-        color_map.emplace_back();
-        auto& color = color_map.back();
+        auto& color = color_map.emplace_back();
 
         for(const auto I : order) {
             if(colored[I] || stamp[I] == generation) continue;
