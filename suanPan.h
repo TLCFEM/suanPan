@@ -379,15 +379,12 @@ namespace suanpan {
         suanpan_for_each(target.begin(), target.end(), std::forward<Handler>(func));
     }
 
-    template<typename T> std::vector<T>& append_to(std::vector<T>& a, std::vector<T>&& b) {
+    template<typename T, typename U> requires std::same_as<std::remove_cvref_t<U>, std::vector<T>> std::vector<T>& append_to(std::vector<T>& a, U&& b) {
         a.reserve(a.size() + b.size());
-        a.insert(a.end(), std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()));
-        return a;
-    }
 
-    template<typename T> std::vector<T>& append_to(std::vector<T>& a, const std::vector<T>& b) {
-        a.reserve(a.size() + b.size());
-        a.insert(a.end(), b.begin(), b.end());
+        if constexpr(std::is_rvalue_reference_v<U&&> && !std::is_const_v<std::remove_reference_t<U>>) a.insert(a.end(), std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()));
+        else a.insert(a.end(), b.begin(), b.end());
+
         return a;
     }
 
