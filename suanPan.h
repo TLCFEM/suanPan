@@ -378,9 +378,20 @@ namespace suanpan {
         suanpan_for_each(target.begin(), target.end(), std::forward<Handler>(func));
     }
 
-    template<typename T> std::vector<T>& append_to(std::vector<T>& a, std::vector<T>&& b) {
-        a.reserve(a.size() + b.size());
-        a.insert(a.end(), std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()));
+    template<typename T, std::ranges::forward_range R> requires std::ranges::common_range<R> && std::constructible_from<T, std::ranges::range_reference_t<R>> std::vector<T>& append_to(std::vector<T>& a, R&& r) {
+        if constexpr(std::is_same_v<R, std::vector<T>>) {
+            if(a.empty()) a = std::forward<R>(r);
+            else a.insert(a.end(), std::make_move_iterator(r.begin()), std::make_move_iterator(r.end()));
+        }
+        else if constexpr(std::is_same_v<std::remove_cvref_t<R>, std::vector<T>>) {
+            if(&a == &r) {
+                const std::vector<T> tmp(r);
+                a.insert(a.end(), tmp.begin(), tmp.end());
+            }
+            else a.insert(a.end(), r.begin(), r.end());
+        }
+        else a.insert(a.end(), std::ranges::begin(r), std::ranges::end(r));
+
         return a;
     }
 

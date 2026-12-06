@@ -826,7 +826,7 @@ std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_c
 
     auto populate = [&](const shared_ptr<Element>& t_element) {
         element_map.emplace_back(t_element->get_tag());
-        for(const auto t_node : t_element->get_node_encoding()) node_register[t_node].emplace_back(element_tag);
+        for(const auto idx : t_element->get_node_encoding()) node_register[idx].emplace_back(element_tag);
         ++element_tag;
     };
 
@@ -836,9 +836,8 @@ std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_c
         for(auto& t_element : element_pond.get()) populate(t_element);
 
     std::vector<std::vector<unsigned>> adjacency(element_tag);
-
     for(const auto& elements : node_register | std::views::values)
-        for(const auto I : elements) adjacency[I].insert(adjacency[I].end(), elements.cbegin(), elements.cend());
+        for(const auto idx : elements) suanpan::append_to(adjacency[idx], elements);
 
     return {std::move(element_map), suanpan::graph<unsigned>::from_adjacency(std::move(adjacency))};
 }
@@ -869,33 +868,23 @@ int Domain::reorder_dof() {
     if(0u == dof_counter) return SUANPAN_FAIL;
     // active flag is now properly set for node and element
 
+    suanpan::for_all(element_pond.get(), [](const shared_ptr<Element>& t_element) { t_element->update_dof_encoding(); });
+
     // RCM optimization
     // collect connectivity
     std::vector<std::vector<unsigned>> adjacency(dof_counter);
 
-    // Each element owns its encoding, so the update can be parallelised.
-    suanpan::for_all(element_pond.get(), [](const shared_ptr<Element>& t_element) { t_element->update_dof_encoding(); });
-
-    // Several elements may append to the same DOF row, so assemble serially.
-    for(const auto& t_element : element_pond.get()) {
-        const auto& t_encoding = t_element->get_dof_encoding();
-        auto casted_view = t_encoding | std::views::transform([](const auto val) { return static_cast<unsigned>(val); });
-        for(const auto I : t_encoding) adjacency[I].insert(adjacency[I].end(), casted_view.begin(), casted_view.end());
-    }
+    for(const auto& t_element : element_pond.get())
+        for(const auto& t_encoding = t_element->get_dof_encoding(); const auto idx : t_encoding) suanpan::append_to(adjacency[idx], t_encoding | std::views::transform([](const auto val) { return static_cast<unsigned>(val); }));
 
     // for nonlinear constraint
     // need to consider all constraints including inactive ones
-    for(const auto& t_constraint : constraint_pond) {
-        if(!t_constraint.second->is_connected()) continue;
+    for(const auto& t_constraint : constraint_pond | std::views::values) {
+        if(!t_constraint->is_connected()) continue;
         std::vector<unsigned> t_encoding;
-        for(const auto t_tag : t_constraint.second->get_involving_nodes(shared_from_this()))
-            if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) {
-                auto& t_dof = t_node->get_original_dof();
-                auto casted_view = t_dof | std::views::transform([](const auto val) { return static_cast<unsigned>(val); });
-
-                t_encoding.insert(t_encoding.end(), casted_view.begin(), casted_view.end());
-            }
-        for(const auto t_dof : t_encoding) adjacency[t_dof].insert(adjacency[t_dof].end(), t_encoding.cbegin(), t_encoding.cend());
+        for(const auto t_tag : t_constraint->get_involving_nodes(shared_from_this()))
+            if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) suanpan::append_to(t_encoding, t_node->get_original_dof() | std::views::transform([](const auto val) { return static_cast<unsigned>(val); }));
+        for(const auto t_dof : t_encoding) suanpan::append_to(adjacency[t_dof], t_encoding);
     }
 
     const auto graph = suanpan::graph<unsigned>::from_adjacency(std::move(adjacency));
