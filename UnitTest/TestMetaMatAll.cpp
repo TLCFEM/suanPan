@@ -29,10 +29,6 @@
  * support double precision (LIS and the oneMKL FGMRES wrapper), those are
  * registered for double only.
  *
- * The benchmark defaults to a small matrix for CI.  Define the environment
- * variable SUANPAN_BENCHMARK_SIZE to run a larger problem, for example 4096 as
- * used in UnitTest/MetaMatBenchmark.md.
- *
  * @author tlc
  * @date 30/11/2026
  * @version 0.3.0
@@ -45,7 +41,6 @@
 #include <Domain/MetaMat/MetaMat>
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -57,17 +52,6 @@
 namespace {
     constexpr uword N_VALIDATION = 256;
     constexpr uword N_BENCHMARK = 512;
-
-    // The committed default is intentionally small so the regular CI run stays
-    // fast.  The report used a 4k matrix with a one percent bandwidth, which can
-    // be reproduced with SUANPAN_BENCHMARK_SIZE=4096.
-    uword benchmark_size() {
-        const auto* env = std::getenv("SUANPAN_BENCHMARK_SIZE");
-        if(nullptr == env) return N_BENCHMARK;
-
-        const auto size = std::strtoul(env, nullptr, 10);
-        return size < uword{8} ? N_BENCHMARK : static_cast<uword>(size);
-    }
 
     template<sp_d T> SpMat<T> make_problem_matrix(const uword n, const uword band) {
         const auto width = 2 * band + 1;
@@ -223,7 +207,7 @@ namespace {
     }
 
     // LIS and the oneMKL FGMRES wrapper only support double precision.
-    void add_double_only(std::vector<Entry<double>>& entries) {
+    void add_double_only([[maybe_unused]] std::vector<Entry<double>>& entries) {
 #ifdef SUANPAN_MKL
         add<double>(entries, "SparseMatFGMRES", [](const Problem<double>& p) { return std::make_shared<SparseMatFGMRES<double>>(p.n, p.n); });
 #endif
@@ -252,9 +236,7 @@ TEST_CASE("MetaMat Validation", "[MetaMat][MetaMat.Validation]") {
 }
 
 TEST_CASE("MetaMat Benchmark", "[.benchmark][MetaMat][MetaMat.Benchmark]") {
-    const auto N = benchmark_size();
-
-    const Problem<double> P_D(N);
+    const Problem<double> P_D(N_BENCHMARK);
     auto entries_d = make_entries(P_D);
     add_double_only(entries_d);
 
@@ -263,7 +245,7 @@ TEST_CASE("MetaMat Benchmark", "[.benchmark][MetaMat][MetaMat.Benchmark]") {
         benchmark(entry, P_D, Precision::MIXED);
     }
 
-    const Problem<float> P_F(N);
+    const Problem<float> P_F(N_BENCHMARK);
     for(const auto& entry : make_entries(P_F)) benchmark(entry, P_F, Precision::FULL);
 }
 
