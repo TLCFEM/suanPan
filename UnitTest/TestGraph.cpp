@@ -38,10 +38,10 @@ namespace {
 } // namespace
 
 TEST_CASE("Graph Construction From Connectivity", "[Utility][Utility.Graph]") {
-    const std::vector<unsigned> off{0, 3, 5, 7}, idx{0, 1, 2, 2, 3, 3, 3};
+    const std::vector<unsigned> off{0, 3, 5, 7, 9}, idx{0, 1, 2, 2, 3, 3, 3, 2, 3};
     const auto cliques = suanpan::make_cliques(off, idx);
 
-    REQUIRE(3 == cliques.size());
+    REQUIRE(4 == cliques.size());
 
     const auto graph = suanpan::graph<unsigned>::from_connectivity(cliques, 4u);
 
@@ -67,9 +67,14 @@ TEST_CASE("Graph Empty And Isolated Nodes", "[Utility][Utility.Graph]") {
     REQUIRE(empty.empty());
     REQUIRE(0 == empty.size());
 
-    const auto built_empty = suanpan::graph<unsigned>::from_connectivity<unsigned>({}, 0u);
+    const auto built_empty = suanpan::graph<unsigned>::from_connectivity({}, 0u);
     REQUIRE(built_empty.empty());
     REQUIRE(0 == built_empty.size());
+
+    const std::vector<unsigned> zero_off{0, 0, 0}, empty_idx;
+    const auto empty_cliques = suanpan::make_cliques(zero_off, empty_idx);
+    REQUIRE(2 == empty_cliques.size());
+    for(const auto clique : empty_cliques) REQUIRE(clique.empty());
 
     const suanpan::graph<unsigned> isolated(5);
     REQUIRE(5 == isolated.size());

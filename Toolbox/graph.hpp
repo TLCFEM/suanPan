@@ -18,9 +18,9 @@
  * @class graph
  * @brief A compact CSR graph together with graph ordering and coloring algorithms.
  *
- * The graph is undirected: each edge must be stored in both adjacency lists.
- * Self-loops are permitted. The coloring algorithms ignore them, while RCM simply
- * does not visit a vertex twice.
+ * The graph is undirected and built from connectivity cliques. Rows are deduplicated
+ * but not sorted. Self-loops are permitted. The coloring algorithms ignore them, while
+ * RCM simply does not visit a vertex twice.
  *
  * @author tlc
  * @date 06/12/2026
@@ -46,16 +46,17 @@ namespace suanpan {
     /**
      * @brief Build clique views from an offset/index CSR pair.
      *
-     * `off` holds one more entry than the number of cliques and starts at zero.
-     * The returned spans refer to `idx`, which must outlive them.
+     * `off` holds one more entry than the number of cliques, starts at zero, and
+     * ends at `idx.size()`. The returned spans refer to `idx`, which must outlive them.
      */
     template<std::unsigned_integral T> [[nodiscard]] std::vector<std::span<const T>> make_cliques(const std::vector<T>& off, const std::vector<T>& idx) {
         std::vector<std::span<const T>> cliques;
 
         if(off.empty()) return cliques;
 
+        const std::span<const T> data(idx);
         cliques.reserve(off.size() - 1);
-        for(auto I = std::size_t{0}; I + 1 < off.size(); ++I) cliques.emplace_back(idx.data() + off[I], off[I + 1] - off[I]);
+        for(auto I = std::size_t{0}; I + 1 < off.size(); ++I) cliques.emplace_back(data.subspan(off[I], off[I + 1] - off[I]));
 
         return cliques;
     }
@@ -90,7 +91,7 @@ namespace suanpan {
          * Each clique connects all of its entries. Rows are deduplicated but not sorted.
          * Every clique entry must lie in `[0, num_node)`.
          */
-        template<std::unsigned_integral U> [[nodiscard]] static graph from_connectivity(const std::vector<std::span<const U>>& cliques, const T num_node) {
+        template<std::unsigned_integral U = T> [[nodiscard]] static graph from_connectivity(const std::vector<std::span<const U>>& cliques, const T num_node) {
             graph result;
             result.off.resize(static_cast<std::size_t>(num_node) + 1, T{0});
 
@@ -104,8 +105,8 @@ namespace suanpan {
             incidence.resize(incidence_off.back());
             {
                 std::vector<T> cursor(incidence_off.cbegin(), incidence_off.cend() - 1);
-                for(T C = 0; C < static_cast<T>(cliques.size()); ++C)
-                    for(const auto neighbour : cliques[C]) incidence[cursor[static_cast<T>(neighbour)]++] = C;
+                for(std::size_t C = 0; C < cliques.size(); ++C)
+                    for(const auto neighbour : cliques[C]) incidence[cursor[static_cast<T>(neighbour)]++] = static_cast<T>(C);
             }
 
 #ifdef SUANPAN_MT
