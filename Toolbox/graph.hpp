@@ -35,7 +35,6 @@
 
 #include <Toolbox/utility.h>
 #include <algorithm>
-#include <concepts>
 #include <cstddef>
 #include <numeric>
 #include <span>
