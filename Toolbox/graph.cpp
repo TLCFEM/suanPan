@@ -23,8 +23,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
+#include <utility>
 
 namespace {
+    template<typename T, typename F> void each(const T N, F&& FN) {
+        // Avoid parallel scheduling overhead for small workloads.
+        if(N < 8192) {
+            for(T I = 0; I < N; ++I) FN(I);
+            return;
+        }
+        suanpan::for_each(N, std::forward<F>(FN));
+    }
+
     std::uint64_t mix_priority(const std::uint64_t I) {
         auto X = I + 0x9E3779B97F4A7C15ULL;
         X = (X ^ (X >> 30U)) * 0xBF58476D1CE4E5B9ULL;
@@ -207,7 +217,7 @@ namespace suanpan {
 
         auto num_colored = 0u;
         while(num_colored < num_node) {
-            for_each(num_node, [&](const unsigned I) {
+            each(num_node, [&](const unsigned I) {
                 if(color[I] != num_node) {
                     is_max[I] = 0;
                     return;
@@ -229,7 +239,7 @@ namespace suanpan {
             for(auto I = 0u; I < num_node; ++I)
                 if(is_max[I]) maxima.push_back(I);
 
-            for_each(maxima.size(), [&](const auto I) {
+            each(maxima.size(), [&](const auto I) {
                 const auto node = maxima[I];
 
                 auto C = 0u;
