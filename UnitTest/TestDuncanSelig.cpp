@@ -25,7 +25,7 @@
  * @{
  */
 
-#include "CatchHeader.h"
+#include "MaterialTest.h"
 
 #include <Material/Material2D/DuncanSelig.h>
 
@@ -74,31 +74,6 @@ namespace {
         return material;
     }
 
-    void require_consistent_tangent(const unique_ptr<DuncanSelig>& material, const vec& increment, const double relative_tolerance = 1E-4) {
-        const vec target = material->get_current_strain() + increment;
-
-        auto reference = material->unique_copy();
-        REQUIRE(SUANPAN_SUCCESS == reference->update_trial_status(target));
-
-        const mat tangent = reference->get_trial_stiffness();
-        const vec stress = reference->get_trial_stress();
-
-        mat numerical(3, 3, fill::none);
-
-        for(auto I = 0u; I < 3u; ++I) {
-            const auto delta = 1E-8 * std::max(1., std::fabs(target(I)));
-            auto perturbed = target;
-            perturbed(I) += delta;
-
-            auto other = material->unique_copy();
-            REQUIRE(SUANPAN_SUCCESS == other->update_trial_status(perturbed));
-
-            numerical.col(I) = (other->get_trial_stress() - stress) / delta;
-        }
-
-        REQUIRE(norm(tangent - numerical) < relative_tolerance * norm(tangent));
-    }
-
     void require_finite_response(const unique_ptr<DuncanSelig>& material, const vec& increment) {
         REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(material->get_current_strain() + increment));
         REQUIRE(material->get_trial_stress().is_finite());
@@ -115,18 +90,11 @@ namespace {
     }
 } // namespace
 
-TEST_CASE("DuncanSelig Zero Increment", "[Material.DuncanSelig]") {
-    const auto material = make_loaded();
-
-    const auto stress = material->get_current_stress();
-    const auto stiffness = material->get_current_stiffness();
-
-    REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(material->get_current_strain()));
-    REQUIRE(norm(material->get_trial_stress() - stress) < 1E-12);
-    REQUIRE(norm(material->get_trial_stiffness() - stiffness) < 1E-12);
+TEST_CASE("DuncanSelig Zero Increment", "[Material][Material.DuncanSelig]") {
+    suanpan::test::require_zero_increment(make_loaded());
 }
 
-TEST_CASE("DuncanSelig Small Strain Response", "[Material.DuncanSelig]") {
+TEST_CASE("DuncanSelig Small Strain Response", "[Material][Material.DuncanSelig]") {
     SECTION("Elastic Compression") {
         const auto material = make_model();
 
@@ -150,16 +118,18 @@ TEST_CASE("DuncanSelig Small Strain Response", "[Material.DuncanSelig]") {
     }
 }
 
-TEST_CASE("DuncanSelig Consistent Tangent", "[Material.DuncanSelig]") {
-    SECTION("Elastic Compression") { require_consistent_tangent(make_unloaded(), vec{-1E-4, -1E-4, 0.}); }
-    SECTION("Elastic Shear") { require_consistent_tangent(make_unloaded(), vec{0., 0., 1E-4}); }
-    SECTION("Plastic Compression") { require_consistent_tangent(make_loaded(), vec{-1E-3, -1E-3, 1E-4}); }
-    SECTION("Plastic Compression And Shear") { require_consistent_tangent(make_loaded(), vec{-1E-3, -3E-4, 1E-3}); }
-    SECTION("Uniaxial Compression") { require_consistent_tangent(make_confined(), vec{-3E-3, 0., 1E-4}); }
-    SECTION("Tension") { require_consistent_tangent(make_loaded(), vec{1E-3, 1E-3, 1E-4}); }
+TEST_CASE("DuncanSelig Consistent Tangent", "[Material][Material.DuncanSelig]") {
+    using suanpan::test::require_consistent_tangent;
+
+    SECTION("Elastic Compression") { require_consistent_tangent(make_unloaded, vec{-1E-4, -1E-4, 0.}); }
+    SECTION("Elastic Shear") { require_consistent_tangent(make_unloaded, vec{0., 0., 1E-4}); }
+    SECTION("Plastic Compression") { require_consistent_tangent(make_loaded, vec{-1E-3, -1E-3, 1E-4}); }
+    SECTION("Plastic Compression And Shear") { require_consistent_tangent(make_loaded, vec{-1E-3, -3E-4, 1E-3}); }
+    SECTION("Uniaxial Compression") { require_consistent_tangent(make_confined, vec{-3E-3, 0., 1E-4}); }
+    SECTION("Tension") { require_consistent_tangent(make_loaded, vec{1E-3, 1E-3, 1E-4}); }
 }
 
-TEST_CASE("DuncanSelig Robustness", "[Material.DuncanSelig]") {
+TEST_CASE("DuncanSelig Robustness", "[Material][Material.DuncanSelig]") {
     SECTION("Large Compression") { require_finite_path(make_confined(), vec{-1E-2, -1E-2, 0.}, 10u); }
     SECTION("Large Shear") { require_finite_response(make_confined(), vec{0., 0., 1E-2}); }
     SECTION("Large Lateral Compression") {

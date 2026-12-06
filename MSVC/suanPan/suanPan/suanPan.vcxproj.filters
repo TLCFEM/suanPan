@@ -1561,6 +1561,9 @@
     <ClCompile Include="..\..\..\UnitTest\TestDafaliasManzari.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestDruckerPrager.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestDuncanSelig.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
@@ -1570,16 +1573,22 @@
     <ClCompile Include="..\..\..\UnitTest\TestExpression.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestFeast.cpp">
+    <ClCompile Include="..\..\..\UnitTest\TestFGMRES.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestFGMRES.cpp">
+    <ClCompile Include="..\..\..\UnitTest\TestGPUBenchmark.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestGraph.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestHomotopy.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestIGAValidation.cpp">
+    <ClCompile Include="..\..\..\UnitTest\TestIGA.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestIGAReference.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestIntegration.cpp">
@@ -1588,13 +1597,10 @@
     <ClCompile Include="..\..\..\UnitTest\TestMatrix.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestMetaMatAll.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestMode.cpp">
-      <Filter>UnitTest</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestNonlinearDruckerPrager.cpp">
-      <Filter>UnitTest</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestNURBS.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestQuaternion.cpp">

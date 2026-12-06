@@ -127,7 +127,7 @@ done
 
 test_failures=0
 echo -e "\nRunning Catch2 test suite (output saved to Results/tests.log) ..."
-if ./suanPan -ct ~"Large Mixed Precision" ~"Large Sparse Solve Type" >"$ROOTDIR/Results/tests.log" 2>&1; then
+if ./suanPan -ct >"$ROOTDIR/Results/tests.log" 2>&1; then
   tail -n 3 "$ROOTDIR/Results/tests.log"
 else
   test_failures=1

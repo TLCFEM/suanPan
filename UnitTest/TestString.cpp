@@ -2,7 +2,7 @@
 
 #include <Toolbox/utility.h>
 
-TEST_CASE("String Compare", "[Utility.String]") {
+TEST_CASE("String Comparison", "[Utility][Utility.String]") {
     const std::string A = "logic";
     const std::string B = "LoGicAnD";
     const std::string C = "LoGic";
@@ -12,7 +12,7 @@ TEST_CASE("String Compare", "[Utility.String]") {
     REQUIRE(is_equal(A, C));
 }
 
-TEST_CASE("String View Compare", "[Utility.String]") {
+TEST_CASE("String View Comparison", "[Utility][Utility.String]") {
     constexpr std::string_view SOURCE = "LoGicAndMore";
 
     REQUIRE(is_equal(SOURCE.substr(0, 5), "logic"));

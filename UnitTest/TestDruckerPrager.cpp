@@ -15,8 +15,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ******************************************************************************/
 /**
- * @file TestNonlinearDruckerPrager.cpp
- * @brief Tests for the nonlinear Drucker--Prager material family.
+ * @file TestDruckerPrager.cpp
+ * @brief Tests for the Drucker--Prager material family.
  *
  * @author tlc
  * @date 15/11/2026
@@ -25,7 +25,7 @@
  * @{
  */
 
-#include "CatchHeader.h"
+#include "MaterialTest.h"
 
 #include <Material/Material3D/DruckerPrager/BilinearDP.h>
 #include <Material/Material3D/DruckerPrager/ExpDP.h>
@@ -64,7 +64,7 @@ namespace {
     double plastic_strain(const Material& material) { return material.record(OutputType::HIST).front()(0); }
 } // namespace
 
-TEST_CASE("NonlinearDruckerPrager Material Properties", "[Material.NonlinearDruckerPrager]") {
+TEST_CASE("BilinearDP Material Properties", "[Material][Material.DruckerPrager]") {
     const auto material = make_bilinear();
 
     REQUIRE(material->get(BilinearDP::Parameter::ELASTIC) == Approx(elastic_modulus));
@@ -87,19 +87,14 @@ TEST_CASE("NonlinearDruckerPrager Material Properties", "[Material.NonlinearDruc
     REQUIRE_NOTHROW(material->NonlinearDruckerPrager::print());
 }
 
-TEST_CASE("NonlinearDruckerPrager Zero Increment", "[Material.NonlinearDruckerPrager]") {
+TEST_CASE("BilinearDP Zero Increment", "[Material][Material.DruckerPrager]") {
     const auto material = make_bilinear();
 
-    const auto stress = material->get_current_stress();
-    const auto stiffness = material->get_current_stiffness();
-
-    REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(material->get_current_strain()));
-    REQUIRE(norm(material->get_trial_stress() - stress) < 1E-12);
-    REQUIRE(norm(material->get_trial_stiffness() - stiffness) < 1E-12);
+    suanpan::test::require_zero_increment(material);
     REQUIRE(0. == Approx(plastic_strain(*material)));
 }
 
-TEST_CASE("NonlinearDruckerPrager Elastic Response", "[Material.NonlinearDruckerPrager]") {
+TEST_CASE("BilinearDP Elastic Response", "[Material][Material.DruckerPrager]") {
     const auto material = make_bilinear();
 
     const vec strain{-1E-5, -1E-5, -1E-5, 0., 0., 0.};
@@ -111,7 +106,7 @@ TEST_CASE("NonlinearDruckerPrager Elastic Response", "[Material.NonlinearDrucker
     REQUIRE(0. == Approx(plastic_strain(*material)));
 }
 
-TEST_CASE("NonlinearDruckerPrager Plastic Response", "[Material.NonlinearDruckerPrager]") {
+TEST_CASE("BilinearDP Plastic Response", "[Material][Material.DruckerPrager]") {
     SECTION("Associated Flow") {
         const auto material = make_bilinear();
 
@@ -159,7 +154,47 @@ TEST_CASE("NonlinearDruckerPrager Plastic Response", "[Material.NonlinearDrucker
     }
 }
 
-TEST_CASE("NonlinearDruckerPrager Apex Return", "[Material.NonlinearDruckerPrager]") {
+TEST_CASE("BilinearDP Consistent Tangent", "[Material][Material.DruckerPrager]") {
+    using suanpan::test::require_consistent_tangent;
+
+    const auto make_confined = [] {
+        auto material = make_bilinear();
+        for(auto I = 0u; I < 50u; ++I) {
+            REQUIRE(SUANPAN_SUCCESS == material->update_incre_status(vec{-1E-4, -1E-4, -1E-4, 0., 0., 0.}));
+            material->commit_status();
+        }
+        return material;
+    };
+
+    constexpr auto tolerance = 1E-3;
+
+    SECTION("Compression") { require_consistent_tangent(make_confined, vec{-1E-3, 0., 0., 0., 0., 0.}, tolerance); }
+    SECTION("Compression And Shear") { require_consistent_tangent(make_confined, vec{-1E-3, -3E-4, -3E-4, 0., 1E-3, 0.}, tolerance); }
+    SECTION("Shear") { require_consistent_tangent(make_confined, vec{0., 0., 0., 0., 1E-3, 0.}, tolerance); }
+}
+
+TEST_CASE("ExpDP Material Properties", "[Material][Material.DruckerPrager]") {
+    const auto material = make_exp();
+
+    REQUIRE(material->get(ExpDP::Parameter::ELASTIC) == Approx(elastic_modulus));
+    REQUIRE(material->get(ExpDP::Parameter::POISSON) == Approx(poissons_ratio));
+    REQUIRE(material->get(ExpDP::Parameter::SHEAR) == Approx(elastic_modulus / 2.6));
+    REQUIRE(material->get(ExpDP::Parameter::BULK) == Approx(elastic_modulus / 1.2));
+    REQUIRE(material->get_initial_history().n_elem == 1);
+
+    const auto copy = material->unique_copy();
+    REQUIRE(copy != nullptr);
+    REQUIRE(copy->get(ExpDP::Parameter::ELASTIC) == Approx(elastic_modulus));
+
+    REQUIRE_NOTHROW(material->print());
+    REQUIRE_NOTHROW(copy->print());
+}
+
+TEST_CASE("ExpDP Zero Increment", "[Material][Material.DruckerPrager]") {
+    suanpan::test::require_zero_increment(make_exp());
+}
+
+TEST_CASE("BilinearDP Apex Return", "[Material][Material.DruckerPrager]") {
     SECTION("Associated Flow") {
         const auto material = make_bilinear();
 

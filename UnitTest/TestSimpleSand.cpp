@@ -25,7 +25,7 @@
  * @{
  */
 
-#include "CatchHeader.h"
+#include "MaterialTest.h"
 
 #include <Material/Material3D/Sand/SimpleSand.h>
 #include <Toolbox/tensor.h>
@@ -50,39 +50,17 @@ namespace {
         return material;
     }
 
-    void require_consistent_tangent(const vec& increment, const double relative_tolerance = 1E-4) {
-        auto material = make_confined();
-        const vec target = material->get_current_strain() + increment;
-
-        REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(target));
-
-        const mat tangent = material->get_trial_stiffness();
-        const vec stress = material->get_trial_stress();
-
-        mat numerical(6, 6, fill::none);
-
-        for(auto I = 0u; I < 6u; ++I) {
-            const auto delta = 1E-8 * std::max(1., std::fabs(target(I)));
-            auto perturbed = target;
-            perturbed(I) += delta;
-
-            auto other = make_confined();
-            REQUIRE(SUANPAN_SUCCESS == other->update_trial_status(perturbed));
-
-            numerical.col(I) = (other->get_trial_stress() - stress) / delta;
-        }
-
-        REQUIRE(norm(tangent - numerical) < relative_tolerance * norm(tangent));
-    }
 } // namespace
 
-TEST_CASE("SimpleSand Consistent Tangent", "[Material.SimpleSand]") {
-    SECTION("Compression") { require_consistent_tangent(vec{-1.5E-3, -1.5E-3, 0., 0., 0., 0.}); }
-    SECTION("Compression And Shear") { require_consistent_tangent(vec{-1E-3, -3E-4, -3E-4, 0., 2E-3, 0.}); }
-    SECTION("Shear") { require_consistent_tangent(vec{-1E-4, 0., 0., 0., 2E-3, 0.}); }
+TEST_CASE("SimpleSand Consistent Tangent", "[Material][Material.SimpleSand]") {
+    using suanpan::test::require_consistent_tangent;
+
+    SECTION("Compression") { require_consistent_tangent(make_confined, vec{-1.5E-3, -1.5E-3, 0., 0., 0., 0.}); }
+    SECTION("Compression And Shear") { require_consistent_tangent(make_confined, vec{-1E-3, -3E-4, -3E-4, 0., 2E-3, 0.}); }
+    SECTION("Shear") { require_consistent_tangent(make_confined, vec{-1E-4, 0., 0., 0., 2E-3, 0.}); }
 }
 
-TEST_CASE("SimpleSand Material Properties", "[Material.SimpleSand]") {
+TEST_CASE("SimpleSand Material Properties", "[Material][Material.SimpleSand]") {
     const auto material = make_sand();
 
     REQUIRE(material->get(SimpleSand::Parameter::ELASTIC) == Approx(10E4));
@@ -102,18 +80,11 @@ TEST_CASE("SimpleSand Material Properties", "[Material.SimpleSand]") {
     REQUIRE_NOTHROW(material->print());
 }
 
-TEST_CASE("SimpleSand Zero Increment", "[Material.SimpleSand]") {
-    const auto material = make_confined();
-
-    const auto stress = material->get_current_stress();
-    const auto stiffness = material->get_current_stiffness();
-
-    REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(material->get_current_strain()));
-    REQUIRE(norm(material->get_trial_stress() - stress) < 1E-12);
-    REQUIRE(norm(material->get_trial_stiffness() - stiffness) < 1E-12);
+TEST_CASE("SimpleSand Zero Increment", "[Material][Material.SimpleSand]") {
+    suanpan::test::require_zero_increment(make_confined());
 }
 
-TEST_CASE("SimpleSand Small Strain Response", "[Material.SimpleSand]") {
+TEST_CASE("SimpleSand Small Strain Response", "[Material][Material.SimpleSand]") {
     SECTION("Elastic Compression") {
         const auto material = make_sand();
 
@@ -135,7 +106,7 @@ TEST_CASE("SimpleSand Small Strain Response", "[Material.SimpleSand]") {
     }
 }
 
-TEST_CASE("SimpleSand Drained Extension Increments", "[Material.SimpleSand]") {
+TEST_CASE("SimpleSand Drained Extension Increments", "[Material][Material.SimpleSand]") {
     // larger extensions drive the pressure through zero inside the plastic correction,
     // where the tension cap takes over
     const auto check = [](const double extension) {
@@ -152,7 +123,7 @@ TEST_CASE("SimpleSand Drained Extension Increments", "[Material.SimpleSand]") {
     SECTION("Very Large") { check(5E-3); }
 }
 
-TEST_CASE("SimpleSand Tension Cap", "[Material.SimpleSand]") {
+TEST_CASE("SimpleSand Tension Cap", "[Material][Material.SimpleSand]") {
     SECTION("Elastic Tension") {
         const auto material = make_sand();
 

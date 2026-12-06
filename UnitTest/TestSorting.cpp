@@ -69,51 +69,7 @@ namespace {
     }
 } // namespace
 
-TEST_CASE("CSR Graph Construction", "[Utility.Graph]") {
-    const std::vector<std::vector<unsigned>> adjacency{{2, 1, 1}, {2, 0}, {0, 1, 2}};
-    const auto graph = suanpan::graph<unsigned>::from_adjacency(adjacency);
-
-    REQUIRE(3 == graph.size());
-    REQUIRE_FALSE(graph.empty());
-
-    REQUIRE(2 == graph.degree(0));
-    REQUIRE(2 == graph.degree(1));
-    REQUIRE(3 == graph.degree(2));
-
-    REQUIRE(2 == graph[0].size());
-    REQUIRE(1 == graph[0][0]);
-    REQUIRE(2 == graph[0][1]);
-
-    REQUIRE(3 == graph[2].size());
-    REQUIRE(0 == graph[2][0]);
-    REQUIRE(1 == graph[2][1]);
-    REQUIRE(2 == graph[2][2]);
-
-    const auto degree_list = graph.degrees();
-    REQUIRE(3 == degree_list.size());
-    REQUIRE(2 == degree_list[0]);
-    REQUIRE(2 == degree_list[1]);
-    REQUIRE(3 == degree_list[2]);
-}
-
-TEST_CASE("CSR Graph Empty And Isolated", "[Utility.Graph]") {
-    const suanpan::graph<unsigned> empty;
-    REQUIRE(empty.empty());
-    REQUIRE(0 == empty.size());
-
-    const auto built_empty = suanpan::graph<unsigned>::from_adjacency({});
-    REQUIRE(built_empty.empty());
-    REQUIRE(0 == built_empty.size());
-
-    const suanpan::graph<unsigned> isolated(5);
-    REQUIRE(5 == isolated.size());
-    for(auto I = unsigned{0}; I < 5; ++I) {
-        REQUIRE(0 == isolated.degree(I));
-        REQUIRE(isolated[I].empty());
-    }
-}
-
-TEST_CASE("RCM Is A Valid Permutation", "[Utility.Sorting]") {
+TEST_CASE("RCM Produces A Valid Permutation", "[Utility][Utility.Sorting]") {
     constexpr unsigned N = 100;
 
     std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
@@ -121,7 +77,7 @@ TEST_CASE("RCM Is A Valid Permutation", "[Utility.Sorting]") {
     for(auto trial = 0; trial < 10; ++trial) validate_permutation(suanpan::rcm(make_random_graph(N, .02, engine)), N);
 }
 
-TEST_CASE("RCM Handles Empty And Singular Graphs", "[Utility.Sorting]") {
+TEST_CASE("RCM Handles Empty And Isolated Graphs", "[Utility][Utility.Sorting]") {
     const uvec empty = suanpan::rcm(suanpan::graph<unsigned>{});
     REQUIRE(0 == empty.n_elem);
 
@@ -134,7 +90,7 @@ TEST_CASE("RCM Handles Empty And Singular Graphs", "[Utility.Sorting]") {
     }
 }
 
-TEST_CASE("RCM Restores Path Bandwidth", "[Utility.Sorting]") {
+TEST_CASE("RCM Restores Path Bandwidth", "[Utility][Utility.Sorting]") {
     constexpr unsigned N = 200;
 
     std::vector<unsigned> permutation(N);
@@ -151,7 +107,7 @@ TEST_CASE("RCM Restores Path Bandwidth", "[Utility.Sorting]") {
     REQUIRE(1 == bandwidth(graph, order));
 }
 
-TEST_CASE("RCM Handles Disconnected Graphs", "[Utility.Sorting]") {
+TEST_CASE("RCM Handles Disconnected Graphs", "[Utility][Utility.Sorting]") {
     constexpr unsigned N = 60;
 
     std::vector<std::pair<unsigned, unsigned>> edges;
@@ -164,7 +120,7 @@ TEST_CASE("RCM Handles Disconnected Graphs", "[Utility.Sorting]") {
     REQUIRE(1 == bandwidth(graph, order));
 }
 
-TEST_CASE("RCM Of Complete Graph Is A Valid Permutation", "[Utility.Sorting]") {
+TEST_CASE("RCM Of Complete Graph Produces A Valid Permutation", "[Utility][Utility.Sorting]") {
     constexpr unsigned N = 30;
 
     std::vector<std::pair<unsigned, unsigned>> edges;
@@ -178,7 +134,7 @@ TEST_CASE("RCM Of Complete Graph Is A Valid Permutation", "[Utility.Sorting]") {
     REQUIRE(N - 1 == bandwidth(graph, order));
 }
 
-TEST_CASE("RCM Benchmark", "[.benchmark]") {
+TEST_CASE("RCM Benchmark", "[.benchmark][Utility][Utility.Sorting]") {
     std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
 
     for(const auto N : {256u, 1024u}) {

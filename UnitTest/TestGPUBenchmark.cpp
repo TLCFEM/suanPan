@@ -115,21 +115,21 @@ namespace {
     }
 } // namespace
 
-TEST_CASE("GPU Banded Benchmark", "[GPU.Benchmark]") {
+TEST_CASE("GPU Banded Benchmark", "[.benchmark][GPU][GPU.Benchmark]") {
     for(const uword N : {uword{512}, uword{1024}, uword{2048}, uword{4096}}) benchmark_banded<BandMatSpike<double>, BandMatSpikeGPU<double>>(N);
 }
 
-TEST_CASE("GPU Sparse Benchmark", "[GPU.Benchmark]") {
+TEST_CASE("GPU Sparse Benchmark", "[.benchmark][GPU][GPU.Benchmark]") {
     for(const uword N : {uword{512}, uword{1024}, uword{2048}}) benchmark_sparse<SparseMatSuperLU<double>, SparseMatCUDA<double>>(N);
 }
 
-TEST_CASE("GPU Dense Benchmark", "[GPU.Benchmark]") {
+TEST_CASE("GPU Dense Benchmark", "[.benchmark][GPU][GPU.Benchmark]") {
     for(const uword N : {uword{256}, uword{512}, uword{1024}}) benchmark_dense<FullMat<double>, FullMatCUDA<double>>(N);
 }
 
 // A small deterministic workload without BENCHMARK blocks, used for kernel
 // level profiling with ncu.
-TEST_CASE("GPU Profile", "[GPU.Profile]") {
+TEST_CASE("GPU Profile", "[.benchmark][GPU][GPU.Profile]") {
     const Problem problem(1024);
     const auto band = std::max(problem.B.n_rows / uword{200}, uword{3});
 
