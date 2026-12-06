@@ -20,7 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Element/Element.h>
 #include <Step/Step.h>
-#include <span>
 
 EnergyEvolution::EnergyEvolution(const unsigned T, const unsigned IL, const unsigned FL, const double WT, const unsigned IT, const unsigned RR, const double PW, const double TL)
     : Criterion(T)
@@ -80,7 +79,7 @@ int EnergyEvolution::process(const shared_ptr<DomainBase>& D) {
         current_energy *= weight - 1.;
 
         suanpan::for_each(current_energy.n_elem, [&](const uword I) {
-            const std::span<const unsigned> neighbours = map[I];
+            const auto neighbours = map[I];
             for(const auto J : neighbours) current_energy(I) += previous_energy(J);
             current_energy(I) /= static_cast<double>(neighbours.size()) + weight - 1.;
         });

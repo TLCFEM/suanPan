@@ -103,7 +103,7 @@ namespace suanpan::detail {
 } // namespace suanpan::detail
 
 namespace suanpan {
-    template<std::unsigned_integral T = unsigned> class graph {
+    template<std::unsigned_integral T> class graph {
     public:
         std::vector<T> off; // size n + 1
         std::vector<T> idx; // neighbour indices
