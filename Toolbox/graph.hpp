@@ -39,6 +39,8 @@
 #include <cstddef>
 #include <numeric>
 #include <span>
+#include <thread>
+#include <utility>
 #include <vector>
 
 namespace suanpan {
@@ -89,6 +91,84 @@ namespace suanpan {
 
             result.idx.resize(result.off.back());
             suanpan::for_each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
+
+            return result;
+        }
+
+        /**
+         * @brief Build a graph from connectivity cliques.
+         *
+         * Each clique connects all of its entries. Rows are deduplicated but not sorted.
+         * Every clique entry must lie in `[0, num_node)`.
+         */
+        template<std::unsigned_integral U> [[nodiscard]] static graph from_connectivity(const std::vector<std::span<const U>>& cliques, const T num_node) {
+            graph result;
+            result.off.resize(static_cast<std::size_t>(num_node) + 1, T{0});
+
+            if(0 == num_node) return result;
+
+            std::vector<T> incidence_off(result.off), incidence;
+            for(const auto& clique : cliques)
+                for(const auto neighbour : clique) ++incidence_off[static_cast<T>(neighbour) + 1];
+            for(T I = 0; I < num_node; ++I) incidence_off[I + 1] += incidence_off[I];
+
+            incidence.resize(incidence_off.back());
+            {
+                std::vector<T> cursor(incidence_off.cbegin(), incidence_off.cend() - 1);
+                for(T C = 0; C < static_cast<T>(cliques.size()); ++C)
+                    for(const auto neighbour : cliques[C]) incidence[cursor[static_cast<T>(neighbour)]++] = C;
+            }
+
+#ifdef SUANPAN_MT
+            const auto workers = std::clamp(std::thread::hardware_concurrency(), 1u, 32u);
+#else
+            const auto workers = 1u;
+#endif
+            const auto chunks = std::min(workers, std::max(1u, static_cast<unsigned>(num_node) / 4096u));
+            const auto block = [&](const unsigned W) {
+                const auto begin = static_cast<std::size_t>(num_node) * W / chunks;
+                const auto end = static_cast<std::size_t>(num_node) * (W + 1) / chunks;
+                return std::pair{static_cast<T>(begin), static_cast<T>(end)};
+            };
+
+            std::vector<std::vector<T>> stamps(chunks);
+
+            suanpan::for_each(chunks, [&](const unsigned W) {
+                auto& stamp = stamps[W];
+                stamp.assign(num_node, ~T{0});
+                const auto [begin, end] = block(W);
+                for(T R = begin; R < end; ++R) {
+                    auto& row = result.off[R + 1];
+                    for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P) {
+                        const auto& clique = cliques[incidence[P]];
+                        for(const auto neighbour : clique)
+                            if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
+                                stamp[target] = R;
+                                ++row;
+                            }
+                    }
+                }
+            });
+
+            for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
+            result.idx.resize(result.off.back());
+
+            suanpan::for_each(chunks, [&](const unsigned W) {
+                auto& stamp = stamps[W];
+                std::ranges::fill(stamp, ~T{0});
+                const auto [begin, end] = block(W);
+                for(T R = begin; R < end; ++R) {
+                    auto pos = result.off[R];
+                    for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P) {
+                        const auto& clique = cliques[incidence[P]];
+                        for(const auto neighbour : clique)
+                            if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
+                                stamp[target] = R;
+                                result.idx[pos++] = target;
+                            }
+                    }
+                }
+            });
 
             return result;
         }
