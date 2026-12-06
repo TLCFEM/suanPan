@@ -916,9 +916,7 @@ int Domain::assign_color() {
     if(ColorMethod::OFF != color_model) {
         const auto [element_map, element_register] = get_element_connectivity(false);
 
-        // WP is kept as an alias of MIS, so only MIS and JP have distinct implementations
         const auto color_algorithm = ColorMethod::JP == color_model ? sort_color_jp<unsigned> : sort_color_mis<unsigned>;
-
         color_map = color_algorithm(element_register);
 
         suanpan::for_all(color_map, [&](std::vector<unsigned>& color) { std::ranges::transform(color, color.begin(), [&](const unsigned element) { return element_map[element]; }); });

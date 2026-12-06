@@ -150,10 +150,8 @@ template<typename T> std::vector<std::vector<T>> sort_color_jp(const suanpan::gr
         suanpan::for_each(num_node, [&](const auto I) {
             selected[I] = false;
             if(color[I] != uncolored) return;
-            for(auto J = offset[I]; J < offset[I + 1]; ++J) {
-                const auto neighbour = static_cast<uword>(adjacency[J]);
-                if(color[neighbour] == uncolored && priority[neighbour] > priority[I]) return;
-            }
+            for(auto J = offset[I]; J < offset[I + 1]; ++J)
+                if(const auto neighbour = static_cast<uword>(adjacency[J]); color[neighbour] == uncolored && priority[neighbour] > priority[I]) return;
             selected[I] = true;
         });
 
@@ -168,20 +166,16 @@ template<typename T> std::vector<std::vector<T>> sort_color_jp(const suanpan::gr
             std::sort(used.begin(), used.end());
 
             auto c = 0;
-            for(const auto existing : used) {
+            for(const auto existing : used)
                 if(existing == c) ++c;
                 else if(existing > c) break;
-            }
 
             color[I] = c;
             remaining.fetch_sub(1, std::memory_order_relaxed);
         });
     }
 
-    auto color_count = 0;
-    for(const auto c : color) color_count = std::max(color_count, c + 1);
-
-    std::vector<std::vector<T>> color_map(static_cast<std::size_t>(color_count));
+    std::vector<std::vector<T>> color_map(static_cast<std::size_t>(color.empty() ? 0 : *std::ranges::max_element(color) + 1));
     for(uword I = 0; I < num_node; ++I) color_map[static_cast<std::size_t>(color[I])].emplace_back(static_cast<T>(I));
 
     for(auto& group : color_map) group.shrink_to_fit();
