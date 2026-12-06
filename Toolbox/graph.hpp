@@ -37,7 +37,6 @@
 #include <algorithm>
 #include <concepts>
 #include <cstddef>
-#include <cstdint>
 #include <numeric>
 #include <span>
 #include <suanPan.h>
@@ -51,12 +50,9 @@ namespace suanpan::detail {
     inline constexpr auto PARALLEL_THRESHOLD = 8192U;
 
     template<typename T, typename F> void each(const T N, F&& FN) {
-        // Avoid parallel scheduling overhead for small workloads.
-        if(N < PARALLEL_THRESHOLD) {
+        if(N < PARALLEL_THRESHOLD)
             for(T I = 0; I < N; ++I) FN(I);
-            return;
-        }
-        suanpan::for_each(N, std::forward<F>(FN));
+        else suanpan::for_each(N, std::forward<F>(FN));
     }
 
     inline std::uint64_t mix_priority(const std::uint64_t I) {
@@ -67,12 +63,8 @@ namespace suanpan::detail {
     }
 
     template<std::unsigned_integral T> std::vector<std::vector<T>> to_color_map(const std::span<const T> color) {
-        auto number_color = T{0};
-        for(const auto C : color) number_color = std::max(number_color, static_cast<T>(C + 1));
-
-        std::vector<std::vector<T>> color_map(number_color);
+        std::vector<std::vector<T>> color_map(color.empty() ? T{0} : static_cast<T>(*std::ranges::max_element(color) + 1));
         for(auto I = std::size_t{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
-
         return color_map;
     }
 
@@ -83,7 +75,7 @@ namespace suanpan::detail {
         level.assign(1, root);
 
         std::vector<T> next;
-        auto depth = T{1};
+        T depth{1};
 
         while(true) {
             next.clear();
@@ -103,13 +95,11 @@ namespace suanpan::detail {
 } // namespace suanpan::detail
 
 namespace suanpan {
-    template<std::unsigned_integral T> class graph {
-    public:
+    template<std::unsigned_integral T> struct graph {
         std::vector<T> off; // size n + 1
         std::vector<T> idx; // neighbour indices
 
         graph() = default;
-        // Create N isolated vertices with no neighbours.
         explicit graph(const T N)
             : off(static_cast<std::size_t>(N) + 1, T{0}) {}
 
@@ -118,7 +108,6 @@ namespace suanpan {
 
         template<std::integral U> [[nodiscard]] T degree(const U I) const { return off[I + 1] - off[I]; }
 
-        // Precondition: I < size().
         template<std::integral U> [[nodiscard]] std::span<const T> operator[](const U I) const { return std::span<const T>(idx).subspan(off[I], degree(I)); }
 
         [[nodiscard]] std::vector<T> degrees() const;
@@ -131,24 +120,6 @@ namespace suanpan {
          */
         [[nodiscard]] static graph from_adjacency(std::vector<std::vector<T>> adjacency);
     };
-
-    /**
-     * @brief Reverse Cuthill--McKee reordering.
-     * @return A permutation in which entry `i` stores the old index placed at `i`.
-     */
-    template<std::unsigned_integral T> [[nodiscard]] uvec rcm(const graph<T>&);
-
-    /**
-     * @brief Maximal independent-set (Welsh--Powell) coloring.
-     * @return Color classes, each storing vertex indices.
-     */
-    template<std::unsigned_integral T> [[nodiscard]] std::vector<std::vector<T>> color_mis(const graph<T>&);
-
-    /**
-     * @brief Parallel Jones--Plassmann coloring.
-     * @return Color classes, each storing vertex indices.
-     */
-    template<std::unsigned_integral T> [[nodiscard]] std::vector<std::vector<T>> color_jp(const graph<T>&);
 
     template<std::unsigned_integral T> std::vector<T> graph<T>::degrees() const {
         const auto num_node = size();
@@ -260,13 +231,13 @@ namespace suanpan {
         std::vector<T> color(num_node, num_node);
         std::vector<T> mark(num_node, T{0});
 
-        auto stamp = T{0};
+        T stamp{0};
         for(const auto node : order) {
             ++stamp;
             for(const auto neighbour : graph[node])
                 if(const auto C = color[neighbour]; C < num_node) mark[C] = stamp;
 
-            auto C = T{0};
+            T C{0};
             while(C < num_node && mark[C] == stamp) ++C;
             color[node] = C;
         }
