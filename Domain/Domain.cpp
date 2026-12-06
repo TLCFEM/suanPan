@@ -813,31 +813,48 @@ void Domain::set_color_model(const ColorMethod B) {
 const std::vector<std::vector<unsigned>>& Domain::get_color_map() const { return color_map; }
 
 std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_connectivity(const bool all_elements) {
-    // node tag <--> pool of connected elements
-    std::unordered_map<uword, std::vector<unsigned>> node_register;
-
     // element tag mapping
     std::vector<unsigned> element_map; // new_idx -> old_tag
     element_map.reserve(element_pond.size());
 
-    auto element_tag = 0u;
-
-    auto populate = [&](const shared_ptr<Element>& t_element) {
-        element_map.emplace_back(t_element->get_tag());
-        for(const auto idx : t_element->get_node_encoding()) node_register[idx].emplace_back(element_tag);
-        ++element_tag;
+    const auto for_each_element = [&](auto&& fn) {
+        if(all_elements)
+            for(auto& t_element : element_pond | std::views::values) fn(t_element);
+        else
+            for(auto& t_element : element_pond.get()) fn(t_element);
     };
 
-    if(all_elements)
-        for(auto& t_element : element_pond | std::views::values) populate(t_element);
-    else
-        for(auto& t_element : element_pond.get()) populate(t_element);
+    // compact node tags: tag -> dense index
+    std::unordered_map<uword, unsigned> node_map;
+    node_map.reserve(node_pond.size());
+    std::vector<unsigned> node_off{0};
+    node_off.reserve(node_pond.size() + 1);
 
-    std::vector<std::vector<unsigned>> adjacency(element_tag);
-    for(const auto& elements : node_register | std::views::values)
-        for(const auto idx : elements) suanpan::append_to(adjacency[idx], elements);
+    for_each_element([&](const shared_ptr<Element>& t_element) {
+        element_map.emplace_back(t_element->get_tag());
+        for(const auto t_tag : t_element->get_node_encoding()) {
+            const auto [iterator, inserted] = node_map.try_emplace(t_tag, static_cast<unsigned>(node_off.size() - 1));
+            if(inserted) node_off.emplace_back(0);
+            ++node_off[iterator->second + 1];
+        }
+    });
 
-    return {std::move(element_map), suanpan::graph<unsigned>::from_adjacency(std::move(adjacency))};
+    for(std::size_t I = 1; I < node_off.size(); ++I) node_off[I] += node_off[I - 1];
+
+    // node -> incident elements
+    std::vector<unsigned> node_idx(node_off.back());
+    std::vector<unsigned> cursor(node_off.cbegin(), node_off.cend() - 1);
+    auto element_tag = 0u;
+    for_each_element([&](const shared_ptr<Element>& t_element) {
+        for(const auto t_tag : t_element->get_node_encoding()) node_idx[cursor[node_map.at(t_tag)]++] = element_tag;
+        ++element_tag;
+    });
+
+    std::vector<std::span<const unsigned>> cliques;
+    cliques.reserve(node_off.size() - 1);
+    for(auto I = std::size_t{0}; I + 1 < node_off.size(); ++I) cliques.emplace_back(node_idx.data() + node_off[I], node_off[I + 1] - node_off[I]);
+
+    return {std::move(element_map), suanpan::graph<unsigned>::from_connectivity(cliques, element_tag)};
 }
 
 const DomainBase::TagMap& Domain::get_compact_node_map() const { return compact_node; }
@@ -870,22 +887,34 @@ int Domain::reorder_dof() {
 
     // RCM optimization
     // collect connectivity
-    std::vector<std::vector<unsigned>> adjacency(global_num_dof);
+    std::vector<unsigned> encoded;
+    std::vector<unsigned> off{0};
+    off.reserve(element_pond.size() + constraint_pond.size() + 1);
 
-    for(auto& t_element : element_pond.get())
-        for(auto& t_encoding = t_element->get_dof_encoding(); const auto idx : t_encoding) suanpan::append_to(adjacency[idx], t_encoding);
+    const auto& elements = element_pond.get();
+    std::size_t total{0};
+    for(const auto& t_element : elements) total += t_element->get_dof_encoding().n_elem;
+    encoded.reserve(total);
+
+    for(const auto& t_element : elements) {
+        suanpan::append_to(encoded, t_element->get_dof_encoding());
+        off.emplace_back(static_cast<unsigned>(encoded.size()));
+    }
 
     // for nonlinear constraint
     // need to consider all constraints including inactive ones
     for(const auto& t_constraint : constraint_pond | std::views::values) {
         if(!t_constraint->is_connected()) continue;
-        std::vector<unsigned> t_encoding;
         for(const auto t_tag : t_constraint->get_involving_nodes(shared_from_this()))
-            if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) suanpan::append_to(t_encoding, t_node->get_original_dof());
-        for(const auto t_dof : t_encoding) suanpan::append_to(adjacency[t_dof], t_encoding);
+            if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) suanpan::append_to(encoded, t_node->get_original_dof());
+        off.emplace_back(static_cast<unsigned>(encoded.size()));
     }
 
-    const auto graph = suanpan::graph<unsigned>::from_adjacency(std::move(adjacency));
+    std::vector<std::span<const unsigned>> cliques;
+    cliques.reserve(off.size() - 1);
+    for(auto I = std::size_t{0}; I + 1 < off.size(); ++I) cliques.emplace_back(encoded.data() + off[I], off[I + 1] - off[I]);
+
+    const auto graph = suanpan::graph<unsigned>::from_connectivity(cliques, global_num_dof);
     const auto idx_rcm = suanpan::rcm(graph);
     const uvec idx_sorted = sort_index(idx_rcm);
 
