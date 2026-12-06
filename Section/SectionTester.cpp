@@ -20,7 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Section/Section.h>
 #include <Toolbox/misc.h>
-#include <Toolbox/utility.h>
 
 bool initialise_section(const shared_ptr<DomainBase>& domain, const unique_ptr<Section>& obj, const uword size) {
     domain->initialize_material();

@@ -20,7 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Material/Material.h>
 #include <Toolbox/misc.h>
-#include <Toolbox/utility.h>
 
 namespace {
     bool initialise_material(const shared_ptr<DomainBase>& domain, const unique_ptr<Material>& obj, const uword size) {

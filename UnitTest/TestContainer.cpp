@@ -51,9 +51,4 @@ TEST_CASE("Container Aliases", "[Utility.Container]") {
 
     suanpan::unordered_set<int> us{1, 2, 3};
     REQUIRE(3 == us.size());
-
-    suanpan::graph<int> g(3);
-    g[0].insert(1);
-    g[1].insert(0);
-    REQUIRE(1 == g[0].size());
 }

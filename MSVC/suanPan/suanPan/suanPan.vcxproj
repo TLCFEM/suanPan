@@ -538,13 +538,11 @@
     <ClCompile Include="..\..\..\Toolbox\IntegrationPlan.cpp" />
     <ClCompile Include="..\..\..\Toolbox\misc.cpp" />
     <ClCompile Include="..\..\..\Toolbox\resampling.cpp" />
-    <ClCompile Include="..\..\..\Toolbox\sort_rcm.cpp" />
     <ClCompile Include="..\..\..\Toolbox\tensor.cpp" />
     <ClCompile Include="..\..\..\Toolbox\utility.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestAsyncPrint.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestCDPM2.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestColor.cpp" />
-    <ClCompile Include="..\..\..\UnitTest\TestColoring.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestContainer.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestDafaliasManzari.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestDuncanSelig.cpp" />
@@ -1026,6 +1024,7 @@
     <ClInclude Include="..\..\..\Toolbox\HDF5Wrapper.h" />
     <ClInclude Include="..\..\..\Toolbox\LBFGS.hpp" />
     <ClInclude Include="..\..\..\Toolbox\IntegrationPlan.h" />
+    <ClInclude Include="..\..\..\Toolbox\graph.hpp" />
     <ClInclude Include="..\..\..\Toolbox\misc.h" />
     <ClInclude Include="..\..\..\Toolbox\Quaternion.hpp" />
     <ClInclude Include="..\..\..\Toolbox\resampling.h" />
@@ -1033,8 +1032,6 @@
     <ClInclude Include="..\..\..\Toolbox\response_spectrum.h" />
     <ClInclude Include="..\..\..\Toolbox\ridders.hpp" />
     <ClInclude Include="..\..\..\Toolbox\shape.h" />
-    <ClInclude Include="..\..\..\Toolbox\sort_color.hpp" />
-    <ClInclude Include="..\..\..\Toolbox\sort_rcm.h" />
     <ClInclude Include="..\..\..\Toolbox\tensor.h" />
     <ClInclude Include="..\..\..\Toolbox\thread_pool.hpp" />
     <ClInclude Include="..\..\..\Toolbox\utility.h" />

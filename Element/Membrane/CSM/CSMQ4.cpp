@@ -21,7 +21,6 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <Toolbox/utility.h>
 
 const uvec CSMQ4::t_dof{0, 1, 3, 4, 6, 7, 9, 10};
 const uvec CSMQ4::r_dof{2, 5, 8, 11};

@@ -55,7 +55,6 @@
 #include <Toolbox/resampling.h>
 #include <Toolbox/response_spectrum.h>
 #include <Toolbox/thread_pool.hpp>
-#include <ranges>
 #include <regex>
 #ifdef SUANPAN_MSVC
 #pragma warning(push)
@@ -977,6 +976,7 @@ namespace {
                 suanpan_error("A valid value is required.\n");
             else if(is_equal(value, "WP")) domain->set_color_model(DomainBase::ColorMethod::WP);
             else if(is_equal(value, "MIS")) domain->set_color_model(DomainBase::ColorMethod::MIS);
+            else if(is_equal(value, "JP")) domain->set_color_model(DomainBase::ColorMethod::JP);
             else domain->set_color_model(DomainBase::ColorMethod::OFF);
 
             return SUANPAN_SUCCESS;

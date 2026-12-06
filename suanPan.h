@@ -364,6 +364,7 @@ template<std::invocable F> auto suanpan_assert([[maybe_unused]] F&& handler) {
 #define suanpan_fatal(...) suanpan::fatal(__FILE__, __LINE__, ##__VA_ARGS__)
 
 #include <memory>
+#include <ranges>
 
 using std::shared_ptr;
 using std::unique_ptr;
@@ -381,6 +382,19 @@ namespace suanpan {
     template<typename T> std::vector<T>& append_to(std::vector<T>& a, std::vector<T>&& b) {
         a.reserve(a.size() + b.size());
         a.insert(a.end(), std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()));
+        return a;
+    }
+
+    template<typename T> std::vector<T>& append_to(std::vector<T>& a, const std::vector<T>& b) {
+        a.reserve(a.size() + b.size());
+        a.insert(a.end(), b.begin(), b.end());
+        return a;
+    }
+
+    template<std::integral T> std::vector<T>& append_to(std::vector<T>& a, const uvec& b) {
+        a.reserve(a.size() + b.size());
+        auto casted_view = b | std::views::transform([](auto val) { return static_cast<T>(val); });
+        a.insert(a.end(), casted_view.begin(), casted_view.end());
         return a;
     }
 

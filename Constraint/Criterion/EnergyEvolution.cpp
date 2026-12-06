@@ -33,7 +33,10 @@ EnergyEvolution::EnergyEvolution(const unsigned T, const unsigned IL, const unsi
     , get_energy(nullptr) {}
 
 int EnergyEvolution::initialize(const shared_ptr<DomainBase>& D) {
-    std::tie(index, map) = D->get_element_connectivity(true);
+    auto [element_map, element_register] = D->get_element_connectivity(true);
+
+    index = std::move(element_map);
+    map = std::move(element_register);
 
     energy.zeros(static_cast<uword>(map.size()));
 
@@ -76,8 +79,9 @@ int EnergyEvolution::process(const shared_ptr<DomainBase>& D) {
         current_energy *= weight - 1.;
 
         suanpan::for_each(current_energy.n_elem, [&](const uword I) {
-            for(const auto J : map[I]) current_energy(I) += previous_energy(J);
-            current_energy(I) /= static_cast<double>(map[I].size()) + weight - 1.;
+            const auto neighbours = map[I];
+            for(const auto J : neighbours) current_energy(I) += previous_energy(J);
+            current_energy(I) /= static_cast<double>(neighbours.size()) + weight - 1.;
         });
     }
 

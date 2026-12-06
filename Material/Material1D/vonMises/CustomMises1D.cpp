@@ -18,7 +18,6 @@
 #include "CustomMises1D.h"
 
 #include <Domain/DomainBase.h>
-#include <Toolbox/utility.h>
 
 double CustomMises1D::compute_k(const double p_strain) const { return k_expression->evaluate(p_strain).at(0); }
 

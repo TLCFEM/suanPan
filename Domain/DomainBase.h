@@ -37,6 +37,7 @@
 
 #include <Domain/Tag.h>
 #include <Toolbox/container.h>
+#include <Toolbox/graph.hpp>
 #include <future>
 
 template<sp_d T> class Factory;
@@ -97,8 +98,9 @@ class DomainBase : public UniqueTag {
 public:
     enum class ColorMethod : std::uint8_t {
         OFF,
-        WP,
-        MIS
+        MIS,
+        JP,
+        WP = MIS // Welsh--Powell is the MIS coloring.
     };
 
     enum class ModalAttribute : std::uint8_t {

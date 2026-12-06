@@ -999,9 +999,6 @@
     <ClCompile Include="..\..\..\Toolbox\IntegrationPlan.cpp">
       <Filter>Toolbox</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\Toolbox\sort_rcm.cpp">
-      <Filter>Toolbox</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\..\Toolbox\utility.cpp">
       <Filter>Toolbox</Filter>
     </ClCompile>
@@ -1556,9 +1553,6 @@
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestColor.cpp">
-      <Filter>UnitTest</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestColoring.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestContainer.cpp">
@@ -2445,13 +2439,10 @@
     <ClInclude Include="..\..\..\Toolbox\IntegrationPlan.h">
       <Filter>Toolbox</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\Toolbox\graph.hpp">
+      <Filter>Toolbox</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\Toolbox\Quaternion.hpp">
-      <Filter>Toolbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\..\Toolbox\sort_color.hpp">
-      <Filter>Toolbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\..\Toolbox\sort_rcm.h">
       <Filter>Toolbox</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\Toolbox\utility.h">

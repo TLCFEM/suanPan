@@ -31,7 +31,6 @@
 #define EXTERNALMODULE_H
 
 #include <Domain/DomainBase.h>
-#include <Toolbox/utility.h>
 
 class Element;
 class Load;
