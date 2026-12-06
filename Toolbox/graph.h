@@ -18,6 +18,7 @@
  * @class csr_graph
  * @brief A compact CSR graph together with graph ordering and coloring algorithms.
  *
+ * The graph is undirected: each edge must be stored in both adjacency lists.
  * Self-loops are permitted. The coloring algorithms ignore them, while RCM simply
  * does not visit a vertex twice.
  *
@@ -43,6 +44,7 @@ namespace suanpan {
         std::vector<unsigned> idx; // neighbour indices
 
         csr_graph() = default;
+        // Create N isolated vertices with no neighbours.
         explicit csr_graph(const unsigned N)
             : off(N + 1, 0) {}
 
@@ -51,6 +53,7 @@ namespace suanpan {
 
         [[nodiscard]] unsigned degree(const unsigned I) const { return off[I + 1] - off[I]; }
 
+        // Precondition: I < size().
         [[nodiscard]] std::span<const unsigned> operator[](const unsigned I) const { return std::span<const unsigned>(idx).subspan(off[I], degree(I)); }
 
         [[nodiscard]] std::vector<unsigned> degrees() const;
@@ -59,8 +62,9 @@ namespace suanpan {
          * @brief Build a graph from adjacency lists.
          *
          * Each row is sorted and deduplicated. Passing an rvalue avoids one copy.
+         * Every neighbour index must lie in `[0, adjacency.size())`.
          */
-        static csr_graph from_adjacency(std::vector<std::vector<unsigned>> adjacency);
+        [[nodiscard]] static csr_graph from_adjacency(std::vector<std::vector<unsigned>> adjacency);
     };
 
     /**

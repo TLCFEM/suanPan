@@ -26,9 +26,11 @@
 #include <utility>
 
 namespace {
+    constexpr auto PARALLEL_THRESHOLD = 8192U;
+
     template<typename T, typename F> void each(const T N, F&& FN) {
         // Avoid parallel scheduling overhead for small workloads.
-        if(N < 8192) {
+        if(N < PARALLEL_THRESHOLD) {
             for(T I = 0; I < N; ++I) FN(I);
             return;
         }
@@ -42,7 +44,7 @@ namespace {
         return X ^ (X >> 31U);
     }
 
-    std::vector<std::vector<unsigned>> to_color_map(const std::vector<unsigned>& color) {
+    std::vector<std::vector<unsigned>> to_color_map(const std::span<const unsigned> color) {
         auto number_color = 0u;
         for(const auto C : color) number_color = std::max(number_color, C + 1);
 
@@ -83,7 +85,7 @@ namespace suanpan {
         const auto num_node = size();
 
         std::vector<unsigned> degree_list(num_node);
-        for_each(num_node, [&](const unsigned I) { degree_list[I] = degree(I); });
+        each(num_node, [&](const unsigned I) { degree_list[I] = degree(I); });
 
         return degree_list;
     }
@@ -94,17 +96,17 @@ namespace suanpan {
         csr_graph graph;
         graph.off.resize(num_node + 1, 0);
 
-        for_each(num_node, [&](const unsigned I) {
+        each(num_node, [&](const unsigned I) {
             auto& row = adjacency[I];
-            std::sort(row.begin(), row.end());
-            row.erase(std::unique(row.begin(), row.end()), row.end());
+            std::ranges::sort(row);
+            row.erase(std::ranges::unique(row).begin(), row.end());
             graph.off[I + 1] = static_cast<unsigned>(row.size());
         });
 
         for(auto I = 0u; I < num_node; ++I) graph.off[I + 1] += graph.off[I];
 
         graph.idx.resize(graph.off.back());
-        for_each(num_node, [&](const unsigned I) { std::ranges::copy(adjacency[I], graph.idx.begin() + static_cast<std::ptrdiff_t>(graph.off[I])); });
+        each(num_node, [&](const unsigned I) { std::ranges::copy(adjacency[I], graph.idx.begin() + static_cast<std::ptrdiff_t>(graph.off[I])); });
 
         return graph;
     }
@@ -121,7 +123,7 @@ namespace suanpan {
 
         std::vector<unsigned> order(num_node);
         std::iota(order.begin(), order.end(), 0u);
-        std::sort(order.begin(), order.end(), by_degree);
+        std::ranges::sort(order, by_degree);
 
         // GPS pseudo-peripheral vertex search.
         auto root = order.front();
@@ -134,7 +136,7 @@ namespace suanpan {
             const auto current_depth = bfs_levels(graph, root, level, visited);
             if(current_depth <= depth) break;
             depth = current_depth;
-            root = *std::min_element(level.begin(), level.end(), by_degree);
+            root = *std::ranges::min_element(level, by_degree);
         }
 
         // Cuthill--McKee traversal, neighbours are visited in increasing degree.
@@ -161,7 +163,7 @@ namespace suanpan {
                     next.push_back(child);
                 }
 
-                std::sort(next.begin(), next.end(), by_degree);
+                std::ranges::sort(next, by_degree);
                 queue.insert(queue.end(), next.begin(), next.end());
             }
         };
@@ -170,8 +172,8 @@ namespace suanpan {
         for(const auto node : order)
             if(!visited[node]) traverse(node);
 
-        // Cuthill--McKee produces the reverse ordering.
-        std::reverse(permutation.begin(), permutation.end());
+        // RCM is the reverse of the Cuthill--McKee ordering.
+        std::ranges::reverse(permutation);
 
         return permutation;
     }
@@ -184,7 +186,7 @@ namespace suanpan {
 
         std::vector<unsigned> order(num_node);
         std::iota(order.begin(), order.end(), 0u);
-        std::sort(order.begin(), order.end(), [&](const unsigned A, const unsigned B) { return degree_list[A] > degree_list[B] || (degree_list[A] == degree_list[B] && A < B); });
+        std::ranges::sort(order, [&](const unsigned A, const unsigned B) { return degree_list[A] > degree_list[B] || (degree_list[A] == degree_list[B] && A < B); });
 
         std::vector<unsigned> color(num_node, num_node);
         std::vector<unsigned> mark(num_node, 0);
@@ -209,7 +211,7 @@ namespace suanpan {
 
         std::vector<unsigned> color(num_node, num_node);
         std::vector<std::uint64_t> priority(num_node);
-        for_each(num_node, [&](const unsigned I) { priority[I] = mix_priority(I); });
+        each(num_node, [&](const unsigned I) { priority[I] = mix_priority(I); });
 
         std::vector<char> is_max(num_node);
         std::vector<unsigned> maxima;
@@ -238,6 +240,9 @@ namespace suanpan {
             maxima.clear();
             for(auto I = 0u; I < num_node; ++I)
                 if(is_max[I]) maxima.push_back(I);
+
+            // Priorities form a strict total order, so this is unreachable.
+            if(maxima.empty()) break;
 
             each(maxima.size(), [&](const auto I) {
                 const auto node = maxima[I];
