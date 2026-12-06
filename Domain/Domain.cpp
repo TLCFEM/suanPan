@@ -33,7 +33,6 @@
 #include <Solver/Solver.h>
 #include <Step/ArcLength.h>
 #include <Toolbox/Expression.h>
-#include <ranges>
 #include <unordered_map>
 
 Domain::Domain(const unsigned T)
@@ -874,7 +873,7 @@ int Domain::reorder_dof() {
     std::vector<std::vector<unsigned>> adjacency(dof_counter);
 
     for(const auto& t_element : element_pond.get())
-        for(const auto& t_encoding = t_element->get_dof_encoding(); const auto idx : t_encoding) suanpan::append_to(adjacency[idx], t_encoding | std::views::transform([](const auto val) { return static_cast<unsigned>(val); }));
+        for(const auto& t_encoding = t_element->get_dof_encoding(); const auto idx : t_encoding) suanpan::append_to(adjacency[idx], t_encoding);
 
     // for nonlinear constraint
     // need to consider all constraints including inactive ones
@@ -882,7 +881,7 @@ int Domain::reorder_dof() {
         if(!t_constraint->is_connected()) continue;
         std::vector<unsigned> t_encoding;
         for(const auto t_tag : t_constraint->get_involving_nodes(shared_from_this()))
-            if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) suanpan::append_to(t_encoding, t_node->get_original_dof() | std::views::transform([](const auto val) { return static_cast<unsigned>(val); }));
+            if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) suanpan::append_to(t_encoding, t_node->get_original_dof());
         for(const auto t_dof : t_encoding) suanpan::append_to(adjacency[t_dof], t_encoding);
     }
 

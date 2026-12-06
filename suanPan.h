@@ -364,6 +364,7 @@ template<std::invocable F> auto suanpan_assert([[maybe_unused]] F&& handler) {
 #define suanpan_fatal(...) suanpan::fatal(__FILE__, __LINE__, ##__VA_ARGS__)
 
 #include <memory>
+#include <ranges>
 
 using std::shared_ptr;
 using std::unique_ptr;
@@ -378,14 +379,15 @@ namespace suanpan {
         suanpan_for_each(target.begin(), target.end(), std::forward<Handler>(func));
     }
 
-    template<class T, std::ranges::input_range R> requires std::move_constructible<T> && std::constructible_from<T, std::ranges::range_reference_t<R>> std::vector<T>& append_to(std::vector<T>& a, R&& b) {
-        std::vector<T> tmp;
-        if constexpr(std::ranges::sized_range<R>) tmp.reserve(static_cast<std::vector<T>::size_type>(std::ranges::size(b)));
-        for(auto&& value : b) tmp.emplace_back(std::forward<decltype(value)>(value));
+    template<typename T> std::vector<T>& append_to(std::vector<T>& a, std::vector<T>&& b) {
+        a.reserve(a.size() + b.size());
+        a.insert(a.end(), std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()));
+        return a;
+    }
 
-        a.reserve(a.size() + tmp.size());
-        for(auto& value : tmp) a.push_back(std::move(value));
-
+    template<std::integral T> std::vector<T>& append_to(std::vector<T>& a, const uvec& b) {
+        a.reserve(a.size() + b.size());
+        a.insert(a.end(), b | std::views::transform([](const auto val) { return static_cast<T>(val); }));
         return a;
     }
 
