@@ -866,7 +866,7 @@ int Domain::reorder_dof() {
     if(0u == global_num_dof) return SUANPAN_FAIL;
     // active flag is now properly set for node and element
 
-    suanpan::for_all(element_pond.get(), [](const shared_ptr<Element>& t_element) { t_element->update_dof_encoding(); });
+    suanpan::for_all(element_pond.get(), [](const shared_ptr<Element>& t_element) { t_element->update_dof_encoding(false); });
 
     // RCM optimization
     // collect connectivity
@@ -1057,7 +1057,7 @@ int Domain::initialize() {
             t_element->update_status(); // to get the very first matrix
         }
 
-        t_element->update_dof_encoding();
+        t_element->update_dof_encoding(true);
         if(t_element->is_nlgeom()) nlgeom = true;
     });
     for(const auto idx : remove_list) erase_element(idx);
