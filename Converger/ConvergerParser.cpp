@@ -22,6 +22,9 @@
 #include <Step/Step.h>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::is_true;
+
 namespace {
     template<typename T> void new_logic_converger(unique_ptr<Converger>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned tag_a, tag_b;

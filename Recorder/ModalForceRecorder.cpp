@@ -22,6 +22,8 @@
 #include <Element/Element.h>
 #include <Toolbox/HDF5Wrapper.h>
 
+namespace fs = suanpan::fs;
+
 extern fs::path SUANPAN_OUTPUT;
 
 void ModalForceRecorder::record_impl(const shared_ptr<DomainBase>& D) {

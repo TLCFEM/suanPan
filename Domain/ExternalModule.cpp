@@ -26,6 +26,8 @@
 #include <dlfcn.h>
 #endif
 
+using suanpan::get_remaining;
+
 bool ExternalModule::locate_module(std::string module_name) {
     if(ext_library == nullptr) return false;
 

@@ -21,6 +21,10 @@
 #include <Section/Section>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_remaining;
+using suanpan::is_equal_any;
+
 namespace {
     void new_cell2d(unique_ptr<Section>& return_obj, std::istringstream& command, const unsigned tag, const std::string&) {
         double area;

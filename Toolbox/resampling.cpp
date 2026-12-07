@@ -17,6 +17,8 @@
 
 #include "resampling.h"
 
+using suanpan::is_equal;
+
 namespace suanpan {
 namespace resampling {
 uword gcd(uword a, uword b) {

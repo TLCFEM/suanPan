@@ -24,6 +24,8 @@
 using suanpan::io::save_gnuplot;
 using suanpan::io::save_result;
 
+using suanpan::get_input;
+
 namespace {
     bool initialise_material(const shared_ptr<DomainBase>& domain, const unique_ptr<Material>& obj, const uword size) {
         domain->initialize_material();

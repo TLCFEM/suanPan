@@ -26,6 +26,10 @@
 
 using suanpan::resampling::upsampling;
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+
 namespace {
     //
     // loads

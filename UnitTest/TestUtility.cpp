@@ -3,6 +3,21 @@
 #include <Toolbox/utility.h>
 #include <sstream>
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::get_remaining_as_set;
+using suanpan::get_remaining_as_tuple;
+using suanpan::ignore_whitespace;
+using suanpan::is_equal;
+using suanpan::is_equal_any;
+using suanpan::if_startswith;
+using suanpan::if_contain;
+using suanpan::is_true;
+using suanpan::is_false;
+using suanpan::is_integer;
+using suanpan::perturb;
+
 using namespace suanpan;
 
 TEST_CASE("Binomial Known Values", "[Utility][Utility.Numeric]") {

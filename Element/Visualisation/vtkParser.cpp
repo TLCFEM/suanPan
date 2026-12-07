@@ -41,6 +41,9 @@
 #include <vtkUnstructuredGrid.h>
 #include <vtkXMLMultiBlockDataWriter.h>
 
+using suanpan::get_input;
+using suanpan::is_equal;
+
 static vtkInfo vtk_process(std::istringstream& command) {
     vtkInfo config;
 

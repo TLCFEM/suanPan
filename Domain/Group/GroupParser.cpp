@@ -24,6 +24,10 @@
 #include <Domain/Group/NodeGroup.h>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_remaining;
+using suanpan::is_equal;
+
 void new_nodegroup(unique_ptr<Group>& return_obj, std::istringstream& command) {
     unsigned tag;
     if(!get_input(command, tag)) {

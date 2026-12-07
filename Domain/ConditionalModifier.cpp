@@ -21,6 +21,9 @@
 #include <Load/Amplitude/Ramp.h>
 #include <Step/Step.h>
 
+using suanpan::is_equal;
+using suanpan::is_equal_any;
+
 bool ConditionalModifier::validate_node(const shared_ptr<DomainBase>& D) const {
     const auto not_valid = [&](const shared_ptr<Node>& node) { return !node || !node->is_active() || !node->validate_dof(dof_order); };
 

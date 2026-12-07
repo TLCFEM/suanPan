@@ -23,6 +23,13 @@
 #include <Element/Element>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::ignore_whitespace;
+using suanpan::is_equal;
+using suanpan::is_true;
+
 namespace {
     //
     // elements

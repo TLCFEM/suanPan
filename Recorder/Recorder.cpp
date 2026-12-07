@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/HDF5Wrapper.h>
 
+namespace fs = suanpan::fs;
+
 extern fs::path SUANPAN_OUTPUT;
 
 auto Recorder::normalise_size(std::vector<std::vector<vec>>& container) {

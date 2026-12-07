@@ -22,6 +22,8 @@
 #include <Toolbox/HDF5Wrapper.h>
 #include <magic_enum/magic_enum.hpp>
 
+namespace fs = suanpan::fs;
+
 extern fs::path SUANPAN_OUTPUT;
 
 void ModalRecorder::record_impl(const shared_ptr<DomainBase>& D) {

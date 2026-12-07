@@ -21,6 +21,8 @@
 #include <Domain/Factory.hpp>
 #include <Element/Element.h>
 
+namespace fs = suanpan::fs;
+
 extern fs::path SUANPAN_OUTPUT;
 
 void FrameRecorder::record_impl([[maybe_unused]] const shared_ptr<DomainBase>& D) {

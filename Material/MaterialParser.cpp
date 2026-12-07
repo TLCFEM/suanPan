@@ -24,6 +24,13 @@
 #include <Material/Material>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::is_equal;
+using suanpan::is_true;
+namespace fs = suanpan::fs;
+
 namespace {
     void new_afc01(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {
         double elastic_modulus;

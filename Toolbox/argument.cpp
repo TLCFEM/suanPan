@@ -61,6 +61,11 @@
 using std::ifstream;
 using std::ofstream;
 
+using suanpan::is_equal;
+using suanpan::is_equal_any;
+using suanpan::if_startswith;
+namespace fs = suanpan::fs;
+
 bool SUANPAN_PRINT = true;
 bool SUANPAN_COLOR = true;
 #ifdef SUANPAN_DEBUG

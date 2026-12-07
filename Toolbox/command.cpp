@@ -61,6 +61,7 @@ using suanpan::dynamics::response_spectrum;
 using suanpan::dynamics::sdof_response;
 using suanpan::concurrency::thread_pool;
 using suanpan::resampling::upsampling;
+
 #ifdef SUANPAN_MSVC
 #pragma warning(push)
 #pragma warning(disable : 4996)
@@ -72,6 +73,15 @@ using suanpan::resampling::upsampling;
 
 using std::ifstream;
 using std::vector;
+
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::is_equal;
+using suanpan::is_equal_any;
+using suanpan::if_contain;
+using suanpan::is_true;
+namespace fs = suanpan::fs;
 
 unsigned SUANPAN_WARNING_COUNT = 0;
 unsigned SUANPAN_ERROR_COUNT = 0;

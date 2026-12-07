@@ -157,7 +157,6 @@ namespace suanpan {
     namespace expression {
         std::vector<std::pair<std::string, unsigned>> split(std::string_view);
     } // namespace expression
-} // namespace suanpan
 
 template<typename T> bool get_input(std::istringstream& stream, T& output) { return static_cast<bool>(stream >> output); }
 
@@ -240,6 +239,7 @@ bool is_false(std::string_view);
 bool is_integer(const std::string&);
 
 double perturb(double, double = 1E-5);
+} // namespace suanpan
 
 #endif
 

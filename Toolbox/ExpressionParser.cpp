@@ -21,6 +21,9 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+namespace fs = suanpan::fs;
+
 int check_file(std::string& expression) {
     if(!fs::exists(expression)) return SUANPAN_SUCCESS;
 

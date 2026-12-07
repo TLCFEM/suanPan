@@ -19,6 +19,8 @@
 
 #include <Toolbox/utility.h>
 
+using suanpan::perturb;
+
 pod2 ConcreteCM::compute_compression_backbone(const double n_strain) {
     pod2 response;
 

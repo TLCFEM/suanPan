@@ -21,6 +21,12 @@
 #include <Recorder/Recorder>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_remaining;
+using suanpan::is_equal;
+using suanpan::is_equal_any;
+using suanpan::if_startswith;
+
 namespace {
     struct RecorderArguments {
         OutputType variable_token{OutputType::NL};

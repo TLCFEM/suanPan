@@ -23,6 +23,11 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_remaining;
+using suanpan::get_remaining_as_set;
+using suanpan::get_remaining_as_tuple;
+
 namespace {
     //
     // constraints

@@ -22,6 +22,11 @@
 #include <Step/Step.h>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::is_equal;
+
 namespace {
     //
     // integrators

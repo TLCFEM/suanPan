@@ -19,6 +19,8 @@
 
 #include <Domain/DomainBase.h>
 
+namespace fs = suanpan::fs;
+
 extern fs::path SUANPAN_OUTPUT;
 
 void VisualisationRecorder::record_impl([[maybe_unused]] const shared_ptr<DomainBase>& D) {

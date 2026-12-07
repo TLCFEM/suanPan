@@ -21,6 +21,9 @@
 #include <Step/Step>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+
 namespace {
     void new_frequency(unique_ptr<Step>& return_obj, std::istringstream& command, const unsigned tag) {
         auto eigen_number = 1;

@@ -46,7 +46,7 @@ int process_file(const std::shared_ptr<Bead>&, const char*);
 
 int execute_command(std::istringstream&);
 
-fs::path get_history_path();
+suanpan::fs::path get_history_path();
 
 #endif
 

@@ -19,6 +19,8 @@
 
 #include <Domain/DomainBase.h>
 
+namespace fs = suanpan::fs;
+
 Tabular::Tabular(const unsigned T, vec&& TI, vec&& M)
     : Amplitude(T)
     , time(std::move(TI))

@@ -92,6 +92,7 @@ std::vector<std::pair<std::string, unsigned>> suanpan::expression::split(const s
     return variable_size_list;
 }
 
+namespace suanpan {
 std::istringstream& ignore_whitespace(std::istringstream& I) {
     while(true)
         if(const auto peek_value = I.peek(); is_equal(peek_value, '\t') || is_equal(peek_value, ' ')) I.ignore();
@@ -130,3 +131,4 @@ bool is_false(const std::string_view S) { return is_equal_any(S, "Off", "False",
 bool is_integer(const std::string& S) { return !S.empty() && std::ranges::all_of(S, isdigit); }
 
 double perturb(const double input, const double fraction) { return input * (1. + randu<double>() * fraction); }
+} // namespace suanpan
