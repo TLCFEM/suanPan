@@ -235,6 +235,28 @@ namespace suanpan {
         return permutation;
     }
 
+    /**
+     * @brief Compute an RCM ordering together with the bandwidth of the reordered graph.
+     *
+     * @return A tuple containing the RCM permutation (new position to old label), its
+     * inverse (old label to new position) and the bandwidth measured in the new
+     * numbering. The graph is undirected, hence the lower and upper bandwidths are
+     * identical and a single value is returned.
+     */
+    template<std::unsigned_integral T> std::tuple<uvec, uvec, unsigned> reorder(const graph<T>& graph) {
+        auto permutation = rcm(graph);
+        uvec position = sort_index(permutation);
+        auto bandwidth{0u};
+
+        for(std::size_t I{0}; I < static_cast<std::size_t>(graph.size()); ++I)
+            for(const auto J : graph[I]) {
+                const auto left = position(I), right = position(J);
+                bandwidth = std::max(bandwidth, static_cast<unsigned>(left > right ? left - right : right - left));
+            }
+
+        return {std::move(permutation), std::move(position), bandwidth};
+    }
+
     template<std::unsigned_integral T> std::vector<std::vector<T>> color_mis(const graph<T>& graph) {
         const auto num_node = graph.size();
         if(0 == num_node) return {};
