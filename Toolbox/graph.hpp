@@ -248,7 +248,7 @@ namespace suanpan {
         uvec position = sort_index(permutation);
         auto bandwidth{0u};
 
-        for(std::size_t I{0}; I < static_cast<std::size_t>(graph.size()); ++I)
+        for(uword I{0}; I < static_cast<uword>(graph.size()); ++I)
             for(const auto J : graph[I]) {
                 const auto left = position(I), right = position(J);
                 bandwidth = std::max(bandwidth, static_cast<unsigned>(left > right ? left - right : right - left));
