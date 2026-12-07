@@ -19,6 +19,8 @@
 
 #include <Toolbox/utility.h>
 
+using suanpan::perturb;
+
 int NonlinearK4::compute_plasticity() {
     auto& plastic_strain = trial_history(0);
 

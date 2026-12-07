@@ -22,6 +22,11 @@
 #include <Step/Step.h>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::is_equal;
+
 namespace {
     //
     // integrators
@@ -448,101 +453,103 @@ namespace {
     }
 } // namespace
 
-int create_new_integrator(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string integrator_type;
-    if(!get_input(command, integrator_type)) {
-        suanpan_error("A valid integrator type is required.\n");
+namespace suanpan::parser {
+    int create_new_integrator(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string integrator_type;
+        if(!get_input(command, integrator_type)) {
+            suanpan_error("A valid integrator type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Integrator> new_integrator = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Integrator>&, std::istringstream&, unsigned)> registry{
+            {"Newmark", new_newmark},
+            {"RayleighNewmark", new_rayleigh_newmark},
+            {"LeeNewmark", new_lee_newmark},
+            {"LeeNewmarkIterative", new_lee_newmark_iterative},
+            {"LeeElementalNewmark", new_lee_elemental_newmark},
+            {"LeeNewmarkFullTrial", new_lee_newmark_full<LeeNewmarkBase::StiffnessType::TRIAL>},
+            {"LeeNewmarkFullCurrent", new_lee_newmark_full<LeeNewmarkBase::StiffnessType::CURRENT>},
+            {"LeeNewmarkFull", new_lee_newmark_full<LeeNewmarkBase::StiffnessType::CURRENT>},
+            {"LeeNewmarkFullInitial", new_lee_newmark_full<LeeNewmarkBase::StiffnessType::INITIAL>},
+            {"WilsonPenzienNewmark", new_wilson_penzien_newmark},
+            {"NonviscousNewmark", new_nonviscous_newmark},
+            {"UDDNewmark", new_udd_newmark},
+            {"UDANewmark", new_uda_newmark},
+            {"GeneralizedAlpha", new_generalized_alpha},
+            {"GeneralisedAlpha", new_generalized_alpha},
+            {"GSSSSU0", new_gssss<GSSSSU0>},
+            {"GSSSSV0", new_gssss<GSSSSV0>},
+            {"GSSSSOptimal", new_radius_integrator<GSSSSOptimal>},
+            {"OALTS", new_radius_integrator<OALTS>},
+            {"BatheTwoStep", new_bathe_two_step},
+            {"Tchamwa", new_radius_integrator<Tchamwa>},
+            {"BatheExplicit", new_radius_integrator<BatheExplicit>},
+            {"ICL", new_icl},
+            {"GSSE", new_radius_integrator<GSSE>},
+            {"WAT2", new_wat2},
+            {"GeneralizedAlphaExplicit", new_radius_integrator<GeneralizedAlphaExplicit>},
+            {"GeneralisedAlphaExplicit", new_radius_integrator<GeneralizedAlphaExplicit>},
+        };
+
+        if(const auto factory = registry.fetch(integrator_type); nullptr != factory) factory(new_integrator, command, tag);
+
+        if(nullptr == new_integrator || !domain->insert(std::move(new_integrator))) {
+            suanpan_error("Fail to create new integrator via \"{}\".\n", command.str());
+            return SUANPAN_SUCCESS;
+        }
+
+        if(0 != domain->get_current_step_tag()) domain->get_current_step()->set_integrator_tag(tag);
+        domain->set_current_integrator_tag(tag);
+
         return SUANPAN_SUCCESS;
     }
 
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
+    int create_new_solver(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string solver_type;
+        if(!get_input(command, solver_type)) {
+            suanpan_error("A valid solver type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Solver> new_solver = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Solver>&, std::istringstream&, unsigned)> registry{
+            {"Newton", new_newton},
+            {"modifiedNewton", new_modified_newton},
+            {"mNewton", new_modified_newton},
+            {"AICN", new_aicn},
+            {"BFGS", new_bfgs},
+            {"LBFGS", new_lbfgs},
+            {"FEAST", new_feast},
+            {"DisplacementControl", new_mpdc},
+            {"MPDC", new_mpdc},
+            {"Ramm", new_ramm},
+        };
+
+        if(const auto factory = registry.fetch(solver_type); nullptr != factory) factory(new_solver, command, tag);
+
+        if(nullptr == new_solver || !domain->insert(std::move(new_solver))) {
+            suanpan_error("Fail to create new solver via \"{}\".\n", command.str());
+            return SUANPAN_SUCCESS;
+        }
+
+        if(0 != domain->get_current_step_tag()) domain->get_current_step()->set_solver_tag(tag);
+        domain->set_current_solver_tag(tag);
+
         return SUANPAN_SUCCESS;
     }
-
-    unique_ptr<Integrator> new_integrator = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Integrator>&, std::istringstream&, unsigned)> registry{
-        {"Newmark", new_newmark},
-        {"RayleighNewmark", new_rayleigh_newmark},
-        {"LeeNewmark", new_lee_newmark},
-        {"LeeNewmarkIterative", new_lee_newmark_iterative},
-        {"LeeElementalNewmark", new_lee_elemental_newmark},
-        {"LeeNewmarkFullTrial", new_lee_newmark_full<LeeNewmarkBase::StiffnessType::TRIAL>},
-        {"LeeNewmarkFullCurrent", new_lee_newmark_full<LeeNewmarkBase::StiffnessType::CURRENT>},
-        {"LeeNewmarkFull", new_lee_newmark_full<LeeNewmarkBase::StiffnessType::CURRENT>},
-        {"LeeNewmarkFullInitial", new_lee_newmark_full<LeeNewmarkBase::StiffnessType::INITIAL>},
-        {"WilsonPenzienNewmark", new_wilson_penzien_newmark},
-        {"NonviscousNewmark", new_nonviscous_newmark},
-        {"UDDNewmark", new_udd_newmark},
-        {"UDANewmark", new_uda_newmark},
-        {"GeneralizedAlpha", new_generalized_alpha},
-        {"GeneralisedAlpha", new_generalized_alpha},
-        {"GSSSSU0", new_gssss<GSSSSU0>},
-        {"GSSSSV0", new_gssss<GSSSSV0>},
-        {"GSSSSOptimal", new_radius_integrator<GSSSSOptimal>},
-        {"OALTS", new_radius_integrator<OALTS>},
-        {"BatheTwoStep", new_bathe_two_step},
-        {"Tchamwa", new_radius_integrator<Tchamwa>},
-        {"BatheExplicit", new_radius_integrator<BatheExplicit>},
-        {"ICL", new_icl},
-        {"GSSE", new_radius_integrator<GSSE>},
-        {"WAT2", new_wat2},
-        {"GeneralizedAlphaExplicit", new_radius_integrator<GeneralizedAlphaExplicit>},
-        {"GeneralisedAlphaExplicit", new_radius_integrator<GeneralizedAlphaExplicit>},
-    };
-
-    if(const auto factory = registry.fetch(integrator_type); nullptr != factory) factory(new_integrator, command, tag);
-
-    if(nullptr == new_integrator || !domain->insert(std::move(new_integrator))) {
-        suanpan_error("Fail to create new integrator via \"{}\".\n", command.str());
-        return SUANPAN_SUCCESS;
-    }
-
-    if(0 != domain->get_current_step_tag()) domain->get_current_step()->set_integrator_tag(tag);
-    domain->set_current_integrator_tag(tag);
-
-    return SUANPAN_SUCCESS;
-}
-
-int create_new_solver(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string solver_type;
-    if(!get_input(command, solver_type)) {
-        suanpan_error("A valid solver type is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Solver> new_solver = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Solver>&, std::istringstream&, unsigned)> registry{
-        {"Newton", new_newton},
-        {"modifiedNewton", new_modified_newton},
-        {"mNewton", new_modified_newton},
-        {"AICN", new_aicn},
-        {"BFGS", new_bfgs},
-        {"LBFGS", new_lbfgs},
-        {"FEAST", new_feast},
-        {"DisplacementControl", new_mpdc},
-        {"MPDC", new_mpdc},
-        {"Ramm", new_ramm},
-    };
-
-    if(const auto factory = registry.fetch(solver_type); nullptr != factory) factory(new_solver, command, tag);
-
-    if(nullptr == new_solver || !domain->insert(std::move(new_solver))) {
-        suanpan_error("Fail to create new solver via \"{}\".\n", command.str());
-        return SUANPAN_SUCCESS;
-    }
-
-    if(0 != domain->get_current_step_tag()) domain->get_current_step()->set_solver_tag(tag);
-    domain->set_current_solver_tag(tag);
-
-    return SUANPAN_SUCCESS;
-}
+} // namespace suanpan::parser

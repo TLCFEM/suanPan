@@ -20,9 +20,12 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/Expression.h>
 #include <Toolbox/TokenRegistry.h>
+#include <filesystem>
+
+using suanpan::get_input;
 
 int check_file(std::string& expression) {
-    if(!fs::exists(expression)) return SUANPAN_SUCCESS;
+    if(!std::filesystem::exists(expression)) return SUANPAN_SUCCESS;
 
     const std::ifstream file(expression);
     if(!file.is_open()) {
@@ -83,30 +86,32 @@ void new_simplevector(unique_ptr<Expression>& return_obj, std::istringstream& co
     }
 }
 
-int create_new_expression(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string expression_type;
-    if(!get_input(command, expression_type)) {
-        suanpan_error("A valid expression type is required.\n");
+namespace suanpan::parser {
+    int create_new_expression(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string expression_type;
+        if(!get_input(command, expression_type)) {
+            suanpan_error("A valid expression type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid expression tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Expression> new_expression = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Expression>&, std::istringstream&, unsigned)> registry{
+            {"SimpleScalar", new_simplescalar},
+            {"SimpleVector", new_simplevector},
+        };
+
+        if(const auto factory = registry.fetch(expression_type); nullptr != factory) factory(new_expression, command, tag);
+
+        if(nullptr == new_expression || !domain->insert(std::move(new_expression)))
+            suanpan_error("Fail to create new expression via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid expression tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Expression> new_expression = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Expression>&, std::istringstream&, unsigned)> registry{
-        {"SimpleScalar", new_simplescalar},
-        {"SimpleVector", new_simplevector},
-    };
-
-    if(const auto factory = registry.fetch(expression_type); nullptr != factory) factory(new_expression, command, tag);
-
-    if(nullptr == new_expression || !domain->insert(std::move(new_expression)))
-        suanpan_error("Fail to create new expression via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
+} // namespace suanpan::parser

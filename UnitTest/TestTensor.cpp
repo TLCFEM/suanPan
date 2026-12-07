@@ -2,20 +2,20 @@
 
 #include <Toolbox/tensor.h>
 
-using namespace tensor;
+using namespace suanpan::tensor;
 
 TEST_CASE("Fixed Stress Invariants", "[Utility][Utility.Tensor]") {
     const vec A{50, -20, 10, 30, -10, 20};
 
-    REQUIRE(Approx(40) == tensor::stress::invariant1(A));
-    REQUIRE(Approx(2100) == tensor::stress::invariant2(A));
-    REQUIRE(Approx(-28000) == tensor::stress::invariant3(A));
+    REQUIRE(Approx(40) == suanpan::tensor::stress::invariant1(A));
+    REQUIRE(Approx(2100) == suanpan::tensor::stress::invariant2(A));
+    REQUIRE(Approx(-28000) == suanpan::tensor::stress::invariant3(A));
 
     const auto B = eig_sym(stress::to_tensor(A)).eval();
 
-    REQUIRE(Approx(40) == tensor::stress::invariant1(B));
-    REQUIRE(Approx(2100) == tensor::stress::invariant2(B));
-    REQUIRE(Approx(-28000) == tensor::stress::invariant3(B));
+    REQUIRE(Approx(40) == suanpan::tensor::stress::invariant1(B));
+    REQUIRE(Approx(2100) == suanpan::tensor::stress::invariant2(B));
+    REQUIRE(Approx(-28000) == suanpan::tensor::stress::invariant3(B));
 }
 
 TEST_CASE("Random Stress And Strain Invariants", "[Utility][Utility.Tensor]") {
@@ -46,31 +46,31 @@ TEST_CASE("Lode Angle", "[Utility][Utility.Tensor]") {
 
     const auto B = stress::to_tensor(dev(A));
 
-    REQUIRE(tensor::stress::lode(eig_sym(B / sqrt(accu(square(B)))).eval()) == Approx(tensor::stress::lode(A)));
+    REQUIRE(suanpan::tensor::stress::lode(eig_sym(B / sqrt(accu(square(B)))).eval()) == Approx(suanpan::tensor::stress::lode(A)));
 }
 
 TEST_CASE("Stress Norm", "[Utility][Utility.Tensor]") {
     const vec stress = {1., 2., 2., 2., 2., 0.};
 
-    REQUIRE(Approx(5) == tensor::stress::norm(stress));
+    REQUIRE(Approx(5) == suanpan::tensor::stress::norm(stress));
 }
 
 TEST_CASE("Strain Norm", "[Utility][Utility.Tensor]") {
     const vec strain = {1., 2., 2., 4., 4., 0.};
 
-    REQUIRE(Approx(5) == tensor::strain::norm(strain));
+    REQUIRE(Approx(5) == suanpan::tensor::strain::norm(strain));
 }
 
 TEST_CASE("Strain Rotation", "[Utility][Utility.Tensor]") {
-    const auto strain = transform::strain::rotate({.01, -.01, 0.}, .25 * datum::pi);
+    const auto strain = suanpan::transform::strain::rotate({.01, -.01, 0.}, .25 * datum::pi);
 
-    REQUIRE(Approx(.02) == tensor::strain::norm(strain));
+    REQUIRE(Approx(.02) == suanpan::tensor::strain::norm(strain));
 }
 
 TEST_CASE("Tensor Round-trip Conversions", "[Utility][Utility.Tensor]") {
     REQUIRE(norm(strain::to_green(eye(3, 3))) == Approx(0));
 
-    REQUIRE(norm(transform::compute_jacobian_nominal_to_principal(strain::to_green(eye(2, 2)))) == Approx(0));
+    REQUIRE(norm(suanpan::transform::compute_jacobian_nominal_to_principal(strain::to_green(eye(2, 2)))) == Approx(0));
 
     for(auto I = 0; I < 1000; ++I) {
         vec F(6, fill::randn);
@@ -84,7 +84,7 @@ TEST_CASE("Tensor Round-trip Conversions", "[Utility][Utility.Tensor]") {
         REQUIRE(norm(stress::to_voigt(stress::to_tensor(F)) - F) <= 1E-13);
     }
 
-    transform::compute_jacobian_principal_to_nominal(randn(2, 2));
+    suanpan::transform::compute_jacobian_principal_to_nominal(randn(2, 2));
 }
 
 TEST_CASE("Base Vector Inversion", "[Utility][Utility.Tensor]") {
@@ -111,18 +111,18 @@ TEST_CASE("Ramp Function", "[Utility][Utility.Tensor]") {
 
 TEST_CASE("Tensor Trace And Mean", "[Utility][Utility.Tensor]") {
     const vec a{1., 2., 3., 4., 5., 6.};
-    REQUIRE(Approx(6.) == tensor::trace<3>(a));
-    REQUIRE(Approx(-6.) == tensor::trace<3>(-a));
-    REQUIRE(Approx(21.) == tensor::trace<6>(a));
-    REQUIRE(Approx(-21.) == tensor::trace<6>(-a));
+    REQUIRE(Approx(6.) == suanpan::tensor::trace<3>(a));
+    REQUIRE(Approx(-6.) == suanpan::tensor::trace<3>(-a));
+    REQUIRE(Approx(21.) == suanpan::tensor::trace<6>(a));
+    REQUIRE(Approx(-21.) == suanpan::tensor::trace<6>(-a));
     // mean is trace divided by dimension
-    REQUIRE(Approx(2.) == tensor::mean<3>(a));
-    REQUIRE(Approx(3.5) == tensor::mean<6>(a));
+    REQUIRE(Approx(2.) == suanpan::tensor::mean<3>(a));
+    REQUIRE(Approx(3.5) == suanpan::tensor::mean<6>(a));
 }
 
 TEST_CASE("Tensor Deviator", "[Utility][Utility.Tensor]") {
     const vec a{3., 6., 9., 2., 4., 8.};
-    const auto m = tensor::mean<3>(a);
+    const auto m = suanpan::tensor::mean<3>(a);
     const auto d = dev(a);
     REQUIRE(Approx(0.) == d(0) - (3. - m));
     REQUIRE(Approx(0.) == d(1) - (6. - m));
@@ -198,7 +198,7 @@ TEST_CASE("Orthotropic Stiffness", "[Utility][Utility.Tensor]") {
 
 TEST_CASE("Skew-symmetric Matrix", "[Utility][Utility.Tensor]") {
     const vec r{1., 2., 3.};
-    const auto S = transform::skew_symm(r);
+    const auto S = suanpan::transform::skew_symm(r);
     REQUIRE(3 == S.n_rows);
     REQUIRE(3 == S.n_cols);
     // skew symmetric => S = -S.t()
@@ -217,18 +217,18 @@ TEST_CASE("Skew-symmetric Matrix", "[Utility][Utility.Tensor]") {
 TEST_CASE("Rodrigues Rotation Matrix", "[Utility][Utility.Tensor]") {
     // a rotation of pi about z axis maps (1,0) to (-1,0)
     const vec axis{0., 0., datum::pi};
-    const auto R = transform::rodrigues(axis);
+    const auto R = suanpan::transform::rodrigues(axis);
     REQUIRE(3 == R.n_rows);
     REQUIRE(3 == R.n_cols);
     REQUIRE(norm(R * vec{1., 0., 0.} - vec{-1., 0., 0.}) == Approx(0.).margin(1E-9));
 
     // identity rotation about the zero axis
     const vec zero{0., 0., 0.};
-    REQUIRE(norm(transform::rodrigues(zero) - eye(3, 3)) == Approx(0.).margin(1E-12));
+    REQUIRE(norm(suanpan::transform::rodrigues(zero) - eye(3, 3)) == Approx(0.).margin(1E-12));
 
     // rotation matrices must be orthogonal
     for(auto I = 0; I < 100; ++I) {
-        const auto RR = transform::rodrigues(randn(3));
+        const auto RR = suanpan::transform::rodrigues(randn(3));
         REQUIRE(norm(RR * RR.t() - eye(3, 3)) == Approx(0.).margin(1E-10));
         REQUIRE(Approx(1.).margin(1E-9) == det(RR));
     }

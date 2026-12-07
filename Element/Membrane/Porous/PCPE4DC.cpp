@@ -71,7 +71,7 @@ int PCPE4DC::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     auto& ini_stiffness = s_mat->get_initial_stiffness();
 
@@ -176,14 +176,14 @@ int PCPE4DC::reset_status() {
     return code;
 }
 
-mat PCPE4DC::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat PCPE4DC::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> PCPE4DC::record(const OutputType P) const {
     std::vector<vec> data;
 
     if(P == OutputType::PP) {
         const auto t_disp = get_current_displacement();
-        for(const auto& I : int_pt) data.emplace_back(1, fill::value(q * tensor::trace<2>(I.strain_mat * ((porosity - alpha) * t_disp(s_dof) - porosity * t_disp(f_dof)))));
+        for(const auto& I : int_pt) data.emplace_back(1, fill::value(q * suanpan::tensor::trace<2>(I.strain_mat * ((porosity - alpha) * t_disp(s_dof) - porosity * t_disp(f_dof)))));
     }
     else
         for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
@@ -218,15 +218,15 @@ mat PCPE4DC::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::linear(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
     }
 
     mat data(m_node, 4);
 
-    data.row(0) = interpolation::linear(-1., -1.);
-    data.row(1) = interpolation::linear(1., -1.);
-    data.row(2) = interpolation::linear(1., 1.);
-    data.row(3) = interpolation::linear(-1., 1.);
+    data.row(0) = suanpan::interpolation::linear(-1., -1.);
+    data.row(1) = suanpan::interpolation::linear(1., -1.);
+    data.row(2) = suanpan::interpolation::linear(1., 1.);
+    data.row(3) = suanpan::interpolation::linear(-1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

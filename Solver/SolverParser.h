@@ -32,8 +32,10 @@
 
 class DomainBase;
 
-int create_new_integrator(const std::shared_ptr<DomainBase>&, std::istringstream&);
-int create_new_solver(const std::shared_ptr<DomainBase>&, std::istringstream&);
+namespace suanpan::parser {
+    int create_new_integrator(const std::shared_ptr<DomainBase>&, std::istringstream&);
+    int create_new_solver(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace suanpan::parser
 
 #endif
 

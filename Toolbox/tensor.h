@@ -31,9 +31,11 @@
 
 #include <Toolbox/utility.h>
 
-template<typename T> class Quaternion;
+namespace suanpan::math {
+    template<typename T> class Quaternion;
+} // namespace suanpan::math
 
-namespace tensor {
+namespace suanpan::tensor {
     mat isotropic_stiffness(double, double, unsigned = 0u);
     mat orthotropic_stiffness(const vec&, const vec&);
 
@@ -125,9 +127,9 @@ namespace tensor {
     mat diff_unit(const vec&);
 
     mat diff_triad(const vec3&, const vec3&, const vec3&);
-} // namespace tensor
+} // namespace suanpan::tensor
 
-namespace transform {
+namespace suanpan::transform {
     void tsai_wu_projection(const vec&, mat&, mat&);
     void hoffman_projection(const vec&, mat&, mat&);
     mat hill_projection(double, double, double, double, double, double);
@@ -154,7 +156,7 @@ namespace transform {
 
     template<typename T> Mat<T> rodrigues(const Mat<T>& R) { return arma::expmat(transform::skew_symm(R)); }
 
-    template<typename T> Quaternion<T> to_quaternion(const Mat<T>& R) {
+    template<typename T> math::Quaternion<T> to_quaternion(const Mat<T>& R) {
         if(3 == R.n_elem) {
             const auto angle = arma::norm(R);
 
@@ -221,7 +223,7 @@ namespace transform {
     namespace triangle {
         vec to_area_coordinate(const vec&, const mat&);
     }
-} // namespace transform
+} // namespace suanpan::transform
 
 namespace suanpan {
     template<typename T> T ramp(const T in) { return in > T(0) ? in : T(0); }

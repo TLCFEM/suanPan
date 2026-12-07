@@ -99,7 +99,7 @@ std::vector<vec> Elastic2D::record(const OutputType P) const {
 
         return {trail_sigma};
     }
-    if(P == OutputType::SP) return {transform::stress::principal(trial_stress)};
+    if(P == OutputType::SP) return {suanpan::transform::stress::principal(trial_stress)};
 
     return Material2D::record(P);
 }

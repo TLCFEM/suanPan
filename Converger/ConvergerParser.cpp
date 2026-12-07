@@ -22,6 +22,9 @@
 #include <Step/Step.h>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::is_true;
+
 namespace {
     template<typename T> void new_logic_converger(unique_ptr<Converger>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned tag_a, tag_b;
@@ -72,52 +75,54 @@ namespace {
     }
 } // namespace
 
-int create_new_converger(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string converger_id;
-    if(!get_input(command, converger_id)) {
-        suanpan_error("A valid converger type is required.\n");
+namespace suanpan::parser {
+    int create_new_converger(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string converger_id;
+        if(!get_input(command, converger_id)) {
+            suanpan_error("A valid converger type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Converger> new_converger = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Converger>&, std::istringstream&, unsigned)> registry{
+            {"LogicAND", new_logic_converger<LogicConvergerAND>},
+            {"LogicConvergerAND", new_logic_converger<LogicConvergerAND>},
+            {"LogicOR", new_logic_converger<LogicConvergerOR>},
+            {"LogicConvergerOR", new_logic_converger<LogicConvergerOR>},
+            {"LogicXOR", new_logic_converger<LogicConvergerXOR>},
+            {"LogicConvergerXOR", new_logic_converger<LogicConvergerXOR>},
+            {"AbsResidual", new_default_converger<AbsResidual>},
+            {"RelResidual", new_default_converger<RelResidual>},
+            {"AbsIncreDisp", new_default_converger<AbsIncreDisp>},
+            {"RelIncreDisp", new_default_converger<RelIncreDisp>},
+            {"AbsIncreAcc", new_default_converger<AbsIncreAcc>},
+            {"RelIncreAcc", new_default_converger<RelIncreAcc>},
+            {"AbsDisp", new_default_converger<AbsDisp>},
+            {"RelDisp", new_default_converger<RelDisp>},
+            {"AbsError", new_default_converger<AbsError>},
+            {"RelError", new_default_converger<RelError>},
+            {"AbsIncreEnergy", new_default_converger<AbsIncreEnergy>},
+            {"RelIncreEnergy", new_default_converger<RelIncreEnergy>},
+            {"FixedNumber", new_fixed_number},
+        };
+
+        if(const auto factory = registry.fetch(converger_id); nullptr != factory) factory(new_converger, command, tag);
+
+        if(nullptr == new_converger || !domain->insert(std::move(new_converger))) {
+            suanpan_error("Fail to create new converger via \"{}\".\n", command.str());
+            return SUANPAN_SUCCESS;
+        }
+
+        if(domain->get_current_step_tag() != 0) domain->get_current_step()->set_converger_tag(tag);
+        domain->set_current_converger_tag(tag);
+
         return SUANPAN_SUCCESS;
     }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Converger> new_converger = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Converger>&, std::istringstream&, unsigned)> registry{
-        {"LogicAND", new_logic_converger<LogicConvergerAND>},
-        {"LogicConvergerAND", new_logic_converger<LogicConvergerAND>},
-        {"LogicOR", new_logic_converger<LogicConvergerOR>},
-        {"LogicConvergerOR", new_logic_converger<LogicConvergerOR>},
-        {"LogicXOR", new_logic_converger<LogicConvergerXOR>},
-        {"LogicConvergerXOR", new_logic_converger<LogicConvergerXOR>},
-        {"AbsResidual", new_default_converger<AbsResidual>},
-        {"RelResidual", new_default_converger<RelResidual>},
-        {"AbsIncreDisp", new_default_converger<AbsIncreDisp>},
-        {"RelIncreDisp", new_default_converger<RelIncreDisp>},
-        {"AbsIncreAcc", new_default_converger<AbsIncreAcc>},
-        {"RelIncreAcc", new_default_converger<RelIncreAcc>},
-        {"AbsDisp", new_default_converger<AbsDisp>},
-        {"RelDisp", new_default_converger<RelDisp>},
-        {"AbsError", new_default_converger<AbsError>},
-        {"RelError", new_default_converger<RelError>},
-        {"AbsIncreEnergy", new_default_converger<AbsIncreEnergy>},
-        {"RelIncreEnergy", new_default_converger<RelIncreEnergy>},
-        {"FixedNumber", new_fixed_number},
-    };
-
-    if(const auto factory = registry.fetch(converger_id); nullptr != factory) factory(new_converger, command, tag);
-
-    if(nullptr == new_converger || !domain->insert(std::move(new_converger))) {
-        suanpan_error("Fail to create new converger via \"{}\".\n", command.str());
-        return SUANPAN_SUCCESS;
-    }
-
-    if(domain->get_current_step_tag() != 0) domain->get_current_step()->set_converger_tag(tag);
-    domain->set_current_converger_tag(tag);
-
-    return SUANPAN_SUCCESS;
-}
+} // namespace suanpan::parser

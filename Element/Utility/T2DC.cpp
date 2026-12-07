@@ -30,7 +30,7 @@ void T2DC::update_transformation() {
 
     length = norm(x_axis);
     direction_cosine = x_axis / length;
-    inclination = transform::atan2(direction_cosine);
+    inclination = suanpan::transform::atan2(direction_cosine);
 }
 
 bool T2DC::is_nlgeom() const { return true; }

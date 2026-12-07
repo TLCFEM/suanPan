@@ -205,10 +205,10 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
 
         auto& c_ip = int_pt.emplace_back(vec{X, Y});
 
-        const auto pn = shape::quad(c_ip.coor, 1);
+        const auto pn = suanpan::shape::quad(c_ip.coor, 1);
         const mat jacob = pn * ele_coor;
 
-        const auto poly_stress = shape::stress12(iso_mapping * vec{0., X, Y, X * Y});
+        const auto poly_stress = suanpan::shape::stress12(iso_mapping * vec{0., X, Y, X * Y});
         c_ip.BM = solve(mat_stiff, poly_stress);
 
         const auto factor = det(jacob) * m_plan(I, 2) * thickness;
@@ -242,7 +242,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
         // update membrane strain matrix first
         c_pt.BM *= NT;
 
-        const auto pn = shape::quad(c_pt.coor, 1, 8);
+        const auto pn = suanpan::shape::quad(c_pt.coor, 1, 8);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
 

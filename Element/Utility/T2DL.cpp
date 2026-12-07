@@ -33,7 +33,7 @@ void T2DL::update_transformation() {
 
     length = norm(x_axis);
     direction_cosine = x_axis / length;
-    inclination = transform::atan2(direction_cosine);
+    inclination = suanpan::transform::atan2(direction_cosine);
 }
 
 Orientation::Type T2DL::type() const { return Type::T2D; }

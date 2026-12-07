@@ -543,6 +543,15 @@ jobs:
           PATH="$RUNNER_TEMP:$PATH" bash Script/Format.sh
           git diff --exit-code
     timeout-minutes: 15
+  check-namespaces:
+    if: github.repository == 'TLCFEM/suanPan'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Check namespace layout
+        run: bash Script/NamespaceCheck.sh
+    timeout-minutes: 5
   cleanup:
     if: github.event_name == 'push'
     needs: build-linux-dev

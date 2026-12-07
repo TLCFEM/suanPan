@@ -23,7 +23,7 @@
 Rotation2D::Rotation2D(const unsigned T, const unsigned MT, const double A)
     : Material2D(T, PlaneType::N, 0.)
     , mat_tag(MT)
-    , trans_mat(transform::strain::trans(A)) {}
+    , trans_mat(suanpan::transform::strain::trans(A)) {}
 
 int Rotation2D::initialize(const shared_ptr<DomainBase>& D) {
     mat_obj = D->initialized_material_copy(mat_tag);

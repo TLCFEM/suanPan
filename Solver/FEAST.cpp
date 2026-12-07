@@ -22,6 +22,8 @@
 #include <Solver/Integrator/Integrator.h>
 #include <Toolbox/eigen_solver.h>
 
+using suanpan::eigen::feast_solve;
+
 FEAST::FEAST(const unsigned T, const unsigned N, const double C, const double R)
     : Solver(T)
     , eigen_num(N)

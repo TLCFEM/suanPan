@@ -140,7 +140,7 @@ int DKT3::initialize(const shared_ptr<DomainBase>& D) {
 
         auto& strain_mat = c_pt.strain_mat;
 
-        const mat pn_pxy = shape::triangle(c_pt.coor, 1) * inv_coor;
+        const mat pn_pxy = suanpan::shape::triangle(c_pt.coor, 1) * inv_coor;
         strain_mat.row(0) = pn_pxy.row(0) * BX;
         strain_mat.row(1) = pn_pxy.row(1) * BY;
         strain_mat.row(2) = pn_pxy.row(0) * BY + pn_pxy.row(1) * BX;

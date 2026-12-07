@@ -4,6 +4,8 @@
 #include <Toolbox/LBFGS.hpp>
 #include <sstream>
 
+using suanpan::math::LBFGS;
+
 namespace {
     class Quadratic {
     public:

@@ -23,6 +23,8 @@
 #include <Solver/Newton.h>
 #include <Toolbox/eigen_solver.h>
 
+using suanpan::eigen::eig_solve;
+
 Buckle::Buckle(const unsigned T)
     : Static(T, 1.) {}
 

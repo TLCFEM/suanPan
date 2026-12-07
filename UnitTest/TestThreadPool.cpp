@@ -3,6 +3,8 @@
 #include <Toolbox/thread_pool.hpp>
 #include <numeric>
 
+using suanpan::concurrency::thread_pool;
+
 TEST_CASE("Thread Pool Submit Returns Values", "[Utility][Utility.ThreadPool]") {
     thread_pool pool(4);
     REQUIRE(4 == pool.get_thread_count());

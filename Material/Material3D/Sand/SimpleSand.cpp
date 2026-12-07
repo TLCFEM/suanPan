@@ -19,14 +19,14 @@
 
 #include <Toolbox/tensor.h>
 
-const mat SimpleSand::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat SimpleSand::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 SimpleSand::SimpleSand(const unsigned T, const double E, const double V, const double M, const double A, const double H, const double AC, const double NB, const double ND, const double VC, const double PC, const double LC, const double V0, const double R)
     : DataSimpleSand{.elastic_modulus = E, .poissons_ratio = V, .m = std::fabs(M), .a = A, .h = H, .ac = AC, .nb = std::fabs(NB), .nd = std::fabs(ND), .vc = std::fabs(VC), .pc = -std::fabs(PC), .lc = std::fabs(LC), .v0 = std::fabs(V0)}
     , Material3D(T, R) {}
 
 int SimpleSand::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(6);
 
@@ -46,12 +46,12 @@ int SimpleSand::update_trial_status(const vec& t_strain) {
     const vec current_alpha(&current_history(0), 6);
     vec alpha(&trial_history(0), 6, false, true);
 
-    const auto state_const = v0 - vc + v0 * tensor::trace<3>(trial_strain);
+    const auto state_const = v0 - vc + v0 * suanpan::tensor::trace<3>(trial_strain);
 
     trial_stress = current_stress + (trial_stiffness = initial_stiffness) * incre_strain;
 
-    const auto trial_s = tensor::dev(trial_stress);
-    const auto trial_p = tensor::mean<3>(trial_stress);
+    const auto trial_s = suanpan::tensor::dev(trial_stress);
+    const auto trial_p = suanpan::tensor::mean<3>(trial_stress);
 
     if(trial_p > -std::fabs(pc) * tolerance) {
         trial_stress = trial_s;
@@ -109,7 +109,7 @@ int SimpleSand::update_trial_status(const vec& t_strain) {
         }
 
         const vec eta = s + p * alpha;
-        const auto norm_eta = tensor::stress::norm(eta);
+        const auto norm_eta = suanpan::tensor::stress::norm(eta);
         n = eta / norm_eta;
 
         residual(sa) = norm_eta + m * p;
@@ -126,8 +126,8 @@ int SimpleSand::update_trial_status(const vec& t_strain) {
         alpha_b = ac * std::exp(-nb * state);
         const auto alpha_d_m = alpha_d - m;
         const auto alpha_b_m = alpha_b - m;
-        const vec unit_n = n % tensor::stress::norm_weight;
-        const vec unit_alpha = alpha % tensor::stress::norm_weight;
+        const vec unit_n = n % suanpan::tensor::stress::norm_weight;
+        const vec unit_alpha = alpha % suanpan::tensor::stress::norm_weight;
         const auto alpha_n = dot(unit_alpha, n);
 
         residual(sb) = p - trial_p + bulk * a * gamma * (alpha_d_m - alpha_n);
@@ -197,14 +197,14 @@ int SimpleSand::update_trial_status(const vec& t_strain) {
         if(p > p_reg) at_bound = true;
     }
 
-    trial_stress = s + p * tensor::unit_tensor2;
+    trial_stress = s + p * suanpan::tensor::unit_tensor2;
 
     mat::fixed<14, 6> left(fill::none), right(fill::none);
 
     left.row(sa).zeros();
-    left.row(sb) = (bulk - bulk * a * gamma * alpha_d * nd * v0) * tensor::unit_tensor2.t();
+    left.row(sb) = (bulk - bulk * a * gamma * alpha_d * nd * v0) * suanpan::tensor::unit_tensor2.t();
     left.rows(sc) = double_shear * unit_dev_tensor;
-    left.rows(sd) = alpha_b * nb * v0 * gamma * h * n * tensor::unit_tensor2.t();
+    left.rows(sd) = alpha_b * nb * v0 * gamma * h * n * suanpan::tensor::unit_tensor2.t();
 
     if(!solve(right, jacobian, left)) return SUANPAN_FAIL;
 

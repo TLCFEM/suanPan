@@ -32,7 +32,9 @@
 
 class DomainBase;
 
-int create_new_converger(const std::shared_ptr<DomainBase>&, std::istringstream&);
+namespace suanpan::parser {
+    int create_new_converger(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace suanpan::parser
 
 #endif
 

@@ -19,6 +19,8 @@
 
 #include <Toolbox/utility.h>
 
+using suanpan::get_input;
+
 SUANPAN_EXPORT void new_materialexample(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {
     double elastic_modulus;
     if(!get_input(command, elastic_modulus)) {

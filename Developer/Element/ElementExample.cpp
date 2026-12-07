@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Material/Material.h>
 
+using suanpan::get_input;
+
 SUANPAN_EXPORT void new_elementexample(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
     std::vector<uword> node_tag(3);
     for(auto& I : node_tag)

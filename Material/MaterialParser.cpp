@@ -23,6 +23,13 @@
 #include <Domain/ExternalModule.h>
 #include <Material/Material>
 #include <Toolbox/TokenRegistry.h>
+#include <filesystem>
+
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::is_equal;
+using suanpan::is_true;
 
 namespace {
     void new_afc01(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {
@@ -1072,11 +1079,11 @@ namespace {
 
         std::error_code code;
         mat t_table, c_table;
-        if(!fs::exists(t_name, code) || !t_table.load(t_name, raw_ascii) || t_table.n_cols != 2) {
+        if(!std::filesystem::exists(t_name, code) || !t_table.load(t_name, raw_ascii) || t_table.n_cols != 2) {
             suanpan_error("Cannot load \"{}\".\n", t_name);
             return;
         }
-        if(!fs::exists(c_name, code) || !c_table.load(c_name, raw_ascii) || c_table.n_cols != 2) {
+        if(!std::filesystem::exists(c_name, code) || !c_table.load(c_name, raw_ascii) || c_table.n_cols != 2) {
             suanpan_error("Cannot load \"{}\".\n", c_name);
             return;
         }
@@ -2665,7 +2672,7 @@ namespace {
                 suanpan_error("A valid file name is required.\n");
                 return false;
             }
-            if(std::error_code code; !fs::exists(table_name, code) || !table.load(table_name, raw_ascii) || table.n_cols < 2 || table.n_rows < 2) {
+            if(std::error_code code; !std::filesystem::exists(table_name, code) || !table.load(table_name, raw_ascii) || table.n_cols < 2 || table.n_rows < 2) {
                 suanpan_error("Cannot load \"{}\" or incorrect format.\n", table_name);
                 return false;
             }
@@ -2738,7 +2745,7 @@ namespace {
         }
 
         mat hardening_table;
-        if(std::error_code code; !fs::exists(table_name, code) || !hardening_table.load(table_name, raw_ascii) || hardening_table.n_cols < 2) {
+        if(std::error_code code; !std::filesystem::exists(table_name, code) || !hardening_table.load(table_name, raw_ascii) || hardening_table.n_cols < 2) {
             suanpan_error("Cannot load \"{}\".\n", table_name);
             return;
         }
@@ -3012,164 +3019,166 @@ namespace {
     }
 } // namespace
 
-int create_new_material(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string material_id;
-    if(!get_input(command, material_id)) {
-        suanpan_error("A valid material type is required.\n");
+namespace suanpan::parser {
+    int create_new_material(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string material_id;
+        if(!get_input(command, material_id)) {
+            suanpan_error("A valid material type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Material> new_material = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Material>&, std::istringstream&, unsigned)> registry{
+            {"AbaqusCDP", new_tablecdp<true>},
+            {"AFC", new_afc01},
+            {"AFC01", new_afc01},
+            {"AFC02", new_afc02},
+            {"AFCS", new_afc02},
+            {"AFC03", new_afc03},
+            {"AFCN", new_afc03},
+            {"AFCO1D", new_armstrongfrederick1d<true>},
+            {"ArmstrongFrederick", new_armstrongfrederick},
+            {"ArmstrongFrederick1D", new_armstrongfrederick1d<false>},
+            {"AsymmElastic1D", new_asymmelastic1d},
+            {"Axisymmetric", new_axisymmetric},
+            {"AxisymmetricElastic", new_axisymmetricelastic},
+            {"Balloon", new_balloon},
+            {"Balloon1D", new_balloon1d},
+            {"Bilinear1D", new_bilinear1d},
+            {"BilinearCC", new_bilinearcc},
+            {"BilinearDP", new_bilineardp},
+            {"BilinearElastic1D", new_bilinearelastic1d},
+            {"BilinearHoffman", new_bilinearorthotropic<true>},
+            {"BilinearJ2", new_bilinearj2},
+            {"NonlocalBilinearJ2", new_nonlocalbilinearj2},
+            {"BilinearMises1D", new_bilinearmises1d},
+            {"BilinearOO", new_bilinearoo},
+            {"BilinearPeric", new_bilinearperic},
+            {"BilinearPO", new_bilinearpo},
+            {"BilinearTsaiWu", new_bilinearorthotropic<false>},
+            {"BilinearViscosity", new_bilinearviscosity},
+            {"BlatzKo", new_blatzko},
+            {"BoucWen", new_boucwen},
+            {"BWBN", new_bwbn},
+            {"CDP", new_cdp<true>},
+            {"CDPM2", new_cdpm2<CDPM2::DamageType::ISOTROPIC>},
+            {"CDPM2ISO", new_cdpm2<CDPM2::DamageType::ISOTROPIC>},
+            {"CDPM2ANISO", new_cdpm2<CDPM2::DamageType::ANISOTROPIC>},
+            {"CDPM2NO", new_cdpm2<CDPM2::DamageType::NODAMAGE>},
+            {"Concrete21", new_concrete21},
+            {"Concrete22", new_concrete22},
+            {"ConcreteCM", new_concretecm},
+            {"ConcreteExp", new_concreteexp},
+            {"ConcreteK4", new_concretek4},
+            {"ConcreteTable", new_concretetable},
+            {"ConcreteTsai", new_concretetsai},
+            {"CoulombFriction", new_coulombfriction},
+            {"CustomCC", new_customcc},
+            {"CustomCDP", new_customcdp},
+            {"CustomDP", new_customdp},
+            {"CustomElastic1D", new_customelastic1d},
+            {"CustomGurson", new_customgurson},
+            {"CustomGurson1D", new_customgurson1d},
+            {"CustomHoffman", new_customorthotropic<true>},
+            {"CustomJ2", new_customj2},
+            {"CustomMises1D", new_custommises1d},
+            {"CustomStrainDegradation", new_customdegradation<true>},
+            {"CustomStressDegradation", new_customdegradation<false>},
+            {"CustomTsaiWu", new_customorthotropic<false>},
+            {"CustomViscosity", new_customviscosity},
+            {"DafaliasManzari", new_dafaliasmanzari},
+            {"Dhakal", new_dhakal},
+            {"DuncanSelig", new_duncanselig},
+            {"Elastic1D", new_elastic1d},
+            {"Elastic2D", new_elastic2d},
+            {"Elastic3D", new_isotropicelastic3d},
+            {"IsotropicElastic3D", new_isotropicelastic3d},
+            {"NonlocalElastic3D", new_nonlocalisotropicelastic3d},
+            {"NonlocalIsotropicElastic3D", new_nonlocalisotropicelastic3d},
+            {"ElasticOS", new_elasticos},
+            {"ExpCC", new_expcc},
+            {"ExpDP", new_expdp},
+            {"ExpGurson", new_expgurson},
+            {"ExpGurson1D", new_expgurson1d},
+            {"ExpHoffman", new_exporthotropic<true>},
+            {"ExpJ2", new_expj2},
+            {"ExpMises1D", new_expmises1d},
+            {"ExpTsaiWu", new_exporthotropic<false>},
+            {"Flag01", new_flag01},
+            {"Flag02", new_flag02},
+            {"Fluid", new_fluid},
+            {"Gap01", new_gap01},
+            {"Kelvin", new_kelvin},
+            {"Laminated", new_laminated},
+            {"LinearDamage", new_lineardamage},
+            {"Maxwell", new_maxwell},
+            {"MooneyRivlin", new_mooneyrivlin},
+            {"MPF", new_mpf},
+            {"MultilinearElastic1D", new_multilinearelastic1d},
+            {"MultilinearJ2", new_multilinearj2},
+            {"MultilinearMises1D", new_multilinearmises1d},
+            {"MultilinearOO", new_multilinearoo},
+            {"MultilinearPO", new_multilinearpo},
+            {"MultiSubloading1D", new_multisubloading1d},
+            {"NLE1D01", new_nle1d01},
+            {"NLE3D01", new_nle3d01},
+            {"Nonviscous01", new_nonviscous01},
+            {"OrthotropicElastic3D", new_orthotropicelastic3d},
+            {"OS146", new_wrapper<OS146>},
+            {"OS146S", new_os146s},
+            {"ParabolicCC", new_paraboliccc},
+            {"Parallel", new_parallel},
+            {"PlaneStrain", new_planestrain<0>},
+            {"PlaneStress", new_wrapper<PlaneStress>},
+            {"PlaneSymmetric13", new_planestrain<1>},
+            {"PlaneSymmetric23", new_planestrain<2>},
+            {"PolyElastic1D", new_polyelastic1d},
+            {"PolyJ2", new_polyj2},
+            {"Prestrain", new_prestrain},
+            {"RambergOsgood", new_rambergosgood},
+            {"Rebar2D", new_rebar2d},
+            {"Rebar3D", new_rebar3d},
+            {"Rotation2D", new_rotation2d},
+            {"Rotation3D", new_rotation3d},
+            {"Sequential", new_sequential},
+            {"SimpleSand", new_simplesand},
+            {"Sinh1D", new_sinh1d},
+            {"SlipLock", new_sliplock},
+            {"Stacked", new_stacked},
+            {"SteelBRB", new_steelbrb},
+            {"Subloading", new_subloading},
+            {"Subloading1D", new_subloading1d},
+            {"SubloadingViscous1D", new_subloadingviscous1d},
+            {"Substepping", new_substepping},
+            {"TableCDP", new_tablecdp<false>},
+            {"TableGurson", new_tablegurson},
+            {"Tanh1D", new_tanh1d},
+            {"TimberPD", new_timberpd},
+            {"TrilinearStrainDegradation", new_trilinearstraindegradation},
+            {"Trivial", new_trivial},
+            {"Uniaxial", new_wrapper<Uniaxial>},
+            {"VAFCRP", new_vafcrp},
+            {"VAFCRP1D", new_vafcrp1d},
+            {"Viscosity01", new_viscosity01},
+            {"Viscosity02", new_viscosity02},
+            {"Yeoh", new_yeoh},
+            {"YLD0418P", new_yld0418p<false>},
+            {"YLD0418PISO", new_yld0418p<true>},
+        };
+
+        if(const auto factory = registry.fetch(material_id); nullptr != factory) factory(new_material, command, tag);
+        else suanpan::external::object(new_material, domain, material_id, command, tag);
+
+        if(nullptr == new_material || !domain->insert(std::move(new_material)))
+            suanpan_error("Fail to create new material via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Material> new_material = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Material>&, std::istringstream&, unsigned)> registry{
-        {"AbaqusCDP", new_tablecdp<true>},
-        {"AFC", new_afc01},
-        {"AFC01", new_afc01},
-        {"AFC02", new_afc02},
-        {"AFCS", new_afc02},
-        {"AFC03", new_afc03},
-        {"AFCN", new_afc03},
-        {"AFCO1D", new_armstrongfrederick1d<true>},
-        {"ArmstrongFrederick", new_armstrongfrederick},
-        {"ArmstrongFrederick1D", new_armstrongfrederick1d<false>},
-        {"AsymmElastic1D", new_asymmelastic1d},
-        {"Axisymmetric", new_axisymmetric},
-        {"AxisymmetricElastic", new_axisymmetricelastic},
-        {"Balloon", new_balloon},
-        {"Balloon1D", new_balloon1d},
-        {"Bilinear1D", new_bilinear1d},
-        {"BilinearCC", new_bilinearcc},
-        {"BilinearDP", new_bilineardp},
-        {"BilinearElastic1D", new_bilinearelastic1d},
-        {"BilinearHoffman", new_bilinearorthotropic<true>},
-        {"BilinearJ2", new_bilinearj2},
-        {"NonlocalBilinearJ2", new_nonlocalbilinearj2},
-        {"BilinearMises1D", new_bilinearmises1d},
-        {"BilinearOO", new_bilinearoo},
-        {"BilinearPeric", new_bilinearperic},
-        {"BilinearPO", new_bilinearpo},
-        {"BilinearTsaiWu", new_bilinearorthotropic<false>},
-        {"BilinearViscosity", new_bilinearviscosity},
-        {"BlatzKo", new_blatzko},
-        {"BoucWen", new_boucwen},
-        {"BWBN", new_bwbn},
-        {"CDP", new_cdp<true>},
-        {"CDPM2", new_cdpm2<CDPM2::DamageType::ISOTROPIC>},
-        {"CDPM2ISO", new_cdpm2<CDPM2::DamageType::ISOTROPIC>},
-        {"CDPM2ANISO", new_cdpm2<CDPM2::DamageType::ANISOTROPIC>},
-        {"CDPM2NO", new_cdpm2<CDPM2::DamageType::NODAMAGE>},
-        {"Concrete21", new_concrete21},
-        {"Concrete22", new_concrete22},
-        {"ConcreteCM", new_concretecm},
-        {"ConcreteExp", new_concreteexp},
-        {"ConcreteK4", new_concretek4},
-        {"ConcreteTable", new_concretetable},
-        {"ConcreteTsai", new_concretetsai},
-        {"CoulombFriction", new_coulombfriction},
-        {"CustomCC", new_customcc},
-        {"CustomCDP", new_customcdp},
-        {"CustomDP", new_customdp},
-        {"CustomElastic1D", new_customelastic1d},
-        {"CustomGurson", new_customgurson},
-        {"CustomGurson1D", new_customgurson1d},
-        {"CustomHoffman", new_customorthotropic<true>},
-        {"CustomJ2", new_customj2},
-        {"CustomMises1D", new_custommises1d},
-        {"CustomStrainDegradation", new_customdegradation<true>},
-        {"CustomStressDegradation", new_customdegradation<false>},
-        {"CustomTsaiWu", new_customorthotropic<false>},
-        {"CustomViscosity", new_customviscosity},
-        {"DafaliasManzari", new_dafaliasmanzari},
-        {"Dhakal", new_dhakal},
-        {"DuncanSelig", new_duncanselig},
-        {"Elastic1D", new_elastic1d},
-        {"Elastic2D", new_elastic2d},
-        {"Elastic3D", new_isotropicelastic3d},
-        {"IsotropicElastic3D", new_isotropicelastic3d},
-        {"NonlocalElastic3D", new_nonlocalisotropicelastic3d},
-        {"NonlocalIsotropicElastic3D", new_nonlocalisotropicelastic3d},
-        {"ElasticOS", new_elasticos},
-        {"ExpCC", new_expcc},
-        {"ExpDP", new_expdp},
-        {"ExpGurson", new_expgurson},
-        {"ExpGurson1D", new_expgurson1d},
-        {"ExpHoffman", new_exporthotropic<true>},
-        {"ExpJ2", new_expj2},
-        {"ExpMises1D", new_expmises1d},
-        {"ExpTsaiWu", new_exporthotropic<false>},
-        {"Flag01", new_flag01},
-        {"Flag02", new_flag02},
-        {"Fluid", new_fluid},
-        {"Gap01", new_gap01},
-        {"Kelvin", new_kelvin},
-        {"Laminated", new_laminated},
-        {"LinearDamage", new_lineardamage},
-        {"Maxwell", new_maxwell},
-        {"MooneyRivlin", new_mooneyrivlin},
-        {"MPF", new_mpf},
-        {"MultilinearElastic1D", new_multilinearelastic1d},
-        {"MultilinearJ2", new_multilinearj2},
-        {"MultilinearMises1D", new_multilinearmises1d},
-        {"MultilinearOO", new_multilinearoo},
-        {"MultilinearPO", new_multilinearpo},
-        {"MultiSubloading1D", new_multisubloading1d},
-        {"NLE1D01", new_nle1d01},
-        {"NLE3D01", new_nle3d01},
-        {"Nonviscous01", new_nonviscous01},
-        {"OrthotropicElastic3D", new_orthotropicelastic3d},
-        {"OS146", new_wrapper<OS146>},
-        {"OS146S", new_os146s},
-        {"ParabolicCC", new_paraboliccc},
-        {"Parallel", new_parallel},
-        {"PlaneStrain", new_planestrain<0>},
-        {"PlaneStress", new_wrapper<PlaneStress>},
-        {"PlaneSymmetric13", new_planestrain<1>},
-        {"PlaneSymmetric23", new_planestrain<2>},
-        {"PolyElastic1D", new_polyelastic1d},
-        {"PolyJ2", new_polyj2},
-        {"Prestrain", new_prestrain},
-        {"RambergOsgood", new_rambergosgood},
-        {"Rebar2D", new_rebar2d},
-        {"Rebar3D", new_rebar3d},
-        {"Rotation2D", new_rotation2d},
-        {"Rotation3D", new_rotation3d},
-        {"Sequential", new_sequential},
-        {"SimpleSand", new_simplesand},
-        {"Sinh1D", new_sinh1d},
-        {"SlipLock", new_sliplock},
-        {"Stacked", new_stacked},
-        {"SteelBRB", new_steelbrb},
-        {"Subloading", new_subloading},
-        {"Subloading1D", new_subloading1d},
-        {"SubloadingViscous1D", new_subloadingviscous1d},
-        {"Substepping", new_substepping},
-        {"TableCDP", new_tablecdp<false>},
-        {"TableGurson", new_tablegurson},
-        {"Tanh1D", new_tanh1d},
-        {"TimberPD", new_timberpd},
-        {"TrilinearStrainDegradation", new_trilinearstraindegradation},
-        {"Trivial", new_trivial},
-        {"Uniaxial", new_wrapper<Uniaxial>},
-        {"VAFCRP", new_vafcrp},
-        {"VAFCRP1D", new_vafcrp1d},
-        {"Viscosity01", new_viscosity01},
-        {"Viscosity02", new_viscosity02},
-        {"Yeoh", new_yeoh},
-        {"YLD0418P", new_yld0418p<false>},
-        {"YLD0418PISO", new_yld0418p<true>},
-    };
-
-    if(const auto factory = registry.fetch(material_id); nullptr != factory) factory(new_material, command, tag);
-    else external_module::object(new_material, domain, material_id, command, tag);
-
-    if(nullptr == new_material || !domain->insert(std::move(new_material)))
-        suanpan_error("Fail to create new material via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
+} // namespace suanpan::parser

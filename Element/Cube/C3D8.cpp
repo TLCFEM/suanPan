@@ -100,7 +100,7 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
 
     body_force.zeros(c_size, c_dof);
     for(const auto& I : int_pt) {
-        const mat n_int = I.weight * shape::cube(I.coor, 0, c_node);
+        const mat n_int = I.weight * suanpan::shape::cube(I.coor, 0, c_node);
         for(auto J = 0u, L = 0u; J < c_node; ++J, L += c_dof)
             for(uword K{0}; K < c_dof; ++K) body_force(L + K, K) += n_int(J);
     }
@@ -143,11 +143,11 @@ int C3D8::update_status() {
                 BN(5, M) = I.pn_pxyz(2, J) * gradient(2, 0) + I.pn_pxyz(0, J) * gradient(2, 2);
             }
 
-            if(I.c_material->update_trial_status(tensor::strain::to_voigt(tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.c_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             auto& t_stress = I.c_material->get_trial_stress();
 
-            const auto sigma = tensor::stress::to_tensor(t_stress);
+            const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
 
             for(unsigned J{0}, K{0}, L{1}, M{2}; J < c_node; ++J, K += c_dof, L += c_dof, M += c_dof) {
                 const vec t_vec = I.weight * sigma * I.pn_pxyz.col(J);
@@ -203,7 +203,7 @@ int C3D8::reset_status() {
     return code;
 }
 
-mat C3D8::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::cube(coordinate, order, c_node); }
+mat C3D8::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::cube(coordinate, order, c_node); }
 
 std::vector<vec> C3D8::record(const OutputType P) const {
     std::vector<vec> data;
@@ -240,19 +240,19 @@ mat C3D8::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].c_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::linear(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
     }
 
     mat data(c_node, 7);
 
-    data.row(0) = interpolation::linear(-1., -1., -1.);
-    data.row(1) = interpolation::linear(1., -1., -1.);
-    data.row(2) = interpolation::linear(1., 1., -1.);
-    data.row(3) = interpolation::linear(-1., 1., -1.);
-    data.row(4) = interpolation::linear(-1., -1., 1.);
-    data.row(5) = interpolation::linear(1., -1., 1.);
-    data.row(6) = interpolation::linear(1., 1., 1.);
-    data.row(7) = interpolation::linear(-1., 1., 1.);
+    data.row(0) = suanpan::interpolation::linear(-1., -1., -1.);
+    data.row(1) = suanpan::interpolation::linear(1., -1., -1.);
+    data.row(2) = suanpan::interpolation::linear(1., 1., -1.);
+    data.row(3) = suanpan::interpolation::linear(-1., 1., -1.);
+    data.row(4) = suanpan::interpolation::linear(-1., -1., 1.);
+    data.row(5) = suanpan::interpolation::linear(1., -1., 1.);
+    data.row(6) = suanpan::interpolation::linear(1., 1., 1.);
+    data.row(7) = suanpan::interpolation::linear(-1., 1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

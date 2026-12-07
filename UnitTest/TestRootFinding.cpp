@@ -4,6 +4,8 @@
 #include <Toolbox/ridders.hpp>
 #include <cmath>
 
+using namespace suanpan::math;
+
 TEST_CASE("Brent Solves Linear Function", "[Utility][Utility.RootFinding]") {
     // f(x) = 2x - 6 has root x=3
     const auto f = [](const double x) { return 2. * x - 6.; };

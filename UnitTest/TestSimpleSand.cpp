@@ -92,7 +92,7 @@ TEST_CASE("SimpleSand Small Strain Response", "[Material][Material.SimpleSand]")
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::mean<3>(material->get_trial_stress()) < 0.);
+        REQUIRE(suanpan::tensor::mean<3>(material->get_trial_stress()) < 0.);
     }
 
     SECTION("Elastic Shear") {
@@ -102,7 +102,7 @@ TEST_CASE("SimpleSand Small Strain Response", "[Material][Material.SimpleSand]")
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::stress::norm(tensor::dev(material->get_trial_stress())) > 0.);
+        REQUIRE(suanpan::tensor::stress::norm(suanpan::tensor::dev(material->get_trial_stress())) > 0.);
     }
 }
 
@@ -131,7 +131,7 @@ TEST_CASE("SimpleSand Tension Cap", "[Material][Material.SimpleSand]") {
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(std::fabs(tensor::mean<3>(material->get_trial_stress())) < 1E-10);
+        REQUIRE(std::fabs(suanpan::tensor::mean<3>(material->get_trial_stress())) < 1E-10);
     }
 
     SECTION("Drained Extension") {
@@ -145,6 +145,6 @@ TEST_CASE("SimpleSand Tension Cap", "[Material][Material.SimpleSand]") {
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(std::fabs(tensor::mean<3>(material->get_trial_stress())) < 1E-10);
+        REQUIRE(std::fabs(suanpan::tensor::mean<3>(material->get_trial_stress())) < 1E-10);
     }
 }

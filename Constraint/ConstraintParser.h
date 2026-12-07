@@ -32,11 +32,13 @@
 
 class DomainBase;
 
-int create_new_constraint(const std::shared_ptr<DomainBase>&, std::istringstream&);
+namespace suanpan::parser {
+    int create_new_constraint(const std::shared_ptr<DomainBase>&, std::istringstream&);
 
-int create_new_criterion(const std::shared_ptr<DomainBase>&, std::istringstream&);
+    int create_new_criterion(const std::shared_ptr<DomainBase>&, std::istringstream&);
 
-int create_new_interaction(const std::shared_ptr<DomainBase>&, std::istringstream&);
+    int create_new_interaction(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace suanpan::parser
 
 #endif
 

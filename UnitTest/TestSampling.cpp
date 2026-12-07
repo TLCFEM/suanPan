@@ -2,6 +2,8 @@
 
 #include <Toolbox/resampling.h>
 
+using namespace suanpan::resampling;
+
 TEST_CASE("Greatest Common Divisor", "[Utility][Utility.Sampling]") {
     REQUIRE(gcd(20, 10) == 10);
     REQUIRE(gcd(14, 24) == 2);

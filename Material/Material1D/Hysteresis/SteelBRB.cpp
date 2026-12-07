@@ -20,6 +20,8 @@
 #include <Toolbox/ridders.hpp>
 #include <Toolbox/utility.h>
 
+using suanpan::math::ridders;
+
 pod2 SteelBRB::compute_t_yield_stress(const double plastic_strain) const {
     pod2 result;
 

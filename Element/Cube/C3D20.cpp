@@ -123,11 +123,11 @@ int C3D20::update_status() {
                 BN(5, M) = I.pn_pxyz(2, J) * gradient(2, 0) + I.pn_pxyz(0, J) * gradient(2, 2);
             }
 
-            if(I.c_material->update_trial_status(tensor::strain::to_voigt(tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.c_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             auto& t_stress = I.c_material->get_trial_stress();
 
-            const auto sigma = tensor::stress::to_tensor(t_stress);
+            const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
 
             for(unsigned J{0}, K{0}, L{1}, M{2}; J < c_node; ++J, K += c_dof, L += c_dof, M += c_dof) {
                 const vec t_vec = I.weight * sigma * I.pn_pxyz.col(J);
@@ -178,7 +178,7 @@ int C3D20::reset_status() {
     return code;
 }
 
-mat C3D20::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::cube(coordinate, order, c_node); }
+mat C3D20::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::cube(coordinate, order, c_node); }
 
 std::vector<vec> C3D20::record(const OutputType P) const {
     std::vector<vec> data;

@@ -50,30 +50,30 @@ int Material3D::reset_status() {
 std::vector<vec> Material3D::record(const OutputType P) const {
     if(P == OutputType::SP) {
         vec principal_stress;
-        eig_sym(principal_stress, tensor::stress::to_tensor(current_stress));
+        eig_sym(principal_stress, suanpan::tensor::stress::to_tensor(current_stress));
         return {principal_stress};
     }
     if(P == OutputType::EP) {
         vec principal_strain;
-        eig_sym(principal_strain, tensor::strain::to_tensor(current_strain));
+        eig_sym(principal_strain, suanpan::tensor::strain::to_tensor(current_strain));
         return {principal_strain};
     }
     if(P == OutputType::EEP) {
         vec principal_strain;
-        eig_sym(principal_strain, tensor::strain::to_tensor(solve(initial_stiffness, current_stress)));
+        eig_sym(principal_strain, suanpan::tensor::strain::to_tensor(solve(initial_stiffness, current_stress)));
         return {principal_strain};
     }
     if(P == OutputType::PEP) {
         vec principal_strain;
-        eig_sym(principal_strain, tensor::strain::to_tensor(current_strain - solve(initial_stiffness, current_stress)));
+        eig_sym(principal_strain, suanpan::tensor::strain::to_tensor(current_strain - solve(initial_stiffness, current_stress)));
         return {principal_strain};
     }
 
-    if(P == OutputType::EEQ) return {vec{sqrt(2. / 3.) * tensor::strain::norm(current_strain)}};
-    if(P == OutputType::EEEQ) return {vec{sqrt(2. / 3.) * tensor::strain::norm(solve(initial_stiffness, current_stress))}};
-    if(P == OutputType::PEEQ) return {vec{sqrt(2. / 3.) * tensor::strain::norm(current_strain - solve(initial_stiffness, current_stress))}};
-    if(P == OutputType::HYDRO) return {vec{tensor::mean<3>(current_stress)}};
-    if(P == OutputType::MISES) return {vec{sqrt(1.5) * tensor::stress::norm(tensor::dev(current_stress))}};
+    if(P == OutputType::EEQ) return {vec{sqrt(2. / 3.) * suanpan::tensor::strain::norm(current_strain)}};
+    if(P == OutputType::EEEQ) return {vec{sqrt(2. / 3.) * suanpan::tensor::strain::norm(solve(initial_stiffness, current_stress))}};
+    if(P == OutputType::PEEQ) return {vec{sqrt(2. / 3.) * suanpan::tensor::strain::norm(current_strain - solve(initial_stiffness, current_stress))}};
+    if(P == OutputType::HYDRO) return {vec{suanpan::tensor::mean<3>(current_stress)}};
+    if(P == OutputType::MISES) return {vec{sqrt(1.5) * suanpan::tensor::stress::norm(suanpan::tensor::dev(current_stress))}};
 
     return Material::record(P);
 }
@@ -108,30 +108,30 @@ int NonlocalMaterial3D::reset_status() {
 std::vector<vec> NonlocalMaterial3D::record(const OutputType P) const {
     if(P == OutputType::SP) {
         vec principal_stress;
-        eig_sym(principal_stress, tensor::stress::to_tensor(current_stress.head(6)));
+        eig_sym(principal_stress, suanpan::tensor::stress::to_tensor(current_stress.head(6)));
         return {principal_stress};
     }
     if(P == OutputType::EP) {
         vec principal_strain;
-        eig_sym(principal_strain, tensor::strain::to_tensor(current_strain.head(6)));
+        eig_sym(principal_strain, suanpan::tensor::strain::to_tensor(current_strain.head(6)));
         return {principal_strain};
     }
     if(P == OutputType::EEP) {
         vec principal_strain;
-        eig_sym(principal_strain, tensor::strain::to_tensor(solve(initial_stiffness.submat(0, 0, 5, 5), current_stress.head(6))));
+        eig_sym(principal_strain, suanpan::tensor::strain::to_tensor(solve(initial_stiffness.submat(0, 0, 5, 5), current_stress.head(6))));
         return {principal_strain};
     }
     if(P == OutputType::PEP) {
         vec principal_strain;
-        eig_sym(principal_strain, tensor::strain::to_tensor(current_strain.head(6) - solve(initial_stiffness.submat(0, 0, 5, 5), current_stress.head(6))));
+        eig_sym(principal_strain, suanpan::tensor::strain::to_tensor(current_strain.head(6) - solve(initial_stiffness.submat(0, 0, 5, 5), current_stress.head(6))));
         return {principal_strain};
     }
 
-    if(P == OutputType::EEQ) return {vec{sqrt(2. / 3.) * tensor::strain::norm(current_strain.head(6))}};
-    if(P == OutputType::EEEQ) return {vec{sqrt(2. / 3.) * tensor::strain::norm(solve(initial_stiffness.submat(0, 0, 5, 5), current_stress.head(6)))}};
-    if(P == OutputType::PEEQ) return {vec{sqrt(2. / 3.) * tensor::strain::norm(current_strain.head(6) - solve(initial_stiffness.submat(0, 0, 5, 5), current_stress.head(6)))}};
-    if(P == OutputType::HYDRO) return {vec{tensor::mean<3>(current_stress.head(6))}};
-    if(P == OutputType::MISES) return {vec{sqrt(1.5) * tensor::stress::norm(tensor::dev(vec{current_stress.head(6)}))}};
+    if(P == OutputType::EEQ) return {vec{sqrt(2. / 3.) * suanpan::tensor::strain::norm(current_strain.head(6))}};
+    if(P == OutputType::EEEQ) return {vec{sqrt(2. / 3.) * suanpan::tensor::strain::norm(solve(initial_stiffness.submat(0, 0, 5, 5), current_stress.head(6)))}};
+    if(P == OutputType::PEEQ) return {vec{sqrt(2. / 3.) * suanpan::tensor::strain::norm(current_strain.head(6) - solve(initial_stiffness.submat(0, 0, 5, 5), current_stress.head(6)))}};
+    if(P == OutputType::HYDRO) return {vec{suanpan::tensor::mean<3>(current_stress.head(6))}};
+    if(P == OutputType::MISES) return {vec{sqrt(1.5) * suanpan::tensor::stress::norm(suanpan::tensor::dev(vec{current_stress.head(6)}))}};
 
     if(P == OutputType::S) return {current_stress.head(6)};
     if(P == OutputType::E) return {current_strain.head(6)};

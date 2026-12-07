@@ -72,7 +72,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     access::rw(iso_mapping) = trans(mapping * ele_coor);
     // clang-format off
@@ -80,7 +80,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
     // clang-format on
     const auto diff_coor = form_diff_coor(ele_coor);
 
-    const auto jacob_trans = form_transformation(shape::quad(vec{0., 0.}, 1) * ele_coor);
+    const auto jacob_trans = form_transformation(suanpan::shape::quad(vec{0., 0.}, 1) * ele_coor);
 
     mat H(local_size, local_size, fill::zeros), HTT(local_size, local_size, fill::zeros);
 
@@ -98,7 +98,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
         const auto weight = plan(I, 2) * thickness;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), det(jacob) * weight, material_proto->unique_copy());
 
-        c_pt.poly_stress = shape::stress12(iso_mapping * form_stress_mode(X, Y));
+        c_pt.poly_stress = suanpan::shape::stress12(iso_mapping * form_stress_mode(X, Y));
         c_pt.poly_strain = solve(mat_stiffness, c_pt.poly_stress);
 
         M += weight * c_pt.poly_stress.t() * jacob_trans * form_enhanced_strain(c_pt.coor);
@@ -199,7 +199,7 @@ int GCMQ::reset_status() {
     return SGCMQ::reset_status();
 }
 
-mat GCMQ::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat GCMQ::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> GCMQ::record(const OutputType P) const {
     std::vector<vec> data;
@@ -217,11 +217,11 @@ std::vector<vec> GCMQ::record(const OutputType P) const {
     else if(P == OutputType::PE)
         for(const auto& I : int_pt) data.emplace_back(remap(I.poly_strain * current_beta - solve(mat_stiffness, I.poly_stress * current_alpha)));
     else if(P == OutputType::SP)
-        for(const auto& I : int_pt) data.emplace_back(transform::stress::principal(I.poly_stress * current_alpha));
+        for(const auto& I : int_pt) data.emplace_back(suanpan::transform::stress::principal(I.poly_stress * current_alpha));
     else if(P == OutputType::EP)
-        for(const auto& I : int_pt) data.emplace_back(transform::strain::principal(I.poly_strain * current_beta));
+        for(const auto& I : int_pt) data.emplace_back(suanpan::transform::strain::principal(I.poly_strain * current_beta));
     else if(P == OutputType::PEP)
-        for(const auto& I : int_pt) data.emplace_back(transform::strain::principal(I.poly_strain * current_beta - solve(mat_stiffness, I.poly_stress * current_alpha)));
+        for(const auto& I : int_pt) data.emplace_back(suanpan::transform::strain::principal(I.poly_strain * current_beta - solve(mat_stiffness, I.poly_stress * current_alpha)));
     else
         for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
 
@@ -262,18 +262,18 @@ mat GCMQ::GetData(const OutputType P) {
 
     if(OutputType::S == P) {
         mat t_stress(6, m_node, fill::zeros);
-        t_stress(uvec{0, 1, 3}, uvec{0}) = shape::stress12(iso_mapping * form_stress_mode(-1., -1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{1}) = shape::stress12(iso_mapping * form_stress_mode(1., -1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{2}) = shape::stress12(iso_mapping * form_stress_mode(1., 1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{3}) = shape::stress12(iso_mapping * form_stress_mode(-1., 1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{0}) = suanpan::shape::stress12(iso_mapping * form_stress_mode(-1., -1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{1}) = suanpan::shape::stress12(iso_mapping * form_stress_mode(1., -1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{2}) = suanpan::shape::stress12(iso_mapping * form_stress_mode(1., 1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{3}) = suanpan::shape::stress12(iso_mapping * form_stress_mode(-1., 1.)) * current_alpha;
         return t_stress;
     }
     if(OutputType::E == P) {
         mat t_strain(6, m_node, fill::zeros);
-        t_strain(uvec{0, 1, 3}, uvec{0}) = solve(mat_stiffness, shape::stress12(iso_mapping * form_stress_mode(-1., -1.)) * current_beta);
-        t_strain(uvec{0, 1, 3}, uvec{1}) = solve(mat_stiffness, shape::stress12(iso_mapping * form_stress_mode(1., -1.)) * current_beta);
-        t_strain(uvec{0, 1, 3}, uvec{2}) = solve(mat_stiffness, shape::stress12(iso_mapping * form_stress_mode(1., 1.)) * current_beta);
-        t_strain(uvec{0, 1, 3}, uvec{3}) = solve(mat_stiffness, shape::stress12(iso_mapping * form_stress_mode(-1., 1.)) * current_beta);
+        t_strain(uvec{0, 1, 3}, uvec{0}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * form_stress_mode(-1., -1.)) * current_beta);
+        t_strain(uvec{0, 1, 3}, uvec{1}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * form_stress_mode(1., -1.)) * current_beta);
+        t_strain(uvec{0, 1, 3}, uvec{2}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * form_stress_mode(1., 1.)) * current_beta);
+        t_strain(uvec{0, 1, 3}, uvec{3}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * form_stress_mode(-1., 1.)) * current_beta);
         return t_strain;
     }
 
@@ -282,15 +282,15 @@ mat GCMQ::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::quadratic(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::quadratic(int_pt[I].coor);
     }
 
     mat data(m_node, 9);
 
-    data.row(0) = interpolation::quadratic(-1., -1.);
-    data.row(1) = interpolation::quadratic(1., -1.);
-    data.row(2) = interpolation::quadratic(1., 1.);
-    data.row(3) = interpolation::quadratic(-1., 1.);
+    data.row(0) = suanpan::interpolation::quadratic(-1., -1.);
+    data.row(1) = suanpan::interpolation::quadratic(1., -1.);
+    data.row(2) = suanpan::interpolation::quadratic(1., 1.);
+    data.row(3) = suanpan::interpolation::quadratic(-1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

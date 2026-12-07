@@ -32,11 +32,13 @@
 
 class DomainBase;
 
-int create_new_element(const std::shared_ptr<DomainBase>&, std::istringstream&);
+namespace suanpan::parser {
+    int create_new_element(const std::shared_ptr<DomainBase>&, std::istringstream&);
 
-int create_new_mass(const std::shared_ptr<DomainBase>&, std::istringstream&);
-int create_new_modifier(const std::shared_ptr<DomainBase>&, std::istringstream&);
-int create_new_orientation(const std::shared_ptr<DomainBase>&, std::istringstream&);
+    int create_new_mass(const std::shared_ptr<DomainBase>&, std::istringstream&);
+    int create_new_modifier(const std::shared_ptr<DomainBase>&, std::istringstream&);
+    int create_new_orientation(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace suanpan::parser
 
 #endif
 

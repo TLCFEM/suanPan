@@ -18,6 +18,7 @@
 #include "Tabular.h"
 
 #include <Domain/DomainBase.h>
+#include <filesystem>
 
 Tabular::Tabular(const unsigned T, vec&& TI, vec&& M)
     : Amplitude(T)
@@ -35,7 +36,7 @@ void Tabular::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     std::error_code code;
-    if(mat ext_data; !fs::exists(file_name, code) || !ext_data.load(file_name, raw_ascii)) {
+    if(mat ext_data; !std::filesystem::exists(file_name, code) || !ext_data.load(file_name, raw_ascii)) {
         suanpan_error("Cannot load \"{}\".\n", file_name);
         D->disable_amplitude(get_tag());
     }

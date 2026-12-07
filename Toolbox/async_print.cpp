@@ -29,6 +29,8 @@
 
 #include <Toolbox/thread_pool.hpp>
 
+using suanpan::concurrency::thread_pool;
+
 namespace {
     enum class print_mode : unsigned char { sync,
                                             async,

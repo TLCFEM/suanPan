@@ -20,7 +20,7 @@
 #include "HDF.h"
 
 HDF::HDF(const char* N)
-    : file(std::string{N}, hdf5::File::Mode::Truncate) {}
+    : file(std::string{N}, suanpan::hdf5::File::Mode::Truncate) {}
 
 int HDF::save() { return 0; }
 

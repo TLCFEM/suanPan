@@ -21,14 +21,14 @@
 #include <Toolbox/tensor.h>
 
 const double NonlinearGurson::sqrt_three_two = std::sqrt(1.5);
-const mat NonlinearGurson::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat NonlinearGurson::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 NonlinearGurson::NonlinearGurson(const unsigned T, const double E, const double V, const double Q1, const double Q2, const double FN, const double SN, const double EN, const double R)
     : DataNonlinearGurson{.elastic_modulus = E, .poissons_ratio = V, .q1 = Q1, .q2 = Q2, .fn = FN, .sn = SN, .en = EN}
     , Material3D(T, R) {}
 
 int NonlinearGurson::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(2);
 
@@ -50,10 +50,10 @@ int NonlinearGurson::update_trial_status(const vec& t_strain) {
     const auto& current_pe = current_history(0);
     const auto& current_f = current_history(1);
 
-    auto trial_s = tensor::dev(trial_stress);                            // trial deviatoric stress
-    const auto trial_q = sqrt_three_two * tensor::stress::norm(trial_s); // trial von Mises stress
-    const auto trial_p = tensor::mean<3>(trial_stress);                  // trial hydrostatic stress
-    auto p = trial_p;                                                    // hydrostatic stress
+    auto trial_s = suanpan::tensor::dev(trial_stress);                            // trial deviatoric stress
+    const auto trial_q = sqrt_three_two * suanpan::tensor::stress::norm(trial_s); // trial von Mises stress
+    const auto trial_p = suanpan::tensor::mean<3>(trial_stress);                  // trial hydrostatic stress
+    auto p = trial_p;                                                             // hydrostatic stress
 
     mat44 jacobian(fill::none);
     vec4 incre(fill::none), residual(fill::none);
@@ -122,15 +122,15 @@ int NonlinearGurson::update_trial_status(const vec& t_strain) {
     mat::fixed<4, 6> left(fill::none), right(fill::none);
 
     right.row(0) = -six_shear / denom * trial_s.t();
-    right.row(1) = -2. * gamma * right.row(0) + p * tensor::unit_tensor2.t();
-    right.row(2) = (1. - f) * tensor::unit_tensor2.t();
-    right.row(3) = bulk * tensor::unit_tensor2.t();
+    right.row(1) = -2. * gamma * right.row(0) + p * suanpan::tensor::unit_tensor2.t();
+    right.row(2) = (1. - f) * suanpan::tensor::unit_tensor2.t();
+    right.row(3) = bulk * suanpan::tensor::unit_tensor2.t();
 
     if(!solve(left, jacobian, right)) return SUANPAN_FAIL;
 
-    trial_stress = trial_s + p * tensor::unit_tensor2;
+    trial_stress = trial_s + p * suanpan::tensor::unit_tensor2;
 
-    trial_stiffness = six_shear / denom / 3. * unit_dev_tensor - six_shear / denom * trial_s * left.row(0) + tensor::unit_tensor2 * left.row(3);
+    trial_stiffness = six_shear / denom / 3. * unit_dev_tensor - six_shear / denom * trial_s * left.row(0) + suanpan::tensor::unit_tensor2 * left.row(3);
 
     return SUANPAN_SUCCESS;
 }

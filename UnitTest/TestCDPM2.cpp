@@ -79,12 +79,12 @@ namespace suanpan::test::cdpm2 {
     // Independent evaluation of the yield function (18) of Grassl et al. (2013).
     double yield_value(const vec& stress, const double kp) {
         const DataCDPM2 data;
-        const auto deviator = tensor::dev(stress);
-        const auto s = tensor::stress::norm(deviator);
-        const auto p = tensor::mean<3>(stress);
+        const auto deviator = suanpan::tensor::dev(stress);
+        const auto s = suanpan::tensor::stress::norm(deviator);
+        const auto p = suanpan::tensor::mean<3>(stress);
 
         auto lode = 2.;
-        if(s > datum::eps) lode = 2. * std::cos(std::acos(tensor::stress::lode(deviator)) / 3.);
+        if(s > datum::eps) lode = 2. * std::cos(std::acos(suanpan::tensor::stress::lode(deviator)) / 3.);
 
         const auto square_lode = lode * lode;
         const auto square_term = data.ra * square_lode;
@@ -103,7 +103,7 @@ namespace suanpan::test::cdpm2 {
     std::pair<vec, vec> tensile_compressive_split(const vec& stress) {
         vec principal_stress;
         mat principal_direction;
-        if(!eig_sym(principal_stress, principal_direction, tensor::stress::to_tensor(stress), "std")) throw std::runtime_error("eig_sym() failed");
+        if(!eig_sym(principal_stress, principal_direction, suanpan::tensor::stress::to_tensor(stress), "std")) throw std::runtime_error("eig_sym() failed");
 
         mat tensile(3, 3, fill::zeros);
         mat compressive(3, 3, fill::zeros);
@@ -114,7 +114,7 @@ namespace suanpan::test::cdpm2 {
             else compressive += principal_stress(I) * dyad;
         }
 
-        return {tensor::stress::to_voigt(tensile), tensor::stress::to_voigt(compressive)};
+        return {suanpan::tensor::stress::to_voigt(tensile), suanpan::tensor::stress::to_voigt(compressive)};
     }
 
     void require_damage_law(const CDPM2& material) {

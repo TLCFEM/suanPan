@@ -4,6 +4,8 @@
 #include <Domain/MetaMat/MetaMat>
 #include <Toolbox/eigen_solver.h>
 
+using namespace suanpan::eigen;
+
 TEST_CASE("Generalized Eigen Solve", "[Utility][Utility.Eigen]") {
     constexpr auto N = 100;
 

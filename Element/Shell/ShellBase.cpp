@@ -126,7 +126,7 @@ mat ShellBase::transform_to_global_geometry(const mat& stiffness, const vec& res
     const vec3 x1 = coor.col(0) + displacement(span(0, 2));
     const vec3 x2 = coor.col(1) + displacement(span(6, 8));
     const vec3 x3 = coor.col(2) + displacement(span(12, 14));
-    const auto diff_triad = tensor::diff_triad(x1, x2, x3);
+    const auto diff_triad = suanpan::tensor::diff_triad(x1, x2, x3);
 
     mat left(size(stiffness), fill::zeros), right(size(stiffness), fill::zeros);
 

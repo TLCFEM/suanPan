@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/Quaternion.hpp>
 
+using suanpan::math::Quaternion;
+
 void Rotation3D::form_transformation(mat&& R) {
     const auto &R1 = R(0, 0), &R2 = R(0, 1), &R3 = R(0, 2);
     const auto &R4 = R(1, 0), &R5 = R(1, 1), &R6 = R(1, 2);

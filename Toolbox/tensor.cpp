@@ -17,7 +17,7 @@
 
 #include "tensor.h"
 
-mat tensor::isotropic_stiffness(const double modulus, const double poissons_ratio, const unsigned extra) {
+mat suanpan::tensor::isotropic_stiffness(const double modulus, const double poissons_ratio, const unsigned extra) {
     const auto shear_modulus = modulus / (2. + 2. * poissons_ratio);
     const auto lambda = shear_modulus * poissons_ratio / (.5 - poissons_ratio);
 
@@ -32,7 +32,7 @@ mat tensor::isotropic_stiffness(const double modulus, const double poissons_rati
     return stiffness;
 }
 
-mat tensor::orthotropic_stiffness(const vec& modulus, const vec& poissons_ratio) {
+mat suanpan::tensor::orthotropic_stiffness(const vec& modulus, const vec& poissons_ratio) {
     const auto& E1 = modulus(0);
     const auto& E2 = modulus(1);
     const auto& E3 = modulus(2);
@@ -62,7 +62,7 @@ mat tensor::orthotropic_stiffness(const vec& modulus, const vec& poissons_ratio)
     return stiffness;
 }
 
-mat tensor::unit_deviatoric_tensor4() {
+mat suanpan::tensor::unit_deviatoric_tensor4() {
     mat T(6, 6, fill::zeros);
 
     T(3, 3) = T(4, 4) = T(5, 5) = .5;
@@ -73,7 +73,7 @@ mat tensor::unit_deviatoric_tensor4() {
     return T;
 }
 
-mat tensor::unit_deviatoric_tensor4v2() {
+mat suanpan::tensor::unit_deviatoric_tensor4v2() {
     mat T(6, 6, fill::eye);
 
     T(span(0, 2), span(0, 2)) -= 1. / 3.;
@@ -81,7 +81,7 @@ mat tensor::unit_deviatoric_tensor4v2() {
     return T;
 }
 
-mat tensor::unit_symmetric_tensor4() {
+mat suanpan::tensor::unit_symmetric_tensor4() {
     mat T(6, 6, fill::zeros);
 
     for(auto I = 0; I < 3; ++I) T(I, I) = 1.;
@@ -95,7 +95,7 @@ mat tensor::unit_symmetric_tensor4() {
  * \param S 3D stress tensor in Voigt notation
  * \return the first invariant trace(S)
  */
-double tensor::stress::invariant1(const vec& S) {
+double suanpan::tensor::stress::invariant1(const vec& S) {
     if(S.n_elem == 3 || S.n_elem == 6) return S(0) + S(1) + S(2);
 
     throw std::invalid_argument("need a valid stress vector");
@@ -106,7 +106,7 @@ double tensor::stress::invariant1(const vec& S) {
  * \param S 3D stress tensor in Voigt notation
  * \return the second invariant 0.5*(trace(S^2)-trace(S)^2)
  */
-double tensor::stress::invariant2(const vec& S) {
+double suanpan::tensor::stress::invariant2(const vec& S) {
     if(S.n_elem == 3) return -S(0) * S(1) - S(1) * S(2) - S(2) * S(0);
     if(S.n_elem == 6) return -S(0) * S(1) - S(1) * S(2) - S(2) * S(0) + S(3) * S(3) + S(4) * S(4) + S(5) * S(5);
 
@@ -118,14 +118,14 @@ double tensor::stress::invariant2(const vec& S) {
  * \param S 3D stress tensor in Voigt notation
  * \return the third invariant det(S)
  */
-double tensor::stress::invariant3(const vec& S) {
+double suanpan::tensor::stress::invariant3(const vec& S) {
     if(S.n_elem == 3) return prod(S);
     if(S.n_elem == 6) return S(0) * S(1) * S(2) + 2. * S(3) * S(4) * S(5) - S(0) * S(4) * S(4) - S(1) * S(5) * S(5) - S(2) * S(3) * S(3);
 
     throw std::invalid_argument("need a valid stress vector");
 }
 
-double tensor::stress::lode(vec S) {
+double suanpan::tensor::stress::lode(vec S) {
     S = dev(S);
 
     if(3 == S.n_elem) return std::clamp(sqrt(54.) * prod(normalise(S)), -1., 1.);
@@ -134,7 +134,7 @@ double tensor::stress::lode(vec S) {
     throw std::invalid_argument("need a valid stress vector");
 }
 
-vec tensor::stress::lode_der(vec S) {
+vec suanpan::tensor::stress::lode_der(vec S) {
     if(6 != S.n_elem) throw std::invalid_argument("need a valid stress vector");
 
     const auto term = 2. / 3. * invariant2(S = dev(S));
@@ -147,7 +147,7 @@ vec tensor::stress::lode_der(vec S) {
  * \param E 3D strain tensor in Voigt notation
  * \return the first invariant trace(E)
  */
-double tensor::strain::invariant1(const vec& E) {
+double suanpan::tensor::strain::invariant1(const vec& E) {
     if(E.n_elem == 3 || E.n_elem == 6) return E(0) + E(1) + E(2);
 
     throw std::invalid_argument("need a valid strain vector");
@@ -158,7 +158,7 @@ double tensor::strain::invariant1(const vec& E) {
  * \param E 3D strain tensor in Voigt notation
  * \return the second invariant 0.5*(trace(E^2)-trace(E)^2)
  */
-double tensor::strain::invariant2(const vec& E) {
+double suanpan::tensor::strain::invariant2(const vec& E) {
     if(E.n_elem == 3) return -E(0) * E(1) - E(1) * E(2) - E(2) * E(0);
     if(E.n_elem == 6) return -E(0) * E(1) - E(1) * E(2) - E(2) * E(0) + .25 * (E(3) * E(3) + E(4) * E(4) + E(5) * E(5));
 
@@ -170,14 +170,14 @@ double tensor::strain::invariant2(const vec& E) {
  * \param E 3D strain tensor in Voigt notation
  * \return the third invariant det(E)
  */
-double tensor::strain::invariant3(const vec& E) {
+double suanpan::tensor::strain::invariant3(const vec& E) {
     if(E.n_elem == 3) return prod(E);
     if(E.n_elem == 6) return E(0) * E(1) * E(2) + .25 * (E(3) * E(4) * E(5) - E(0) * E(4) * E(4) - E(1) * E(5) * E(5) - E(2) * E(3) * E(3));
 
     throw std::invalid_argument("need a valid strain vector");
 }
 
-double tensor::strain::lode(vec E) {
+double suanpan::tensor::strain::lode(vec E) {
     E = dev(E);
 
     if(3 == E.n_elem) return std::clamp(sqrt(54.) * prod(normalise(E)), -1., 1.);
@@ -187,7 +187,7 @@ double tensor::strain::lode(vec E) {
 }
 
 // transform deformation gradient to green strain
-mat tensor::strain::to_green(mat&& gradient) {
+mat suanpan::tensor::strain::to_green(mat&& gradient) {
     if(gradient.n_elem == 9) {
         const mat t_gradient(gradient.memptr(), 3, 3);
         return .5 * (t_gradient.t() * t_gradient - eye(size(t_gradient)));
@@ -199,7 +199,7 @@ mat tensor::strain::to_green(mat&& gradient) {
     throw std::invalid_argument("need a valid strain vector");
 }
 
-mat tensor::strain::to_green(const mat& gradient) {
+mat suanpan::tensor::strain::to_green(const mat& gradient) {
     if(gradient.n_elem == 9) {
         const mat t_gradient(gradient.memptr(), 3, 3);
         return .5 * (t_gradient.t() * t_gradient - eye(size(t_gradient)));
@@ -211,7 +211,7 @@ mat tensor::strain::to_green(const mat& gradient) {
     throw std::invalid_argument("need a valid strain vector");
 }
 
-mat tensor::strain::to_tensor(const vec& in_strain) {
+mat suanpan::tensor::strain::to_tensor(const vec& in_strain) {
     mat out_strain;
 
     if(in_strain.n_elem == 3) {
@@ -236,7 +236,7 @@ mat tensor::strain::to_tensor(const vec& in_strain) {
     throw std::invalid_argument("need a valid stress vector");
 }
 
-vec tensor::strain::to_voigt(const mat& in_strain) {
+vec suanpan::tensor::strain::to_voigt(const mat& in_strain) {
     vec out_strain;
 
     if(in_strain.n_elem == 9) {
@@ -265,19 +265,19 @@ vec tensor::strain::to_voigt(const mat& in_strain) {
     throw std::invalid_argument("need a valid strain tensor");
 }
 
-double tensor::strain::norm(const vec& in) {
+double suanpan::tensor::strain::norm(const vec& in) {
     if(in.n_elem == 6) return sqrt(dot(norm_weight, square(in)));
     if(in.n_elem == 3) return arma::norm(in);
     throw std::invalid_argument("need a valid strain vector");
 }
 
-double tensor::strain::double_contraction(const vec& a) { return double_contraction(a, a); }
+double suanpan::tensor::strain::double_contraction(const vec& a) { return double_contraction(a, a); }
 
-double tensor::strain::double_contraction(const vec& a, const vec& b) { return dot(a % b, norm_weight); }
+double suanpan::tensor::strain::double_contraction(const vec& a, const vec& b) { return dot(a % b, norm_weight); }
 
-double tensor::strain::double_contraction(vec&& a, vec&& b) { return dot(a % b, norm_weight); }
+double suanpan::tensor::strain::double_contraction(vec&& a, vec&& b) { return dot(a % b, norm_weight); }
 
-mat tensor::stress::to_tensor(const vec& in_stress) {
+mat suanpan::tensor::stress::to_tensor(const vec& in_stress) {
     mat out_stress;
 
     if(in_stress.n_elem == 3) {
@@ -302,7 +302,7 @@ mat tensor::stress::to_tensor(const vec& in_stress) {
     throw std::invalid_argument("need a valid stress vector");
 }
 
-vec tensor::stress::to_voigt(const mat& in_stress) {
+vec suanpan::tensor::stress::to_voigt(const mat& in_stress) {
     vec out_stress;
 
     if(in_stress.n_elem == 9) {
@@ -331,19 +331,19 @@ vec tensor::stress::to_voigt(const mat& in_stress) {
     throw std::invalid_argument("need a valid stress tensor");
 }
 
-double tensor::stress::norm(const vec& in) {
+double suanpan::tensor::stress::norm(const vec& in) {
     if(in.n_elem == 6) return sqrt(dot(norm_weight, square(in)));
     if(in.n_elem == 3) return arma::norm(in);
     throw std::invalid_argument("need a valid stress vector");
 }
 
-double tensor::stress::double_contraction(const vec& a) { return double_contraction(a, a); }
+double suanpan::tensor::stress::double_contraction(const vec& a) { return double_contraction(a, a); }
 
-double tensor::stress::double_contraction(const vec& a, const vec& b) { return dot(a % b, norm_weight); }
+double suanpan::tensor::stress::double_contraction(const vec& a, const vec& b) { return dot(a % b, norm_weight); }
 
-double tensor::stress::double_contraction(vec&& a, vec&& b) { return dot(a % b, norm_weight); }
+double suanpan::tensor::stress::double_contraction(vec&& a, vec&& b) { return dot(a % b, norm_weight); }
 
-tensor::base::Base3D::Base3D(const vec3& G1, const vec3& G2, const vec3& G3)
+suanpan::tensor::base::Base3D::Base3D(const vec3& G1, const vec3& G2, const vec3& G3)
     : g1(G1)
     , g2(G2)
     , g3(G3) {
@@ -352,21 +352,21 @@ tensor::base::Base3D::Base3D(const vec3& G1, const vec3& G2, const vec3& G3)
     g.col(2) = g3;
 }
 
-std::tuple<vec3, vec3, vec3> tensor::base::Base3D::to_inverse() const {
+std::tuple<vec3, vec3, vec3> suanpan::tensor::base::Base3D::to_inverse() const {
     const mat gmn = g * inv(g.t() * g);
 
     return std::make_tuple(gmn.col(0), gmn.col(1), gmn.col(2));
 }
 
-vec3 tensor::base::unit_norm(const vec3& a1, const vec3& a2) { return normalise(cross(a1, a2)); }
+vec3 suanpan::tensor::base::unit_norm(const vec3& a1, const vec3& a2) { return normalise(cross(a1, a2)); }
 
 // takes an arbitrary vector v and compute the differentiation of normalise(v).
-mat tensor::diff_unit(const vec& v) {
+mat suanpan::tensor::diff_unit(const vec& v) {
     const auto n = normalise(v);
     return (eye(v.n_elem, v.n_elem) - n * n.t()) / norm(v);
 }
 
-mat tensor::diff_triad(const vec3& x1, const vec3& x2, const vec3& x3) {
+mat suanpan::tensor::diff_triad(const vec3& x1, const vec3& x2, const vec3& x3) {
     const vec3 e1 = x2 - x1;
     const vec3 e2 = x3 - x1;
     const vec3 e3 = cross(e1, e2);
@@ -376,16 +376,16 @@ mat tensor::diff_triad(const vec3& x1, const vec3& x2, const vec3& x3) {
     const mat dn1dx1 = -dn1;
 
     const mat dn3 = diff_unit(e3);
-    const mat dn3de2 = dn3 * transform::skew_symm(e1);
-    const mat dn3de1 = dn3 * transform::skew_symm(-e2);
+    const mat dn3de2 = dn3 * suanpan::transform::skew_symm(e1);
+    const mat dn3de1 = dn3 * suanpan::transform::skew_symm(-e2);
 
     const mat dn3dx1 = -dn3de2 - dn3de1;
     const auto& dn3dx2 = dn3de1;
     const auto& dn3dx3 = dn3de2;
 
     // const vec3 n2 = cross(n3, n1);
-    const mat dn2dn1 = transform::skew_symm(normalise(e3));
-    const mat dn2dn3 = transform::skew_symm(-normalise(e1));
+    const mat dn2dn1 = suanpan::transform::skew_symm(normalise(e3));
+    const mat dn2dn3 = suanpan::transform::skew_symm(-normalise(e1));
 
     mat triad(9, 9, fill::none);
     static constexpr span a{0, 2}, b{3, 5}, c{6, 8};
@@ -433,7 +433,7 @@ static void orthotropic_projection(const vec& yield_stress, mat& proj_a, mat& pr
  * \param proj_a P matrix
  * \param proj_b q vector
  */
-void transform::tsai_wu_projection(const vec& yield_stress, mat& proj_a, mat& proj_b) {
+void suanpan::transform::tsai_wu_projection(const vec& yield_stress, mat& proj_a, mat& proj_b) {
     // S(0) = \sigma_{11}^t    S(1) = \sigma_{11}^c
     // S(2) = \sigma_{22}^t    S(3) = \sigma_{22}^c
     // S(4) = \sigma_{33}^t    S(5) = \sigma_{33}^c
@@ -456,7 +456,7 @@ void transform::tsai_wu_projection(const vec& yield_stress, mat& proj_a, mat& pr
  * \param proj_a P matrix
  * \param proj_b q vector
  */
-void transform::hoffman_projection(const vec& yield_stress, mat& proj_a, mat& proj_b) {
+void suanpan::transform::hoffman_projection(const vec& yield_stress, mat& proj_a, mat& proj_b) {
     // S(0) = \sigma_{11}^t    S(1) = \sigma_{11}^c
     // S(2) = \sigma_{22}^t    S(3) = \sigma_{22}^c
     // S(4) = \sigma_{33}^t    S(5) = \sigma_{33}^c
@@ -473,7 +473,7 @@ void transform::hoffman_projection(const vec& yield_stress, mat& proj_a, mat& pr
     proj_a(2, 0) = proj_a(0, 2) = T2 - T3 - T1;
 }
 
-mat transform::hill_projection(const double S1, const double S2, const double S3, const double S4, const double S5, const double S6) {
+mat suanpan::transform::hill_projection(const double S1, const double S2, const double S3, const double S4, const double S5, const double S6) {
     mat hill(6, 6, fill::zeros);
 
     const auto F1 = 2. / S1 / S1;
@@ -494,9 +494,9 @@ mat transform::hill_projection(const double S1, const double S2, const double S3
     return hill;
 }
 
-double transform::atan2(const vec& direction_cosine) { return std::atan2(direction_cosine(1), direction_cosine(0)); }
+double suanpan::transform::atan2(const vec& direction_cosine) { return std::atan2(direction_cosine(1), direction_cosine(0)); }
 
-mat transform::compute_jacobian_nominal_to_principal(const mat& in) {
+mat suanpan::transform::compute_jacobian_nominal_to_principal(const mat& in) {
     if(9 == in.n_elem) {
         mat out(3, 6);
 
@@ -530,7 +530,7 @@ mat transform::compute_jacobian_nominal_to_principal(const mat& in) {
     throw std::invalid_argument("need a valid tensor");
 }
 
-mat transform::compute_jacobian_principal_to_nominal(const mat& in) {
+mat suanpan::transform::compute_jacobian_principal_to_nominal(const mat& in) {
     if(9 == in.n_elem) {
         mat out(6, 3);
 
@@ -564,7 +564,7 @@ mat transform::compute_jacobian_principal_to_nominal(const mat& in) {
     throw std::invalid_argument("need a valid tensor");
 }
 
-vec transform::triangle::to_area_coordinate(const vec& g_coord, const mat& nodes) {
+vec suanpan::transform::triangle::to_area_coordinate(const vec& g_coord, const mat& nodes) {
     suanpan_assert([&] { if(nodes.n_cols != 2 || nodes.n_rows != 3) throw std::invalid_argument("need 3 by 2 mat"); });
 
     vec a_coord(3);
@@ -579,13 +579,13 @@ vec transform::triangle::to_area_coordinate(const vec& g_coord, const mat& nodes
     return solve(element_coor, a_coord);
 }
 
-double transform::strain::angle(const vec& strain) {
+double suanpan::transform::strain::angle(const vec& strain) {
     suanpan_assert([&] { if(strain.n_elem != 3) throw std::invalid_argument("need 2D strain in Voigt form"); });
 
     return .5 * std::atan2(strain(2), strain(0) - strain(1));
 }
 
-mat transform::strain::trans(const double angle) {
+mat suanpan::transform::strain::trans(const double angle) {
     const auto sin_angle = sin(2. * angle);
     const auto cos_angle = cos(2. * angle);
 
@@ -599,7 +599,7 @@ mat transform::strain::trans(const double angle) {
     return trans;
 }
 
-vec transform::strain::principal(const vec& strain) {
+vec suanpan::transform::strain::principal(const vec& strain) {
     const auto tmp_a = .5 * (strain(0) + strain(1));
     const auto tmp_b = .5 * std::hypot(strain(0) - strain(1), strain(2));
 
@@ -611,15 +611,15 @@ vec transform::strain::principal(const vec& strain) {
     return p_strain;
 }
 
-vec transform::strain::rotate(const vec& strain, const double theta) {
+vec suanpan::transform::strain::rotate(const vec& strain, const double theta) {
     suanpan_assert([&] { if(strain.n_elem != 3) throw std::invalid_argument("need 2D strain in Voigt form"); });
 
     return trans(theta) * strain;
 }
 
-double transform::stress::angle(const vec& stress) { return .5 * std::atan2(2. * stress(2), stress(0) - stress(1)); }
+double suanpan::transform::stress::angle(const vec& stress) { return .5 * std::atan2(2. * stress(2), stress(0) - stress(1)); }
 
-mat transform::stress::trans(const double angle) {
+mat suanpan::transform::stress::trans(const double angle) {
     const auto sin_angle = sin(2. * angle);
     const auto cos_angle = cos(2. * angle);
 
@@ -633,7 +633,7 @@ mat transform::stress::trans(const double angle) {
     return trans;
 }
 
-vec transform::stress::principal(const vec& stress) {
+vec suanpan::transform::stress::principal(const vec& stress) {
     const auto tmp_a = .5 * (stress(0) + stress(1));
     const auto tmp_b = .5 * std::hypot(stress(0) - stress(1), 2. * stress(2));
 
@@ -645,26 +645,26 @@ vec transform::stress::principal(const vec& stress) {
     return p_stress;
 }
 
-vec transform::stress::rotate(const vec& stress, const double theta) { return trans(theta) * stress; }
+vec suanpan::transform::stress::rotate(const vec& stress, const double theta) { return trans(theta) * stress; }
 
-mat66 transform::stress::eigen_to_tensor_base(const mat& eig_vec) {
+mat66 suanpan::transform::stress::eigen_to_tensor_base(const mat& eig_vec) {
     const mat n12 = eig_vec.col(0) * eig_vec.col(1).t();
     const mat n23 = eig_vec.col(1) * eig_vec.col(2).t();
     const mat n31 = eig_vec.col(2) * eig_vec.col(0).t();
 
     mat66 pij(fill::none);
 
-    pij.col(0) = tensor::stress::to_voigt(eig_vec.col(0) * eig_vec.col(0).t());
-    pij.col(1) = tensor::stress::to_voigt(eig_vec.col(1) * eig_vec.col(1).t());
-    pij.col(2) = tensor::stress::to_voigt(eig_vec.col(2) * eig_vec.col(2).t());
-    pij.col(3) = tensor::stress::to_voigt(.5 * (n12 + n12.t()));
-    pij.col(4) = tensor::stress::to_voigt(.5 * (n23 + n23.t()));
-    pij.col(5) = tensor::stress::to_voigt(.5 * (n31 + n31.t()));
+    pij.col(0) = suanpan::tensor::stress::to_voigt(eig_vec.col(0) * eig_vec.col(0).t());
+    pij.col(1) = suanpan::tensor::stress::to_voigt(eig_vec.col(1) * eig_vec.col(1).t());
+    pij.col(2) = suanpan::tensor::stress::to_voigt(eig_vec.col(2) * eig_vec.col(2).t());
+    pij.col(3) = suanpan::tensor::stress::to_voigt(.5 * (n12 + n12.t()));
+    pij.col(4) = suanpan::tensor::stress::to_voigt(.5 * (n23 + n23.t()));
+    pij.col(5) = suanpan::tensor::stress::to_voigt(.5 * (n31 + n31.t()));
 
     return pij;
 }
 
-vec transform::stress::eigen_to_tensile_stress(const vec& principal_stress, const mat& principal_direction) {
+vec suanpan::transform::stress::eigen_to_tensile_stress(const vec& principal_stress, const mat& principal_direction) {
     vec principal_tensile_stress(principal_stress.n_elem, fill::zeros);
     for(uword I{0}; I < principal_stress.n_elem; ++I)
         if(principal_stress(I) > 0.) principal_tensile_stress(I) = principal_stress(I);
@@ -684,7 +684,7 @@ static vec3 tensile_fraction(const vec& eig_val) {
     return {compute(0, 1), compute(1, 2), compute(2, 0)};
 }
 
-std::pair<mat66, mat66> transform::stress::eigen_to_tensile_derivative(const vec& principal_stress, const mat& principal_direction) {
+std::pair<mat66, mat66> suanpan::transform::stress::eigen_to_tensile_derivative(const vec& principal_stress, const mat& principal_direction) {
     const auto pnn = eigen_to_tensor_base(principal_direction);
 
     const uvec pattern = find(principal_stress > 0.);
@@ -698,7 +698,7 @@ std::pair<mat66, mat66> transform::stress::eigen_to_tensile_derivative(const vec
     return {std::move(eigen_projector), std::move(eigen_derivative)};
 }
 
-std::pair<mat66, mat66> transform::stress::eigen_to_transformed_derivative(const vec& principal_stress, const mat& principal_direction, const mat66& transformation_t, const mat66& transformation_c) {
+std::pair<mat66, mat66> suanpan::transform::stress::eigen_to_transformed_derivative(const vec& principal_stress, const mat& principal_direction, const mat66& transformation_t, const mat66& transformation_c) {
     const auto [projector_t, derivative_t] = eigen_to_tensile_derivative(principal_stress, principal_direction);
 
     const mat66 transformation_diff = transformation_t - transformation_c;
@@ -706,7 +706,7 @@ std::pair<mat66, mat66> transform::stress::eigen_to_transformed_derivative(const
     return {transformation_diff * projector_t + transformation_c, transformation_diff * derivative_t};
 }
 
-mat transform::beam::global_to_local(const double cos, const double sin, const double length) {
+mat suanpan::transform::beam::global_to_local(const double cos, const double sin, const double length) {
     mat trans_mat(3, 6, fill::zeros);
 
     trans_mat(0, 0) = -(trans_mat(0, 3) = cos);
@@ -724,7 +724,7 @@ mat transform::beam::global_to_local(const double cos, const double sin, const d
  * \param length the length of the member
  * \return a matrix that transforms global quantities to local quantities with rigid body motions removed
  */
-mat transform::beam::global_to_local(const vec& direction_cosine, const double length) {
+mat suanpan::transform::beam::global_to_local(const vec& direction_cosine, const double length) {
     if(direction_cosine.n_elem == 2) return global_to_local(direction_cosine(0), direction_cosine(1), length);
     throw std::logic_error("direction cosine must contains two or three elements.\n");
 }

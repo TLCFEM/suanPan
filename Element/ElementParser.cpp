@@ -23,6 +23,13 @@
 #include <Element/Element>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::ignore_whitespace;
+using suanpan::is_equal;
+using suanpan::is_true;
+
 namespace {
     //
     // elements
@@ -2101,217 +2108,219 @@ namespace {
     }
 } // namespace
 
-int create_new_element(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string element_id;
-    if(!get_input(command, element_id)) {
-        suanpan_error("A valid element type is required.\n");
+namespace suanpan::parser {
+    int create_new_element(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string element_id;
+        if(!get_input(command, element_id)) {
+            suanpan_error("A valid element type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Element> new_element = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Element>&, std::istringstream&, unsigned)> registry{
+            {"Allman", new_allman},
+            {"B21", new_b21<0>},
+            {"B21EH", new_b21<2>},
+            {"B21EL", new_b21<1>},
+            {"B21H", new_b21h},
+            {"B31", new_b31<false>},
+            {"B31OS", new_b31<true>},
+            {"C3D4", new_c3d4},
+            {"C3D8", new_c3d8<false>},
+            {"C3D8I", new_c3d8i},
+            {"C3D8R", new_c3d8<true>},
+            {"C3D20", new_c3d20},
+            {"CAX3", new_cax3},
+            {"CAX4", new_cax4},
+            {"CAX8", new_cax8},
+            {"CIN3D8", new_cin3d8},
+            {"CINP4", new_cinp4},
+            {"Contact2D", new_contact2d},
+            {"Contact3D", new_contact3d},
+            {"CP3", new_cp3},
+            {"CP4", new_cp4<false>},
+            {"CP4I", new_cp4i},
+            {"CP4R", new_cp4<true>},
+            {"CP5", new_cp5},
+            {"CP6", new_cp6},
+            {"CP7", new_cp7},
+            {"CP8", new_cp8},
+            {"CPE8", new_cpe8},
+            {"CPE8R", new_cpe8r},
+            {"CPS8", new_cp8},
+            {"CSMQ4", new_csmq<4>},
+            {"CSMQ5", new_csmq<5>},
+            {"CSMQ6", new_csmq<6>},
+            {"CSMQ7", new_csmq<7>},
+            {"CSMQ8", new_csmq<8>},
+            {"CSMT3", new_csmt3},
+            {"CSMT6", new_csmt6},
+            {"Damper01", new_damper01<2>},
+            {"Damper02", new_damper02<2>},
+            {"Damper03", new_damper01<3>},
+            {"Damper04", new_damper02<3>},
+            {"Damper05", new_damper05<2>},
+            {"Damper06", new_damper05<3>},
+            {"DC3D4", new_dc3d4<false>},
+            {"DC3D4M", new_dc3d4<true>},
+            {"DC3D8", new_dc3d8<false>},
+            {"DC3D8M", new_dc3d8<true>},
+            {"DCP3", new_dcp3<false>},
+            {"DCP3M", new_dcp3<true>},
+            {"DCP4", new_dcp4<false>},
+            {"DCP4M", new_dcp4<true>},
+            {"DKT3", new_dkt3},
+            {"DKT4", new_dkt4},
+            {"DKTS3", new_dkts3},
+            {"EB21", new_eb21},
+            {"EB31OS", new_eb31os},
+            {"Embedded2D", new_embedded<2u>},
+            {"Embedded3D", new_embedded<3u>},
+            {"F21", new_f21},
+            {"F21H", new_f21h},
+            {"F31", new_f31},
+            {"GCMQ", new_gcmq},
+            {"GCMQG", new_gcmq<false, 'G'>},
+            {"GCMQI", new_gcmq<false, 'I'>},
+            {"GCMQL", new_gcmq<false, 'L'>},
+            {"GQ12", new_gq12},
+            {"Joint", new_joint},
+            {"Mass", new_mass<3>},
+            {"Mass2D", new_mass<2>},
+            {"Mass3D", new_mass<3>},
+            {"MassPoint2D", new_masspoint<2>},
+            {"MassPoint3D", new_masspoint<3>},
+            {"Mindlin", new_mindlin},
+            {"MVLEM", new_mvlem},
+            {"NMB21", new_nmb21<0>},
+            {"NMB21EH", new_nmb21<2>},
+            {"NMB21EL", new_nmb21<1>},
+            {"NMB31", new_nmb31},
+            {"NonlocalC3D8", new_nonlocalc3d8},
+            {"NonlocalCP4", new_nonlocalcp4},
+            {"PatchCube", new_patchcube},
+            {"PatchQuad", new_patchquad},
+            {"PCPE4DC", new_pcpedc<4>},
+            {"PCPE4UC", new_pcpeuc<4>},
+            {"PCPE8DC", new_pcpedc<8>},
+            {"PCPE8UC", new_pcpeuc<8>},
+            {"PS", new_ps},
+            {"QE2", new_qe2},
+            {"S4", new_s4},
+            {"SGCMQG", new_gcmq<true, 'G'>},
+            {"SGCMQI", new_gcmq<true, 'I'>},
+            {"SGCMQL", new_gcmq<true, 'L'>},
+            {"SGCMS", new_sgcms},
+            {"SingleSection2D", new_singlesection<SingleSection2D>},
+            {"SingleSection3D", new_singlesection<SingleSection3D>},
+            {"SphericalParticle2D", new_sphericalparticle<2u>},
+            {"SphericalParticle3D", new_sphericalparticle<3u>},
+            {"Spring01", new_spring01},
+            {"Spring02", new_spring02},
+            {"T2D2", new_t2d2},
+            {"T2D2S", new_t2d2s},
+            {"T3D2", new_t3d2},
+            {"T3D2S", new_t3d2s},
+            {"Tie", new_tie},
+            {"TranslationConnector2D", new_translationconnector<2u>},
+            {"TranslationConnector3D", new_translationconnector<3u>},
+        };
+
+        if(const auto factory = registry.fetch(element_id); nullptr != factory) factory(new_element, command, tag);
+        else suanpan::external::object(new_element, domain, element_id, command, tag);
+
+        if(nullptr == new_element || !domain->insert(std::move(new_element)))
+            suanpan_error("Fail to create new element via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
+    int create_new_mass(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Element> new_mass = nullptr;
+
+        new_global_mass(new_mass, command, tag);
+
+        if(nullptr == new_mass || !domain->insert(std::move(new_mass)))
+            suanpan_error("Fail to create new mass via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    unique_ptr<Element> new_element = nullptr;
+    int create_new_modifier(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string modifier_type;
+        if(!get_input(command, modifier_type)) {
+            suanpan_error("A valid modifier type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    static const TokenRegistry<void (*)(unique_ptr<Element>&, std::istringstream&, unsigned)> registry{
-        {"Allman", new_allman},
-        {"B21", new_b21<0>},
-        {"B21EH", new_b21<2>},
-        {"B21EL", new_b21<1>},
-        {"B21H", new_b21h},
-        {"B31", new_b31<false>},
-        {"B31OS", new_b31<true>},
-        {"C3D4", new_c3d4},
-        {"C3D8", new_c3d8<false>},
-        {"C3D8I", new_c3d8i},
-        {"C3D8R", new_c3d8<true>},
-        {"C3D20", new_c3d20},
-        {"CAX3", new_cax3},
-        {"CAX4", new_cax4},
-        {"CAX8", new_cax8},
-        {"CIN3D8", new_cin3d8},
-        {"CINP4", new_cinp4},
-        {"Contact2D", new_contact2d},
-        {"Contact3D", new_contact3d},
-        {"CP3", new_cp3},
-        {"CP4", new_cp4<false>},
-        {"CP4I", new_cp4i},
-        {"CP4R", new_cp4<true>},
-        {"CP5", new_cp5},
-        {"CP6", new_cp6},
-        {"CP7", new_cp7},
-        {"CP8", new_cp8},
-        {"CPE8", new_cpe8},
-        {"CPE8R", new_cpe8r},
-        {"CPS8", new_cp8},
-        {"CSMQ4", new_csmq<4>},
-        {"CSMQ5", new_csmq<5>},
-        {"CSMQ6", new_csmq<6>},
-        {"CSMQ7", new_csmq<7>},
-        {"CSMQ8", new_csmq<8>},
-        {"CSMT3", new_csmt3},
-        {"CSMT6", new_csmt6},
-        {"Damper01", new_damper01<2>},
-        {"Damper02", new_damper02<2>},
-        {"Damper03", new_damper01<3>},
-        {"Damper04", new_damper02<3>},
-        {"Damper05", new_damper05<2>},
-        {"Damper06", new_damper05<3>},
-        {"DC3D4", new_dc3d4<false>},
-        {"DC3D4M", new_dc3d4<true>},
-        {"DC3D8", new_dc3d8<false>},
-        {"DC3D8M", new_dc3d8<true>},
-        {"DCP3", new_dcp3<false>},
-        {"DCP3M", new_dcp3<true>},
-        {"DCP4", new_dcp4<false>},
-        {"DCP4M", new_dcp4<true>},
-        {"DKT3", new_dkt3},
-        {"DKT4", new_dkt4},
-        {"DKTS3", new_dkts3},
-        {"EB21", new_eb21},
-        {"EB31OS", new_eb31os},
-        {"Embedded2D", new_embedded<2u>},
-        {"Embedded3D", new_embedded<3u>},
-        {"F21", new_f21},
-        {"F21H", new_f21h},
-        {"F31", new_f31},
-        {"GCMQ", new_gcmq},
-        {"GCMQG", new_gcmq<false, 'G'>},
-        {"GCMQI", new_gcmq<false, 'I'>},
-        {"GCMQL", new_gcmq<false, 'L'>},
-        {"GQ12", new_gq12},
-        {"Joint", new_joint},
-        {"Mass", new_mass<3>},
-        {"Mass2D", new_mass<2>},
-        {"Mass3D", new_mass<3>},
-        {"MassPoint2D", new_masspoint<2>},
-        {"MassPoint3D", new_masspoint<3>},
-        {"Mindlin", new_mindlin},
-        {"MVLEM", new_mvlem},
-        {"NMB21", new_nmb21<0>},
-        {"NMB21EH", new_nmb21<2>},
-        {"NMB21EL", new_nmb21<1>},
-        {"NMB31", new_nmb31},
-        {"NonlocalC3D8", new_nonlocalc3d8},
-        {"NonlocalCP4", new_nonlocalcp4},
-        {"PatchCube", new_patchcube},
-        {"PatchQuad", new_patchquad},
-        {"PCPE4DC", new_pcpedc<4>},
-        {"PCPE4UC", new_pcpeuc<4>},
-        {"PCPE8DC", new_pcpedc<8>},
-        {"PCPE8UC", new_pcpeuc<8>},
-        {"PS", new_ps},
-        {"QE2", new_qe2},
-        {"S4", new_s4},
-        {"SGCMQG", new_gcmq<true, 'G'>},
-        {"SGCMQI", new_gcmq<true, 'I'>},
-        {"SGCMQL", new_gcmq<true, 'L'>},
-        {"SGCMS", new_sgcms},
-        {"SingleSection2D", new_singlesection<SingleSection2D>},
-        {"SingleSection3D", new_singlesection<SingleSection3D>},
-        {"SphericalParticle2D", new_sphericalparticle<2u>},
-        {"SphericalParticle3D", new_sphericalparticle<3u>},
-        {"Spring01", new_spring01},
-        {"Spring02", new_spring02},
-        {"T2D2", new_t2d2},
-        {"T2D2S", new_t2d2s},
-        {"T3D2", new_t3d2},
-        {"T3D2S", new_t3d2s},
-        {"Tie", new_tie},
-        {"TranslationConnector2D", new_translationconnector<2u>},
-        {"TranslationConnector3D", new_translationconnector<3u>},
-    };
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    if(const auto factory = registry.fetch(element_id); nullptr != factory) factory(new_element, command, tag);
-    else external_module::object(new_element, domain, element_id, command, tag);
+        unique_ptr<Modifier> new_modifier = nullptr;
 
-    if(nullptr == new_element || !domain->insert(std::move(new_element)))
-        suanpan_error("Fail to create new element via \"{}\".\n", command.str());
+        static const TokenRegistry<void (*)(unique_ptr<Modifier>&, std::istringstream&, unsigned)> registry{
+            {"LumpedSimple", new_lumped_simple},
+            {"LumpedScale", new_lumped_scale},
+            {"Rayleigh", new_rayleigh_modifier},
+            {"ElementalLee", new_elemental_lee},
+            {"LinearViscosity", new_linear_viscosity},
+            {"ElementalModal", new_elemental_modal},
+            {"ElementalNonviscous", new_elemental_nonviscous<false>},
+            {"ElementalNonviscousGroup", new_elemental_nonviscous<true>},
+        };
 
-    return SUANPAN_SUCCESS;
-}
+        if(const auto factory = registry.fetch(modifier_type); nullptr != factory) factory(new_modifier, command, tag);
+        else suanpan::external::object(new_modifier, domain, modifier_type, command, tag);
 
-int create_new_mass(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
+        if(nullptr == new_modifier || !domain->insert(std::move(new_modifier)))
+            suanpan_error("Fail to create new modifier via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    unique_ptr<Element> new_mass = nullptr;
+    int create_new_orientation(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string file_type;
+        if(!get_input(command, file_type)) {
+            suanpan_error("A valid type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    new_global_mass(new_mass, command, tag);
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    if(nullptr == new_mass || !domain->insert(std::move(new_mass)))
-        suanpan_error("Fail to create new mass via \"{}\".\n", command.str());
+        unique_ptr<Orientation> new_orientation = nullptr;
 
-    return SUANPAN_SUCCESS;
-}
+        static const TokenRegistry<void (*)(unique_ptr<Orientation>&, std::istringstream&, unsigned)> registry{
+            {"B3DL", new_orientation_object<B3DL>},
+            {"B3DC", new_orientation_object<B3DC>},
+            {"B3DOSL", new_orientation_object<B3DOSL>},
+            {"B3DOSC", new_orientation_object<B3DOSC>},
+        };
 
-int create_new_modifier(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string modifier_type;
-    if(!get_input(command, modifier_type)) {
-        suanpan_error("A valid modifier type is required.\n");
+        if(const auto factory = registry.fetch(file_type); nullptr != factory) factory(new_orientation, command, tag);
+
+        if(nullptr == new_orientation || !domain->insert(std::move(new_orientation)))
+            suanpan_error("Fail to create new orientation via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Modifier> new_modifier = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Modifier>&, std::istringstream&, unsigned)> registry{
-        {"LumpedSimple", new_lumped_simple},
-        {"LumpedScale", new_lumped_scale},
-        {"Rayleigh", new_rayleigh_modifier},
-        {"ElementalLee", new_elemental_lee},
-        {"LinearViscosity", new_linear_viscosity},
-        {"ElementalModal", new_elemental_modal},
-        {"ElementalNonviscous", new_elemental_nonviscous<false>},
-        {"ElementalNonviscousGroup", new_elemental_nonviscous<true>},
-    };
-
-    if(const auto factory = registry.fetch(modifier_type); nullptr != factory) factory(new_modifier, command, tag);
-    else external_module::object(new_modifier, domain, modifier_type, command, tag);
-
-    if(nullptr == new_modifier || !domain->insert(std::move(new_modifier)))
-        suanpan_error("Fail to create new modifier via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
-
-int create_new_orientation(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string file_type;
-    if(!get_input(command, file_type)) {
-        suanpan_error("A valid type is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Orientation> new_orientation = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Orientation>&, std::istringstream&, unsigned)> registry{
-        {"B3DL", new_orientation_object<B3DL>},
-        {"B3DC", new_orientation_object<B3DC>},
-        {"B3DOSL", new_orientation_object<B3DOSL>},
-        {"B3DOSC", new_orientation_object<B3DOSC>},
-    };
-
-    if(const auto factory = registry.fetch(file_type); nullptr != factory) factory(new_orientation, command, tag);
-
-    if(nullptr == new_orientation || !domain->insert(std::move(new_orientation)))
-        suanpan_error("Fail to create new orientation via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
+} // namespace suanpan::parser

@@ -203,10 +203,8 @@ inline auto& SUANPAN_CFTL = std::cout;
 #define ARMA_CERR_STREAM SUANPAN_COUT
 
 #include <armadillo/arma>
-using namespace arma;
 
-#include <filesystem>
-namespace fs = std::filesystem;
+using namespace arma;
 
 #ifdef SUANPAN_DISTRIBUTED
 #include <mpl/mpl.hpp>

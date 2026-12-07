@@ -70,8 +70,8 @@ int CSMT6::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec = ele_coor(span(0, 2), span(1, 2)).t() * vec{plan(I, 0), plan(I, 1), plan(I, 2)};
-        const rowvec n = shape::triangle(t_vec, 0) * inv_coor;
-        const mat pnpxy = shape::triangle(t_vec, 1) * inv_coor;
+        const rowvec n = suanpan::shape::triangle(t_vec, 0) * inv_coor;
+        const mat pnpxy = suanpan::shape::triangle(t_vec, 1) * inv_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), area * plan(I, 3) * thickness, material_proto->unique_copy());
 
         c_pt.m_couple = std::make_unique<IsotropicCouple>(elastic_modulus, poissons_ratio, characteristic_length);
@@ -94,7 +94,7 @@ int CSMT6::initialize(const shared_ptr<DomainBase>& D) {
 
         const mat location = (n * ele_coor.cols(1, 2)).eval();
 
-        const mat phi_a = shape::linear_stress(location(0), location(1));
+        const mat phi_a = suanpan::shape::linear_stress(location(0), location(1));
         const mat phi_b = solve(c_pt.m_material->get_initial_stiffness(), phi_a);
 
         E1 += c_pt.weight * phi_r.t() * c_pt.m_couple->get_initial_stiffness() * phi_r;
@@ -130,7 +130,7 @@ int CSMT6::initialize(const shared_ptr<DomainBase>& D) {
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
         for(const auto& I : int_pt) {
-            const mat n_int = shape::triangle(I.coor, 0) * inv_coor;
+            const mat n_int = suanpan::shape::triangle(I.coor, 0) * inv_coor;
             const auto t_factor = t_density * I.weight;
             for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
                 for(auto K = J, M = L; K < m_node; ++K, M += m_dof) initial_mass(L, M) += t_factor * n_int(J) * n_int(K);
@@ -144,7 +144,7 @@ int CSMT6::initialize(const shared_ptr<DomainBase>& D) {
 
     body_force.zeros(m_size, m_dof);
     for(const auto& I : int_pt) {
-        const mat n_int = I.weight * shape::triangle(I.coor, 0) * inv_coor;
+        const mat n_int = I.weight * suanpan::shape::triangle(I.coor, 0) * inv_coor;
         for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
             for(uword K{0}; K < m_dof; ++K) body_force(L + K, K) += n_int(J);
     }

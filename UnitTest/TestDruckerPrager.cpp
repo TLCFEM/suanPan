@@ -202,7 +202,7 @@ TEST_CASE("BilinearDP Apex Return", "[Material][Material.DruckerPrager]") {
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::stress::norm(tensor::dev(material->get_trial_stress())) < 1E-10);
+        REQUIRE(suanpan::tensor::stress::norm(suanpan::tensor::dev(material->get_trial_stress())) < 1E-10);
         material->commit_status();
         REQUIRE(plastic_strain(*material) > 0.);
     }
@@ -214,7 +214,7 @@ TEST_CASE("BilinearDP Apex Return", "[Material][Material.DruckerPrager]") {
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::stress::norm(tensor::dev(material->get_trial_stress())) < 1E-10);
+        REQUIRE(suanpan::tensor::stress::norm(suanpan::tensor::dev(material->get_trial_stress())) < 1E-10);
         material->commit_status();
         REQUIRE(plastic_strain(*material) > 0.);
     }

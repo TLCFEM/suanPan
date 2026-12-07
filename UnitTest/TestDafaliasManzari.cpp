@@ -94,7 +94,7 @@ TEST_CASE("DafaliasManzari Small Strain Response", "[Material][Material.Dafalias
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::mean<3>(material->get_trial_stress()) < 0.);
+        REQUIRE(suanpan::tensor::mean<3>(material->get_trial_stress()) < 0.);
     }
 
     SECTION("Elastic Shear") {
@@ -104,7 +104,7 @@ TEST_CASE("DafaliasManzari Small Strain Response", "[Material][Material.Dafalias
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::stress::norm(tensor::dev(material->get_trial_stress())) > 0.);
+        REQUIRE(suanpan::tensor::stress::norm(suanpan::tensor::dev(material->get_trial_stress())) > 0.);
     }
 }
 
@@ -158,7 +158,7 @@ TEST_CASE("DafaliasManzari Tension Cap", "[Material][Material.DafaliasManzari]")
         REQUIRE(material->get_trial_stiffness().is_finite());
         // the cap is regularised with the isotropic floor stiffness, so a small
         // elastic pressure O(gi*tr(eps)) remains; the tangent must keep full rank
-        REQUIRE(std::fabs(tensor::mean<3>(material->get_trial_stress())) < 2E1);
+        REQUIRE(std::fabs(suanpan::tensor::mean<3>(material->get_trial_stress())) < 2E1);
         REQUIRE(arma::rank(material->get_trial_stiffness()) == 6);
     }
 
@@ -173,7 +173,7 @@ TEST_CASE("DafaliasManzari Tension Cap", "[Material][Material.DafaliasManzari]")
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(std::fabs(tensor::mean<3>(material->get_trial_stress())) < 1.);
+        REQUIRE(std::fabs(suanpan::tensor::mean<3>(material->get_trial_stress())) < 1.);
         REQUIRE(arma::rank(material->get_trial_stiffness()) == 6);
     }
 }

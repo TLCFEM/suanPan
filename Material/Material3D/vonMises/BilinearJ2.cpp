@@ -20,14 +20,14 @@
 #include <Toolbox/tensor.h>
 
 const double BilinearJ2::root_two_third = sqrt(two_third);
-const mat BilinearJ2::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat BilinearJ2::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 BilinearJ2::BilinearJ2(const unsigned T, const double E, const double V, const double Y, const double H, const double B, const double R)
     : DataBilinearJ2{.elastic_modulus = fabs(E), .poissons_ratio = V, .yield_stress = fabs(Y), .hardening_ratio = H, .beta = B}
     , Material3D(T, R) {}
 
 int BilinearJ2::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(7);
 
@@ -49,9 +49,9 @@ int BilinearJ2::update_trial_status(const vec& t_strain) {
     auto& plastic_strain = trial_history(0);
     vec back_stress(&trial_history(1), 6, false, true);
 
-    const vec shifted_stress = tensor::dev(trial_stress) - back_stress;
+    const vec shifted_stress = suanpan::tensor::dev(trial_stress) - back_stress;
 
-    const auto norm_shifted_stress = tensor::stress::norm(shifted_stress);
+    const auto norm_shifted_stress = suanpan::tensor::stress::norm(shifted_stress);
 
     const auto yield_surf = yield_stress + isotropic_modulus * plastic_strain;
 

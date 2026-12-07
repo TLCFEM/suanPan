@@ -19,14 +19,14 @@
 
 #include <Toolbox/tensor.h>
 
-const mat Subloading::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat Subloading::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 Subloading::Subloading(const unsigned T, DataSubloading&& D, const double R)
     : DataSubloading{std::move(D)}
     , Material3D(T, R) { access::rw(tolerance) = 1E-13; }
 
 int Subloading::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic, poisson);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic, poisson);
 
     initialize_history(15);
 
@@ -38,7 +38,7 @@ unique_ptr<Material> Subloading::unique_copy() { return std::make_unique<Subload
 int Subloading::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;
 
-    const auto norm_incre_strain = tensor::strain::norm(incre_strain);
+    const auto norm_incre_strain = suanpan::tensor::strain::norm(incre_strain);
     if(norm_incre_strain <= datum::eps) return SUANPAN_SUCCESS;
 
     trial_stress = current_stress + (trial_stiffness = initial_stiffness) * incre_strain;
@@ -54,7 +54,7 @@ int Subloading::update_trial_status(const vec& t_strain) {
     vec na(&trial_history(3), 6, false, true);
     vec nd(&trial_history(9), 6, false, true);
 
-    const vec trial_s = tensor::dev(trial_stress);
+    const vec trial_s = suanpan::tensor::dev(trial_stress);
 
     iteration = 0.;
     auto gamma = 0., ref_error = 0.;
@@ -88,7 +88,7 @@ int Subloading::update_trial_status(const vec& t_strain) {
         const vec pzetapg = (b.r() * root_two_third * a / bot_na - da) / bot_na * current_na + (z - 1.) * (dy - c.r() * root_two_third * y / bot_nd) / bot_nd * current_nd;
 
         const vec zeta = trial_s - a / bot_na * current_na + (z - 1.) * pzetapz;
-        const auto norm_zeta = tensor::stress::norm(zeta);
+        const auto norm_zeta = suanpan::tensor::stress::norm(zeta);
         const vec n = zeta / norm_zeta;
 
         na = (incre_q * b.rb() * n + current_na) / bot_na;
@@ -96,15 +96,15 @@ int Subloading::update_trial_status(const vec& t_strain) {
 
         if(1u == counter) {
             const vec ref = trial_s - a * na - y * nd;
-            const vec incre_s = trial_s - tensor::dev(current_stress);
+            const vec incre_s = trial_s - suanpan::tensor::dev(current_stress);
             const vec base = ref - incre_s;
 
-            const auto aa = 1. - tensor::stress::double_contraction(nd);
-            const auto bb = tensor::stress::double_contraction(nd, ref);
-            const auto cc = tensor::stress::double_contraction(ref);
+            const auto aa = 1. - suanpan::tensor::stress::double_contraction(nd);
+            const auto bb = suanpan::tensor::stress::double_contraction(nd, ref);
+            const auto cc = suanpan::tensor::stress::double_contraction(ref);
 
-            const auto incre_incre = tensor::stress::double_contraction(incre_s);
-            const auto incre_d = tensor::stress::double_contraction(incre_s, nd);
+            const auto incre_incre = suanpan::tensor::stress::double_contraction(incre_s);
+            const auto incre_d = suanpan::tensor::stress::double_contraction(incre_s, nd);
 
             auto x = .5;
             auto inner_counter = 0u;
@@ -115,9 +115,9 @@ int Subloading::update_trial_status(const vec& t_strain) {
                 }
 
                 const vec middle = base + x * incre_s;
-                const auto middle_d = tensor::stress::double_contraction(nd, middle);
-                const auto tmp_sqrt = std::max(datum::eps, std::sqrt(middle_d * middle_d + aa * tensor::stress::double_contraction(middle)));
-                const auto residual_x = tmp_sqrt * incre_d + middle_d * incre_d + aa * tensor::stress::double_contraction(incre_s, middle);
+                const auto middle_d = suanpan::tensor::stress::double_contraction(nd, middle);
+                const auto tmp_sqrt = std::max(datum::eps, std::sqrt(middle_d * middle_d + aa * suanpan::tensor::stress::double_contraction(middle)));
+                const auto residual_x = tmp_sqrt * incre_d + middle_d * incre_d + aa * suanpan::tensor::stress::double_contraction(incre_s, middle);
                 const auto jacobian_x = incre_d * residual_x + tmp_sqrt * aa * incre_incre;
                 const auto incre_x = tmp_sqrt * residual_x / jacobian_x;
 
@@ -149,11 +149,11 @@ int Subloading::update_trial_status(const vec& t_strain) {
         const auto trial_ratio = yield_ratio(z);
         const auto avg_rate = u * trial_ratio[0];
 
-        residual(0) = tensor::stress::norm(trial_s - gamma * double_shear * n - a * na + (z - 1.) * y * nd) - z * y;
+        residual(0) = suanpan::tensor::stress::norm(trial_s - gamma * double_shear * n - a * na + (z - 1.) * y * nd) - z * y;
         residual(1) = z - start_z - incre_q * avg_rate;
 
-        jacobian(0, 0) = tensor::stress::double_contraction(n, pzetapg) - double_shear - root_two_third * (b.rb() / bot_na * (a + gamma * da - incre_q * a / bot_na * b.r()) + (1. - z) * c.rb() / bot_nd * (y + gamma * dy - incre_q * y / bot_nd * c.r())) - z * dy;
-        jacobian(0, 1) = tensor::stress::double_contraction(n, pzetapz) + y * incre_q * c.rb() / bot_nd - y;
+        jacobian(0, 0) = suanpan::tensor::stress::double_contraction(n, pzetapg) - double_shear - root_two_third * (b.rb() / bot_na * (a + gamma * da - incre_q * a / bot_na * b.r()) + (1. - z) * c.rb() / bot_nd * (y + gamma * dy - incre_q * y / bot_nd * c.r())) - z * dy;
+        jacobian(0, 1) = suanpan::tensor::stress::double_contraction(n, pzetapz) + y * incre_q * c.rb() / bot_nd - y;
 
         jacobian(1, 0) = -root_two_third * avg_rate;
         jacobian(1, 1) = 1. - incre_q * u * trial_ratio[1];

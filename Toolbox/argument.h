@@ -31,13 +31,15 @@
 
 #include <Step/Bead.h>
 
-void argument_parser(int, char**);
+namespace suanpan::cli {
+    void argument_parser(int, char**);
 
-void print_version();
+    void print_version();
 
-void cli_mode(const shared_ptr<Bead>&);
+    void cli_mode(const shared_ptr<Bead>&);
 
-extern void test_mode();
+    extern void test_mode();
+} // namespace suanpan::cli
 
 #endif
 

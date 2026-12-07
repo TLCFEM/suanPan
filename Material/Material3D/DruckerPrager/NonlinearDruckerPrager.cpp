@@ -19,15 +19,15 @@
 
 #include <Toolbox/tensor.h>
 
-const mat NonlinearDruckerPrager::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
-const mat NonlinearDruckerPrager::unit_x_unit = tensor::unit_tensor2 * tensor::unit_tensor2.t();
+const mat NonlinearDruckerPrager::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
+const mat NonlinearDruckerPrager::unit_x_unit = suanpan::tensor::unit_tensor2 * suanpan::tensor::unit_tensor2.t();
 
 NonlinearDruckerPrager::NonlinearDruckerPrager(const unsigned T, const double E, const double V, const double ETAY, const double ETAF, const double XI, const double R)
     : DataNonlinearDruckerPrager{.elastic_modulus = E, .poissons_ratio = V, .eta_yield = ETAY, .eta_flow = ETAF, .xi = XI}
     , Material3D(T, R) {}
 
 int NonlinearDruckerPrager::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(1);
 
@@ -46,9 +46,9 @@ int NonlinearDruckerPrager::update_trial_status(const vec& t_strain) {
     trial_history = current_history;
     auto& plastic_strain = trial_history(0);
 
-    const auto dev_stress = tensor::dev(trial_stress);
-    const auto hydro_stress = tensor::mean<3>(trial_stress);
-    const auto sqrt_j2 = std::sqrt(std::max(datum::eps, tensor::stress::invariant2(dev_stress)));
+    const auto dev_stress = suanpan::tensor::dev(trial_stress);
+    const auto hydro_stress = suanpan::tensor::mean<3>(trial_stress);
+    const auto sqrt_j2 = std::sqrt(std::max(datum::eps, suanpan::tensor::stress::invariant2(dev_stress)));
 
     const auto yield_const = sqrt_j2 + eta_yield * hydro_stress;
 
@@ -75,15 +75,15 @@ int NonlinearDruckerPrager::update_trial_status(const vec& t_strain) {
     }
 
     if(sqrt_j2 >= shear * gamma) {
-        const auto norm_s = tensor::stress::norm(dev_stress);
+        const auto norm_s = suanpan::tensor::stress::norm(dev_stress);
 
         const auto t_factor = shear / sqrt_j2 * gamma;
 
-        trial_stress -= t_factor * dev_stress + bulk * eta_flow * gamma * tensor::unit_tensor2;
+        trial_stress -= t_factor * dev_stress + bulk * eta_flow * gamma * suanpan::tensor::unit_tensor2;
 
         trial_stiffness += double_shear * (t_factor - shear / denominator) / norm_s / norm_s * dev_stress * dev_stress.t() - double_shear * t_factor * unit_dev_tensor - factor_d / denominator * unit_x_unit;
 
-        const mat t_mat = eta_yield * factor_c / denominator / norm_s * dev_stress * tensor::unit_tensor2.t();
+        const mat t_mat = eta_yield * factor_c / denominator / norm_s * dev_stress * suanpan::tensor::unit_tensor2.t();
 
         associated ? trial_stiffness -= t_mat + t_mat.t() : trial_stiffness -= t_mat + eta_flow / eta_yield * t_mat.t();
     }
@@ -108,7 +108,7 @@ int NonlinearDruckerPrager::update_trial_status(const vec& t_strain) {
             plastic_strain = current_history(0) + xi / eta_yield * (gamma -= incre_gamma);
         }
 
-        trial_stress = (hydro_stress - bulk * gamma) * tensor::unit_tensor2;
+        trial_stress = (hydro_stress - bulk * gamma) * suanpan::tensor::unit_tensor2;
 
         trial_stiffness = (bulk - bulk * bulk / denominator) * unit_x_unit;
     }

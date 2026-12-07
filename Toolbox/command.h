@@ -34,19 +34,22 @@ inline constexpr auto SUANPAN_MINOR = 4;
 inline constexpr auto SUANPAN_PATCH = 0;
 inline constexpr auto SUANPAN_CODE = "Deneb";
 
+#include <filesystem>
 #include <suanPan.h>
 
 class Bead;
 
-int process_command(const std::shared_ptr<Bead>&, std::string_view);
+namespace suanpan::cli {
+    int process_command(const std::shared_ptr<Bead>&, std::string_view);
 
-bool normalise_command(std::string&, std::string&);
+    bool normalise_command(std::string&, std::string&);
 
-int process_file(const std::shared_ptr<Bead>&, const char*);
+    int process_file(const std::shared_ptr<Bead>&, const char*);
 
-int execute_command(std::istringstream&);
+    int execute_command(std::istringstream&);
 
-fs::path get_history_path();
+    std::filesystem::path get_history_path();
+} // namespace suanpan::cli
 
 #endif
 

@@ -20,9 +20,10 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 #include <Toolbox/HDF5Wrapper.h>
+#include <filesystem>
 #include <magic_enum/magic_enum.hpp>
 
-extern fs::path SUANPAN_OUTPUT;
+extern std::filesystem::path SUANPAN_OUTPUT;
 
 void ModalRecorder::record_impl(const shared_ptr<DomainBase>& D) {
     auto& W = D->get_factory();
@@ -107,7 +108,7 @@ void ModalRecorder::save(const shared_ptr<DomainBase>&) {
     if(comm_size > 1) file_name << 'P' << comm_rank << '-';
     file_name << 'R' << get_tag() << "-Modal.h5";
 
-    hdf5::File file(SUANPAN_OUTPUT / file_name.str(), hdf5::File::Mode::Truncate);
+    suanpan::hdf5::File file(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);
 
     file.create_dataset("Frequency", frequency.mem, {static_cast<hsize_t>(frequency.n_elem), 1});
 

@@ -64,7 +64,7 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(3);
     for(auto I = 0; I < 3; ++I) {
         vec coor{ele_coor(I + 3u, 1), ele_coor(I + 3u, 2)};
-        const auto& c_pt = int_pt.emplace_back(std::move(coor), area * thickness / 3., material_proto->unique_copy(), shape::triangle(coor, 1) * inv_coor);
+        const auto& c_pt = int_pt.emplace_back(std::move(coor), area * thickness / 3., material_proto->unique_copy(), suanpan::shape::triangle(coor, 1) * inv_coor);
 
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
     }
@@ -73,7 +73,7 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
         for(const auto& I : int_pt) {
-            const rowvec n_int = shape::triangle(I.coor, 0) * inv_coor;
+            const rowvec n_int = suanpan::shape::triangle(I.coor, 0) * inv_coor;
             const auto t_factor = t_density * I.weight;
             for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
                 for(auto K = J, M = L; K < m_node; ++K, M += m_dof) initial_mass(L, M) += t_factor * n_int(J) * n_int(K);
@@ -87,7 +87,7 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
 
     body_force.zeros(m_size, m_dof);
     for(const auto& I : int_pt) {
-        const rowvec n_int = I.weight * shape::triangle(I.coor, 0) * inv_coor;
+        const rowvec n_int = I.weight * suanpan::shape::triangle(I.coor, 0) * inv_coor;
         for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
             for(uword K{0}; K < m_dof; ++K) body_force(L + K, K) += n_int(J);
     }
@@ -116,11 +116,11 @@ int CP6::update_status() {
                 BN(2, L) = I.pn_pxy(0, J) * gradient(1, 1) + I.pn_pxy(1, J) * gradient(1, 0);
             }
 
-            if(I.m_material->update_trial_status(tensor::strain::to_voigt(tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.m_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             auto& t_stress = I.m_material->get_trial_stress();
 
-            const auto sigma = tensor::stress::to_tensor(t_stress);
+            const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
 
             for(unsigned J{0}, L{0}, M{1}; J < m_node; ++J, L += m_dof, M += m_dof) {
                 const vec t_vec = sigma * I.pn_pxy.col(J);

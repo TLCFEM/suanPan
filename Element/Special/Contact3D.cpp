@@ -86,11 +86,11 @@ void Contact3D::check_contact(const MasterFacet& m, const SlaveNode& s) {
     trial_resistance(m.node[j].local_span) += n(j) * resistance;
     trial_resistance(m.node[k].local_span) += n(k) * resistance;
 
-    const mat skew_fn = transform::skew_symm(m.facet_outer_norm);
+    const mat skew_fn = suanpan::transform::skew_symm(m.facet_outer_norm);
 
-    const mat skew_edge_i = transform::skew_symm(vec(m.node[k].position - m.node[j].position));
-    const mat skew_edge_j = transform::skew_symm(vec(m.node[i].position - m.node[k].position));
-    const mat skew_edge_k = transform::skew_symm(vec(m.node[j].position - m.node[i].position));
+    const mat skew_edge_i = suanpan::transform::skew_symm(vec(m.node[k].position - m.node[j].position));
+    const mat skew_edge_j = suanpan::transform::skew_symm(vec(m.node[i].position - m.node[k].position));
+    const mat skew_edge_k = suanpan::transform::skew_symm(vec(m.node[j].position - m.node[i].position));
 
     const rowvec dadi = m.facet_outer_norm.t() * skew_edge_i;
     const rowvec dadj = m.facet_outer_norm.t() * skew_edge_j;

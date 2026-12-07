@@ -19,7 +19,7 @@
 
 #include <Toolbox/tensor.h>
 
-const mat Balloon::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat Balloon::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 auto Balloon::compute_isotropic_bound(const double gamma, const double km, const double dkm) {
     const auto& qm = trial_history(3);
@@ -86,7 +86,7 @@ Balloon::Balloon(const unsigned T, DataBalloon&& D, const double R)
     , Material3D(T, R) { access::rw(tolerance) = 1E-13; }
 
 int Balloon::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic, poisson);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic, poisson);
 
     initialize_history(5u + static_cast<unsigned>(bfc.size() + bac.size() + 6u * (bna.size() + bnd.size())));
 
@@ -98,7 +98,7 @@ unique_ptr<Material> Balloon::unique_copy() { return std::make_unique<Balloon>(*
 int Balloon::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;
 
-    const auto norm_incre_strain = tensor::strain::norm(incre_strain);
+    const auto norm_incre_strain = suanpan::tensor::strain::norm(incre_strain);
     if(norm_incre_strain <= datum::eps) return SUANPAN_SUCCESS;
 
     trial_stress = current_stress + (trial_stiffness = initial_stiffness) * incre_strain;
@@ -116,7 +116,7 @@ int Balloon::update_trial_status(const vec& t_strain) {
     const auto offset_na = 5u + static_cast<uword>(bfc.size() + bac.size());
     const auto offset_nd = offset_na + 6u * static_cast<uword>(bna.size());
 
-    const vec trial_s = tensor::dev(trial_stress);
+    const vec trial_s = suanpan::tensor::dev(trial_stress);
 
     auto ref_zr = trial_zr(zr_type);
 
@@ -177,15 +177,15 @@ int Balloon::update_trial_status(const vec& t_strain) {
 
         if(1u == counter) {
             const vec ref = trial_s - ha * sum_na - hf * sum_nd;
-            const vec incre_s = trial_s - tensor::dev(current_stress);
+            const vec incre_s = trial_s - suanpan::tensor::dev(current_stress);
             const vec base = ref - incre_s;
 
-            const auto aa = 1. - tensor::stress::double_contraction(sum_nd);
-            const auto bb = tensor::stress::double_contraction(sum_nd, ref);
-            const auto cc = tensor::stress::double_contraction(ref);
+            const auto aa = 1. - suanpan::tensor::stress::double_contraction(sum_nd);
+            const auto bb = suanpan::tensor::stress::double_contraction(sum_nd, ref);
+            const auto cc = suanpan::tensor::stress::double_contraction(ref);
 
-            const auto incre_incre = tensor::stress::double_contraction(incre_s);
-            const auto incre_d = tensor::stress::double_contraction(incre_s, sum_nd);
+            const auto incre_incre = suanpan::tensor::stress::double_contraction(incre_s);
+            const auto incre_d = suanpan::tensor::stress::double_contraction(incre_s, sum_nd);
 
             auto x = .5;
             auto inner_counter = 0u;
@@ -196,9 +196,9 @@ int Balloon::update_trial_status(const vec& t_strain) {
                 }
 
                 const vec middle = base + x * incre_s;
-                const auto middle_d = tensor::stress::double_contraction(sum_nd, middle);
-                const auto tmp_sqrt = std::max(datum::eps, std::sqrt(middle_d * middle_d + aa * tensor::stress::double_contraction(middle)));
-                const auto residual_x = tmp_sqrt * incre_d + middle_d * incre_d + aa * tensor::stress::double_contraction(incre_s, middle);
+                const auto middle_d = suanpan::tensor::stress::double_contraction(sum_nd, middle);
+                const auto tmp_sqrt = std::max(datum::eps, std::sqrt(middle_d * middle_d + aa * suanpan::tensor::stress::double_contraction(middle)));
+                const auto residual_x = tmp_sqrt * incre_d + middle_d * incre_d + aa * suanpan::tensor::stress::double_contraction(incre_s, middle);
                 const auto jacobian_x = incre_d * residual_x + tmp_sqrt * aa * incre_incre;
                 const auto incre_x = tmp_sqrt * residual_x / jacobian_x;
 
@@ -231,7 +231,7 @@ int Balloon::update_trial_status(const vec& t_strain) {
         }
 
         const vec zeta = trial_s - ha * sum_na + (z - 1.) * hf * sum_nd;
-        const auto norm_zeta = tensor::stress::norm(zeta);
+        const auto norm_zeta = suanpan::tensor::stress::norm(zeta);
         const vec n = zeta / norm_zeta;
 
         // update history variables
@@ -257,8 +257,8 @@ int Balloon::update_trial_status(const vec& t_strain) {
         residual(0) = norm_zeta - double_shear * gamma - ha * factor_na + (z - 1.) * hf * factor_nd - hf * z;
         residual(1) = hf * diff_z - incre_q * u * trial_ratio[0];
 
-        jacobian(0, 0) = tensor::stress::double_contraction(n, pzetapg + (z - 1.) * hf * sum_nd - ha * sum_na) - double_shear - phapg * factor_na - ha * dna + (z - 1.) * (phfpg * factor_nd + hf * dnd) - phfpg * z;
-        jacobian(0, 1) = tensor::stress::double_contraction(n, pzetapz) - phapz * factor_na + (hf + (z - 1.) * phfpz) * factor_nd - hf - phfpz * z;
+        jacobian(0, 0) = suanpan::tensor::stress::double_contraction(n, pzetapg + (z - 1.) * hf * sum_nd - ha * sum_na) - double_shear - phapg * factor_na - ha * dna + (z - 1.) * (phfpg * factor_nd + hf * dnd) - phfpg * z;
+        jacobian(0, 1) = suanpan::tensor::stress::double_contraction(n, pzetapz) - phapz * factor_na + (hf + (z - 1.) * phfpz) * factor_nd - hf - phfpz * z;
         jacobian(1, 0) = phfpg * diff_z - (root_two_third * u + incre_q * pupg) * trial_ratio[0];
         jacobian(1, 1) = hf + phfpz * diff_z - incre_q * (pupz * trial_ratio[0] + u * trial_ratio[1]);
 

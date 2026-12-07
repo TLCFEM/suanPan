@@ -71,9 +71,9 @@ int DC3D8::initialize(const shared_ptr<DomainBase>& D) {
     auto volume{0.};
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
-        const auto pn = shape::cube(t_vec, 1);
+        const auto pn = suanpan::shape::cube(t_vec, 1);
         const mat jacob = pn * ele_coor;
-        volume += int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), shape::cube(t_vec, 0), solve(jacob, pn)).weight;
+        volume += int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), suanpan::shape::cube(t_vec, 0), solve(jacob, pn)).weight;
     }
     if(characteristic_length < 0.) access::rw(characteristic_length) = std::cbrt(volume);
 
@@ -182,19 +182,19 @@ mat DC3D8::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].c_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::linear(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
     }
 
     mat data(c_node, 7);
 
-    data.row(0) = interpolation::linear(-1., -1., -1.);
-    data.row(1) = interpolation::linear(1., -1., -1.);
-    data.row(2) = interpolation::linear(1., 1., -1.);
-    data.row(3) = interpolation::linear(-1., 1., -1.);
-    data.row(4) = interpolation::linear(-1., -1., 1.);
-    data.row(5) = interpolation::linear(1., -1., 1.);
-    data.row(6) = interpolation::linear(1., 1., 1.);
-    data.row(7) = interpolation::linear(-1., 1., 1.);
+    data.row(0) = suanpan::interpolation::linear(-1., -1., -1.);
+    data.row(1) = suanpan::interpolation::linear(1., -1., -1.);
+    data.row(2) = suanpan::interpolation::linear(1., 1., -1.);
+    data.row(3) = suanpan::interpolation::linear(-1., 1., -1.);
+    data.row(4) = suanpan::interpolation::linear(-1., -1., 1.);
+    data.row(5) = suanpan::interpolation::linear(1., -1., 1.);
+    data.row(6) = suanpan::interpolation::linear(1., 1., 1.);
+    data.row(7) = suanpan::interpolation::linear(-1., 1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

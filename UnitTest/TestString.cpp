@@ -2,6 +2,8 @@
 
 #include <Toolbox/utility.h>
 
+using suanpan::is_equal;
+
 TEST_CASE("String Comparison", "[Utility][Utility.String]") {
     const std::string A = "logic";
     const std::string B = "LoGicAnD";

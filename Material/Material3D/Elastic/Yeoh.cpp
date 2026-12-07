@@ -78,7 +78,7 @@ unique_ptr<Material> Yeoh::unique_copy() { return std::make_unique<Yeoh>(*this);
 
 // takes green strain as input
 int Yeoh::update_trial_status(const vec& t_strain) {
-    const vec G = weight % (trial_strain = t_strain) + tensor::unit_tensor2;
+    const vec G = weight % (trial_strain = t_strain) + suanpan::tensor::unit_tensor2;
 
     const auto &C1 = G(0), &C2 = G(1), &C3 = G(2), &C4 = G(3), &C5 = G(4), &C6 = G(5);
 

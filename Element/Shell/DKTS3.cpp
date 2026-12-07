@@ -155,7 +155,7 @@ int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < 3; ++I) {
         auto& m_ip = int_pt.emplace_back(vec{ele_coor(I + 3u, 1), ele_coor(I + 3u, 2)});
 
-        const mat pn_pxy = shape::triangle(m_ip.coor, 1) * inv_coor;
+        const mat pn_pxy = suanpan::shape::triangle(m_ip.coor, 1) * inv_coor;
         m_ip.BM.row(0) = pn_pxy.row(0) * BMX;
         m_ip.BM.row(1) = pn_pxy.row(1) * BMY;
         m_ip.BM.row(2) = pn_pxy.row(0) * BMY + pn_pxy.row(1) * BMX;

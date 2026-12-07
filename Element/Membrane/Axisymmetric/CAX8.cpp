@@ -71,8 +71,8 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
         const auto& X = plan(I, 0);
         const auto& Y = plan(I, 1);
         vec t_vec{X, Y};
-        const auto n = shape::quad(t_vec, 0, m_node);
-        const auto pn = shape::quad(t_vec, 1, m_node);
+        const auto n = suanpan::shape::quad(t_vec, 0, m_node);
+        const auto pn = suanpan::shape::quad(t_vec, 1, m_node);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
         const auto gx = dot(vec{1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y}, isoparametric_mapping(ele_coor.col(0)));

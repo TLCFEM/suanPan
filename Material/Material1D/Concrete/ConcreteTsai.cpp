@@ -19,6 +19,8 @@
 
 #include <Toolbox/utility.h>
 
+using suanpan::perturb;
+
 pod2 ConcreteTsai::compute_compression_initial_reverse() const {
     pod2 response;
 

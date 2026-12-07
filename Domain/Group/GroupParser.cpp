@@ -24,6 +24,10 @@
 #include <Domain/Group/NodeGroup.h>
 #include <Toolbox/TokenRegistry.h>
 
+using suanpan::get_input;
+using suanpan::get_remaining;
+using suanpan::is_equal;
+
 void new_nodegroup(unique_ptr<Group>& return_obj, std::istringstream& command) {
     unsigned tag;
     if(!get_input(command, tag)) {
@@ -173,30 +177,32 @@ void new_groupgroup(unique_ptr<Group>& return_obj, std::istringstream& command) 
     return_obj = std::make_unique<GroupGroup>(tag, get_remaining<uword>(command));
 }
 
-int create_new_group(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string group_id;
-    if(!get_input(command, group_id)) {
-        suanpan_error("A valid group type is required.\n");
+namespace suanpan::parser {
+    int create_new_group(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string group_id;
+        if(!get_input(command, group_id)) {
+            suanpan_error("A valid group type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Group> new_group = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Group>&, std::istringstream&)> registry{
+            {"nodegroup", new_nodegroup},
+            {"customnodegroup", new_customnodegroup},
+            {"elementgroup", new_elementgroup},
+            {"groupgroup", new_groupgroup},
+            {"generate", new_generate},
+            {"generatebyrule", new_generatebyrule},
+            {"generatebypoint", new_generatebypoint},
+            {"generatebyplane", new_generatebyplane},
+        };
+
+        if(const auto factory = registry.fetch(group_id); nullptr != factory) factory(new_group, command);
+
+        if(new_group == nullptr || !domain->insert(std::move(new_group)))
+            suanpan_error("Fail to create new group via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
-
-    unique_ptr<Group> new_group = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Group>&, std::istringstream&)> registry{
-        {"nodegroup", new_nodegroup},
-        {"customnodegroup", new_customnodegroup},
-        {"elementgroup", new_elementgroup},
-        {"groupgroup", new_groupgroup},
-        {"generate", new_generate},
-        {"generatebyrule", new_generatebyrule},
-        {"generatebypoint", new_generatebypoint},
-        {"generatebyplane", new_generatebyplane},
-    };
-
-    if(const auto factory = registry.fetch(group_id); nullptr != factory) factory(new_group, command);
-
-    if(new_group == nullptr || !domain->insert(std::move(new_group)))
-        suanpan_error("Fail to create new group via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
+} // namespace suanpan::parser
