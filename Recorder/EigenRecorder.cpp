@@ -23,7 +23,6 @@
 #include <Toolbox/HDF5Wrapper.h>
 
 namespace fs = suanpan::fs;
-
 namespace hdf5 = suanpan::hdf5;
 
 extern fs::path SUANPAN_OUTPUT;

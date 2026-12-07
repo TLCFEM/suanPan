@@ -23,7 +23,6 @@
 #include <magic_enum/magic_enum.hpp>
 
 namespace fs = suanpan::fs;
-
 namespace hdf5 = suanpan::hdf5;
 
 extern fs::path SUANPAN_OUTPUT;

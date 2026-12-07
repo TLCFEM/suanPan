@@ -60,13 +60,12 @@
 
 using std::ifstream;
 using std::ofstream;
-
 using suanpan::if_startswith;
 using suanpan::is_equal;
 using suanpan::is_equal_any;
-namespace fs = suanpan::fs;
-
 using suanpan::cli::execute_command;
+
+namespace fs = suanpan::fs;
 
 bool SUANPAN_PRINT = true;
 bool SUANPAN_COLOR = true;

@@ -2,9 +2,9 @@
 
 #include <Toolbox/brent.hpp>
 #include <Toolbox/ridders.hpp>
+#include <cmath>
 
 using namespace suanpan::math;
-#include <cmath>
 
 TEST_CASE("Brent Solves Linear Function", "[Utility][Utility.RootFinding]") {
     // f(x) = 2x - 6 has root x=3

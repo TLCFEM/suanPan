@@ -24,11 +24,10 @@
 #include <Toolbox/TokenRegistry.h>
 #include <Toolbox/resampling.h>
 
-using suanpan::resampling::upsampling;
-
 using suanpan::get_input;
 using suanpan::get_optional_input;
 using suanpan::get_remaining;
+using suanpan::resampling::upsampling;
 
 namespace {
     //

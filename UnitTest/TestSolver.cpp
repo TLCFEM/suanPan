@@ -2,9 +2,9 @@
 
 #include <Domain/MetaMat/SolverSetting.hpp>
 #include <Toolbox/LBFGS.hpp>
+#include <sstream>
 
 using suanpan::math::LBFGS;
-#include <sstream>
 
 namespace {
     class Quadratic {

@@ -57,11 +57,6 @@
 #include <Toolbox/thread_pool.hpp>
 #include <regex>
 
-using suanpan::concurrency::thread_pool;
-using suanpan::dynamics::response_spectrum;
-using suanpan::dynamics::sdof_response;
-using suanpan::resampling::upsampling;
-
 #ifdef SUANPAN_MSVC
 #pragma warning(push)
 #pragma warning(disable : 4996)
@@ -73,7 +68,6 @@ using suanpan::resampling::upsampling;
 
 using std::ifstream;
 using std::vector;
-
 using suanpan::get_input;
 using suanpan::get_optional_input;
 using suanpan::get_remaining;
@@ -81,13 +75,13 @@ using suanpan::if_contain;
 using suanpan::is_equal;
 using suanpan::is_equal_any;
 using suanpan::is_true;
-namespace fs = suanpan::fs;
-
 using suanpan::cli::execute_command;
 using suanpan::cli::print_version;
 using suanpan::cli::process_command;
 using suanpan::cli::process_file;
-
+using suanpan::concurrency::thread_pool;
+using suanpan::dynamics::response_spectrum;
+using suanpan::dynamics::sdof_response;
 using suanpan::parser::create_new_amplitude;
 using suanpan::parser::create_new_constraint;
 using suanpan::parser::create_new_converger;
@@ -106,7 +100,7 @@ using suanpan::parser::create_new_recorder;
 using suanpan::parser::create_new_section;
 using suanpan::parser::create_new_solver;
 using suanpan::parser::create_new_step;
-
+using suanpan::resampling::upsampling;
 using suanpan::tester::test_material;
 using suanpan::tester::test_material_by_load;
 using suanpan::tester::test_material_by_load_with_base3d;
@@ -115,6 +109,8 @@ using suanpan::tester::test_material_by_stress_history;
 using suanpan::tester::test_material_with_base3d;
 using suanpan::tester::test_section;
 using suanpan::tester::test_section_by_deformation_history;
+
+namespace fs = suanpan::fs;
 
 unsigned SUANPAN_WARNING_COUNT = 0;
 unsigned SUANPAN_ERROR_COUNT = 0;
