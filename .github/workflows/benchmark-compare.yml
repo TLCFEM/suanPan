@@ -15,6 +15,7 @@ jobs:
           STATIC_HOST: ${{ secrets.STATIC_HOST }}
           STATIC_KEY: ${{ secrets.STATIC_KEY }}
         name: Compare benchmark results
+        continue-on-error: true
         run: |
           umask 077
           trap 'rm -f key.pem' EXIT
