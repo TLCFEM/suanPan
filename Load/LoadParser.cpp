@@ -24,6 +24,8 @@
 #include <Toolbox/TokenRegistry.h>
 #include <Toolbox/resampling.h>
 
+using suanpan::resampling::upsampling;
+
 namespace {
     //
     // loads

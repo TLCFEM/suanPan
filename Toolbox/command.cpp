@@ -56,6 +56,8 @@
 #include <Toolbox/response_spectrum.h>
 #include <Toolbox/thread_pool.hpp>
 #include <regex>
+
+using suanpan::resampling::upsampling;
 #ifdef SUANPAN_MSVC
 #pragma warning(push)
 #pragma warning(disable : 4996)

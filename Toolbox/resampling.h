@@ -30,6 +30,8 @@
 
 #include <Toolbox/utility.h>
 
+namespace suanpan {
+namespace resampling {
 enum class WindowType {
     Hamming,
     Hann,
@@ -147,6 +149,8 @@ template<WindowType T> mat upsampling(const std::string& file_name, const uword 
 }
 
 mat upsampling(const std::string&, const std::string&, uword, uword = 8u);
+} // namespace resampling
+} // namespace suanpan
 
 #endif
 
