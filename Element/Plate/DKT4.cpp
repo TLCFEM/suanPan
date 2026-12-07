@@ -22,7 +22,6 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
-
 namespace shape = suanpan::shape;
 DKT4::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)

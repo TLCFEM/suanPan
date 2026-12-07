@@ -351,91 +351,91 @@ namespace {
 } // namespace
 
 namespace suanpan::parser {
-int create_new_load(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string load_id;
-    if(!get_input(command, load_id)) {
-        suanpan_error("A valid load type is required.\n");
+    int create_new_load(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string load_id;
+        if(!get_input(command, load_id)) {
+            suanpan_error("A valid load type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Load> new_load = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Load>&, std::istringstream&, unsigned)> registry{
+            {"Acceleration", new_acceleration},
+            {"BodyForce", new_bodyforce<false>},
+            {"Cload", new_cload<false>},
+            {"Disp", new_displacement<false>},
+            {"Displacement", new_displacement<false>},
+            {"DispLoad", new_displacement<false>},
+            {"GroupBodyForce", new_bodyforce<true>},
+            {"GroupCload", new_cload<true>},
+            {"GroupDisp", new_displacement<true>},
+            {"GroupDisplacement", new_displacement<true>},
+            {"GroupDispLoad", new_displacement<true>},
+            {"LineUDL2D", new_lineudl<2>},
+            {"LineUDL3D", new_lineudl<3>},
+            {"ReferenceLoad", new_refload<false>},
+            {"RefLoad", new_refload<false>},
+            {"RefForce", new_refload<false>},
+            {"GroupReferenceLoad", new_refload<true>},
+            {"GroupRefLoad", new_refload<true>},
+            {"GroupRefForce", new_refload<true>},
+            {"SupportAcceleration", new_supportmotion<2>},
+            {"SupportDisplacement", new_supportmotion<0>},
+            {"SupportVelocity", new_supportmotion<1>},
+        };
+
+        if(const auto factory = registry.fetch(load_id); nullptr != factory) factory(new_load, command, tag);
+        else suanpan::external::object(new_load, domain, load_id, command, tag);
+
+        if(new_load != nullptr) new_load->set_start_step(domain->get_current_step_tag());
+
+        if(new_load == nullptr || !domain->insert(std::move(new_load)))
+            suanpan_error("Fail to create new load via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
+    int create_new_amplitude(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string amplitude_type;
+        if(!get_input(command, amplitude_type)) {
+            suanpan_error("A valid amplitude type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Amplitude> new_amplitude = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Amplitude>&, std::istringstream&, unsigned)> registry{
+            {"Constant", new_tag_amplitude<Constant>},
+            {"Ramp", new_tag_amplitude<Ramp>},
+            {"Tabular", new_tabular_amplitude},
+            {"TabularSpline", new_tabular_spline_amplitude},
+            {"Decay", new_decay_amplitude},
+            {"Linear", new_linear_amplitude},
+            {"Combine", new_combine_amplitude},
+            {"Custom", new_custom_amplitude},
+            {"Modulated", new_trigonometric_amplitude<Modulated>},
+            {"Sine", new_trigonometric_amplitude<Sine>},
+            {"Cosine", new_trigonometric_amplitude<Cosine>},
+            {"NZStrongMotion", new_nz_strong_motion},
+        };
+
+        if(const auto factory = registry.fetch(amplitude_type); nullptr != factory) factory(new_amplitude, command, tag);
+
+        if(nullptr == new_amplitude || !domain->insert(std::move(new_amplitude))) suanpan_error("Fail to create new amplitude via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
-
-    unique_ptr<Load> new_load = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Load>&, std::istringstream&, unsigned)> registry{
-        {"Acceleration", new_acceleration},
-        {"BodyForce", new_bodyforce<false>},
-        {"Cload", new_cload<false>},
-        {"Disp", new_displacement<false>},
-        {"Displacement", new_displacement<false>},
-        {"DispLoad", new_displacement<false>},
-        {"GroupBodyForce", new_bodyforce<true>},
-        {"GroupCload", new_cload<true>},
-        {"GroupDisp", new_displacement<true>},
-        {"GroupDisplacement", new_displacement<true>},
-        {"GroupDispLoad", new_displacement<true>},
-        {"LineUDL2D", new_lineudl<2>},
-        {"LineUDL3D", new_lineudl<3>},
-        {"ReferenceLoad", new_refload<false>},
-        {"RefLoad", new_refload<false>},
-        {"RefForce", new_refload<false>},
-        {"GroupReferenceLoad", new_refload<true>},
-        {"GroupRefLoad", new_refload<true>},
-        {"GroupRefForce", new_refload<true>},
-        {"SupportAcceleration", new_supportmotion<2>},
-        {"SupportDisplacement", new_supportmotion<0>},
-        {"SupportVelocity", new_supportmotion<1>},
-    };
-
-    if(const auto factory = registry.fetch(load_id); nullptr != factory) factory(new_load, command, tag);
-    else suanpan::external::object(new_load, domain, load_id, command, tag);
-
-    if(new_load != nullptr) new_load->set_start_step(domain->get_current_step_tag());
-
-    if(new_load == nullptr || !domain->insert(std::move(new_load)))
-        suanpan_error("Fail to create new load via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
-
-int create_new_amplitude(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string amplitude_type;
-    if(!get_input(command, amplitude_type)) {
-        suanpan_error("A valid amplitude type is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Amplitude> new_amplitude = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Amplitude>&, std::istringstream&, unsigned)> registry{
-        {"Constant", new_tag_amplitude<Constant>},
-        {"Ramp", new_tag_amplitude<Ramp>},
-        {"Tabular", new_tabular_amplitude},
-        {"TabularSpline", new_tabular_spline_amplitude},
-        {"Decay", new_decay_amplitude},
-        {"Linear", new_linear_amplitude},
-        {"Combine", new_combine_amplitude},
-        {"Custom", new_custom_amplitude},
-        {"Modulated", new_trigonometric_amplitude<Modulated>},
-        {"Sine", new_trigonometric_amplitude<Sine>},
-        {"Cosine", new_trigonometric_amplitude<Cosine>},
-        {"NZStrongMotion", new_nz_strong_motion},
-    };
-
-    if(const auto factory = registry.fetch(amplitude_type); nullptr != factory) factory(new_amplitude, command, tag);
-
-    if(nullptr == new_amplitude || !domain->insert(std::move(new_amplitude))) suanpan_error("Fail to create new amplitude via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
 } // namespace suanpan::parser

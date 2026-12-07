@@ -91,56 +91,56 @@ mat section_tester_by_deformation_history(const unique_ptr<Section>& obj, const 
 }
 
 namespace suanpan::tester {
-int test_section(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned size) {
-    unsigned section_tag;
-    if(!get_input(command, section_tag)) {
-        suanpan_error("A valid section tag is required.\n");
+    int test_section(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned size) {
+        unsigned section_tag;
+        if(!get_input(command, section_tag)) {
+            suanpan_error("A valid section tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        vec incre(size);
+        if(!get_input(command, incre)) {
+            suanpan_error("A valid step size is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        std::vector<unsigned> load_step;
+        int step;
+        while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
+
+        if(!domain->find_section(section_tag)) return SUANPAN_SUCCESS;
+
+        const auto section = domain->get_section(section_tag)->unique_copy();
+
+        if(!initialise_section(domain, section, size)) return SUANPAN_SUCCESS;
+
+        save_result(section_tester(section, load_step, incre));
+
         return SUANPAN_SUCCESS;
     }
 
-    vec incre(size);
-    if(!get_input(command, incre)) {
-        suanpan_error("A valid step size is required.\n");
+    int test_section_by_deformation_history(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned section_tag;
+        if(!get_input(command, section_tag)) {
+            suanpan_error("A valid section tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        std::string history_file;
+        if(!get_input(command, history_file)) {
+            suanpan_error("A valid history file name is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        mat deformation_history;
+        if(!deformation_history.load(history_file, raw_ascii) || !domain->find_section(section_tag)) return SUANPAN_SUCCESS;
+
+        const auto section = domain->get_section(section_tag)->unique_copy();
+
+        if(!initialise_section(domain, section, deformation_history.n_cols)) return SUANPAN_SUCCESS;
+
+        save_result(section_tester_by_deformation_history(section, deformation_history));
+
         return SUANPAN_SUCCESS;
     }
-
-    std::vector<unsigned> load_step;
-    int step;
-    while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
-
-    if(!domain->find_section(section_tag)) return SUANPAN_SUCCESS;
-
-    const auto section = domain->get_section(section_tag)->unique_copy();
-
-    if(!initialise_section(domain, section, size)) return SUANPAN_SUCCESS;
-
-    save_result(section_tester(section, load_step, incre));
-
-    return SUANPAN_SUCCESS;
-}
-
-int test_section_by_deformation_history(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned section_tag;
-    if(!get_input(command, section_tag)) {
-        suanpan_error("A valid section tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    std::string history_file;
-    if(!get_input(command, history_file)) {
-        suanpan_error("A valid history file name is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    mat deformation_history;
-    if(!deformation_history.load(history_file, raw_ascii) || !domain->find_section(section_tag)) return SUANPAN_SUCCESS;
-
-    const auto section = domain->get_section(section_tag)->unique_copy();
-
-    if(!initialise_section(domain, section, deformation_history.n_cols)) return SUANPAN_SUCCESS;
-
-    save_result(section_tester_by_deformation_history(section, deformation_history));
-
-    return SUANPAN_SUCCESS;
-}
 } // namespace suanpan::tester

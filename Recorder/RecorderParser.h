@@ -33,8 +33,8 @@
 class DomainBase;
 
 namespace suanpan::parser {
-int create_new_recorder(const std::shared_ptr<DomainBase>&, std::istringstream&);
-int create_new_recorder(const std::shared_ptr<DomainBase>&, std::istringstream&, bool);
+    int create_new_recorder(const std::shared_ptr<DomainBase>&, std::istringstream&);
+    int create_new_recorder(const std::shared_ptr<DomainBase>&, std::istringstream&, bool);
 } // namespace suanpan::parser
 
 #endif

@@ -33,7 +33,7 @@
 
 namespace suanpan::eigen {
 
-int feast_solve(const std::shared_ptr<Factory<double>>&, unsigned, double, double);
+    int feast_solve(const std::shared_ptr<Factory<double>>&, unsigned, double, double);
 
 } // namespace suanpan::eigen
 

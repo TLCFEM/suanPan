@@ -439,141 +439,141 @@ namespace {
 } // namespace
 
 namespace suanpan::parser {
-int create_new_constraint(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string constraint_id;
-    if(!get_input(command, constraint_id)) {
-        suanpan_error("A valid constraint type is required.\n");
+    int create_new_constraint(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string constraint_id;
+        if(!get_input(command, constraint_id)) {
+            suanpan_error("A valid constraint type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Constraint> new_constraint = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Constraint>&, std::istringstream&, unsigned)> registry{
+            {"Embed2D", new_embed<2u>},
+            {"Embed3D", new_embed<3u>},
+            {"FiniteRestitutionWall", new_restitutionwall<true>},
+            {"FiniteRestitutionWallPenalty", new_restitutionwall<true>},
+            {"FiniteRigidWall", new_rigidwall<true, true>},
+            {"FiniteRigidWallPenalty", new_rigidwall<true, true>},
+            {"FiniteRigidWallMultiplier", new_rigidwall<true, false>},
+            {"Fix", new_bc<true, false>},
+            {"PenaltyBC", new_bc<true, false>},
+            {"Fix2", new_bc<false, false>},
+            {"MultiplierBC", new_bc<false, false>},
+            {"FixedLength2D", new_fixedlength<2u>},
+            {"R2D2", new_fixedlength<2u>},
+            {"FixedLength3D", new_fixedlength<3u>},
+            {"R3D2", new_fixedlength<3u>},
+            {"GroupMultiplierBC", new_bc<false, true>},
+            {"GroupPenaltyBC", new_bc<true, true>},
+            {"LinearSpring2D", new_linearspring},
+            {"LJPotential2D", new_ljpotential},
+            {"MaximumForce2D", new_maxforce<2u>},
+            {"MaxForce2D", new_maxforce<2u>},
+            {"MaximumForce3D", new_maxforce<3u>},
+            {"MaxForce3D", new_maxforce<3u>},
+            {"MaximumGap2D", new_maximumgap<2u>},
+            {"MaxGap2D", new_maximumgap<2u>},
+            {"MaximumGap3D", new_maximumgap<3u>},
+            {"MaxGap3D", new_maximumgap<3u>},
+            {"MinimumGap2D", new_minimumgap<2u>},
+            {"MinGap2D", new_minimumgap<2u>},
+            {"MinimumGap3D", new_minimumgap<3u>},
+            {"MinGap3D", new_minimumgap<3u>},
+            {"MPC", new_mpc},
+            {"NodeFacet", new_nodefacet},
+            {"NodeLine", new_nodeline},
+            {"MolecularDynamics2D", new_moleculardynamics<2u>},
+            {"MolecularDynamics3D", new_moleculardynamics<3u>},
+            {"ParticleCollision2D", new_particlecollision<2>},
+            {"ParticleCollision3D", new_particlecollision<3>},
+            {"RestitutionWall", new_restitutionwall<false>},
+            {"RestitutionWallPenalty", new_restitutionwall<false>},
+            {"RigidWall", new_rigidwall<false, true>},
+            {"RigidWallPenalty", new_rigidwall<false, true>},
+            {"RigidWallMultiplier", new_rigidwall<false, false>},
+            {"Sleeve2D", new_sleeve<2u>},
+            {"Sleeve3D", new_sleeve<3u>},
+        };
+
+        if(const auto factory = registry.fetch(constraint_id); nullptr != factory) factory(new_constraint, command, tag);
+        else suanpan::external::object(new_constraint, domain, constraint_id, command, tag);
+
+        if(new_constraint) new_constraint->set_start_step(domain->get_current_step_tag());
+
+        if(!new_constraint || !domain->insert(std::move(new_constraint))) suanpan_error("Fail to create new constraint via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
+    int create_new_criterion(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string criterion_type;
+        if(!get_input(command, criterion_type)) {
+            suanpan_error("A valid criterion type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Criterion> new_criterion = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Criterion>&, std::istringstream&, unsigned)> registry{
+            {"LogicAll", new_logic_criterion<LogicCriterionAll>},
+            {"LogicCriterionAll", new_logic_criterion<LogicCriterionAll>},
+            {"LogicAny", new_logic_criterion<LogicCriterionAny>},
+            {"LogicCriterionAny", new_logic_criterion<LogicCriterionAny>},
+            {"StrainEnergyEvolution", new_strain_energy_evolution},
+            {"MaxHistory", new_history_criterion<MaxHistory>},
+            {"MinHistory", new_history_criterion<MinHistory>},
+            {"MaxDisplacement", new_displacement_criterion<MaxDisplacement>},
+            {"MinDisplacement", new_displacement_criterion<MinDisplacement>},
+            {"MaxResistance", new_displacement_criterion<MaxResistance>},
+            {"MinResistance", new_displacement_criterion<MinResistance>},
+        };
+
+        if(const auto factory = registry.fetch(criterion_type); nullptr != factory) factory(new_criterion, command, tag);
+
+        if(new_criterion) new_criterion->set_start_step(domain->get_current_step_tag());
+
+        if(nullptr == new_criterion || !domain->insert(std::move(new_criterion))) suanpan_error("Fail to create new criterion via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    unique_ptr<Constraint> new_constraint = nullptr;
+    int create_new_interaction(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string interaction_type;
+        if(!get_input(command, interaction_type)) {
+            suanpan_error("A valid interaction type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    static const TokenRegistry<void (*)(unique_ptr<Constraint>&, std::istringstream&, unsigned)> registry{
-        {"Embed2D", new_embed<2u>},
-        {"Embed3D", new_embed<3u>},
-        {"FiniteRestitutionWall", new_restitutionwall<true>},
-        {"FiniteRestitutionWallPenalty", new_restitutionwall<true>},
-        {"FiniteRigidWall", new_rigidwall<true, true>},
-        {"FiniteRigidWallPenalty", new_rigidwall<true, true>},
-        {"FiniteRigidWallMultiplier", new_rigidwall<true, false>},
-        {"Fix", new_bc<true, false>},
-        {"PenaltyBC", new_bc<true, false>},
-        {"Fix2", new_bc<false, false>},
-        {"MultiplierBC", new_bc<false, false>},
-        {"FixedLength2D", new_fixedlength<2u>},
-        {"R2D2", new_fixedlength<2u>},
-        {"FixedLength3D", new_fixedlength<3u>},
-        {"R3D2", new_fixedlength<3u>},
-        {"GroupMultiplierBC", new_bc<false, true>},
-        {"GroupPenaltyBC", new_bc<true, true>},
-        {"LinearSpring2D", new_linearspring},
-        {"LJPotential2D", new_ljpotential},
-        {"MaximumForce2D", new_maxforce<2u>},
-        {"MaxForce2D", new_maxforce<2u>},
-        {"MaximumForce3D", new_maxforce<3u>},
-        {"MaxForce3D", new_maxforce<3u>},
-        {"MaximumGap2D", new_maximumgap<2u>},
-        {"MaxGap2D", new_maximumgap<2u>},
-        {"MaximumGap3D", new_maximumgap<3u>},
-        {"MaxGap3D", new_maximumgap<3u>},
-        {"MinimumGap2D", new_minimumgap<2u>},
-        {"MinGap2D", new_minimumgap<2u>},
-        {"MinimumGap3D", new_minimumgap<3u>},
-        {"MinGap3D", new_minimumgap<3u>},
-        {"MPC", new_mpc},
-        {"NodeFacet", new_nodefacet},
-        {"NodeLine", new_nodeline},
-        {"MolecularDynamics2D", new_moleculardynamics<2u>},
-        {"MolecularDynamics3D", new_moleculardynamics<3u>},
-        {"ParticleCollision2D", new_particlecollision<2>},
-        {"ParticleCollision3D", new_particlecollision<3>},
-        {"RestitutionWall", new_restitutionwall<false>},
-        {"RestitutionWallPenalty", new_restitutionwall<false>},
-        {"RigidWall", new_rigidwall<false, true>},
-        {"RigidWallPenalty", new_rigidwall<false, true>},
-        {"RigidWallMultiplier", new_rigidwall<false, false>},
-        {"Sleeve2D", new_sleeve<2u>},
-        {"Sleeve3D", new_sleeve<3u>},
-    };
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    if(const auto factory = registry.fetch(constraint_id); nullptr != factory) factory(new_constraint, command, tag);
-    else suanpan::external::object(new_constraint, domain, constraint_id, command, tag);
+        unique_ptr<Interaction> new_interaction = nullptr;
 
-    if(new_constraint) new_constraint->set_start_step(domain->get_current_step_tag());
+        static const TokenRegistry<void (*)(unique_ptr<Interaction>&, std::istringstream&, unsigned)> registry{
+            {"Hertzian", new_hertzian},
+            {"FixedParticle", new_fixed_particle},
+        };
 
-    if(!new_constraint || !domain->insert(std::move(new_constraint))) suanpan_error("Fail to create new constraint via \"{}\".\n", command.str());
+        if(const auto factory = registry.fetch(interaction_type); nullptr != factory) factory(new_interaction, command, tag);
 
-    return SUANPAN_SUCCESS;
-}
+        if(nullptr == new_interaction || !domain->insert(std::move(new_interaction))) suanpan_error("Fail to create new interaction via \"{}\".\n", command.str());
 
-int create_new_criterion(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string criterion_type;
-    if(!get_input(command, criterion_type)) {
-        suanpan_error("A valid criterion type is required.\n");
         return SUANPAN_SUCCESS;
     }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Criterion> new_criterion = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Criterion>&, std::istringstream&, unsigned)> registry{
-        {"LogicAll", new_logic_criterion<LogicCriterionAll>},
-        {"LogicCriterionAll", new_logic_criterion<LogicCriterionAll>},
-        {"LogicAny", new_logic_criterion<LogicCriterionAny>},
-        {"LogicCriterionAny", new_logic_criterion<LogicCriterionAny>},
-        {"StrainEnergyEvolution", new_strain_energy_evolution},
-        {"MaxHistory", new_history_criterion<MaxHistory>},
-        {"MinHistory", new_history_criterion<MinHistory>},
-        {"MaxDisplacement", new_displacement_criterion<MaxDisplacement>},
-        {"MinDisplacement", new_displacement_criterion<MinDisplacement>},
-        {"MaxResistance", new_displacement_criterion<MaxResistance>},
-        {"MinResistance", new_displacement_criterion<MinResistance>},
-    };
-
-    if(const auto factory = registry.fetch(criterion_type); nullptr != factory) factory(new_criterion, command, tag);
-
-    if(new_criterion) new_criterion->set_start_step(domain->get_current_step_tag());
-
-    if(nullptr == new_criterion || !domain->insert(std::move(new_criterion))) suanpan_error("Fail to create new criterion via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
-
-int create_new_interaction(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string interaction_type;
-    if(!get_input(command, interaction_type)) {
-        suanpan_error("A valid interaction type is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Interaction> new_interaction = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Interaction>&, std::istringstream&, unsigned)> registry{
-        {"Hertzian", new_hertzian},
-        {"FixedParticle", new_fixed_particle},
-    };
-
-    if(const auto factory = registry.fetch(interaction_type); nullptr != factory) factory(new_interaction, command, tag);
-
-    if(nullptr == new_interaction || !domain->insert(std::move(new_interaction))) suanpan_error("Fail to create new interaction via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
 } // namespace suanpan::parser

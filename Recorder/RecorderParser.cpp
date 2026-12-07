@@ -23,9 +23,9 @@
 
 using suanpan::get_input;
 using suanpan::get_remaining;
+using suanpan::if_startswith;
 using suanpan::is_equal;
 using suanpan::is_equal_any;
-using suanpan::if_startswith;
 
 namespace {
     struct RecorderArguments {
@@ -167,29 +167,29 @@ namespace {
 } // namespace
 
 namespace suanpan::parser {
-int create_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
+    int create_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        std::string file_type;
+        if(!get_input(command, file_type)) {
+            suanpan_error("A valid object type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        return dispatch_new_recorder(domain, command, tag, if_startswith(file_type, "hdf"));
     }
 
-    std::string file_type;
-    if(!get_input(command, file_type)) {
-        suanpan_error("A valid object type is required.\n");
-        return SUANPAN_SUCCESS;
+    int create_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command, const bool use_hdf5) {
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        return dispatch_new_recorder(domain, command, tag, use_hdf5);
     }
-
-    return dispatch_new_recorder(domain, command, tag, if_startswith(file_type, "hdf"));
-}
-
-int create_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command, const bool use_hdf5) {
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    return dispatch_new_recorder(domain, command, tag, use_hdf5);
-}
 } // namespace suanpan::parser

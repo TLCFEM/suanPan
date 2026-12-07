@@ -281,7 +281,6 @@ namespace suanpan::detail::magma {
 // ReSharper restore IdentifierTypo
 
 template<sp_d T> class SparseMatMAGMA final : public SparseMat<T> {
-
     using magma_s = suanpan::detail::magma::pack<T>;
 
     using opt_t = typename magma_s::opt_type;

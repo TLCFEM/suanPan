@@ -16,5 +16,5 @@
  ******************************************************************************/
 
 namespace suanpan::cli {
-void test_mode() {}
+    void test_mode() {}
 } // namespace suanpan::cli

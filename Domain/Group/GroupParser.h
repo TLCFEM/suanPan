@@ -33,7 +33,7 @@
 class DomainBase;
 
 namespace suanpan::parser {
-int create_new_group(const std::shared_ptr<DomainBase>&, std::istringstream&);
+    int create_new_group(const std::shared_ptr<DomainBase>&, std::istringstream&);
 } // namespace suanpan::parser
 
 #endif

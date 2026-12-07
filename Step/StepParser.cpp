@@ -71,43 +71,43 @@ namespace {
 } // namespace
 
 namespace suanpan::parser {
-int create_new_step(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string step_type;
-    if(!get_input(command, step_type)) {
-        suanpan_error("A valid step type is required.\n");
+    int create_new_step(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string step_type;
+        if(!get_input(command, step_type)) {
+            suanpan_error("A valid step type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Step> new_step = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Step>&, std::istringstream&, unsigned)> registry{
+            {"Frequency", new_frequency},
+            {"Buckling", new_buckle},
+            {"Buckle", new_buckle},
+            {"Optimization", new_time_step<Optimization>},
+            {"Optimisation", new_time_step<Optimization>},
+            {"Static", new_time_step<Static>},
+            {"Dynamic", new_dynamic<Integrator::Type::Implicit>},
+            {"ImplicitDynamic", new_dynamic<Integrator::Type::Implicit>},
+            {"ExplicitDynamic", new_dynamic<Integrator::Type::Explicit>},
+            {"ArcLength", new_arclength},
+        };
+
+        if(const auto factory = registry.fetch(step_type); nullptr != factory) factory(new_step, command, tag);
+
+        if(nullptr == new_step || !domain->insert(std::move(new_step))) {
+            suanpan_error("Fail to create new step via \"{}\".\n", command.str());
+            return SUANPAN_SUCCESS;
+        }
+
+        domain->set_current_step_tag(tag);
+
         return SUANPAN_SUCCESS;
     }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Step> new_step = nullptr;
-
-    static const TokenRegistry<void (*)(unique_ptr<Step>&, std::istringstream&, unsigned)> registry{
-        {"Frequency", new_frequency},
-        {"Buckling", new_buckle},
-        {"Buckle", new_buckle},
-        {"Optimization", new_time_step<Optimization>},
-        {"Optimisation", new_time_step<Optimization>},
-        {"Static", new_time_step<Static>},
-        {"Dynamic", new_dynamic<Integrator::Type::Implicit>},
-        {"ImplicitDynamic", new_dynamic<Integrator::Type::Implicit>},
-        {"ExplicitDynamic", new_dynamic<Integrator::Type::Explicit>},
-        {"ArcLength", new_arclength},
-    };
-
-    if(const auto factory = registry.fetch(step_type); nullptr != factory) factory(new_step, command, tag);
-
-    if(nullptr == new_step || !domain->insert(std::move(new_step))) {
-        suanpan_error("Fail to create new step via \"{}\".\n", command.str());
-        return SUANPAN_SUCCESS;
-    }
-
-    domain->set_current_step_tag(tag);
-
-    return SUANPAN_SUCCESS;
-}
 } // namespace suanpan::parser

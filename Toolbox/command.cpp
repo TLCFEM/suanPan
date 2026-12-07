@@ -57,9 +57,9 @@
 #include <Toolbox/thread_pool.hpp>
 #include <regex>
 
+using suanpan::concurrency::thread_pool;
 using suanpan::dynamics::response_spectrum;
 using suanpan::dynamics::sdof_response;
-using suanpan::concurrency::thread_pool;
 using suanpan::resampling::upsampling;
 
 #ifdef SUANPAN_MSVC
@@ -77,9 +77,9 @@ using std::vector;
 using suanpan::get_input;
 using suanpan::get_optional_input;
 using suanpan::get_remaining;
+using suanpan::if_contain;
 using suanpan::is_equal;
 using suanpan::is_equal_any;
-using suanpan::if_contain;
 using suanpan::is_true;
 namespace fs = suanpan::fs;
 
@@ -2316,128 +2316,128 @@ copy of the Program in return for a fee.
 } // namespace
 
 namespace suanpan::cli {
-int process_command(const shared_ptr<Bead>& model, const std::string_view command_str) {
-    if(nullptr == model) return SUANPAN_SUCCESS;
+    int process_command(const shared_ptr<Bead>& model, const std::string_view command_str) {
+        if(nullptr == model) return SUANPAN_SUCCESS;
 
-    std::istringstream command{model->replace_variable(command_str)};
+        std::istringstream command{model->replace_variable(command_str)};
 
-    std::string command_id;
-    if(!get_input(command, command_id)) return SUANPAN_SUCCESS;
+        std::string command_id;
+        if(!get_input(command, command_id)) return SUANPAN_SUCCESS;
 
-    cmd_context context{model, command};
+        cmd_context context{model, command};
 
-    if(const auto handler = command_registry().fetch(command_id); nullptr != handler) {
-        handler(context);
-        return context.result;
+        if(const auto handler = command_registry().fetch(command_id); nullptr != handler) {
+            handler(context);
+            return context.result;
+        }
+
+        suanpan_error("Command \"{}\" not found.\n", command.str());
+
+        return SUANPAN_SUCCESS;
     }
 
-    suanpan_error("Command \"{}\" not found.\n", command.str());
+    bool normalise_command(std::string& all_line, std::string& command_line) {
+        // if to parse and process immediately
+        auto process = true;
 
-    return SUANPAN_SUCCESS;
-}
+        // clear comment line
+        if(!command_line.empty() && '#' == command_line.front()) command_line.clear();
+        // remove inline comment
+        if(const auto if_comment = command_line.find('!'); std::string::npos != if_comment) command_line.erase(if_comment);
+        // remove all delimiters
+        for(auto& c : command_line)
+            if(',' == c || '\t' == c || '\r' == c || '\n' == c) c = ' ';
+        sanitize_command(command_line, ' ');
+        // it is a command spanning multiple lines
+        if(!command_line.empty() && '\\' == command_line.back()) {
+            sanitize_command(command_line, '\\');
+            process = false;
+        }
+        all_line.append(command_line);
 
-bool normalise_command(std::string& all_line, std::string& command_line) {
-    // if to parse and process immediately
-    auto process = true;
+        if(process) sanitize_command(all_line, ' ');
 
-    // clear comment line
-    if(!command_line.empty() && '#' == command_line.front()) command_line.clear();
-    // remove inline comment
-    if(const auto if_comment = command_line.find('!'); std::string::npos != if_comment) command_line.erase(if_comment);
-    // remove all delimiters
-    for(auto& c : command_line)
-        if(',' == c || '\t' == c || '\r' == c || '\n' == c) c = ' ';
-    sanitize_command(command_line, ' ');
-    // it is a command spanning multiple lines
-    if(!command_line.empty() && '\\' == command_line.back()) {
-        sanitize_command(command_line, '\\');
-        process = false;
-    }
-    all_line.append(command_line);
-
-    if(process) sanitize_command(all_line, ' ');
-
-    return process && !all_line.empty();
-}
-
-int process_file(const shared_ptr<Bead>& model, const char* file_name) {
-    std::vector<std::string> file_list;
-    file_list.reserve(9);
-
-    std::string str_name(file_name);
-    file_list.emplace_back(str_name);
-    file_list.emplace_back(str_name + ".supan");
-    file_list.emplace_back(str_name + ".sp");
-
-    suanpan::to_lower(str_name);
-    file_list.emplace_back(str_name);
-    file_list.emplace_back(str_name + ".supan");
-    file_list.emplace_back(str_name + ".sp");
-
-    suanpan::to_upper(str_name);
-    file_list.emplace_back(str_name);
-    file_list.emplace_back(str_name + ".SUPAN");
-    file_list.emplace_back(str_name + ".SP");
-
-    ifstream input_file;
-
-    for(const auto& file : file_list) {
-        const auto file_path = fs::path(file);
-        if(fs::is_directory(file_path)) continue;
-        input_file.open(file_path);
-        if(input_file.is_open()) break;
+        return process && !all_line.empty();
     }
 
-    if(!input_file.is_open()) {
-        suanpan_error("Cannot open the input file \"{}\".\n", fs::path(file_name).generic_string());
-        return SUANPAN_EXIT;
+    int process_file(const shared_ptr<Bead>& model, const char* file_name) {
+        std::vector<std::string> file_list;
+        file_list.reserve(9);
+
+        std::string str_name(file_name);
+        file_list.emplace_back(str_name);
+        file_list.emplace_back(str_name + ".supan");
+        file_list.emplace_back(str_name + ".sp");
+
+        suanpan::to_lower(str_name);
+        file_list.emplace_back(str_name);
+        file_list.emplace_back(str_name + ".supan");
+        file_list.emplace_back(str_name + ".sp");
+
+        suanpan::to_upper(str_name);
+        file_list.emplace_back(str_name);
+        file_list.emplace_back(str_name + ".SUPAN");
+        file_list.emplace_back(str_name + ".SP");
+
+        ifstream input_file;
+
+        for(const auto& file : file_list) {
+            const auto file_path = fs::path(file);
+            if(fs::is_directory(file_path)) continue;
+            input_file.open(file_path);
+            if(input_file.is_open()) break;
+        }
+
+        if(!input_file.is_open()) {
+            suanpan_error("Cannot open the input file \"{}\".\n", fs::path(file_name).generic_string());
+            return SUANPAN_EXIT;
+        }
+
+        if(!compatible_version(input_file)) {
+            suanpan_error("The input file \"{}\" requires an incompatible version.\n", fs::path(file_name).generic_string());
+            return SUANPAN_EXIT;
+        }
+
+        std::string all_line, command_line;
+        while(getline(input_file, command_line)) {
+            if(!normalise_command(all_line, command_line)) continue;
+            // now process the command
+            linenoise::AddHistory(all_line.c_str());
+            if(process_command(model, all_line) == SUANPAN_EXIT) return SUANPAN_EXIT;
+            all_line.clear();
+        }
+
+        return SUANPAN_SUCCESS;
     }
 
-    if(!compatible_version(input_file)) {
-        suanpan_error("The input file \"{}\" requires an incompatible version.\n", fs::path(file_name).generic_string());
-        return SUANPAN_EXIT;
-    }
-
-    std::string all_line, command_line;
-    while(getline(input_file, command_line)) {
-        if(!normalise_command(all_line, command_line)) continue;
-        // now process the command
-        linenoise::AddHistory(all_line.c_str());
-        if(process_command(model, all_line) == SUANPAN_EXIT) return SUANPAN_EXIT;
-        all_line.clear();
-    }
-
-    return SUANPAN_SUCCESS;
-}
-
-int execute_command(std::istringstream& command) {
+    int execute_command(std::istringstream& command) {
 #ifdef SUANPAN_MSVC
-    std::wstringstream terminal_command;
-    terminal_command << command.str().substr(command.tellg()).c_str();
-    const auto code = _wsystem(terminal_command.str().c_str());
+        std::wstringstream terminal_command;
+        terminal_command << command.str().substr(command.tellg()).c_str();
+        const auto code = _wsystem(terminal_command.str().c_str());
 #else
-    std::stringstream terminal_command;
-    terminal_command << command.str().substr(command.tellg()).c_str();
-    const auto code = system(terminal_command.str().c_str());
+        std::stringstream terminal_command;
+        terminal_command << command.str().substr(command.tellg()).c_str();
+        const auto code = system(terminal_command.str().c_str());
 #endif
 
-    return code;
-}
+        return code;
+    }
 
 #ifdef SUANPAN_MSVC
 #pragma warning(disable : 4996)
 #endif
 
-fs::path get_history_path() {
+    fs::path get_history_path() {
 #ifdef SUANPAN_WIN
-    // ReSharper disable once CppDeprecatedEntity
-    auto history_path = fs::path(getenv("USERPROFILE")); // NOLINT(concurrency-mt-unsafe, clang-diagnostic-deprecated-declarations)
+        // ReSharper disable once CppDeprecatedEntity
+        auto history_path = fs::path(getenv("USERPROFILE")); // NOLINT(concurrency-mt-unsafe, clang-diagnostic-deprecated-declarations)
 #else
-    auto history_path = fs::path(getenv("HOME"));
+        auto history_path = fs::path(getenv("HOME"));
 #endif
 
-    history_path.append(".suanpan-history.sp");
+        history_path.append(".suanpan-history.sp");
 
-    return history_path;
-}
+        return history_path;
+    }
 } // namespace suanpan::cli

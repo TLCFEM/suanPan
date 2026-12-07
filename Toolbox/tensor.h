@@ -32,7 +32,7 @@
 #include <Toolbox/utility.h>
 
 namespace suanpan::math {
-template<typename T> class Quaternion;
+    template<typename T> class Quaternion;
 } // namespace suanpan::math
 
 namespace suanpan::tensor {

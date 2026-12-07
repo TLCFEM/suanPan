@@ -207,7 +207,7 @@ using namespace arma;
 
 #include <filesystem>
 namespace suanpan {
-namespace fs = std::filesystem;
+    namespace fs = std::filesystem;
 }
 
 #ifdef SUANPAN_DISTRIBUTED

@@ -4829,90 +4829,90 @@ namespace {
 } // namespace
 
 namespace suanpan::parser {
-int create_new_section(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    static const TokenRegistry<void (*)(unique_ptr<Section>&, std::istringstream&, unsigned, const std::string&)> registry{
-        {"Box2D", new_box2d},
-        {"Box3D", new_box3d},
-        {"Cell2D", new_cell2d},
-        {"Bar2D", new_cell2d},
-        {"Cell3D", new_cell3d},
-        {"Bar3D", new_cell3d},
-        {"Cell3DOS", new_cell3dos},
-        {"Circle1D", new_circle1d},
-        {"Circle2D", new_circle2d},
-        {"Circle3D", new_circle3d},
-        {"CircularHollow2D", new_circularhollow2D},
-        {"CircularHollow3D", new_circularhollow3D},
-        {"Fibre1D", new_fibre1d},
-        {"Fibre2D", new_fibre2d},
-        {"Fibre3D", new_fibre3d<false>},
-        {"Fibre3DOS", new_fibre3d<true>},
-        {"HSection2D", new_hsection2d},
-        {"ISection2D", new_isection2d<false>},
-        {"ISection3D", new_isection3d<false>},
-        {"ISection2DC", new_isection2d<true>},
-        {"ISection3DC", new_isection3d<true>},
-        {"Rectangle1D", new_rectangle1d},
-        {"Rectangle2D", new_rectangle2d},
-        {"Rectangle3D", new_rectangle3d},
-        {"TrussSection", new_trusssection},
-        {"TSection2D", new_tsection2d<false>},
-        {"TSection3D", new_tsection3d<false>},
-        {"TSection2DC", new_tsection2d<true>},
-        {"TSection3DC", new_tsection3d<true>},
-        {"NM2D1", new_nm2d<3>},
-        {"NM2D2", new_nm2d<8>},
-        {"NM2D3", new_nm2d<11>},
-        {"NM3D1", new_nm3d<4>},
-        {"NM3D2", new_nm3d<10>},
-        {"NM3D3", new_nm3d<13>},
-        {"NM2D3K", new_nmk<13>},
-        {"NM3D3K", new_nmk<17>},
-        {"EU2D", new_eu2d<false>},
-        {"EU3D", new_eu3d<false>},
-        {"NZ2D", new_nz2d<false>},
-        {"NZ3D", new_nz3d<false>},
-        {"US2D", new_us2d<false, false>},
-        {"US3D", new_us3d<false, false>},
-        {"US2DC", new_us2d<true, false>},
-        {"US3DC", new_us3d<true, false>},
-        // adjusted variants
-        {"EU2DA", new_eu2d<true>},
-        {"EU3DA", new_eu3d<true>},
-        {"NZ2DA", new_nz2d<true>},
-        {"NZ3DA", new_nz3d<true>},
-        {"US2DA", new_us2d<false, true>},
-        {"US3DA", new_us3d<false, true>},
-        {"US2DAC", new_us2d<true, true>},
-        {"US3DAC", new_us3d<true, true>},
-    };
+    int create_new_section(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        static const TokenRegistry<void (*)(unique_ptr<Section>&, std::istringstream&, unsigned, const std::string&)> registry{
+            {"Box2D", new_box2d},
+            {"Box3D", new_box3d},
+            {"Cell2D", new_cell2d},
+            {"Bar2D", new_cell2d},
+            {"Cell3D", new_cell3d},
+            {"Bar3D", new_cell3d},
+            {"Cell3DOS", new_cell3dos},
+            {"Circle1D", new_circle1d},
+            {"Circle2D", new_circle2d},
+            {"Circle3D", new_circle3d},
+            {"CircularHollow2D", new_circularhollow2D},
+            {"CircularHollow3D", new_circularhollow3D},
+            {"Fibre1D", new_fibre1d},
+            {"Fibre2D", new_fibre2d},
+            {"Fibre3D", new_fibre3d<false>},
+            {"Fibre3DOS", new_fibre3d<true>},
+            {"HSection2D", new_hsection2d},
+            {"ISection2D", new_isection2d<false>},
+            {"ISection3D", new_isection3d<false>},
+            {"ISection2DC", new_isection2d<true>},
+            {"ISection3DC", new_isection3d<true>},
+            {"Rectangle1D", new_rectangle1d},
+            {"Rectangle2D", new_rectangle2d},
+            {"Rectangle3D", new_rectangle3d},
+            {"TrussSection", new_trusssection},
+            {"TSection2D", new_tsection2d<false>},
+            {"TSection3D", new_tsection3d<false>},
+            {"TSection2DC", new_tsection2d<true>},
+            {"TSection3DC", new_tsection3d<true>},
+            {"NM2D1", new_nm2d<3>},
+            {"NM2D2", new_nm2d<8>},
+            {"NM2D3", new_nm2d<11>},
+            {"NM3D1", new_nm3d<4>},
+            {"NM3D2", new_nm3d<10>},
+            {"NM3D3", new_nm3d<13>},
+            {"NM2D3K", new_nmk<13>},
+            {"NM3D3K", new_nmk<17>},
+            {"EU2D", new_eu2d<false>},
+            {"EU3D", new_eu3d<false>},
+            {"NZ2D", new_nz2d<false>},
+            {"NZ3D", new_nz3d<false>},
+            {"US2D", new_us2d<false, false>},
+            {"US3D", new_us3d<false, false>},
+            {"US2DC", new_us2d<true, false>},
+            {"US3DC", new_us3d<true, false>},
+            // adjusted variants
+            {"EU2DA", new_eu2d<true>},
+            {"EU3DA", new_eu3d<true>},
+            {"NZ2DA", new_nz2d<true>},
+            {"NZ3DA", new_nz3d<true>},
+            {"US2DA", new_us2d<false, true>},
+            {"US3DA", new_us3d<false, true>},
+            {"US2DAC", new_us2d<true, true>},
+            {"US3DAC", new_us3d<true, true>},
+        };
 
-    std::string section_id;
-    if(!get_input(command, section_id)) {
-        suanpan_error("A valid section type is required.\n");
+        std::string section_id;
+        if(!get_input(command, section_id)) {
+            suanpan_error("A valid section type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        // code-based sections take an additional designation before the tag
+        std::string designation;
+        if(is_equal_any(section_id, "EU2D", "EU3D", "EU2DA", "EU3DA", "NZ2D", "NZ3D", "NZ2DA", "NZ3DA", "US2D", "US3D", "US2DC", "US3DC", "US2DA", "US3DA", "US2DAC", "US3DAC") && !get_input(command, designation)) {
+            suanpan_error("A valid designation is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Section> new_section = nullptr;
+
+        if(const auto factory = registry.fetch(section_id); nullptr != factory) factory(new_section, command, tag, designation);
+        else suanpan::external::object(new_section, domain, section_id, command, tag);
+
+        if(new_section == nullptr || !domain->insert(std::move(new_section))) suanpan_error("Fail to create new section via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
-
-    // code-based sections take an additional designation before the tag
-    std::string designation;
-    if(is_equal_any(section_id, "EU2D", "EU3D", "EU2DA", "EU3DA", "NZ2D", "NZ3D", "NZ2DA", "NZ3DA", "US2D", "US3D", "US2DC", "US3DC", "US2DA", "US3DA", "US2DAC", "US3DAC") && !get_input(command, designation)) {
-        suanpan_error("A valid designation is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Section> new_section = nullptr;
-
-    if(const auto factory = registry.fetch(section_id); nullptr != factory) factory(new_section, command, tag, designation);
-    else suanpan::external::object(new_section, domain, section_id, command, tag);
-
-    if(new_section == nullptr || !domain->insert(std::move(new_section))) suanpan_error("Fail to create new section via \"{}\".\n", command.str());
-
-    return SUANPAN_SUCCESS;
-}
 } // namespace suanpan::parser
