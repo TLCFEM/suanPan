@@ -83,6 +83,11 @@ using suanpan::if_contain;
 using suanpan::is_true;
 namespace fs = suanpan::fs;
 
+using suanpan::cli::execute_command;
+using suanpan::cli::print_version;
+using suanpan::cli::process_command;
+using suanpan::cli::process_file;
+
 unsigned SUANPAN_WARNING_COUNT = 0;
 unsigned SUANPAN_ERROR_COUNT = 0;
 int SUANPAN_NUM_THREADS = std::max(1, static_cast<int>(std::thread::hardware_concurrency()));
@@ -2282,6 +2287,8 @@ copy of the Program in return for a fee.
     }
 } // namespace
 
+namespace suanpan {
+namespace cli {
 int process_command(const shared_ptr<Bead>& model, const std::string_view command_str) {
     if(nullptr == model) return SUANPAN_SUCCESS;
 
@@ -2406,3 +2413,5 @@ fs::path get_history_path() {
 
     return history_path;
 }
+} // namespace cli
+} // namespace suanpan

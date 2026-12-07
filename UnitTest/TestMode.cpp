@@ -15,4 +15,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ******************************************************************************/
 
+namespace suanpan {
+namespace cli {
 void test_mode() {}
+} // namespace cli
+} // namespace suanpan

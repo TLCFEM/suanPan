@@ -52,10 +52,10 @@ int main(int argc, char** argv) {
 #endif
 
 #ifdef SUANPAN_DEBUG
-    argument_parser(argc, argv);
+    suanpan::cli::argument_parser(argc, argv);
 #else
     try {
-        argument_parser(argc, argv);
+        suanpan::cli::argument_parser(argc, argv);
     }
     catch(const std::bad_alloc&) {
         suanpan_fatal("The current platform does not have sufficient memory to perform the analysis.\n");
