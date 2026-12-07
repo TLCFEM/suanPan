@@ -32,7 +32,11 @@
 
 class DomainBase;
 
+namespace suanpan {
+namespace parser {
 int create_new_expression(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace parser
+} // namespace suanpan
 
 #endif
 

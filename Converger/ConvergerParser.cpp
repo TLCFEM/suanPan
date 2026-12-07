@@ -75,6 +75,8 @@ namespace {
     }
 } // namespace
 
+namespace suanpan {
+namespace parser {
 int create_new_converger(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
     std::string converger_id;
     if(!get_input(command, converger_id)) {
@@ -124,3 +126,5 @@ int create_new_converger(const shared_ptr<DomainBase>& domain, std::istringstrea
 
     return SUANPAN_SUCCESS;
 }
+} // namespace parser
+} // namespace suanpan

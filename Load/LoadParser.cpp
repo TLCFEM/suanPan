@@ -350,6 +350,8 @@ namespace {
     }
 } // namespace
 
+namespace suanpan {
+namespace parser {
 int create_new_load(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
     std::string load_id;
     if(!get_input(command, load_id)) {
@@ -437,3 +439,5 @@ int create_new_amplitude(const shared_ptr<DomainBase>& domain, std::istringstrea
 
     return SUANPAN_SUCCESS;
 }
+} // namespace parser
+} // namespace suanpan

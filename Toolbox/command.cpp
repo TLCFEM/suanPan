@@ -88,6 +88,34 @@ using suanpan::cli::print_version;
 using suanpan::cli::process_command;
 using suanpan::cli::process_file;
 
+using suanpan::parser::create_new_amplitude;
+using suanpan::parser::create_new_constraint;
+using suanpan::parser::create_new_converger;
+using suanpan::parser::create_new_criterion;
+using suanpan::parser::create_new_element;
+using suanpan::parser::create_new_expression;
+using suanpan::parser::create_new_group;
+using suanpan::parser::create_new_integrator;
+using suanpan::parser::create_new_interaction;
+using suanpan::parser::create_new_load;
+using suanpan::parser::create_new_mass;
+using suanpan::parser::create_new_material;
+using suanpan::parser::create_new_modifier;
+using suanpan::parser::create_new_orientation;
+using suanpan::parser::create_new_recorder;
+using suanpan::parser::create_new_section;
+using suanpan::parser::create_new_solver;
+using suanpan::parser::create_new_step;
+
+using suanpan::tester::test_material;
+using suanpan::tester::test_material_by_load;
+using suanpan::tester::test_material_by_load_with_base3d;
+using suanpan::tester::test_material_by_strain_history;
+using suanpan::tester::test_material_by_stress_history;
+using suanpan::tester::test_material_with_base3d;
+using suanpan::tester::test_section;
+using suanpan::tester::test_section_by_deformation_history;
+
 unsigned SUANPAN_WARNING_COUNT = 0;
 unsigned SUANPAN_ERROR_COUNT = 0;
 int SUANPAN_NUM_THREADS = std::max(1, static_cast<int>(std::thread::hardware_concurrency()));

@@ -70,6 +70,8 @@ namespace {
     }
 } // namespace
 
+namespace suanpan {
+namespace parser {
 int create_new_step(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
     std::string step_type;
     if(!get_input(command, step_type)) {
@@ -109,3 +111,5 @@ int create_new_step(const shared_ptr<DomainBase>& domain, std::istringstream& co
 
     return SUANPAN_SUCCESS;
 }
+} // namespace parser
+} // namespace suanpan

@@ -32,12 +32,16 @@
 
 class DomainBase;
 
+namespace suanpan {
+namespace tester {
 int test_material(const std::shared_ptr<DomainBase>&, std::istringstream&, unsigned);
 int test_material_with_base3d(const std::shared_ptr<DomainBase>&, std::istringstream&);
 int test_material_by_load(const std::shared_ptr<DomainBase>&, std::istringstream&, unsigned);
 int test_material_by_load_with_base3d(const std::shared_ptr<DomainBase>&, std::istringstream&);
 int test_material_by_strain_history(const std::shared_ptr<DomainBase>&, std::istringstream&);
 int test_material_by_stress_history(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace tester
+} // namespace suanpan
 
 #endif
 

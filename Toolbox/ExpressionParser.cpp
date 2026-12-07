@@ -86,6 +86,8 @@ void new_simplevector(unique_ptr<Expression>& return_obj, std::istringstream& co
     }
 }
 
+namespace suanpan {
+namespace parser {
 int create_new_expression(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
     std::string expression_type;
     if(!get_input(command, expression_type)) {
@@ -113,3 +115,5 @@ int create_new_expression(const shared_ptr<DomainBase>& domain, std::istringstre
 
     return SUANPAN_SUCCESS;
 }
+} // namespace parser
+} // namespace suanpan
