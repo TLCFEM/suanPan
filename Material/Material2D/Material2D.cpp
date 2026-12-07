@@ -20,6 +20,8 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
+namespace transform = suanpan::transform;
+
 Material2D::Material2D(const unsigned T, const PlaneType PT, const double R)
     : Material(T, MaterialType::D2, R) { access::rw(plane_type) = PT; }
 

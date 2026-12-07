@@ -31,8 +31,7 @@
 
 #include <Domain/MetaMat/MetaMat>
 
-namespace suanpan {
-namespace eigen {
+namespace suanpan::eigen {
 
 int eig_solve(vec&, mat&, const std::shared_ptr<MetaMat<double>>&, const std::shared_ptr<MetaMat<double>>&, unsigned, const char* = "SM");
 
@@ -40,8 +39,7 @@ int eig_solve(cx_vec&, cx_mat&, const std::shared_ptr<MetaMat<double>>&, const s
 
 int eig_solve(cx_vec&, const std::shared_ptr<MetaMat<double>>&, unsigned);
 
-} // namespace eigen
-} // namespace suanpan
+} // namespace suanpan::eigen
 
 #endif
 

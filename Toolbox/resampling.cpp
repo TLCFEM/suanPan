@@ -19,8 +19,7 @@
 
 using suanpan::is_equal;
 
-namespace suanpan {
-namespace resampling {
+namespace suanpan::resampling {
 uword gcd(uword a, uword b) {
     if(b > a) std::swap(a, b);
 
@@ -191,5 +190,4 @@ mat upsampling(const std::string& window_type, const std::string& file_name, con
 
     return result;
 }
-} // namespace resampling
-} // namespace suanpan
+} // namespace suanpan::resampling

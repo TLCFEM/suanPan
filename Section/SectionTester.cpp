@@ -90,8 +90,7 @@ mat section_tester_by_deformation_history(const unique_ptr<Section>& obj, const 
     return response;
 }
 
-namespace suanpan {
-namespace tester {
+namespace suanpan::tester {
 int test_section(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned size) {
     unsigned section_tag;
     if(!get_input(command, section_tag)) {
@@ -144,5 +143,4 @@ int test_section_by_deformation_history(const shared_ptr<DomainBase>& domain, st
 
     return SUANPAN_SUCCESS;
 }
-} // namespace tester
-} // namespace suanpan
+} // namespace suanpan::tester

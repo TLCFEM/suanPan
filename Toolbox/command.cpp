@@ -2315,8 +2315,7 @@ copy of the Program in return for a fee.
     }
 } // namespace
 
-namespace suanpan {
-namespace cli {
+namespace suanpan::cli {
 int process_command(const shared_ptr<Bead>& model, const std::string_view command_str) {
     if(nullptr == model) return SUANPAN_SUCCESS;
 
@@ -2441,5 +2440,4 @@ fs::path get_history_path() {
 
     return history_path;
 }
-} // namespace cli
-} // namespace suanpan
+} // namespace suanpan::cli

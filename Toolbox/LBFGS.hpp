@@ -44,8 +44,7 @@
 #include <deque>
 #include <suanPan.h>
 
-namespace suanpan {
-namespace math {
+namespace suanpan::math {
 class LBFGS final {
     std::deque<vec> hist_ninja, hist_residual;
     std::deque<double> hist_factor;
@@ -123,8 +122,7 @@ public:
     }
 };
 
-} // namespace math
-} // namespace suanpan
+} // namespace suanpan::math
 
 #endif
 

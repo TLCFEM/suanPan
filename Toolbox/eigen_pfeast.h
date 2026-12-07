@@ -31,13 +31,11 @@
 
 #include <Domain/Factory.hpp>
 
-namespace suanpan {
-namespace eigen {
+namespace suanpan::eigen {
 
 int feast_solve(const std::shared_ptr<Factory<double>>&, unsigned, double, double);
 
-} // namespace eigen
-} // namespace suanpan
+} // namespace suanpan::eigen
 
 #endif
 

@@ -2,7 +2,10 @@
 
 #include <Toolbox/tensor.h>
 
-using namespace tensor;
+using namespace suanpan::tensor;
+
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
 
 TEST_CASE("Fixed Stress Invariants", "[Utility][Utility.Tensor]") {
     const vec A{50, -20, 10, 30, -10, 20};

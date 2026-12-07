@@ -21,8 +21,7 @@
 
 #include <mpi.h>
 
-namespace suanpan {
-namespace eigen {
+namespace suanpan::eigen {
 using mat_ptr = std::shared_ptr<MetaMat<double>>;
 
 #ifdef __cplusplus
@@ -341,5 +340,4 @@ int eig_solve(cx_vec& eigval, const std::shared_ptr<MetaMat<double>>& K, const u
 
     return INFO;
 }
-} // namespace eigen
-} // namespace suanpan
+} // namespace suanpan::eigen

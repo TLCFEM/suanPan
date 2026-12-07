@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const vec BlatzKo::weight{2., 2., 2., 1., 1., 1.};
 
 BlatzKo::BlatzKo(const unsigned T, const double E, const double V, const double R)

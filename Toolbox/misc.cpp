@@ -17,8 +17,7 @@
 
 #include "misc.h"
 
-namespace suanpan {
-namespace io {
+namespace suanpan::io {
 void save_result(const mat& result) {
 #ifdef SUANPAN_HDF5
     if(!result.save("RESULT.h5", hdf5_binary_trans))
@@ -43,5 +42,4 @@ void save_gnuplot() {
         gnuplot << "set output\n";
     }
 }
-} // namespace io
-} // namespace suanpan
+} // namespace suanpan::io

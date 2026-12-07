@@ -30,6 +30,8 @@
 #include <Material/Material3D/Sand/SimpleSand.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 namespace {
     unique_ptr<SimpleSand> make_sand() {
         auto material = std::make_unique<SimpleSand>(1u, 10E4, .2, .01, -.7, 5., 1.25, 1.1, 3.5, 1.915, -130., .02, 2.);

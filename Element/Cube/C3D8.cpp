@@ -23,6 +23,10 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+namespace shape = suanpan::shape;
+namespace interpolation = suanpan::interpolation;
+
 const field<vec> C3D8::h_mode{{1., 1., -1., -1., -1., -1., 1., 1.}, {1., -1., -1., 1., -1., 1., 1., -1.}, {1., -1., 1., -1., 1., -1., 1., -1.}, {-1., 1., -1., 1., 1., -1., 1., -1.}};
 
 C3D8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)

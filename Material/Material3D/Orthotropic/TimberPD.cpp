@@ -20,6 +20,9 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
+
 TimberPD::TimberPD(const unsigned T, vec&& EE, vec&& VV, vec&& SS, vec&& HH, const double R)
     : DataTimberPD{.ini_r_t = std::max(datum::eps, HH(1)), .b_t = suanpan::clamp_unit(HH(2)), .m_t = HH(3), .ini_r_c = std::max(datum::eps, HH(4)), .b_c = suanpan::clamp_unit(HH(5)), .m_c = HH(6)}
     , BilinearHoffman(T, std::move(EE), std::move(VV), std::move(SS), HH(0), R)

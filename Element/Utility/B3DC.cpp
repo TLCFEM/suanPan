@@ -20,6 +20,8 @@
 #include <Element/Element.h>
 #include <Toolbox/tensor.h>
 
+namespace transform = suanpan::transform;
+
 mat B3DC::compute_a() const {
     return (eye(3, 3) - e(0) * e(0).t()) / length; // eq. 4.109
 }

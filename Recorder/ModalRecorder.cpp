@@ -24,6 +24,8 @@
 
 namespace fs = suanpan::fs;
 
+namespace hdf5 = suanpan::hdf5;
+
 extern fs::path SUANPAN_OUTPUT;
 
 void ModalRecorder::record_impl(const shared_ptr<DomainBase>& D) {

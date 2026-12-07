@@ -22,6 +22,10 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
+namespace shape = suanpan::shape;
+namespace interpolation = suanpan::interpolation;
+namespace area = suanpan::geometry;
+
 GQ12::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M)
     : coor(std::move(C))
     , weight(W)

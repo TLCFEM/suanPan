@@ -22,6 +22,10 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
+namespace shape = suanpan::shape;
+namespace interpolation = suanpan::interpolation;
+namespace area = suanpan::geometry;
+
 const mat SGCMQ::mapping = [] {
     mat t_mapping(4, 4);
     t_mapping.fill(.25);

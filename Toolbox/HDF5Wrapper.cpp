@@ -118,8 +118,7 @@ namespace {
     }
 } // namespace
 
-namespace suanpan {
-namespace hdf5 {
+namespace suanpan::hdf5 {
     Dataset::~Dataset() { close(); }
 
     Dataset::Dataset(Dataset&& other) noexcept
@@ -298,7 +297,6 @@ namespace hdf5 {
     bool File::copy(const std::string& source, const File& target, const std::string& destination) const { return copy_impl(id_, source, target.id(), destination); }
 
     bool File::merge(const File& source) const { return merge_impl(source.id(), "/", id_, "/"); }
-} // namespace hdf5
-} // namespace suanpan
+} // namespace suanpan::hdf5
 
 #endif

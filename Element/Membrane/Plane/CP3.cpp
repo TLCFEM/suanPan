@@ -21,6 +21,8 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 void CP3::stack_stiffness(mat& K, const mat& D, const mat& N, const double F) {
     const auto D11 = F * D(0, 0);
     const auto D12 = F * D(0, 1);

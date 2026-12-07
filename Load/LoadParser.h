@@ -32,13 +32,11 @@
 
 class DomainBase;
 
-namespace suanpan {
-namespace parser {
+namespace suanpan::parser {
 int create_new_amplitude(const std::shared_ptr<DomainBase>&, std::istringstream&);
 
 int create_new_load(const std::shared_ptr<DomainBase>&, std::istringstream&);
-} // namespace parser
-} // namespace suanpan
+} // namespace suanpan::parser
 
 #endif
 

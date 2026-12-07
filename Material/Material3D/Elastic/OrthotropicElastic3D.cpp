@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 OrthotropicElastic3D::OrthotropicElastic3D(const unsigned T, vec&& E, vec&& P, const double R)
     : Material3D(T, R)
     , modulus(std::move(E))

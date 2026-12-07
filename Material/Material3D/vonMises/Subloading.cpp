@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const mat Subloading::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
 
 Subloading::Subloading(const unsigned T, DataSubloading&& D, const double R)

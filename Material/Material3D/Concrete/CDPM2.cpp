@@ -25,6 +25,9 @@
 using suanpan::math::homotopy_config;
 using suanpan::math::homotopy_solve;
 
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
+
 const double CDPM2::sqrt_six = std::sqrt(6.);
 const double CDPM2::sqrt_three_two = std::sqrt(1.5);
 const mat CDPM2::unit_dev_tensor = tensor::unit_deviatoric_tensor4();

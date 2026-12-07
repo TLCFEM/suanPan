@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/tensor.h>
 
+namespace transform = suanpan::transform;
+
 Concrete22::Concrete22(const unsigned T, const double E, const double CS, const double TS, const double NCC, const double NTT, const double MP, const double CE, const double TE, const double SS, const double SR, const double R)
     : Material2D(T, PlaneType::N, R)
     , concrete_major(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)

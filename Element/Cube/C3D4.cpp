@@ -22,6 +22,8 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 C3D4::C3D4(const unsigned T, uvec&& N, const unsigned M, const bool F)
     : MaterialElement3D(T, c_node, c_dof, std::move(N), uvec{M}, F) {}
 

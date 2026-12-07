@@ -438,8 +438,7 @@ namespace {
     }
 } // namespace
 
-namespace suanpan {
-namespace parser {
+namespace suanpan::parser {
 int create_new_constraint(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
     std::string constraint_id;
     if(!get_input(command, constraint_id)) {
@@ -577,5 +576,4 @@ int create_new_interaction(const shared_ptr<DomainBase>& domain, std::istringstr
 
     return SUANPAN_SUCCESS;
 }
-} // namespace parser
-} // namespace suanpan
+} // namespace suanpan::parser

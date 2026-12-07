@@ -20,6 +20,8 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
+namespace transform = suanpan::transform;
+
 Elastic2D::Elastic2D(const unsigned T, const double E, const double P, const double R, const PlaneType PT)
     : Material2D(T, PT, R)
     , elastic_modulus(E)

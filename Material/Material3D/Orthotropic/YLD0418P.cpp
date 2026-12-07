@@ -20,6 +20,9 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
+
 const double YLD0418P::root_two_third = std::sqrt(2. / 3.);
 const mat YLD0418P::unit_dev_tensor = tensor::unit_deviatoric_tensor4v2();
 

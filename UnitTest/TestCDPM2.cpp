@@ -31,6 +31,8 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 namespace suanpan::test::cdpm2 {
     constexpr auto kp_index = 0u;
     constexpr auto kdt_index = 10u;

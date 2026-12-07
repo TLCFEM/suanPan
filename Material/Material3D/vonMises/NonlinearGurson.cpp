@@ -20,6 +20,8 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const double NonlinearGurson::sqrt_three_two = std::sqrt(1.5);
 const mat NonlinearGurson::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
 

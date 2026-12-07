@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const mat NonlinearDruckerPrager::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
 const mat NonlinearDruckerPrager::unit_x_unit = tensor::unit_tensor2 * tensor::unit_tensor2.t();
 

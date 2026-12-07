@@ -38,8 +38,7 @@ inline constexpr auto SUANPAN_CODE = "Deneb";
 
 class Bead;
 
-namespace suanpan {
-namespace cli {
+namespace suanpan::cli {
 int process_command(const std::shared_ptr<Bead>&, std::string_view);
 
 bool normalise_command(std::string&, std::string&);
@@ -49,8 +48,7 @@ int process_file(const std::shared_ptr<Bead>&, const char*);
 int execute_command(std::istringstream&);
 
 suanpan::fs::path get_history_path();
-} // namespace cli
-} // namespace suanpan
+} // namespace suanpan::cli
 
 #endif
 

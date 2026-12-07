@@ -31,8 +31,7 @@
 
 #include <suanPan.h>
 
-namespace suanpan {
-namespace interpolation {
+namespace suanpan::interpolation {
     template<typename T> Row<T> linear(const T X, const T Y) { return {1., X, Y, X * Y}; }
 
     template<typename T> Row<T> linear(const T X, const T Y, const T Z) { return {1., X, Y, Z, X * Y, Y * Z, Z * X}; }
@@ -46,15 +45,15 @@ namespace interpolation {
     template<typename T> Row<T> cubic(const T X, const T Y) { return {1., X, Y, X * X, X * Y, Y * Y, X * X * X, X * X * Y, X * Y * Y, Y * Y * Y}; }
 
     template<typename T> Row<T> cubic(const Col<T>& C) { return cubic(C(0), C(1)); }
-} // namespace interpolation
+} // namespace suanpan::interpolation
 
-namespace geometry {
+namespace suanpan::geometry {
     template<typename T> T triangle(const Mat<T>& EC);
 
     template<typename T> T shoelace(const Mat<T>& C);
-} // namespace geometry
+} // namespace suanpan::geometry
 
-namespace shape {
+namespace suanpan::shape {
     template<typename T> Mat<T> truss(T int_pts, unsigned order = 0, unsigned num_node = 2);
     template<typename T> Col<T> beam(T int_pts, unsigned order, double length);
     template<typename T> Mat<T> triangle(const Col<T>& int_pts, unsigned order);
@@ -103,8 +102,9 @@ namespace shape {
     inline mat strain11(const vec& C, double V);
 
     template<typename T> Mat<T> linear_stress(T X, T Y);
-} // namespace shape
+} // namespace suanpan::shape
 
+namespace suanpan {
 template<typename T> T geometry::triangle(const Mat<T>& EC) { return .5 * (EC(0, 0) * (EC(1, 1) - EC(2, 1)) + EC(1, 0) * (EC(2, 1) - EC(0, 1)) + EC(2, 0) * (EC(0, 1) - EC(1, 1))); }
 
 template<typename T> T geometry::shoelace(const Mat<T>& C) {
@@ -703,10 +703,6 @@ mat shape::strain9(const vec& C, const double V) { return strain(C, V, 9); }
 
 mat shape::strain11(const vec& C, const double V) { return strain(C, V, 11); }
 } // namespace suanpan
-
-namespace interpolation = suanpan::interpolation;
-namespace area = suanpan::geometry;
-namespace shape = suanpan::shape;
 
 #endif
 

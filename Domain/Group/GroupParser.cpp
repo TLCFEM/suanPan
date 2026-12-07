@@ -177,8 +177,7 @@ void new_groupgroup(unique_ptr<Group>& return_obj, std::istringstream& command) 
     return_obj = std::make_unique<GroupGroup>(tag, get_remaining<uword>(command));
 }
 
-namespace suanpan {
-namespace parser {
+namespace suanpan::parser {
 int create_new_group(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
     std::string group_id;
     if(!get_input(command, group_id)) {
@@ -206,5 +205,4 @@ int create_new_group(const shared_ptr<DomainBase>& domain, std::istringstream& c
 
     return SUANPAN_SUCCESS;
 }
-} // namespace parser
-} // namespace suanpan
+} // namespace suanpan::parser

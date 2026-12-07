@@ -291,8 +291,7 @@ namespace {
     }
 } // namespace
 
-namespace suanpan {
-namespace tester {
+namespace suanpan::tester {
 int test_material(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned size) {
     unsigned material_tag;
     if(!get_input(command, material_tag)) {
@@ -470,5 +469,4 @@ int test_material_by_stress_history(const shared_ptr<DomainBase>& domain, std::i
 
     return SUANPAN_SUCCESS;
 }
-} // namespace tester
-} // namespace suanpan
+} // namespace suanpan::tester

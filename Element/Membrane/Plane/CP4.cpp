@@ -23,6 +23,11 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+namespace shape = suanpan::shape;
+namespace interpolation = suanpan::interpolation;
+namespace area = suanpan::geometry;
+
 const vec CP4::h_mode{1., -1., 1., -1.};
 
 CP4::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)

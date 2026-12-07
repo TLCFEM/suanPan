@@ -74,8 +74,7 @@ public:
     void new_adapter(unique_ptr<Constraint>&, std::istringstream&, unsigned) const;
 };
 
-namespace suanpan {
-namespace external {
+namespace suanpan::external {
     // the tag is parsed by the create function, it thus has to be forwarded to the external module
     template<typename T> void object(unique_ptr<T>& new_object, const shared_ptr<DomainBase>& domain, const std::string& id, std::istringstream& command, const unsigned tag) {
         // check if the library is already loaded
@@ -96,8 +95,7 @@ namespace external {
                 if(new_object != nullptr) break;
             }
     }
-} // namespace external
-} // namespace suanpan
+} // namespace suanpan::external
 
 #endif
 

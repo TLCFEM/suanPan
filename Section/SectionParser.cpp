@@ -4828,8 +4828,7 @@ namespace {
     }
 } // namespace
 
-namespace suanpan {
-namespace parser {
+namespace suanpan::parser {
 int create_new_section(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
     static const TokenRegistry<void (*)(unique_ptr<Section>&, std::istringstream&, unsigned, const std::string&)> registry{
         {"Box2D", new_box2d},
@@ -4916,5 +4915,4 @@ int create_new_section(const shared_ptr<DomainBase>& domain, std::istringstream&
 
     return SUANPAN_SUCCESS;
 }
-} // namespace parser
-} // namespace suanpan
+} // namespace suanpan::parser

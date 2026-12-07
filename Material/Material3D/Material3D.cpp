@@ -20,6 +20,8 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 Material3D::Material3D(const unsigned T, const double R)
     : Material(T, MaterialType::D3, R) {}
 

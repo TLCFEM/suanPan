@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const double ArmstrongFrederick::root_three_two = std::sqrt(1.5);
 const mat ArmstrongFrederick::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
 

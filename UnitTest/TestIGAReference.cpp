@@ -34,7 +34,7 @@
 #include <utility>
 #include <vector>
 
-namespace IGAValidationData {
+namespace suanpan::test::iga_validation {
     namespace {
         struct Derivative {
             int order[3];
@@ -2536,7 +2536,7 @@ namespace IGAValidationData {
         },
     };
 
-} // namespace IGAValidationData
+} // namespace suanpan::test::iga_validation
 
 namespace {
     constexpr double relative_epsilon = 1E-9;
@@ -2548,7 +2548,7 @@ namespace {
         return result;
     }
 
-    vec to_point(const IGAValidationData::Case& C, const uword index, const bool weighted) {
+    vec to_point(const suanpan::test::iga_validation::Case& C, const uword index, const bool weighted) {
         const auto& source = C.control[index];
 
         vec point(static_cast<uword>(source.size()) + (weighted ? 1 : 0));
@@ -2560,7 +2560,7 @@ namespace {
         return point;
     }
 
-    field<vec> to_curve_net(const IGAValidationData::Case& C) {
+    field<vec> to_curve_net(const suanpan::test::iga_validation::Case& C) {
         const auto weighted = !C.weights.empty();
 
         field<vec> net(C.size[0]);
@@ -2571,7 +2571,7 @@ namespace {
         return net;
     }
 
-    field<vec> to_surface_net(const IGAValidationData::Case& C) {
+    field<vec> to_surface_net(const suanpan::test::iga_validation::Case& C) {
         const auto weighted = !C.weights.empty();
         const auto& size = C.size;
 
@@ -2584,7 +2584,7 @@ namespace {
         return net;
     }
 
-    field<vec> to_volume_net(const IGAValidationData::Case& C) {
+    field<vec> to_volume_net(const suanpan::test::iga_validation::Case& C) {
         const auto weighted = !C.weights.empty();
         const auto& size = C.size;
 
@@ -2652,7 +2652,7 @@ namespace {
         for(uword I{0}; I < actual.n_elem; ++I) check_span(expected[I], actual(I), label);
     }
 
-    uword max_derivative(const IGAValidationData::Case& C, const uword direction) {
+    uword max_derivative(const suanpan::test::iga_validation::Case& C, const uword direction) {
         uword result{0};
 
         for(const auto& [parameter, derivatives] : C.samples)
@@ -2661,7 +2661,7 @@ namespace {
         return result;
     }
 
-    void run_curve_reference(const BSpline& curve, const IGAValidationData::Case& C) {
+    void run_curve_reference(const BSpline& curve, const suanpan::test::iga_validation::Case& C) {
         const auto maximum = max_derivative(C, 0);
 
         // The IGA utility names the polynomial degree "order".
@@ -2691,7 +2691,7 @@ namespace {
         }
     }
 
-    void run_surface_reference(BSplineSurface& surface, const IGAValidationData::Case& C) {
+    void run_surface_reference(BSplineSurface& surface, const suanpan::test::iga_validation::Case& C) {
         const auto maximum_u = max_derivative(C, 0);
         const auto maximum_v = max_derivative(C, 1);
 
@@ -2726,7 +2726,7 @@ namespace {
         }
     }
 
-    void run_volume_reference(BSplineVolume& volume, const IGAValidationData::Case& C) {
+    void run_volume_reference(BSplineVolume& volume, const suanpan::test::iga_validation::Case& C) {
         const auto maximum = std::max({max_derivative(C, 0), max_derivative(C, 1), max_derivative(C, 2)});
 
         const auto number = volume.get_number_of_control_points();
@@ -2763,7 +2763,7 @@ namespace {
         }
     }
 
-    void run_curve_case(const IGAValidationData::Case& C) {
+    void run_curve_case(const suanpan::test::iga_validation::Case& C) {
         const auto dimension = C.control.front().size();
         auto net = to_curve_net(C);
         const auto knot = to_vec(C.knot[0]);
@@ -2792,7 +2792,7 @@ namespace {
         }
     }
 
-    void run_surface_case(const IGAValidationData::Case& C) {
+    void run_surface_case(const suanpan::test::iga_validation::Case& C) {
         const auto dimension = C.control.front().size();
         auto net = to_surface_net(C);
         const auto knot_u = to_vec(C.knot[0]);
@@ -2822,7 +2822,7 @@ namespace {
         }
     }
 
-    void run_volume_case(const IGAValidationData::Case& C) {
+    void run_volume_case(const suanpan::test::iga_validation::Case& C) {
         const auto dimension = C.control.front().size();
         auto net = to_volume_net(C);
         const auto knot_u = to_vec(C.knot[0]);
@@ -2848,21 +2848,21 @@ namespace {
 } // namespace
 
 TEST_CASE("B-spline and NURBS curves match geomdl", "[IGA][IGA.Reference.Curve]") {
-    for(const auto& C : IGAValidationData::cases)
+    for(const auto& C : suanpan::test::iga_validation::cases)
         if(1 == C.knot.size()) DYNAMIC_SECTION(C.name) {
                 run_curve_case(C);
             }
 }
 
 TEST_CASE("B-spline and NURBS surfaces match geomdl", "[IGA][IGA.Reference.Surface]") {
-    for(const auto& C : IGAValidationData::cases)
+    for(const auto& C : suanpan::test::iga_validation::cases)
         if(2 == C.knot.size()) DYNAMIC_SECTION(C.name) {
                 run_surface_case(C);
             }
 }
 
 TEST_CASE("B-spline and NURBS volumes match geomdl", "[IGA][IGA.Reference.Volume]") {
-    for(const auto& C : IGAValidationData::cases)
+    for(const auto& C : suanpan::test::iga_validation::cases)
         if(3 == C.knot.size()) DYNAMIC_SECTION(C.name) {
                 run_volume_case(C);
             }

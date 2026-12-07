@@ -22,6 +22,8 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
+namespace shape = suanpan::shape;
+
 CAX8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M)
     : coor(std::move(C))
     , weight(W)

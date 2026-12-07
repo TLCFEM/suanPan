@@ -32,6 +32,8 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 namespace {
     constexpr double elastic_modulus = 1E4;
     constexpr double poissons_ratio = .3;

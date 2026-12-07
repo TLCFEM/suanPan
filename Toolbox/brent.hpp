@@ -53,8 +53,7 @@
  * @note The function assumes that the initial interval [x1, x2] contains a root (i.e., func(x1) and
  *       func(x2) have opposite signs). If this condition is not met, the behavior is undefined.
  */
-namespace suanpan {
-namespace math {
+namespace suanpan::math {
 template<std::floating_point T, std::invocable<T> F> T brent(F&& func, const T x1, const T x2, const T tol) {
     static constexpr auto eps = std::numeric_limits<T>::epsilon();
     auto a = x1, b = x2, c = x2;
@@ -113,8 +112,7 @@ template<std::floating_point T, std::invocable<T> F> T brent(F&& func, const T x
     }
 }
 
-} // namespace math
-} // namespace suanpan
+} // namespace suanpan::math
 
 #endif
 

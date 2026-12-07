@@ -208,8 +208,7 @@ namespace {
     }
 } // namespace
 
-namespace suanpan {
-namespace cli {
+namespace suanpan::cli {
 void argument_parser(const int argc, char** argv) {
     // ReSharper disable once CppDFAUnreachableCode
     // ReSharper disable once CppDFAConstantConditions
@@ -770,5 +769,4 @@ void cli_mode(const shared_ptr<Bead>& model) {
 #ifdef SUANPAN_MSVC
 #pragma warning(pop)
 #endif
-} // namespace cli
-} // namespace suanpan
+} // namespace suanpan::cli

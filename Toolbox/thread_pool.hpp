@@ -19,8 +19,7 @@
 #include <queue>
 #include <suanPan.h>
 
-namespace suanpan {
-namespace concurrency {
+namespace suanpan::concurrency {
 class [[nodiscard]] thread_pool {
     std::mutex tasks_mutex;
 
@@ -185,8 +184,7 @@ public:
     }
 };
 
-} // namespace concurrency
-} // namespace suanpan
+} // namespace suanpan::concurrency
 
 #endif
 

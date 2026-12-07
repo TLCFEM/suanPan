@@ -22,6 +22,8 @@
 
 namespace fs = suanpan::fs;
 
+namespace hdf5 = suanpan::hdf5;
+
 extern fs::path SUANPAN_OUTPUT;
 
 auto Recorder::normalise_size(std::vector<std::vector<vec>>& container) {

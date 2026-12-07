@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/tensor.h>
 
+namespace transform = suanpan::transform;
+
 Rotation2D::Rotation2D(const unsigned T, const unsigned MT, const double A)
     : Material2D(T, PlaneType::N, 0.)
     , mat_tag(MT)

@@ -17,6 +17,9 @@
 
 #include "tensor.h"
 
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
+
 mat tensor::isotropic_stiffness(const double modulus, const double poissons_ratio, const unsigned extra) {
     const auto shear_modulus = modulus / (2. + 2. * poissons_ratio);
     const auto lambda = shear_modulus * poissons_ratio / (.5 - poissons_ratio);

@@ -20,6 +20,8 @@
 #include <Element/Element.h>
 #include <Toolbox/tensor.h>
 
+namespace transform = suanpan::transform;
+
 void T2DC::update_transformation() {
     const auto coord = element_ptr->get_coordinate(2);
     const auto t_disp = element_ptr->get_trial_displacement();

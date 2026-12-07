@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const vec MooneyRivlin::weight{2., 2., 2., 1., 1., 1.};
 const vec MooneyRivlin::I1E{2., 2., 2., 0., 0., 0.};
 const mat MooneyRivlin::I2EE = [] {

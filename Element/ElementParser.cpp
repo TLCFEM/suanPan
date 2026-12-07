@@ -2108,8 +2108,7 @@ namespace {
     }
 } // namespace
 
-namespace suanpan {
-namespace parser {
+namespace suanpan::parser {
 int create_new_element(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
     std::string element_id;
     if(!get_input(command, element_id)) {
@@ -2324,5 +2323,4 @@ int create_new_orientation(const shared_ptr<DomainBase>& domain, std::istringstr
 
     return SUANPAN_SUCCESS;
 }
-} // namespace parser
-} // namespace suanpan
+} // namespace suanpan::parser

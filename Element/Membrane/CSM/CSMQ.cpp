@@ -22,6 +22,9 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
+namespace shape = suanpan::shape;
+namespace area = suanpan::geometry;
+
 CSMQ::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M)
     : coor(std::move(C))
     , weight(W)

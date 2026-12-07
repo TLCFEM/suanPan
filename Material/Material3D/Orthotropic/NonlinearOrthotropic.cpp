@@ -22,6 +22,9 @@
 
 using suanpan::math::ridders_guess;
 
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
+
 const double NonlinearOrthotropic::root_two_third = std::sqrt(2. / 3.);
 
 NonlinearOrthotropic::NonlinearOrthotropic(const unsigned T, const OrthotropicType TP, vec&& EE, vec&& VV, vec&& SS, const double R)

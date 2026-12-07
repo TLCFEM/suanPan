@@ -22,6 +22,8 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
+namespace shape = suanpan::shape;
+
 const uvec CSMT6::t_dof{0, 1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16};
 const uvec CSMT6::r_dof{2, 5, 8, 11, 14, 17};
 

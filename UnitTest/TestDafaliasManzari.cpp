@@ -30,6 +30,8 @@
 #include <Material/Material3D/Sand/DafaliasManzari.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 namespace {
     unique_ptr<DafaliasManzari> make_dm(const double a = -.7) {
         auto material = std::make_unique<DafaliasManzari>(1u, 125., .05, 1.25, .02, .9, .7, .01, 7., .1, .9, 1.1, a, 3.5, 4., 6E2, -130., .2);

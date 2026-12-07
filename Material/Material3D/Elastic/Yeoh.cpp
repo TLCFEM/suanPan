@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const vec Yeoh::weight{2., 2., 2., 1., 1., 1.};
 const vec Yeoh::I1E{2., 2., 2., 0., 0., 0.};
 

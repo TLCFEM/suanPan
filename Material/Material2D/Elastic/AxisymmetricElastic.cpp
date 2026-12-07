@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 AxisymmetricElastic::AxisymmetricElastic(const unsigned T, const double E, const double P, const double R)
     : Material2D(T, PlaneType::A, R)
     , elastic_modulus(E)

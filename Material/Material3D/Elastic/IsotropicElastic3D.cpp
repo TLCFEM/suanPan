@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 IsotropicElastic3D::IsotropicElastic3D(const unsigned T, const double E, const double P, const double R)
     : DataIsotropicElastic3D{.elastic_modulus = fabs(E), .poissons_ratio = fabs(P)}
     , Material3D(T, R) {}

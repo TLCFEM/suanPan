@@ -41,7 +41,7 @@ void sspike_gbtrs_(la_it*, const char*, la_it*, la_it*, la_it*, la_it*, float*, 
 void spikerl_calc_size_partitions_(la_it*, la_it*, la_it*);
 }
 
-namespace spike_detail {
+namespace suanpan::spike_detail {
     // accumulate only the sign so overflow or underflow cannot invalidate it
     template<sp_d T> struct det_sign {
         int sign = 1;
@@ -157,7 +157,7 @@ namespace spike_detail {
 
         return total.zero ? 0 : total.sign;
     }
-} // namespace spike_detail
+} // namespace suanpan::spike_detail
 
 template<sp_d T> class BandMatSpike final : public BandMatSpikeBase<T> {
     static constexpr auto TRAN = 'N';
@@ -202,11 +202,11 @@ public:
         const auto KU = static_cast<la_it>(this->u_band);
         const auto LDA = static_cast<la_it>(this->m_rows);
 
-        if constexpr(std::is_same_v<T, float>) return spike_detail::determinant_sign(SPIKE, N, KL, KU, this->memptr(), LDA, WORK.memptr());
+        if constexpr(std::is_same_v<T, float>) return suanpan::spike_detail::determinant_sign(SPIKE, N, KL, KU, this->memptr(), LDA, WORK.memptr());
 
-        if(Precision::FULL == this->setting.precision) return spike_detail::determinant_sign(SPIKE, N, KL, KU, this->memptr(), LDA, WORK.memptr());
+        if(Precision::FULL == this->setting.precision) return suanpan::spike_detail::determinant_sign(SPIKE, N, KL, KU, this->memptr(), LDA, WORK.memptr());
 
-        return spike_detail::determinant_sign(SPIKE, N, KL, KU, this->s_memory.memptr(), LDA, SWORK.memptr());
+        return suanpan::spike_detail::determinant_sign(SPIKE, N, KL, KU, this->s_memory.memptr(), LDA, SWORK.memptr());
     }
 };
 

@@ -23,6 +23,8 @@
 
 namespace fs = suanpan::fs;
 
+namespace hdf5 = suanpan::hdf5;
+
 extern fs::path SUANPAN_OUTPUT;
 
 void FrameRecorder::record_impl([[maybe_unused]] const shared_ptr<DomainBase>& D) {

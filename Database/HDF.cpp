@@ -19,6 +19,8 @@
 
 #include "HDF.h"
 
+namespace hdf5 = suanpan::hdf5;
+
 HDF::HDF(const char* N)
     : file(std::string{N}, hdf5::File::Mode::Truncate) {}
 

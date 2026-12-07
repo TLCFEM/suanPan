@@ -23,6 +23,11 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+namespace shape = suanpan::shape;
+namespace interpolation = suanpan::interpolation;
+namespace area = suanpan::geometry;
+
 CP8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
     : coor(std::move(C))
     , weight(W)

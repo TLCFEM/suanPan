@@ -24,6 +24,9 @@
 using suanpan::math::ridders;
 using suanpan::math::ridders_guess;
 
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
+
 const double NonlinearCDP::root_three_two = std::sqrt(1.5);
 const mat NonlinearCDP::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
 

@@ -6,6 +6,8 @@
 
 using namespace suanpan::math;
 
+namespace transform = suanpan::transform;
+
 TEST_CASE("Quaternion Arithmetic", "[Utility][Utility.Quaternion]") {
     const Quaternion A(2., 3., 4., 5.);
     const Quaternion B(1., -2., 6., 3.);

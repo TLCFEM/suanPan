@@ -22,6 +22,9 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
+namespace shape = suanpan::shape;
+namespace interpolation = suanpan::interpolation;
+
 const uvec NonlocalC3D8::UD{0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 24, 25, 26, 28, 29, 30};
 const uvec NonlocalC3D8::DD{3, 7, 11, 15, 19, 23, 27, 31};
 

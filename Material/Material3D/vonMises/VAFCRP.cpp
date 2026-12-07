@@ -21,6 +21,8 @@
 #include <Domain/Factory.hpp>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const double VAFCRP::root_three_two = sqrt(1.5);
 const mat VAFCRP::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
 

@@ -19,6 +19,9 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
+
 const uvec NonlocalIsotropicElastic3D::UD{0, 1, 2, 3, 4, 5};
 const uvec NonlocalIsotropicElastic3D::DD{6};
 

@@ -35,7 +35,7 @@
 #include <Toolbox/HDF5Wrapper.h>
 
 class HDF final : public Database {
-    hdf5::File file;
+    suanpan::hdf5::File file;
 
 public:
     explicit HDF(const char*);

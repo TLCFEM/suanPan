@@ -19,6 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+
 const double NonlinearJ2::root_two_third = std::sqrt(two_third);
 const mat NonlinearJ2::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
 

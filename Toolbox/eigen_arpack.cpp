@@ -19,8 +19,7 @@
 // ReSharper disable IdentifierTypo
 #include "eigen_arpack.h"
 
-namespace suanpan {
-namespace eigen {
+namespace suanpan::eigen {
 using mat_ptr = std::shared_ptr<MetaMat<double>>;
 
 int eig_solve(vec& eigval, mat& eigvec, const mat_ptr& K, const mat_ptr& M, const unsigned num, const char* WHICH) {
@@ -215,5 +214,4 @@ int eig_solve(cx_vec& eigval, const std::shared_ptr<MetaMat<double>>& K, const u
 
     return INFO;
 }
-} // namespace eigen
-} // namespace suanpan
+} // namespace suanpan::eigen

@@ -23,6 +23,11 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
+namespace tensor = suanpan::tensor;
+namespace shape = suanpan::shape;
+namespace interpolation = suanpan::interpolation;
+namespace area = suanpan::geometry;
+
 const uvec PCPE4DC::s_dof{0, 1, 4, 5, 8, 9, 12, 13};
 const uvec PCPE4DC::f_dof{2, 3, 6, 7, 10, 11, 14, 15};
 

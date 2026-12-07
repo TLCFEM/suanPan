@@ -22,6 +22,8 @@
 #include <Domain/Group/Group.h>
 #include <Toolbox/tensor.h>
 
+namespace transform = suanpan::transform;
+
 void Contact3D::update_position() {
     for(auto& [node, span, position] : slave) {
         position.zeros(3);
