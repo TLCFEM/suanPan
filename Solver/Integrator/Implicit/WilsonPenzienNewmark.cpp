@@ -21,6 +21,8 @@
 #include <Domain/Factory.hpp>
 #include <Toolbox/eigen_solver.h>
 
+using suanpan::eigen::eig_solve;
+
 WilsonPenzienNewmark::WilsonPenzienNewmark(const unsigned T, vec&& DR, const double A, const double B)
     : Newmark(T, A, B)
     , damping_ratio(std::move(DR)) {}

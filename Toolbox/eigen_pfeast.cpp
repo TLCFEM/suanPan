@@ -30,6 +30,8 @@ void new_pdfeast_scsrgv_(const char*, la_it*, double*, la_it*, la_it*, double*, 
 }
 #endif
 
+namespace suanpan {
+namespace eigen {
 namespace {
     constexpr char UPLO = 'F';
 
@@ -123,3 +125,5 @@ int feast_solve(const shared_ptr<Factory<double>>& W, const unsigned num, const 
 
     return assign_result(W, E, X, mode);
 }
+} // namespace eigen
+} // namespace suanpan

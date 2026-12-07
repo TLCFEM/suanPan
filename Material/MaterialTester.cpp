@@ -21,6 +21,9 @@
 #include <Material/Material.h>
 #include <Toolbox/misc.h>
 
+using suanpan::io::save_gnuplot;
+using suanpan::io::save_result;
+
 namespace {
     bool initialise_material(const shared_ptr<DomainBase>& domain, const unique_ptr<Material>& obj, const uword size) {
         domain->initialize_material();

@@ -21,6 +21,9 @@
 #include <Section/Section.h>
 #include <Toolbox/misc.h>
 
+using suanpan::io::save_gnuplot;
+using suanpan::io::save_result;
+
 bool initialise_section(const shared_ptr<DomainBase>& domain, const unique_ptr<Section>& obj, const uword size) {
     domain->initialize_material();
     if(!obj->is_initialized()) {

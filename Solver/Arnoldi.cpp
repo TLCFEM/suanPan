@@ -22,6 +22,8 @@
 #include <Solver/Integrator/Integrator.h>
 #include <Toolbox/eigen_solver.h>
 
+using suanpan::eigen::eig_solve;
+
 Arnoldi::Arnoldi(const unsigned T, const unsigned N, const char TP)
     : Solver(T)
     , eigen_num(N)

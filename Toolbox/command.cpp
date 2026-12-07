@@ -57,6 +57,9 @@
 #include <Toolbox/thread_pool.hpp>
 #include <regex>
 
+using suanpan::dynamics::response_spectrum;
+using suanpan::dynamics::sdof_response;
+using suanpan::concurrency::thread_pool;
 using suanpan::resampling::upsampling;
 #ifdef SUANPAN_MSVC
 #pragma warning(push)

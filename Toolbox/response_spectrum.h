@@ -34,6 +34,8 @@
 
 #include <Toolbox/utility.h>
 
+namespace suanpan {
+namespace dynamics {
 template<sp_d T> class Oscillator {
     const T omega; // natural angular frequency
     const T zeta;  // damping ratio
@@ -148,6 +150,8 @@ template<sp_d T> Mat<T> sdof_response(const T damping_ratio, const T interval, c
 
     return arma::join_rows(interval * arma::regspace<Col<T>>(T(0), static_cast<double>(motion.n_elem) - T(1)), system.compute_response(interval, motion));
 }
+} // namespace dynamics
+} // namespace suanpan
 
 #endif
 

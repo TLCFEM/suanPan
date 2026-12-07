@@ -30,8 +30,13 @@
 
 #include <suanPan.h>
 
+namespace suanpan {
+namespace io {
 void save_result(const mat&);
 void save_gnuplot();
+
+} // namespace io
+} // namespace suanpan
 
 #endif
 

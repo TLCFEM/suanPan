@@ -1,6 +1,8 @@
 #include "CatchHeader.h"
 
 #include <Toolbox/thread_pool.hpp>
+
+using suanpan::concurrency::thread_pool;
 #include <numeric>
 
 TEST_CASE("Thread Pool Submit Returns Values", "[Utility][Utility.ThreadPool]") {
