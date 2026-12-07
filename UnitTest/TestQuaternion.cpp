@@ -6,8 +6,6 @@
 
 using namespace suanpan::math;
 
-namespace transform = suanpan::transform;
-
 TEST_CASE("Quaternion Arithmetic", "[Utility][Utility.Quaternion]") {
     const Quaternion A(2., 3., 4., 5.);
     const Quaternion B(1., -2., 6., 3.);
@@ -43,7 +41,7 @@ TEST_CASE("Quaternion To Rotation Matrix", "[Utility][Utility.Quaternion]") {
 
         A.normalise();
 
-        REQUIRE(A == transform::to_quaternion(A.to_mat()));
+        REQUIRE(A == suanpan::transform::to_quaternion(A.to_mat()));
     }
 }
 
@@ -53,15 +51,15 @@ TEST_CASE("Quaternion To Rotation Vector", "[Utility][Utility.Quaternion]") {
 
         A.normalise();
 
-        REQUIRE(A == transform::to_quaternion(A.to_pseudo()));
+        REQUIRE(A == suanpan::transform::to_quaternion(A.to_pseudo()));
     }
 }
 
 TEST_CASE("Quaternion Rotation Vector Round-trip", "[Utility][Utility.Quaternion]") {
     for(auto I = 0; I < 100; ++I) {
-        const auto A = transform::to_quaternion(vec(3, fill::randn));
+        const auto A = suanpan::transform::to_quaternion(vec(3, fill::randn));
 
-        const auto B = transform::to_quaternion(transform::to_pseudo(A.to_mat()));
+        const auto B = suanpan::transform::to_quaternion(suanpan::transform::to_pseudo(A.to_mat()));
 
         REQUIRE(norm((B.inv() * A).to_pseudo()) < 1E-10);
     }

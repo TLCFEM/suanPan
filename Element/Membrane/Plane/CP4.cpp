@@ -23,9 +23,6 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-namespace interpolation = suanpan::interpolation;
-
 const vec CP4::h_mode{1., -1., 1., -1.};
 
 CP4::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
@@ -307,13 +304,13 @@ int CP4::update_status() {
                 BN(2, L) = I.pn_pxy(0, J) * gradient(1, 1) + I.pn_pxy(1, J) * gradient(1, 0);
             }
 
-            if(I.m_material->update_trial_status(tensor::strain::to_voigt(tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.m_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             const auto t_weight = I.weight * thickness;
 
             auto& t_stress = I.m_material->get_trial_stress();
 
-            const auto sigma = tensor::stress::to_tensor(t_stress);
+            const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
 
             for(unsigned J{0}, L{0}, M{1}; J < m_node; ++J, L += m_dof, M += m_dof) {
                 const vec t_vec = sigma * I.pn_pxy.col(J);
@@ -411,15 +408,15 @@ mat CP4::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::linear(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
     }
 
     mat data(m_node, 4);
 
-    data.row(0) = interpolation::linear(-1., -1.);
-    data.row(1) = interpolation::linear(1., -1.);
-    data.row(2) = interpolation::linear(1., 1.);
-    data.row(3) = interpolation::linear(-1., 1.);
+    data.row(0) = suanpan::interpolation::linear(-1., -1.);
+    data.row(1) = suanpan::interpolation::linear(1., -1.);
+    data.row(2) = suanpan::interpolation::linear(1., 1.);
+    data.row(3) = suanpan::interpolation::linear(-1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

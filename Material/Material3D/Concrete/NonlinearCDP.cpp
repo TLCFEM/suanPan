@@ -24,11 +24,8 @@
 using suanpan::math::ridders;
 using suanpan::math::ridders_guess;
 
-namespace tensor = suanpan::tensor;
-namespace transform = suanpan::transform;
-
 const double NonlinearCDP::root_three_two = std::sqrt(1.5);
-const mat NonlinearCDP::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat NonlinearCDP::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 // clang-format off
 double NonlinearCDP::compute_r(const vec3& in) {
@@ -57,7 +54,7 @@ NonlinearCDP::NonlinearCDP(const unsigned T, const double E, const double V, con
 }
 
 int NonlinearCDP::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(10);
 
@@ -85,17 +82,17 @@ int NonlinearCDP::update_trial_status(const vec& t_strain) {
 
     vec3 principal_stress;     // 3
     mat33 principal_direction; // 3x3
-    if(!eig_sym(principal_stress, principal_direction, tensor::stress::to_tensor(trial_stress), "std")) return SUANPAN_FAIL;
+    if(!eig_sym(principal_stress, principal_direction, suanpan::tensor::stress::to_tensor(trial_stress), "std")) return SUANPAN_FAIL;
 
-    const auto trans = transform::compute_jacobian_nominal_to_principal(principal_direction);
+    const auto trans = suanpan::transform::compute_jacobian_nominal_to_principal(principal_direction);
 
-    const auto s = tensor::dev(trial_stress);    // 6
-    const auto norm_s = tensor::stress::norm(s); // 1
-    vec6 n = s / norm_s;                         // 6
+    const auto s = suanpan::tensor::dev(trial_stress);    // 6
+    const auto norm_s = suanpan::tensor::stress::norm(s); // 1
+    vec6 n = s / norm_s;                                  // 6
     if(!n.is_finite()) n.zeros();
 
-    const auto ps = tensor::dev(principal_stress); // 3
-    const vec3 pn = normalise(ps);                 // 3
+    const auto ps = suanpan::tensor::dev(principal_stress); // 3
+    const vec3 pn = normalise(ps);                          // 3
 
     const vec3 dsigmadlambda = -double_shear * pn - three_alpha_p_bulk; // 3
 
@@ -147,7 +144,7 @@ int NonlinearCDP::update_trial_status(const vec& t_strain) {
                 return const_yield + pfplambda * lambda + one_minus_alpha * c_para[2] + (new_stress(2) > 0. ? -one_minus_alpha * c_para[2] / t_para[2] - alpha - 1. : zeta) * new_stress(2);
             };
 
-            ridders_guess(approx_update, 0., .25 * tensor::strain::norm(incre_strain) / std::sqrt(1. + 3. * alpha_p * alpha_p), tolerance);
+            ridders_guess(approx_update, 0., .25 * suanpan::tensor::strain::norm(incre_strain) / std::sqrt(1. + 3. * alpha_p * alpha_p), tolerance);
         }
 
         t_para = compute_tension_backbone(kappa_t);
@@ -215,7 +212,7 @@ int NonlinearCDP::update_trial_status(const vec& t_strain) {
     d_t = t_para[0];
     d_c = c_para[0];
     // update plastic strain
-    plastic_strain += lambda * (n % tensor::stress::norm_weight + unit_alpha_p);
+    plastic_strain += lambda * (n % suanpan::tensor::stress::norm_weight + unit_alpha_p);
 
     const auto recovery = compute_s(r);
     const auto damage_c = scale * d_c - 1.;
@@ -223,7 +220,7 @@ int NonlinearCDP::update_trial_status(const vec& t_strain) {
     const auto damage = damage_c * damage_t;
 
     // update trial stress
-    trial_stress = transform::compute_jacobian_principal_to_nominal(principal_direction) * new_stress;
+    trial_stress = suanpan::transform::compute_jacobian_principal_to_nominal(principal_direction) * new_stress;
 
     const mat66 dnde = double_shear / norm_s * (unit_dev_tensor - n * n.t());
 
@@ -235,7 +232,7 @@ int NonlinearCDP::update_trial_status(const vec& t_strain) {
 
     // compute local derivatives
     mat::fixed<3, 6> left(fill::zeros);
-    left.row(0) = 3. * alpha * bulk * tensor::unit_tensor2.t() + root_three_two * double_shear * n.t() + (new_stress(2) > 0. ? beta : zeta) * trans.row(2) * trial_stiffness;
+    left.row(0) = 3. * alpha * bulk * suanpan::tensor::unit_tensor2.t() + root_three_two * double_shear * n.t() + (new_stress(2) > 0. ? beta : zeta) * trans.row(2) * trial_stiffness;
     left.row(1) = t_para[1] * lambda * (r / g_t * trans.row(2) * dnde + dgdsigma_t * prpe);
     if(evolve_kappa_c) left.row(2) = c_para[1] * lambda * ((1. - r) / g_c * trans.row(0) * dnde - dgdsigma_c * prpe);
 
@@ -244,7 +241,7 @@ int NonlinearCDP::update_trial_status(const vec& t_strain) {
     const auto dkappade = right.rows(1, 2);
 
     // \dfrac{\mathrm{d}\bar{\sigma}}{\mathrm{d}\varepsilon^{tr}}
-    trial_stiffness -= (double_shear * n + three_alpha_p_bulk * tensor::unit_tensor2) * dlambdade;
+    trial_stiffness -= (double_shear * n + three_alpha_p_bulk * suanpan::tensor::unit_tensor2) * dlambdade;
 
     trial_stiffness = (damage * eye(6, 6) + scale * d_t * damage_c * (1. - s0) * trial_stress * drdsigma) * trial_stiffness + trial_stress * scale * rowvec2{recovery * damage_c * t_para[3], damage_t * c_para[3]} * dkappade;
 

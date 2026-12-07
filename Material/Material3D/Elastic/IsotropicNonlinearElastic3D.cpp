@@ -19,10 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
-const mat IsotropicNonlinearElastic3D::unit_dev_tensor = two_third * tensor::unit_deviatoric_tensor4();
-const mat IsotropicNonlinearElastic3D::unit_unit = unit_dev_tensor * tensor::unit_deviatoric_tensor4v2();
+const mat IsotropicNonlinearElastic3D::unit_dev_tensor = two_third * suanpan::tensor::unit_deviatoric_tensor4();
+const mat IsotropicNonlinearElastic3D::unit_unit = unit_dev_tensor * suanpan::tensor::unit_deviatoric_tensor4v2();
 
 IsotropicNonlinearElastic3D::IsotropicNonlinearElastic3D(const unsigned T, const double R)
     : Material3D(T, R) {}
@@ -33,7 +31,7 @@ int IsotropicNonlinearElastic3D::initialize(const shared_ptr<DomainBase>&) {
     const auto& pwpd = derivative(1);
     const auto& ppwppm = derivative(2);
 
-    const auto& pmpe = tensor::unit_tensor2;
+    const auto& pmpe = suanpan::tensor::unit_tensor2;
 
     trial_stiffness = current_stiffness = initial_stiffness = ppwppm * pmpe * pmpe.t() + 2. * pwpd * unit_unit;
 
@@ -45,10 +43,10 @@ int IsotropicNonlinearElastic3D::update_trial_status(const vec& t_strain) {
 
     if(norm(incre_strain) < datum::eps) return SUANPAN_SUCCESS;
 
-    const auto d_strain = tensor::dev(trial_strain);                                      // deviatoric strain
-    const auto e_strain = two_third * dot(tensor::strain::norm_weight, square(d_strain)); // equivalent strain squared
+    const auto d_strain = suanpan::tensor::dev(trial_strain);                                      // deviatoric strain
+    const auto e_strain = two_third * dot(suanpan::tensor::strain::norm_weight, square(d_strain)); // equivalent strain squared
 
-    const auto derivative = compute_derivative(tensor::trace<3>(trial_strain), e_strain);
+    const auto derivative = compute_derivative(suanpan::tensor::trace<3>(trial_strain), e_strain);
 
     const auto& pwpm = derivative(0);
     const auto& pwpd = derivative(1);
@@ -57,7 +55,7 @@ int IsotropicNonlinearElastic3D::update_trial_status(const vec& t_strain) {
     const auto& ppwpmpd = derivative(4);
     const auto& ppwpdpm = derivative(5);
 
-    const auto& pmpe = tensor::unit_tensor2;
+    const auto& pmpe = suanpan::tensor::unit_tensor2;
     const vec pdpe = 2. * unit_dev_tensor * d_strain;
 
     trial_stress = pwpm * pmpe + pwpd * pdpe;

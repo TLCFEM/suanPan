@@ -23,8 +23,6 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
-namespace interpolation = suanpan::interpolation;
-
 const uvec PCPE8DC::s_dof{0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29};
 const uvec PCPE8DC::f_dof{2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 22, 23, 26, 27, 30, 31};
 
@@ -220,19 +218,19 @@ mat PCPE8DC::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::quadratic(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::quadratic(int_pt[I].coor);
     }
 
     mat data(m_node, 9);
 
-    data.row(0) = interpolation::quadratic(-1., -1.);
-    data.row(1) = interpolation::quadratic(1., -1.);
-    data.row(2) = interpolation::quadratic(1., 1.);
-    data.row(3) = interpolation::quadratic(-1., 1.);
-    data.row(4) = interpolation::quadratic(0., -1.);
-    data.row(5) = interpolation::quadratic(1., 0.);
-    data.row(6) = interpolation::quadratic(0., 1.);
-    data.row(7) = interpolation::quadratic(-1., 0.);
+    data.row(0) = suanpan::interpolation::quadratic(-1., -1.);
+    data.row(1) = suanpan::interpolation::quadratic(1., -1.);
+    data.row(2) = suanpan::interpolation::quadratic(1., 1.);
+    data.row(3) = suanpan::interpolation::quadratic(-1., 1.);
+    data.row(4) = suanpan::interpolation::quadratic(0., -1.);
+    data.row(5) = suanpan::interpolation::quadratic(1., 0.);
+    data.row(6) = suanpan::interpolation::quadratic(0., 1.);
+    data.row(7) = suanpan::interpolation::quadratic(-1., 0.);
 
     return (data * solve(A, B.t())).t();
 }

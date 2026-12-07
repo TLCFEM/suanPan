@@ -20,8 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/tensor.h>
 
-namespace transform = suanpan::transform;
-
 Concrete22::Concrete22(const unsigned T, const double E, const double CS, const double TS, const double NCC, const double NTT, const double MP, const double CE, const double TE, const double SS, const double SR, const double R)
     : Material2D(T, PlaneType::N, R)
     , concrete_major(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)
@@ -63,10 +61,10 @@ int Concrete22::update_trial_status(const vec& t_strain) {
 
     if(max_t_strain < get(Parameter::CRACKSTRAIN) && max_c_strain > get(Parameter::PEAKSTRAIN)) {
         if_rotating = true;
-        principal_angle = transform::strain::angle(trial_strain);
+        principal_angle = suanpan::transform::strain::angle(trial_strain);
     }
 
-    const auto trans = transform::strain::trans(principal_angle);
+    const auto trans = suanpan::transform::strain::trans(principal_angle);
 
     const vec principal_strain = trans * trial_strain;
     const auto& strain_11 = principal_strain(0);

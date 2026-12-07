@@ -21,8 +21,6 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 void CP3::stack_stiffness(mat& K, const mat& D, const mat& N, const double F) {
     const auto D11 = F * D(0, 0);
     const auto D12 = F * D(0, 1);
@@ -210,11 +208,11 @@ int CP3::update_status() {
             BN(2, L) = pn_pxy(0, J) * gradient(1, 1) + pn_pxy(1, J) * gradient(1, 0);
         }
 
-        if(m_material->update_trial_status(tensor::strain::to_voigt(tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(m_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
         auto& t_stress = m_material->get_trial_stress();
 
-        const auto sigma = tensor::stress::to_tensor(t_stress);
+        const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
         for(unsigned J{0}, L{0}, N{1}; J < m_node; ++J, L += m_dof, N += m_dof) {
             const vec t_vec = sigma * pn_pxy.col(J);
             trial_geometry(N, N) = trial_geometry(L, L) = area * thickness * dot(pn_pxy.col(J), t_vec);

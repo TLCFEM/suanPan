@@ -22,9 +22,6 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
-namespace shape = suanpan::shape;
-namespace interpolation = suanpan::interpolation;
-
 const uvec DCP4::u_dof{0, 1, 3, 4, 6, 7, 9, 10};
 const uvec DCP4::d_dof{2, 5, 8, 11};
 
@@ -76,9 +73,9 @@ int DCP4::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto pn = shape::quad(t_vec, 1);
+        const auto pn = suanpan::shape::quad(t_vec, 1);
         const mat jacob = pn * ele_coor;
-        auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob), material_proto->unique_copy(), shape::quad(t_vec, 0), solve(jacob, pn));
+        auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob), material_proto->unique_copy(), suanpan::shape::quad(t_vec, 0), solve(jacob, pn));
 
         for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += 2, L += 2) {
             c_pt.b_mat(0, K) = c_pt.b_mat(2, L) = c_pt.pn_mat(0, J);
@@ -207,15 +204,15 @@ mat DCP4::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::linear(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
     }
 
     mat data(m_node, 4);
 
-    data.row(0) = interpolation::linear(-1., -1.);
-    data.row(1) = interpolation::linear(1., -1.);
-    data.row(2) = interpolation::linear(1., 1.);
-    data.row(3) = interpolation::linear(-1., 1.);
+    data.row(0) = suanpan::interpolation::linear(-1., -1.);
+    data.row(1) = suanpan::interpolation::linear(1., -1.);
+    data.row(2) = suanpan::interpolation::linear(1., 1.);
+    data.row(3) = suanpan::interpolation::linear(-1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

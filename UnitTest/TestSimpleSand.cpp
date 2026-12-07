@@ -30,8 +30,6 @@
 #include <Material/Material3D/Sand/SimpleSand.h>
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 namespace {
     unique_ptr<SimpleSand> make_sand() {
         auto material = std::make_unique<SimpleSand>(1u, 10E4, .2, .01, -.7, 5., 1.25, 1.1, 3.5, 1.915, -130., .02, 2.);
@@ -94,7 +92,7 @@ TEST_CASE("SimpleSand Small Strain Response", "[Material][Material.SimpleSand]")
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::mean<3>(material->get_trial_stress()) < 0.);
+        REQUIRE(suanpan::tensor::mean<3>(material->get_trial_stress()) < 0.);
     }
 
     SECTION("Elastic Shear") {
@@ -104,7 +102,7 @@ TEST_CASE("SimpleSand Small Strain Response", "[Material][Material.SimpleSand]")
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::stress::norm(tensor::dev(material->get_trial_stress())) > 0.);
+        REQUIRE(suanpan::tensor::stress::norm(suanpan::tensor::dev(material->get_trial_stress())) > 0.);
     }
 }
 
@@ -133,7 +131,7 @@ TEST_CASE("SimpleSand Tension Cap", "[Material][Material.SimpleSand]") {
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(std::fabs(tensor::mean<3>(material->get_trial_stress())) < 1E-10);
+        REQUIRE(std::fabs(suanpan::tensor::mean<3>(material->get_trial_stress())) < 1E-10);
     }
 
     SECTION("Drained Extension") {
@@ -147,6 +145,6 @@ TEST_CASE("SimpleSand Tension Cap", "[Material][Material.SimpleSand]") {
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(std::fabs(tensor::mean<3>(material->get_trial_stress())) < 1E-10);
+        REQUIRE(std::fabs(suanpan::tensor::mean<3>(material->get_trial_stress())) < 1E-10);
     }
 }

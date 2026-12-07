@@ -111,14 +111,12 @@ using suanpan::tester::test_material_with_base3d;
 using suanpan::tester::test_section;
 using suanpan::tester::test_section_by_deformation_history;
 
-namespace fs = std::filesystem;
-
 unsigned SUANPAN_WARNING_COUNT = 0;
 unsigned SUANPAN_ERROR_COUNT = 0;
 int SUANPAN_NUM_THREADS = std::max(1, static_cast<int>(std::thread::hardware_concurrency()));
 int SUANPAN_NUM_NODES = comm_size;
-fs::path SUANPAN_OUTPUT = fs::current_path();
-extern fs::path SUANPAN_EXE;
+std::filesystem::path SUANPAN_OUTPUT = std::filesystem::current_path();
+extern std::filesystem::path SUANPAN_EXE;
 
 namespace {
     int benchmark() {
@@ -334,11 +332,11 @@ namespace {
 
         std::error_code code;
         mat motion, period;
-        if(!fs::exists(motion_name, code) || !motion.load(motion_name, raw_ascii) || motion.empty()) {
+        if(!std::filesystem::exists(motion_name, code) || !motion.load(motion_name, raw_ascii) || motion.empty()) {
             suanpan_error("A valid ground motion stored in either one or two columns is required.\n");
             return;
         }
-        if(!fs::exists(period_name, code) || !period.load(period_name, raw_ascii) || period.empty()) {
+        if(!std::filesystem::exists(period_name, code) || !period.load(period_name, raw_ascii) || period.empty()) {
             suanpan_error("A valid period vector stored in one column is required.\n");
             return;
         }
@@ -382,7 +380,7 @@ namespace {
         }
 
         mat motion;
-        if(std::error_code code; !fs::exists(motion_name, code) || !motion.load(motion_name, raw_ascii) || motion.empty()) {
+        if(std::error_code code; !std::filesystem::exists(motion_name, code) || !motion.load(motion_name, raw_ascii) || motion.empty()) {
             suanpan_error("A valid ground motion stored in either one or two columns is required.\n");
             return;
         }
@@ -967,9 +965,9 @@ namespace {
                 return SUANPAN_SUCCESS;
             }
 
-            if(is_equal(value, "$pwd")) SUANPAN_OUTPUT = canonical(fs::current_path());
+            if(is_equal(value, "$pwd")) SUANPAN_OUTPUT = canonical(std::filesystem::current_path());
             else {
-                fs::path new_path = value;
+                std::filesystem::path new_path = value;
                 if(new_path.is_relative()) new_path = SUANPAN_OUTPUT / new_path;
 
                 if(!exists(new_path)) {
@@ -2247,10 +2245,10 @@ copy of the Program in return for a fee.
             {"fullname", [](cmd_context&) { suanpan_info("{}\n", SUANPAN_EXE.generic_string()); }},
             // ReSharper disable once CppParameterMayBeConstPtrOrRef
             {"pwd", [](cmd_context& context) {
-                 if(context.command.eof()) suanpan_info("{}\n", fs::current_path().generic_string());
+                 if(context.command.eof()) suanpan_info("{}\n", std::filesystem::current_path().generic_string());
                  else if(std::string path; get_input(context.command, path)) {
                      std::error_code code;
-                     fs::current_path(path, code);
+                     std::filesystem::current_path(path, code);
                      if(0 != code.value()) suanpan_error("Fail to set path \"{}\"\n", code.category().message(code.value()));
                  }
              }},
@@ -2379,19 +2377,19 @@ namespace suanpan::cli {
         ifstream input_file;
 
         for(const auto& file : file_list) {
-            const auto file_path = fs::path(file);
-            if(fs::is_directory(file_path)) continue;
+            const auto file_path = std::filesystem::path(file);
+            if(std::filesystem::is_directory(file_path)) continue;
             input_file.open(file_path);
             if(input_file.is_open()) break;
         }
 
         if(!input_file.is_open()) {
-            suanpan_error("Cannot open the input file \"{}\".\n", fs::path(file_name).generic_string());
+            suanpan_error("Cannot open the input file \"{}\".\n", std::filesystem::path(file_name).generic_string());
             return SUANPAN_EXIT;
         }
 
         if(!compatible_version(input_file)) {
-            suanpan_error("The input file \"{}\" requires an incompatible version.\n", fs::path(file_name).generic_string());
+            suanpan_error("The input file \"{}\" requires an incompatible version.\n", std::filesystem::path(file_name).generic_string());
             return SUANPAN_EXIT;
         }
 
@@ -2425,12 +2423,12 @@ namespace suanpan::cli {
 #pragma warning(disable : 4996)
 #endif
 
-    fs::path get_history_path() {
+    std::filesystem::path get_history_path() {
 #ifdef SUANPAN_WIN
         // ReSharper disable once CppDeprecatedEntity
-        auto history_path = fs::path(getenv("USERPROFILE")); // NOLINT(concurrency-mt-unsafe, clang-diagnostic-deprecated-declarations)
+        auto history_path = std::filesystem::path(getenv("USERPROFILE")); // NOLINT(concurrency-mt-unsafe, clang-diagnostic-deprecated-declarations)
 #else
-        auto history_path = fs::path(getenv("HOME"));
+        auto history_path = std::filesystem::path(getenv("HOME"));
 #endif
 
         history_path.append(".suanpan-history.sp");

@@ -66,8 +66,6 @@ using suanpan::is_equal;
 using suanpan::is_equal_any;
 using suanpan::cli::execute_command;
 
-namespace fs = std::filesystem;
-
 bool SUANPAN_PRINT = true;
 bool SUANPAN_COLOR = true;
 #ifdef SUANPAN_DEBUG
@@ -76,7 +74,7 @@ bool SUANPAN_VERBOSE = true;
 bool SUANPAN_VERBOSE = false;
 #endif
 
-fs::path SUANPAN_EXE = "";
+std::filesystem::path SUANPAN_EXE = "";
 
 namespace {
     // ReSharper disable once CppDFAConstantFunctionResult
@@ -120,7 +118,7 @@ namespace {
 #endif
     }
 
-    void check_version(const fs::path& path_to_executable) {
+    void check_version(const std::filesystem::path& path_to_executable) {
         // ReSharper disable once CppIfCanBeReplacedByConstexprIf
         // ReSharper disable once CppDFAUnreachableCode
         if(0 != comm_rank) return;
@@ -182,8 +180,8 @@ namespace {
         suanpan_info("{}\n", header);
     }
 
-    fs::path whereami(const char* argv) {
-        fs::path exe_path(argv);
+    std::filesystem::path whereami(const char* argv) {
+        std::filesystem::path exe_path(argv);
 
         if(const auto length = wai_getExecutablePath(nullptr, 0, nullptr); length > 0) {
             const unique_ptr<char[]> buffer(new char[length + 1]);

@@ -23,8 +23,6 @@
 #include <Toolbox/HDF5Wrapper.h>
 #include <filesystem>
 
-namespace hdf5 = suanpan::hdf5;
-
 extern std::filesystem::path SUANPAN_OUTPUT;
 
 void EigenRecorder::record_impl(const shared_ptr<DomainBase>& D) {
@@ -58,7 +56,7 @@ void EigenRecorder::save(const shared_ptr<DomainBase>&) {
     if(comm_size > 1) file_name << 'P' << comm_rank << '-';
     file_name << "Eigenvalue.h5";
 
-    hdf5::File file(SUANPAN_OUTPUT / file_name.str(), hdf5::File::Mode::Truncate);
+    suanpan::hdf5::File file(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);
 
     file.create_dataset("Eigenvalue", eigen_value.mem, {static_cast<hsize_t>(eigen_value.n_elem), 1});
 

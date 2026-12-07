@@ -22,8 +22,6 @@
 #include <Element/Element.h>
 #include <filesystem>
 
-namespace hdf5 = suanpan::hdf5;
-
 extern std::filesystem::path SUANPAN_OUTPUT;
 
 void FrameRecorder::record_impl([[maybe_unused]] const shared_ptr<DomainBase>& D) {
@@ -51,7 +49,7 @@ FrameRecorder::FrameRecorder(const unsigned T, const OutputType L, const unsigne
 #ifdef SUANPAN_HDF5
     std::ostringstream file_name;
     file_name << 'R' << get_tag() << '-' << to_name(original_type) << ".h5";
-    file = hdf5::File(SUANPAN_OUTPUT / file_name.str(), hdf5::File::Mode::Truncate);
+    file = suanpan::hdf5::File(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);
 #endif
 }
 

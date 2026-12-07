@@ -22,8 +22,6 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
-namespace shape = suanpan::shape;
-
 CSMQ::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M)
     : coor(std::move(C))
     , weight(W)
@@ -91,7 +89,7 @@ int CSMQ::initialize(const shared_ptr<DomainBase>& D) {
 
         const auto location = (n * ele_coor).eval();
 
-        const mat phi_a = shape::stress12(location(0), location(1));
+        const mat phi_a = suanpan::shape::stress12(location(0), location(1));
         const mat phi_b = solve(c_pt.m_material->get_initial_stiffness(), phi_a);
 
         E1 += c_pt.weight * phi_r.t() * c_pt.m_couple->get_initial_stiffness() * phi_r;
@@ -192,7 +190,7 @@ int CSMQ::reset_status() {
     return code;
 }
 
-mat CSMQ::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat CSMQ::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> CSMQ::record(const OutputType P) const {
     std::vector<vec> data;

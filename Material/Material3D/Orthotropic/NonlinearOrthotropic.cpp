@@ -22,9 +22,6 @@
 
 using suanpan::math::ridders_guess;
 
-namespace tensor = suanpan::tensor;
-namespace transform = suanpan::transform;
-
 const double NonlinearOrthotropic::root_two_third = std::sqrt(2. / 3.);
 
 NonlinearOrthotropic::NonlinearOrthotropic(const unsigned T, const OrthotropicType TP, vec&& EE, vec&& VV, vec&& SS, const double R)
@@ -32,10 +29,10 @@ NonlinearOrthotropic::NonlinearOrthotropic(const unsigned T, const OrthotropicTy
     , Material3D(T, R) {
     switch(TP) {
     case OrthotropicType::Hoffman:
-        transform::hoffman_projection(yield_stress, proj_p, proj_q);
+        suanpan::transform::hoffman_projection(yield_stress, proj_p, proj_q);
         break;
     case OrthotropicType::TsaiWu:
-        transform::tsai_wu_projection(yield_stress, proj_p, proj_q);
+        suanpan::transform::tsai_wu_projection(yield_stress, proj_p, proj_q);
         break;
     }
 
@@ -45,7 +42,7 @@ NonlinearOrthotropic::NonlinearOrthotropic(const unsigned T, const OrthotropicTy
 }
 
 int NonlinearOrthotropic::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::orthotropic_stiffness(modulus, ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::orthotropic_stiffness(modulus, ratio);
 
     elastic_p = initial_stiffness * proj_p;
 
@@ -57,7 +54,7 @@ int NonlinearOrthotropic::initialize(const shared_ptr<DomainBase>&) {
 int NonlinearOrthotropic::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;
 
-    const auto norm_incre_strain = tensor::strain::norm(incre_strain);
+    const auto norm_incre_strain = suanpan::tensor::strain::norm(incre_strain);
 
     if(norm_incre_strain <= datum::eps) return SUANPAN_SUCCESS;
 
@@ -111,15 +108,15 @@ int NonlinearOrthotropic::trapezoidal_return() {
             const auto approx_update = [&](const double gm) {
                 gamma = gm;
                 const vec6 approx_a = proj_p * (trial_stress = solve(eye(6, 6) + .5 * gamma * elastic_p, predictor_s - .5 * gamma * const_b));
-                const auto approx_k = compute_k(ep = current_ep + .5 * gamma * root_two_third * tensor::strain::norm(approx_a + const_a));
+                const auto approx_k = compute_k(ep = current_ep + .5 * gamma * root_two_third * suanpan::tensor::strain::norm(approx_a + const_a));
                 return .5 * dot(trial_stress, approx_a) + dot(trial_stress, proj_q) - approx_k * approx_k;
             };
 
-            const auto norm_incre_strain = tensor::strain::norm(incre_strain);
+            const auto norm_incre_strain = suanpan::tensor::strain::norm(incre_strain);
 
-            ridders_guess(approx_update, 0., .25 * norm_incre_strain / tensor::strain::norm(proj_p * predictor_s + proj_q), tolerance);
+            ridders_guess(approx_update, 0., .25 * norm_incre_strain / suanpan::tensor::strain::norm(proj_p * predictor_s + proj_q), tolerance);
 
-            if(gamma * tensor::strain::norm(proj_p * trial_stress + const_a) > 2. * norm_incre_strain) {
+            if(gamma * suanpan::tensor::strain::norm(proj_p * trial_stress + const_a) > 2. * norm_incre_strain) {
                 suanpan_error("Cannot converge within {} iterations.\n", max_iteration);
                 return SUANPAN_FAIL;
             }
@@ -127,8 +124,8 @@ int NonlinearOrthotropic::trapezoidal_return() {
 
         const vec6 n = proj_p * trial_stress + proj_q;
         const vec6 n_mid = .5 * (n + onset_n);
-        const auto norm_n_mid = root_two_third * tensor::strain::norm(n_mid);
-        const rowvec6 pnn = .5 * two_third / norm_n_mid * (n_mid % tensor::strain::norm_weight).t(); // part of some derivative
+        const auto norm_n_mid = root_two_third * suanpan::tensor::strain::norm(n_mid);
+        const rowvec6 pnn = .5 * two_third / norm_n_mid * (n_mid % suanpan::tensor::strain::norm_weight).t(); // part of some derivative
         const auto k = compute_k(ep = current_ep + gamma * norm_n_mid);
 
         residual(sa) = ortho_inner(trial_stress) - k * k;
@@ -195,23 +192,23 @@ int NonlinearOrthotropic::euler_return() {
             const auto approx_update = [&](const double gm) {
                 gamma = gm;
                 const vec6 approx_a = proj_p * (trial_stress = solve(eye(6, 6) + gamma * elastic_p, predictor_s - gamma * elastic_q));
-                const auto approx_k = compute_k(ep = current_ep + gamma * root_two_third * tensor::strain::norm(approx_a + proj_q));
+                const auto approx_k = compute_k(ep = current_ep + gamma * root_two_third * suanpan::tensor::strain::norm(approx_a + proj_q));
                 return .5 * dot(trial_stress, approx_a) + dot(trial_stress, proj_q) - approx_k * approx_k;
             };
 
-            const auto norm_incre_strain = tensor::strain::norm(incre_strain);
+            const auto norm_incre_strain = suanpan::tensor::strain::norm(incre_strain);
 
-            ridders_guess(approx_update, 0., .25 * norm_incre_strain / tensor::strain::norm(proj_p * predictor_s + proj_q), tolerance);
+            ridders_guess(approx_update, 0., .25 * norm_incre_strain / suanpan::tensor::strain::norm(proj_p * predictor_s + proj_q), tolerance);
 
-            if(gamma * tensor::strain::norm(proj_p * trial_stress + proj_q) > norm_incre_strain) {
+            if(gamma * suanpan::tensor::strain::norm(proj_p * trial_stress + proj_q) > norm_incre_strain) {
                 suanpan_error("Cannot converge within {} iterations.\n", max_iteration);
                 return SUANPAN_FAIL;
             }
         }
 
         const vec6 n = proj_p * trial_stress + proj_q;
-        const auto norm_n = root_two_third * tensor::strain::norm(n);
-        const rowvec6 pnn = two_third / norm_n * (n % tensor::strain::norm_weight).t(); // part of some derivative
+        const auto norm_n = root_two_third * suanpan::tensor::strain::norm(n);
+        const rowvec6 pnn = two_third / norm_n * (n % suanpan::tensor::strain::norm_weight).t(); // part of some derivative
         const auto k = compute_k(ep = current_ep + gamma * norm_n);
 
         residual(sa) = ortho_inner(trial_stress) - k * k;

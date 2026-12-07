@@ -20,8 +20,6 @@
 #include <Domain/Factory.hpp>
 #include <Toolbox/tensor.h>
 
-namespace transform = suanpan::transform;
-
 NodeFacet::NodeFacet(const unsigned T, const unsigned A, uvec&& N)
     : Constraint(T, A, {Node::DOF::U1, Node::DOF::U2, Node::DOF::U3}, {}, 1) { target_node = std::move(N); }
 
@@ -60,9 +58,9 @@ int NodeFacet::process(const shared_ptr<DomainBase>& D) {
     auxiliary_stiffness.zeros(D->get_factory()->get_size(), lagrangian_size);
     auxiliary_resistance = pen;
 
-    auto skew_edge_i = transform::skew_symm(edge_i);
-    auto skew_edge_j = transform::skew_symm(edge_j);
-    auto skew_edge_k = transform::skew_symm(edge_k);
+    auto skew_edge_i = suanpan::transform::skew_symm(edge_i);
+    auto skew_edge_j = suanpan::transform::skew_symm(edge_j);
+    auto skew_edge_k = suanpan::transform::skew_symm(edge_k);
 
     const rowvec dpdi = s_i.t() * skew_edge_i - outer_normal.t();
     const rowvec dpdj = s_i.t() * skew_edge_j;
@@ -79,7 +77,7 @@ int NodeFacet::process(const shared_ptr<DomainBase>& D) {
     skew_edge_j *= trial_lambda(0);
     skew_edge_k *= trial_lambda(0);
 
-    const auto skew_s_i = transform::skew_symm(s_i *= trial_lambda(0));
+    const auto skew_s_i = suanpan::transform::skew_symm(s_i *= trial_lambda(0));
 
     stiffness.zeros(target_dof.n_elem, target_dof.n_elem);
     stiffness(span_i, span_j) = -(stiffness(span_j, span_i) = skew_s_i + skew_edge_j);

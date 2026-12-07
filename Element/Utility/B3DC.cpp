@@ -20,21 +20,19 @@
 #include <Element/Element.h>
 #include <Toolbox/tensor.h>
 
-namespace transform = suanpan::transform;
-
 mat B3DC::compute_a() const {
     return (eye(3, 3) - e(0) * e(0).t()) / length; // eq. 4.109
 }
 
 mat B3DC::compute_l(const mat& a, const subview_col<double>& rk) const {
     const vec e0r0 = .25 * (e(0) + r(0));
-    const mat srk = transform::skew_symm(rk);
+    const mat srk = suanpan::transform::skew_symm(rk);
     const auto rke0 = .25 * dot(rk, e(0));
 
     mat l(3u, 2u * nodal_size(), fill::zeros); // eq. 4.111
 
-    l.cols(sa) = (2. * rke0 * eye(3, 3) + 2. * e0r0 * rk.t()) * a;                             // eq. 4.110
-    l.cols(sb) = rke0 * transform::skew_symm(r(0)) + (e0r0 * e(0).t() - .5 * eye(3, 3)) * srk; // eq. 4.110
+    l.cols(sa) = (2. * rke0 * eye(3, 3) + 2. * e0r0 * rk.t()) * a;                                      // eq. 4.110
+    l.cols(sb) = rke0 * suanpan::transform::skew_symm(r(0)) + (e0r0 * e(0).t() - .5 * eye(3, 3)) * srk; // eq. 4.110
 
     l.cols(sc) = -l.cols(sa);
     l.cols(sd) = l.cols(sb);
@@ -50,9 +48,9 @@ mat B3DC::compute_m(const mat& a, const subview_col<double>& z) const {
 mat B3DC::compute_g(const mat& a, const subview_col<double>& rk, const subview_col<double>& z) const {
     mat g(2u * nodal_size(), 2u * nodal_size(), fill::zeros); // eq. 4.132
 
-    const auto srk = transform::skew_symm(rk);
-    const auto sr0 = transform::skew_symm(r(0));
-    const auto sz = transform::skew_symm(z);
+    const auto srk = suanpan::transform::skew_symm(rk);
+    const auto sr0 = suanpan::transform::skew_symm(r(0));
+    const auto sz = suanpan::transform::skew_symm(z);
     const auto rke0 = dot(rk, e(0));
     const auto e0r0z = dot(e(0) + r(0), z);
     const mat zrk = z * rk.t();
@@ -110,7 +108,7 @@ void B3DC::update_direct_cosine(const vec& x_axis) {
 void B3DC::update_e(const vec& trial_cord) {
     e(0) = normalise(trial_cord);
     for(auto I = 1u; I < 3u; ++I) e(I) = r(I) - .5 * dot(r(I), e(0)) * (r(0) + e(0));
-    for(auto I = 0u; I < 3u; ++I) se(I) = transform::skew_symm(e(I));
+    for(auto I = 0u; I < 3u; ++I) se(I) = suanpan::transform::skew_symm(e(I));
 }
 
 void B3DC::update_theta() {
@@ -141,11 +139,11 @@ void B3DC::update_transformation() {
     trial_rotation = trial_disp.tail_rows(3);
 
     // nodal frame
-    trial_n.head_cols(3) = transform::rodrigues(incre_ri) * trial_n.head_cols(3);
-    trial_n.tail_cols(3) = transform::rodrigues(incre_rj) * trial_n.tail_cols(3);
+    trial_n.head_cols(3) = suanpan::transform::rodrigues(incre_ri) * trial_n.head_cols(3);
+    trial_n.tail_cols(3) = suanpan::transform::rodrigues(incre_rj) * trial_n.tail_cols(3);
 
     // reference frame
-    trial_ref = transform::rodrigues((.5 * (incre_ri + incre_rj)).eval()) * trial_ref;
+    trial_ref = suanpan::transform::rodrigues((.5 * (incre_ri + incre_rj)).eval()) * trial_ref;
 
     // basic deformed frame
     update_e(trial_cord);
@@ -155,7 +153,7 @@ void B3DC::update_transformation() {
 
     const auto a = compute_a();
     const auto lr1 = compute_l(a, r(1)), lr2 = compute_l(a, r(2));
-    for(auto I = 0u; I < 6u; ++I) sn(I) = transform::skew_symm(trial_n.col(I));
+    for(auto I = 0u; I < 6u; ++I) sn(I) = suanpan::transform::skew_symm(trial_n.col(I));
 
     const mat na = trial_n.t() * a;
 

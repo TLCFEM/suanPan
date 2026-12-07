@@ -19,17 +19,15 @@
 
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 const double ArmstrongFrederick::root_three_two = std::sqrt(1.5);
-const mat ArmstrongFrederick::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat ArmstrongFrederick::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 ArmstrongFrederick::ArmstrongFrederick(const unsigned T, DataArmstrongFrederick&& D, const double R)
     : DataArmstrongFrederick(std::move(D))
     , Material3D(T, R) {}
 
 int ArmstrongFrederick::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(1 + 6 * size);
 
@@ -50,12 +48,12 @@ int ArmstrongFrederick::update_trial_status(const vec& t_strain) {
     trial_history = current_history;
     auto& p = trial_history(0);
 
-    const auto trial_s = tensor::dev(trial_stress);
+    const auto trial_s = suanpan::tensor::dev(trial_stress);
 
     auto eta = trial_s;
     for(unsigned I{0}; I < size; ++I) eta -= vec{&trial_history(1 + 6ull * I), 6, false, true};
 
-    auto yield_func = root_three_two * tensor::stress::norm(eta) - std::max(0., yield + hardening * p + saturation * (1. - std::exp(-ms * p)));
+    auto yield_func = root_three_two * suanpan::tensor::stress::norm(eta) - std::max(0., yield + hardening * p + saturation * (1. - std::exp(-ms * p)));
 
     if(yield_func < 0.) return SUANPAN_SUCCESS;
 
@@ -85,12 +83,12 @@ int ArmstrongFrederick::update_trial_status(const vec& t_strain) {
             sum_b += a(I) * gamma / denom;
         }
 
-        norm_xi = tensor::stress::norm(xi = trial_s - sum_a);
+        norm_xi = suanpan::tensor::stress::norm(xi = trial_s - sum_a);
 
         yield_func = root_three_two * (norm_xi - root_six_shear * gamma - sum_b) - k;
 
         sum_b = 0.;
-        for(unsigned I{0}; I < size; ++I) sum_b += (b(I) / norm_xi * tensor::stress::double_contraction(xi, vec{&trial_history(1 + 6ull * I), 6, false, true}) - a(I)) * std::pow(1. + b(I) * gamma, -2.);
+        for(unsigned I{0}; I < size; ++I) sum_b += (b(I) / norm_xi * suanpan::tensor::stress::double_contraction(xi, vec{&trial_history(1 + 6ull * I), 6, false, true}) - a(I)) * std::pow(1. + b(I) * gamma, -2.);
 
         jacobian = root_three_two * sum_b - three_shear - dk;
 
@@ -109,7 +107,7 @@ int ArmstrongFrederick::update_trial_status(const vec& t_strain) {
     vec6 sum_c(fill::zeros);
     for(unsigned I{0}; I < size; ++I) {
         vec beta(&trial_history(1 + 6ull * I), 6, false, true);
-        sum_c += b(I) * std::pow(1. + b(I) * gamma, -2.) * (beta - tensor::stress::double_contraction(u, beta) * u);
+        sum_c += b(I) * std::pow(1. + b(I) * gamma, -2.) * (beta - suanpan::tensor::stress::double_contraction(u, beta) * u);
         beta = (beta + a(I) * gamma * u) / (1. + b(I) * gamma);
     }
 

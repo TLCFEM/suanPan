@@ -19,10 +19,8 @@
 
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 const double NonlocalBilinearJ2::root_two_third = std::sqrt(two_third);
-const mat NonlocalBilinearJ2::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat NonlocalBilinearJ2::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 const uvec NonlocalBilinearJ2::UD{0, 1, 2, 3, 4, 5};
 const uvec NonlocalBilinearJ2::DD{6};
 
@@ -31,7 +29,7 @@ NonlocalBilinearJ2::NonlocalBilinearJ2(const unsigned T, const double E, const d
     , NonlocalMaterial3D(T, R) {}
 
 int NonlocalBilinearJ2::initialize(const shared_ptr<DomainBase>&) {
-    initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio, nonlocal_size());
+    initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio, nonlocal_size());
     const auto [s, ds] = compute_scale(0.);
     initial_stiffness(DD, DD).fill(-s * s);
     trial_stiffness = current_stiffness = initial_stiffness;
@@ -56,9 +54,9 @@ int NonlocalBilinearJ2::update_trial_status(const vec& t_strain) {
     trial_stiffness = initial_stiffness;
     trial_stress.head(6) = trial_stiffness(UD, UD) * (trial_strain.head(6) - plastic_strain);
 
-    const vec shifted_stress = tensor::dev(trial_stress.head(6)) - back_stress;
+    const vec shifted_stress = suanpan::tensor::dev(trial_stress.head(6)) - back_stress;
 
-    const auto norm_shifted_stress = tensor::stress::norm(shifted_stress);
+    const auto norm_shifted_stress = suanpan::tensor::stress::norm(shifted_stress);
 
     const auto yield_surf = yield_stress + isotropic_modulus * eqv_plastic_strain;
     const auto yield_func = norm_shifted_stress - root_two_third * std::max(yield_surf, 0.);
@@ -77,7 +75,7 @@ int NonlocalBilinearJ2::update_trial_status(const vec& t_strain) {
 
         eqv_plastic_strain += root_two_third * gamma;
         back_stress += two_third * kinematic_modulus * gamma * unit_n;
-        plastic_strain += gamma * unit_n % tensor::stress::norm_weight;
+        plastic_strain += gamma * unit_n % suanpan::tensor::stress::norm_weight;
 
         ppepe = root_two_third * double_shear / tmp_a * unit_n.t();
 

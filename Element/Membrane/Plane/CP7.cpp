@@ -23,8 +23,6 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 CP7::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
     : coor(std::move(C))
     , weight(W)
@@ -114,13 +112,13 @@ int CP7::update_status() {
                 BN(2, L) = I.pn_pxy(0, J) * gradient(1, 1) + I.pn_pxy(1, J) * gradient(1, 0);
             }
 
-            if(I.m_material->update_trial_status(tensor::strain::to_voigt(tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.m_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             const auto t_weight = I.weight * thickness;
 
             auto& t_stress = I.m_material->get_trial_stress();
 
-            const auto sigma = tensor::stress::to_tensor(t_stress);
+            const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
 
             for(unsigned J{0}, L{0}, M{1}; J < m_node; ++J, L += m_dof, M += m_dof) {
                 const vec t_vec = sigma * I.pn_pxy.col(J);

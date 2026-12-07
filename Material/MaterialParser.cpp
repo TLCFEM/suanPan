@@ -31,8 +31,6 @@ using suanpan::get_remaining;
 using suanpan::is_equal;
 using suanpan::is_true;
 
-namespace fs = std::filesystem;
-
 namespace {
     void new_afc01(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {
         double elastic_modulus;
@@ -1081,11 +1079,11 @@ namespace {
 
         std::error_code code;
         mat t_table, c_table;
-        if(!fs::exists(t_name, code) || !t_table.load(t_name, raw_ascii) || t_table.n_cols != 2) {
+        if(!std::filesystem::exists(t_name, code) || !t_table.load(t_name, raw_ascii) || t_table.n_cols != 2) {
             suanpan_error("Cannot load \"{}\".\n", t_name);
             return;
         }
-        if(!fs::exists(c_name, code) || !c_table.load(c_name, raw_ascii) || c_table.n_cols != 2) {
+        if(!std::filesystem::exists(c_name, code) || !c_table.load(c_name, raw_ascii) || c_table.n_cols != 2) {
             suanpan_error("Cannot load \"{}\".\n", c_name);
             return;
         }
@@ -2674,7 +2672,7 @@ namespace {
                 suanpan_error("A valid file name is required.\n");
                 return false;
             }
-            if(std::error_code code; !fs::exists(table_name, code) || !table.load(table_name, raw_ascii) || table.n_cols < 2 || table.n_rows < 2) {
+            if(std::error_code code; !std::filesystem::exists(table_name, code) || !table.load(table_name, raw_ascii) || table.n_cols < 2 || table.n_rows < 2) {
                 suanpan_error("Cannot load \"{}\" or incorrect format.\n", table_name);
                 return false;
             }
@@ -2747,7 +2745,7 @@ namespace {
         }
 
         mat hardening_table;
-        if(std::error_code code; !fs::exists(table_name, code) || !hardening_table.load(table_name, raw_ascii) || hardening_table.n_cols < 2) {
+        if(std::error_code code; !std::filesystem::exists(table_name, code) || !hardening_table.load(table_name, raw_ascii) || hardening_table.n_cols < 2) {
             suanpan_error("Cannot load \"{}\".\n", table_name);
             return;
         }

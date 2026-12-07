@@ -21,10 +21,7 @@
 #include <Toolbox/HDF5Wrapper.h>
 #include <filesystem>
 
-namespace fs = std::filesystem;
-namespace hdf5 = suanpan::hdf5;
-
-extern fs::path SUANPAN_OUTPUT;
+extern std::filesystem::path SUANPAN_OUTPUT;
 
 auto Recorder::normalise_size(std::vector<std::vector<vec>>& container) {
     uword cell_size{0}, inner_size{0};
@@ -63,7 +60,7 @@ void Recorder::combine(const std::string_view recorder_name) const {
     if(0 != comm_rank) return;
 
 #ifdef SUANPAN_HDF5
-    std::vector<fs::path> file_paths;
+    std::vector<std::filesystem::path> file_paths;
     file_paths.reserve(comm_size);
 
     for(auto I{0}; I < comm_size; ++I) {
@@ -72,12 +69,12 @@ void Recorder::combine(const std::string_view recorder_name) const {
         file_paths.emplace_back(SUANPAN_OUTPUT / distributed_name.str());
     }
 
-    std::erase_if(file_paths, [](const fs::path& file_path) { return !fs::exists(file_path); });
+    std::erase_if(file_paths, [](const std::filesystem::path& file_path) { return !std::filesystem::exists(file_path); });
     if(file_paths.empty()) return;
 
     const auto target_path = SUANPAN_OUTPUT / recorder_name;
 
-    hdf5::File target(target_path, hdf5::File::Mode::Truncate);
+    suanpan::hdf5::File target(target_path, suanpan::hdf5::File::Mode::Truncate);
     if(!target) {
         suanpan_warning("Failed to create combined HDF5 file {}.\n", recorder_name);
         return;
@@ -86,7 +83,7 @@ void Recorder::combine(const std::string_view recorder_name) const {
     bool success = true;
 
     for(const auto& file_path : file_paths)
-        if(!target.merge(hdf5::File(file_path, hdf5::File::Mode::ReadOnly))) {
+        if(!target.merge(suanpan::hdf5::File(file_path, suanpan::hdf5::File::Mode::ReadOnly))) {
             suanpan_warning("Failed to open HDF5 file {} for combination.\n", file_path.generic_string());
             success = false;
             continue;
@@ -96,13 +93,13 @@ void Recorder::combine(const std::string_view recorder_name) const {
 
     if(!success) {
         std::error_code error;
-        fs::remove(target_path, error);
+        std::filesystem::remove(target_path, error);
         return;
     }
 
     for(const auto& file_path : file_paths) {
         std::error_code error;
-        fs::remove(file_path, error);
+        std::filesystem::remove(file_path, error);
         if(error) suanpan_warning("Failed to remove distributed HDF5 file {}: {}.\n", file_path.generic_string(), error.message());
     }
 #else
@@ -163,7 +160,7 @@ void Recorder::save(const shared_ptr<DomainBase>& D) {
     if(use_hdf5) {
         file_name << ".h5";
 
-        hdf5::File file(SUANPAN_OUTPUT / file_name.str(), hdf5::File::Mode::Truncate);
+        suanpan::hdf5::File file(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);
 
         auto group = file.create_group('/' + origin_name);
 

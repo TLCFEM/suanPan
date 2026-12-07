@@ -21,10 +21,8 @@
 #include <Domain/Factory.hpp>
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 const double VAFCRP::root_three_two = sqrt(1.5);
-const mat VAFCRP::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat VAFCRP::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 VAFCRP::VAFCRP(const unsigned T, DataVAFCRP&& D, const double R)
     : DataVAFCRP(std::move(D))
@@ -33,7 +31,7 @@ VAFCRP::VAFCRP(const unsigned T, DataVAFCRP&& D, const double R)
 int VAFCRP::initialize(const shared_ptr<DomainBase>& D) {
     if(nullptr != D) incre_time = &D->get_factory()->modify_incre_time();
 
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(1 + 6 * size);
 
@@ -50,14 +48,14 @@ int VAFCRP::update_trial_status(const vec& t_strain) {
     trial_history = current_history;
     auto& p = trial_history(0);
 
-    const auto trial_s = tensor::dev(trial_stress);
+    const auto trial_s = suanpan::tensor::dev(trial_stress);
 
     auto eta = trial_s;
     for(unsigned I{0}; I < size; ++I) eta -= vec{&trial_history(1 + 6u * I), 6, false, true};
 
-    // const auto residual = root_three_two * tensor::stress::norm(eta) - std::max(0., yield + hardening * p + saturated * (1. - exp(-m * p)));
+    // const auto residual = root_three_two * suanpan::tensor::stress::norm(eta) - std::max(0., yield + hardening * p + saturated * (1. - exp(-m * p)));
 
-    if(root_three_two * tensor::stress::norm(eta) < std::max(0., yield + hardening * p + saturated * (1. - exp(-m * p)))) return SUANPAN_SUCCESS;
+    if(root_three_two * suanpan::tensor::stress::norm(eta) < std::max(0., yield + hardening * p + saturated * (1. - exp(-m * p)))) return SUANPAN_SUCCESS;
 
     const auto incre_t = incre_time && *incre_time > 0. ? *incre_time : 1.;
 
@@ -87,13 +85,13 @@ int VAFCRP::update_trial_status(const vec& t_strain) {
             sum_b += a(I) * gamma / denom;
         }
 
-        norm_xi = tensor::stress::norm(xi = trial_s - sum_a);
+        norm_xi = suanpan::tensor::stress::norm(xi = trial_s - sum_a);
 
         const auto q = root_three_two * (norm_xi - root_six_shear * gamma - sum_b);
         exp_gamma = pow(incre_t / (incre_t + mu * gamma), epsilon);
 
         sum_b = 0.;
-        for(unsigned I{0}; I < size; ++I) sum_b += (b(I) / norm_xi * tensor::stress::double_contraction(xi, vec{&trial_history(1 + 6u * I), 6, false, true}) - a(I)) * pow(1. + b(I) * gamma, -2.);
+        for(unsigned I{0}; I < size; ++I) sum_b += (b(I) / norm_xi * suanpan::tensor::stress::double_contraction(xi, vec{&trial_history(1 + 6u * I), 6, false, true}) - a(I)) * pow(1. + b(I) * gamma, -2.);
 
         jacobian = exp_gamma * (root_three_two * sum_b - three_shear - q * epsilon * mu / (incre_t + mu * gamma)) - dk;
 
@@ -113,7 +111,7 @@ int VAFCRP::update_trial_status(const vec& t_strain) {
     vec6 sum_c(fill::zeros);
     for(unsigned I{0}; I < size; ++I) {
         vec beta(&trial_history(1 + 6u * I), 6, false, true);
-        sum_c += b(I) * pow(1. + b(I) * gamma, -2.) * (beta - tensor::stress::double_contraction(u, beta) * u);
+        sum_c += b(I) * pow(1. + b(I) * gamma, -2.) * (beta - suanpan::tensor::stress::double_contraction(u, beta) * u);
         beta = (beta + a(I) * gamma * u) / (1. + b(I) * gamma);
     }
 

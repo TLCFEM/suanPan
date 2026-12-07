@@ -19,17 +19,15 @@
 
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 const double NonlinearJ2::root_two_third = std::sqrt(two_third);
-const mat NonlinearJ2::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat NonlinearJ2::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 NonlinearJ2::NonlinearJ2(const unsigned T, const double E, const double V, const double R)
     : DataNonlinearJ2{.elastic_modulus = E, .poissons_ratio = V}
     , Material3D(T, R) {}
 
 int NonlinearJ2::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(7);
 
@@ -49,8 +47,8 @@ int NonlinearJ2::update_trial_status(const vec& t_strain) {
     auto& plastic_strain = trial_history(0);
     vec back_stress(&trial_history(1), 6, false, true);
 
-    const vec rel_stress = tensor::dev(trial_stress) - back_stress;
-    const auto norm_rel_stress = tensor::stress::norm(rel_stress);
+    const vec rel_stress = suanpan::tensor::dev(trial_stress) - back_stress;
+    const auto norm_rel_stress = suanpan::tensor::stress::norm(rel_stress);
 
     double k, dk;
 

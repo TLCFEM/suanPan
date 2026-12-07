@@ -25,12 +25,9 @@
 using suanpan::math::homotopy_config;
 using suanpan::math::homotopy_solve;
 
-namespace tensor = suanpan::tensor;
-namespace transform = suanpan::transform;
-
 const double CDPM2::sqrt_six = std::sqrt(6.);
 const double CDPM2::sqrt_three_two = std::sqrt(1.5);
-const mat CDPM2::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat CDPM2::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 void CDPM2::compute_plasticity(const double lode, const double s, const double p, const double kp, vec18& data) const {
     auto& f = data(0);
@@ -388,7 +385,7 @@ CDPM2::CDPM2(const unsigned T, const double E, const double V, const double FT, 
     , damage_type(DT) { access::rw(tolerance) = 1E-13; }
 
 int CDPM2::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(18);
 
@@ -415,9 +412,9 @@ int CDPM2::update_trial_status(const vec& t_strain) {
     // plasticity part
     //
 
-    const auto dev_stress = tensor::dev(trial_stress);
-    const auto hydro_stress = tensor::mean<3>(trial_stress);
-    const auto trial_s = tensor::stress::norm(dev_stress);
+    const auto dev_stress = suanpan::tensor::dev(trial_stress);
+    const auto hydro_stress = suanpan::tensor::mean<3>(trial_stress);
+    const auto trial_s = suanpan::tensor::stress::norm(dev_stress);
     const auto trial_p = hydro_stress;
 
     // for a purely volumetric stress state the deviatoric direction is not unique,
@@ -435,7 +432,7 @@ int CDPM2::update_trial_status(const vec& t_strain) {
         lode = 2.;
         dlode = 0.;
     }
-    else if(const auto lode_a = tensor::stress::lode(dev_stress); lode_a < low_limit) {
+    else if(const auto lode_a = suanpan::tensor::stress::lode(dev_stress); lode_a < low_limit) {
         // close to left boundary
         // use linear approximation
         lode = 1. + low_slope * (1. + lode_a);
@@ -455,7 +452,7 @@ int CDPM2::update_trial_status(const vec& t_strain) {
 
     const auto square_lode = lode * lode;
     rowvec dlde(6, fill::zeros);
-    if(!degenerate) dlde = dlode * double_shear * (tensor::stress::lode_der(dev_stress) % tensor::stress::norm_weight).t() * unit_dev_tensor;
+    if(!degenerate) dlde = dlode * double_shear * (suanpan::tensor::stress::lode_der(dev_stress) % suanpan::tensor::stress::norm_weight).t() * unit_dev_tensor;
 
     auto gamma = 0., s = trial_s, p = trial_p;
 
@@ -554,8 +551,8 @@ int CDPM2::update_trial_status(const vec& t_strain) {
         if(1u == counter && f < 0.) {
             // elastic step, the plastic multipliers remain unchanged
             // the derivatives of the stress invariants are still required by the damage tangent
-            if(!degenerate) left.row(1) = double_shear * (n % tensor::stress::norm_weight).t() * unit_dev_tensor;
-            left.row(2) = bulk * tensor::unit_tensor2.t();
+            if(!degenerate) left.row(1) = double_shear * (n % suanpan::tensor::stress::norm_weight).t() * unit_dev_tensor;
+            left.row(2) = bulk * suanpan::tensor::unit_tensor2.t();
             break;
         }
 
@@ -582,17 +579,17 @@ int CDPM2::update_trial_status(const vec& t_strain) {
 
         // all residuals are measured relative to the current state, the hardening variable can be large
         if(const auto scale = 1. + std::max(std::max(std::fabs(s), std::fabs(p)), std::max(std::fabs(kp), std::fabs(gamma))); error < tolerance * ref_error || (counter > 5u && (error < tolerance * scale || suanpan::inf_norm(residual) < tolerance * scale))) {
-            const vec unit_n = n % tensor::stress::norm_weight;
+            const vec unit_n = n % suanpan::tensor::stress::norm_weight;
 
-            plastic_strain += gamma * gs * unit_n + gamma * gp / 3. * tensor::unit_tensor2;
+            plastic_strain += gamma * gs * unit_n + gamma * gp / 3. * suanpan::tensor::unit_tensor2;
 
-            trial_stress = s * n + p * tensor::unit_tensor2;
+            trial_stress = s * n + p * suanpan::tensor::unit_tensor2;
 
             mat::fixed<4, 6> right(fill::none);
 
             right.row(0) = -pfpl * dlde;
             right.row(1) = double_shear * unit_n.t() * unit_dev_tensor;
-            right.row(2) = bulk * tensor::unit_tensor2.t();
+            right.row(2) = bulk * suanpan::tensor::unit_tensor2.t();
             right.row(3) = -2. * gamma * gg * lode * dlde;
 
             if(!solve(left, jacobian, right)) return SUANPAN_FAIL;
@@ -620,7 +617,7 @@ int CDPM2::update_trial_status(const vec& t_strain) {
 
     vec principal_stress;    // 3
     mat principal_direction; // 3x3
-    if(!eig_sym(principal_stress, principal_direction, tensor::stress::to_tensor(trial_stress), "std")) return SUANPAN_FAIL;
+    if(!eig_sym(principal_stress, principal_direction, suanpan::tensor::stress::to_tensor(trial_stress), "std")) return SUANPAN_FAIL;
 
     std::vector<uword> tp, cp;
     tp.reserve(3);
@@ -651,7 +648,7 @@ int CDPM2::update_trial_status(const vec& t_strain) {
         rowvec daca = 2. * principal_stress.t();
         daca(t_pattern).fill(0.);
         const rowvec dac = (daca - 2. * ac * principal_stress.t()) / acb;
-        dacde = dac * transform::compute_jacobian_nominal_to_principal(principal_direction) * trial_stiffness;
+        dacde = dac * suanpan::transform::compute_jacobian_nominal_to_principal(principal_direction) * trial_stiffness;
     }
 
     const rowvec potpe = pot * left + potpac * dacde + potpl * dlde;
@@ -667,7 +664,7 @@ int CDPM2::update_trial_status(const vec& t_strain) {
         trial_stress *= damage_t * damage_c;
     }
     else if(DamageType::ANISOTROPIC == damage_type) {
-        const auto [tension_projector, tension_derivative] = transform::stress::eigen_to_tensile_derivative(principal_stress, principal_direction);
+        const auto [tension_projector, tension_derivative] = suanpan::transform::stress::eigen_to_tensile_derivative(principal_stress, principal_direction);
 
         const vec6 tension_stress = tension_projector * trial_stress;
 

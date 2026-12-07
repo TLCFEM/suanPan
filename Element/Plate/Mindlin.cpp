@@ -22,8 +22,6 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
-namespace shape = suanpan::shape;
-
 Mindlin::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)
     , factor(F)
@@ -58,8 +56,8 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
 
     // reduced integration for the Kirchhoff constraint
     vec t_vec(2, fill::zeros);
-    const auto n = shape::quad(t_vec, 0);
-    auto pn = shape::quad(t_vec, 1);
+    const auto n = suanpan::shape::quad(t_vec, 0);
+    auto pn = suanpan::shape::quad(t_vec, 1);
     mat jacob = pn * ele_coor;
     mat pn_pxy = solve(jacob, pn);
     mat penalty_mat(2, p_size, fill::zeros);
@@ -78,7 +76,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         int_pt.emplace_back(vec{plan(I, 0), plan(I, 1)});
 
-        pn = shape::quad(int_pt.back().coor, 1);
+        pn = suanpan::shape::quad(int_pt.back().coor, 1);
         jacob = pn * ele_coor;
         pn_pxy = solve(jacob, pn);
         const auto det_jacob = det(jacob);

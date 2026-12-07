@@ -20,8 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/tensor.h>
 
-namespace transform = suanpan::transform;
-
 Concrete21::Concrete21(const unsigned T, const double E, const double CS, const double TS, const double NCC, const double NTT, const double MP, const double CE, const double TE, const double R)
     : Material2D(T, PlaneType::N, R)
     , concrete_major(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)
@@ -48,7 +46,7 @@ int Concrete21::update_trial_status(const vec& t_strain) {
 
     if(norm(incre_strain) <= datum::eps) return SUANPAN_SUCCESS;
 
-    const auto principal_strain = transform::strain::principal(trial_strain);
+    const auto principal_strain = suanpan::transform::strain::principal(trial_strain);
 
     // update status
     concrete_major.Material::update_trial_status(principal_strain(0));
@@ -70,7 +68,7 @@ int Concrete21::update_trial_status(const vec& t_strain) {
 
     if(!std::isfinite(trial_stiffness(2, 2))) trial_stiffness(2, 2) = shear_modulus;
 
-    const auto trans = transform::strain::trans(transform::strain::angle(trial_strain));
+    const auto trans = suanpan::transform::strain::trans(suanpan::transform::strain::angle(trial_strain));
 
     // transform back to nominal direction
     trial_stress = trans.t() * principal_stress;

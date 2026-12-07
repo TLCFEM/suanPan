@@ -30,8 +30,6 @@
 #include <Material/Material3D/Sand/DafaliasManzari.h>
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 namespace {
     unique_ptr<DafaliasManzari> make_dm(const double a = -.7) {
         auto material = std::make_unique<DafaliasManzari>(1u, 125., .05, 1.25, .02, .9, .7, .01, 7., .1, .9, 1.1, a, 3.5, 4., 6E2, -130., .2);
@@ -96,7 +94,7 @@ TEST_CASE("DafaliasManzari Small Strain Response", "[Material][Material.Dafalias
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::mean<3>(material->get_trial_stress()) < 0.);
+        REQUIRE(suanpan::tensor::mean<3>(material->get_trial_stress()) < 0.);
     }
 
     SECTION("Elastic Shear") {
@@ -106,7 +104,7 @@ TEST_CASE("DafaliasManzari Small Strain Response", "[Material][Material.Dafalias
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(tensor::stress::norm(tensor::dev(material->get_trial_stress())) > 0.);
+        REQUIRE(suanpan::tensor::stress::norm(suanpan::tensor::dev(material->get_trial_stress())) > 0.);
     }
 }
 
@@ -160,7 +158,7 @@ TEST_CASE("DafaliasManzari Tension Cap", "[Material][Material.DafaliasManzari]")
         REQUIRE(material->get_trial_stiffness().is_finite());
         // the cap is regularised with the isotropic floor stiffness, so a small
         // elastic pressure O(gi*tr(eps)) remains; the tangent must keep full rank
-        REQUIRE(std::fabs(tensor::mean<3>(material->get_trial_stress())) < 2E1);
+        REQUIRE(std::fabs(suanpan::tensor::mean<3>(material->get_trial_stress())) < 2E1);
         REQUIRE(arma::rank(material->get_trial_stiffness()) == 6);
     }
 
@@ -175,7 +173,7 @@ TEST_CASE("DafaliasManzari Tension Cap", "[Material][Material.DafaliasManzari]")
 
         REQUIRE(material->get_trial_stress().is_finite());
         REQUIRE(material->get_trial_stiffness().is_finite());
-        REQUIRE(std::fabs(tensor::mean<3>(material->get_trial_stress())) < 1.);
+        REQUIRE(std::fabs(suanpan::tensor::mean<3>(material->get_trial_stress())) < 1.);
         REQUIRE(arma::rank(material->get_trial_stiffness()) == 6);
     }
 }
