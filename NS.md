@@ -844,6 +844,7 @@ The migration has been implemented on `feature/namespace-cleanup`, rebased onto
 | `refactor: move CLI entry points into suanpan::cli` | 3 | `argument_*`, `command_*` |
 | `refactor: move parser and tester entry points into suanpan namespaces` | 4 | `suanpan::parser`, `suanpan::tester` |
 | `refactor: remove global namespace aliases and add namespace guard` | 5 | `Script/NamespaceCheck.sh`, alias removal, test updates |
+| `style: apply clang-format to migrated sources` | 5 | clang-format 23 over the migrated files |
 | `docs: sync namespace plan with implementation` | 5 | this section |
 
 Implementation notes:
