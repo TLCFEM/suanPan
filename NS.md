@@ -276,12 +276,12 @@ auto solver = std::make_shared<Newton>(tag);
 
 | Current namespace | Target | Migration aid |
 | --- | --- | --- |
-| `tensor` | `suanpan::tensor` | temporary `namespace tensor = suanpan::tensor;` in `Toolbox/tensor.h` |
-| `transform` | `suanpan::transform` | temporary `namespace transform = suanpan::transform;` in `Toolbox/tensor.h` |
-| `shape` | `suanpan::shape` | temporary `namespace shape = suanpan::shape;` in `Toolbox/shape.h` |
-| `interpolation` | `suanpan::interpolation` | temporary `namespace interpolation = suanpan::interpolation;` in `Toolbox/shape.h` |
-| `area` | `suanpan::geometry` | temporary `namespace area = suanpan::geometry;` in `Toolbox/shape.h` |
-| `hdf5` | `suanpan::hdf5` | temporary `namespace hdf5 = suanpan::hdf5;` in `Toolbox/HDF5Wrapper.h` |
+| `tensor` | `suanpan::tensor` | local alias in consuming `.cpp`; no global alias |
+| `transform` | `suanpan::transform` | local alias in consuming `.cpp`; no global alias |
+| `shape` | `suanpan::shape` | local alias in consuming `.cpp`; no global alias |
+| `interpolation` | `suanpan::interpolation` | local alias in consuming `.cpp`; no global alias |
+| `area` | `suanpan::geometry` | local alias `namespace area = suanpan::geometry;` in consuming `.cpp` |
+| `hdf5` | `suanpan::hdf5` | local alias in consuming `.cpp`; headers use the qualified name |
 | `external_module` | `suanpan::external` | update the 6 parser call sites; optional temporary alias |
 | `suanpan::expression` | keep | only `split`; the `Expression` classes stay global |
 | `suanpan::test`, `suanpan::test::cdpm2` | keep | already correctly nested |
@@ -576,7 +576,8 @@ model class.
 4. Update `Developer/` examples only if they use moved utility names. Model
    types are unchanged, so the external-module ABI and source compatibility are
    preserved.
-5. Add `Script/NamespaceCheck.sh` and enable it in CI.
+5. Add `Script/NamespaceCheck.sh` and enable it in CI (done: the
+   `check-namespaces` job in `build-develop.yml`).
 6. Run the full end-to-end checks:
    ```bash
    ./build/dist/bin/suanPan -ct
@@ -801,7 +802,7 @@ utility boundaries and the parser/CLI split separately.
 
 ## 10. Open decisions
 
-These points should be confirmed before implementation starts:
+These points were confirmed during implementation:
 
 1. **`external_module` target.** Recommended: `suanpan::external` with
    `suanpan::external::object`. Alternative: rename the function to
@@ -824,3 +825,48 @@ These points should be confirmed before implementation starts:
    use local aliases in `.cpp` files. If the team prefers shorter global call
    sites, a permanent `namespace tensor = suanpan::tensor;` is possible, but it
    reintroduces a global name and is not recommended.
+
+---
+
+## 11. Implementation status
+
+The migration has been implemented on `feature/namespace-cleanup`, rebased onto
+`dev`. The commits follow the phase order:
+
+| Commit | Phase | Scope |
+| --- | --- | --- |
+| `docs: add revised namespace restructuring plan` | 0 | this plan |
+| `refactor: nest utility namespaces under suanpan` | 1 | `tensor`, `transform`, `shape`, `interpolation`, `area` → `geometry`, `hdf5`, `external` |
+| `refactor: move resampling helpers into suanpan::resampling` | 2 | `WindowType`, filters, upsampling |
+| `refactor: move numerical and quaternion helpers into suanpan::math` | 2 | `brent`, `ridders`, `homotopy`, `LBFGS`, `Quaternion` |
+| `refactor: move dynamics, concurrency, io and eigen helpers under suanpan` | 2 | `response_spectrum`, `thread_pool`, `misc`, `eigen_*` |
+| `refactor: move input helpers and filesystem alias into suanpan` | 3 | input/string helpers and `suanpan::fs` |
+| `refactor: move CLI entry points into suanpan::cli` | 3 | `argument_*`, `command_*` |
+| `refactor: move parser and tester entry points into suanpan namespaces` | 4 | `suanpan::parser`, `suanpan::tester` |
+| `refactor: remove global namespace aliases and add namespace guard` | 5 | `Script/NamespaceCheck.sh`, alias removal, test updates |
+| `docs: sync namespace plan with implementation` | 5 | this section |
+
+Implementation notes:
+
+* Nested namespaces use the C++17 form, for example
+  `namespace suanpan::tensor { ... }`, not nested `namespace` blocks.
+* Temporary global aliases (`tensor`, `transform`, `shape`, `interpolation`,
+  `area`, `hdf5`) were used only during phases 1–4 and have been removed.
+  Consuming `.cpp` files now contain local aliases such as
+  `namespace tensor = suanpan::tensor;`, while headers use qualified names.
+* `area` remains only as a local alias for `suanpan::geometry`; the namespace
+  itself no longer exists.
+* `hdf5` headers (`Database/HDF.h`, `Recorder/FrameRecorder.h`) use
+  `suanpan::hdf5::File` directly.
+* `suanpan::cli` and `suanpan::parser` are used from `Toolbox/command.cpp` and
+  `suanPan.cpp` through explicit `using` declarations, not `using namespace`.
+* `UnitTest/TestTensor.cpp`, `TestSampling.cpp`, `TestRootFinding.cpp`,
+  `TestHomotopy.cpp`, `TestQuaternion.cpp`, `TestSolver.cpp`, `TestEigen.cpp`,
+  `TestUtility.cpp` and `TestMode.cpp` use the canonical `suanpan::...` names.
+* `Script/NamespaceCheck.sh` enforces the three guard rules from section 7.
+  It ignores anonymous namespaces and namespace aliases and allows the
+  out-of-scope `using namespace arma;` in `suanPan.h`.
+* The optional `suanpan::visualisation` move for the VTK parser helpers was not
+  applied because VTK builds are optional. `vtkBase` remains global.
+* `Developer/` was not changed: model types are unchanged, so the external
+  module interface and source compatibility are preserved.

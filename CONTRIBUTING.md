@@ -157,6 +157,7 @@ Additional rules:
 4. Do not put `using namespace ...;` in a header. Prefer fully qualified names or a local `using` declaration in a source file.
 5. Keep the include order produced by `.clang-format`.
 6. Add Doxygen comments for public classes and functions, following the existing `@class`, `@brief`, `@author`, `@date`, `@file` and `@addtogroup` style.
+7. Put utility code under the `suanpan` namespace; model classes (elements, materials, sections, solvers, steps, ...) stay global. See [`NS.md`](NS.md) and run `Script/NamespaceCheck.sh` before opening a pull request.
 
 ### Tests and examples
 
