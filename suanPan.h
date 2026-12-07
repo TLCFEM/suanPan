@@ -280,6 +280,28 @@ namespace suanpan {
         return pattern;
     }
 
+    inline unsigned atomic_increment(unsigned& target) noexcept {
+#if defined(__cpp_lib_atomic_ref) && __cpp_lib_atomic_ref >= 201806L
+        return std::atomic_ref<unsigned>(target).fetch_add(1, std::memory_order_relaxed);
+#elif defined(__GNUC__) || defined(__clang__)
+        return __atomic_fetch_add(&target, 1, __ATOMIC_RELAXED);
+#else
+        static_assert(sizeof(target) == 0, "atomic_increment requires std::atomic_ref or GCC/Clang __atomic_fetch_add");
+        return 0U;
+#endif
+    }
+
+    inline unsigned atomic_load(const unsigned& target) noexcept {
+#if defined(__cpp_lib_atomic_ref) && __cpp_lib_atomic_ref >= 201806L
+        return std::atomic_ref<const unsigned>(target).load(std::memory_order_relaxed);
+#elif defined(__GNUC__) || defined(__clang__)
+        return __atomic_load_n(&target, __ATOMIC_RELAXED);
+#else
+        static_assert(sizeof(target) == 0, "atomic_load requires std::atomic_ref or GCC/Clang __atomic_load_n");
+        return 0U;
+#endif
+    }
+
     template<typename... T> void debug(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
         if(!SUANPAN_VERBOSE || !SUANPAN_PRINT) return;
         if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::sky_blue), pattern("DEBUG", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_COUT);
@@ -288,7 +310,7 @@ namespace suanpan {
 
     template<typename... T> void warning(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
         // ReSharper disable once CppExpressionWithoutSideEffects
-        std::atomic_ref(SUANPAN_WARNING_COUNT).fetch_add(1, std::memory_order_relaxed);
+        atomic_increment(SUANPAN_WARNING_COUNT);
         if(!SUANPAN_PRINT) return;
         if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::gold), pattern("WARNING", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CWRN);
         else print_message(fmt::vformat(pattern("WARNING", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CWRN);
@@ -296,7 +318,7 @@ namespace suanpan {
 
     template<typename... T> void error(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
         // ReSharper disable once CppExpressionWithoutSideEffects
-        std::atomic_ref(SUANPAN_ERROR_COUNT).fetch_add(1, std::memory_order_relaxed);
+        atomic_increment(SUANPAN_ERROR_COUNT);
         if(!SUANPAN_PRINT) return;
         if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::crimson), pattern("ERROR", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CERR);
         else print_message(fmt::vformat(pattern("ERROR", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CERR);

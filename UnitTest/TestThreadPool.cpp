@@ -114,7 +114,7 @@ TEST_CASE("Thread Pool Many Tasks", "[Utility][Utility.ThreadPool]") {
 TEST_CASE("Thread Pool Survives Throwing Task", "[Utility][Utility.ThreadPool]") {
     thread_pool pool(1);
 
-    const auto error_count = std::atomic_ref<unsigned>(SUANPAN_ERROR_COUNT).load();
+    const auto error_count = suanpan::atomic_load(SUANPAN_ERROR_COUNT);
 
     pool.push_task([] { throw std::runtime_error("boom"); });
     auto future = pool.submit([] { return 42; });
@@ -122,5 +122,5 @@ TEST_CASE("Thread Pool Survives Throwing Task", "[Utility][Utility.ThreadPool]")
     pool.wait_for_tasks();
 
     REQUIRE(42 == future.get());
-    REQUIRE(error_count + 1 == std::atomic_ref<unsigned>(SUANPAN_ERROR_COUNT).load());
+    REQUIRE(error_count + 1 == suanpan::atomic_load(SUANPAN_ERROR_COUNT));
 }

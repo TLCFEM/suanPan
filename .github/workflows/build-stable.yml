@@ -208,7 +208,7 @@ jobs:
         uses: hendrikmuhs/ccache-action@v1
         with:
           install: binary
-          key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.vtk }}
+          key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.vtk }}-${{ matrix.compiler }}
           max-size: 1G
       - name: Prepare build environment
         run: |
@@ -218,7 +218,10 @@ jobs:
           brew install glfw glew go libomp
           go build Checker/updater.go
           ./Script/mac-dependency.sh ${{ matrix.os }}
-          if [[ "${{ matrix.os }}" == "macos-26-large" || "${{ matrix.os }}" == "macos-26-xlarge" ]]; then
+          export FC=gfortran-15
+          if [ "${{ matrix.compiler }}" != "clang" ]; then
+            export CC=gcc-15 && export CXX=g++-15
+          elif [[ "${{ matrix.os }}" == "macos-26-large" || "${{ matrix.os }}" == "macos-26-xlarge" ]]; then
             export CC=$(brew --prefix llvm@20)/bin/clang
             export CXX=$(brew --prefix llvm@20)/bin/clang++
           elif [[ "${{ matrix.os }}" == "macos-15-large" || "${{ matrix.os }}" == "macos-15-xlarge" ]]; then
@@ -227,7 +230,6 @@ jobs:
           else
             exit 1
           fi
-          export FC=gfortran-15
           cmake -S . -B build \
           -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_C_COMPILER_LAUNCHER=ccache \
@@ -271,6 +273,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        compiler:
+          - clang
         os:
           - macos-15-large
           - macos-15-xlarge
