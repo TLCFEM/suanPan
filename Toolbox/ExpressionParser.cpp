@@ -24,10 +24,8 @@
 
 using suanpan::get_input;
 
-namespace fs = std::filesystem;
-
 int check_file(std::string& expression) {
-    if(!fs::exists(expression)) return SUANPAN_SUCCESS;
+    if(!std::filesystem::exists(expression)) return SUANPAN_SUCCESS;
 
     const std::ifstream file(expression);
     if(!file.is_open()) {

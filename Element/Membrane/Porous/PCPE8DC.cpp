@@ -23,10 +23,7 @@
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-namespace shape = suanpan::shape;
 namespace interpolation = suanpan::interpolation;
-namespace area = suanpan::geometry;
 
 const uvec PCPE8DC::s_dof{0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29};
 const uvec PCPE8DC::f_dof{2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 22, 23, 26, 27, 30, 31};
@@ -76,7 +73,7 @@ int PCPE8DC::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor.head_rows(4).eval()));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor.head_rows(4).eval()));
 
     auto& ini_stiffness = s_mat->get_initial_stiffness();
 
@@ -181,14 +178,14 @@ int PCPE8DC::reset_status() {
     return code;
 }
 
-mat PCPE8DC::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat PCPE8DC::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> PCPE8DC::record(const OutputType P) const {
     std::vector<vec> data;
 
     if(P == OutputType::PP) {
         const auto t_disp = get_current_displacement();
-        for(const auto& I : int_pt) data.emplace_back(1, fill::value(q * tensor::trace<2>(I.strain_mat * ((porosity - alpha) * t_disp(s_dof) - porosity * t_disp(f_dof)))));
+        for(const auto& I : int_pt) data.emplace_back(1, fill::value(q * suanpan::tensor::trace<2>(I.strain_mat * ((porosity - alpha) * t_disp(s_dof) - porosity * t_disp(f_dof)))));
     }
     else
         for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));

@@ -24,7 +24,6 @@
 
 namespace shape = suanpan::shape;
 namespace interpolation = suanpan::interpolation;
-namespace area = suanpan::geometry;
 
 const uvec CSMQ4::t_dof{0, 1, 3, 4, 6, 7, 9, 10};
 const uvec CSMQ4::r_dof{2, 5, 8, 11};
@@ -52,7 +51,7 @@ int CSMQ4::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    if(characteristic_length < 0.) access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    if(characteristic_length < 0.) access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
 

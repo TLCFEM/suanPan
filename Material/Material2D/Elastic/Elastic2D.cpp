@@ -20,8 +20,6 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
-namespace transform = suanpan::transform;
-
 Elastic2D::Elastic2D(const unsigned T, const double E, const double P, const double R, const PlaneType PT)
     : Material2D(T, PT, R)
     , elastic_modulus(E)
@@ -101,7 +99,7 @@ std::vector<vec> Elastic2D::record(const OutputType P) const {
 
         return {trail_sigma};
     }
-    if(P == OutputType::SP) return {transform::stress::principal(trial_stress)};
+    if(P == OutputType::SP) return {suanpan::transform::stress::principal(trial_stress)};
 
     return Material2D::record(P);
 }

@@ -23,7 +23,6 @@
 #include <Toolbox/shape.h>
 
 namespace shape = suanpan::shape;
-namespace area = suanpan::geometry;
 
 CSMQ::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M)
     : coor(std::move(C))
@@ -49,7 +48,7 @@ int CSMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    if(characteristic_length < 0.) access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    if(characteristic_length < 0.) access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
 

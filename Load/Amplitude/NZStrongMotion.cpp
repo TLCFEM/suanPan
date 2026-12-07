@@ -20,8 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <filesystem>
 
-namespace fs = std::filesystem;
-
 NZStrongMotion::NZStrongMotion(const unsigned T, const char* P)
     : Amplitude(T)
     , file_name(P) {}
@@ -30,7 +28,7 @@ unique_ptr<Amplitude> NZStrongMotion::unique_copy() { return std::make_unique<NZ
 
 void NZStrongMotion::initialize(const shared_ptr<DomainBase>& D) {
     std::error_code code;
-    if(Col<int> data; !fs::exists(file_name, code) || !data.load(file_name, auto_detect)) {
+    if(Col<int> data; !std::filesystem::exists(file_name, code) || !data.load(file_name, auto_detect)) {
         suanpan_error("Cannot load \"{}\".\n", file_name);
         D->disable_amplitude(get_tag());
     }

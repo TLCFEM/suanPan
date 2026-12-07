@@ -24,7 +24,6 @@
 
 namespace shape = suanpan::shape;
 namespace interpolation = suanpan::interpolation;
-namespace area = suanpan::geometry;
 
 const uvec DCP4::u_dof{0, 1, 3, 4, 6, 7, 9, 10};
 const uvec DCP4::d_dof{2, 5, 8, 11};
@@ -65,7 +64,7 @@ int DCP4::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    if(characteristic_length < 0.) access::rw(characteristic_length) = 2. * std::sqrt(area::shoelace(ele_coor));
+    if(characteristic_length < 0.) access::rw(characteristic_length) = 2. * std::sqrt(suanpan::geometry::shoelace(ele_coor));
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 

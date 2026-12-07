@@ -20,8 +20,6 @@
 #include <Element/Element.h>
 #include <Toolbox/tensor.h>
 
-namespace transform = suanpan::transform;
-
 void B2DC::update_transformation() {
     const auto coord = element_ptr->get_coordinate(2);
     const auto t_disp = element_ptr->get_trial_displacement();
@@ -32,7 +30,7 @@ void B2DC::update_transformation() {
 
     length = norm(x_axis);
     direction_cosine = x_axis / length;
-    inclination = transform::atan2(direction_cosine);
+    inclination = suanpan::transform::atan2(direction_cosine);
 
     if(original_position.is_empty()) original_position = {length, inclination};
 

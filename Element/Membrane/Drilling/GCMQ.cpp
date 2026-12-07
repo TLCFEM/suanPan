@@ -26,7 +26,6 @@
 namespace transform = suanpan::transform;
 namespace shape = suanpan::shape;
 namespace interpolation = suanpan::interpolation;
-namespace area = suanpan::geometry;
 
 mat GCMQ::form_transformation(const mat& jacobian) {
     mat trans_mat(3, 3);
@@ -77,7 +76,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     access::rw(iso_mapping) = trans(mapping * ele_coor);
     // clang-format off

@@ -20,8 +20,6 @@
 #include <Element/Element.h>
 #include <Toolbox/tensor.h>
 
-namespace transform = suanpan::transform;
-
 void B2DL::form_trans_mat(const vec& d_cosine) {
     trans_mat.zeros(3, 6);
     trans_mat(0, 0) = -(trans_mat(0, 3) = d_cosine(0));
@@ -42,7 +40,7 @@ void B2DL::update_transformation() {
 
     length = norm(x_axis);
     direction_cosine = x_axis / length;
-    inclination = transform::atan2(direction_cosine);
+    inclination = suanpan::transform::atan2(direction_cosine);
 
     form_trans_mat(direction_cosine);
 }

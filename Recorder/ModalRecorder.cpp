@@ -23,10 +23,9 @@
 #include <filesystem>
 #include <magic_enum/magic_enum.hpp>
 
-namespace fs = std::filesystem;
 namespace hdf5 = suanpan::hdf5;
 
-extern fs::path SUANPAN_OUTPUT;
+extern std::filesystem::path SUANPAN_OUTPUT;
 
 void ModalRecorder::record_impl(const shared_ptr<DomainBase>& D) {
     auto& W = D->get_factory();

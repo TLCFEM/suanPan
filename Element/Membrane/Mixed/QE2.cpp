@@ -24,7 +24,6 @@
 
 namespace shape = suanpan::shape;
 namespace interpolation = suanpan::interpolation;
-namespace area = suanpan::geometry;
 
 mat QE2::mapping = [] {
     mat t_mapping(4, 4);
@@ -55,7 +54,7 @@ int QE2::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     access::rw(iso_mapping) = trans(mapping * ele_coor);
 

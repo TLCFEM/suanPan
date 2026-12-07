@@ -24,9 +24,7 @@
 #include <Toolbox/tensor.h>
 
 namespace tensor = suanpan::tensor;
-namespace shape = suanpan::shape;
 namespace interpolation = suanpan::interpolation;
-namespace area = suanpan::geometry;
 
 const vec CP4::h_mode{1., -1., 1., -1.};
 
@@ -223,7 +221,7 @@ int CP4::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     if(reduced_scheme) {
         // https://doi.org/10.1016/0045-7825(84)90067-7
@@ -378,7 +376,7 @@ int CP4::reset_status() {
     return code;
 }
 
-mat CP4::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat CP4::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> CP4::record(const OutputType P) const {
     std::vector<vec> data;

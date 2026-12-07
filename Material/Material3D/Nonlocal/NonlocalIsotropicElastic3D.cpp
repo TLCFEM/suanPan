@@ -20,7 +20,6 @@
 #include <Toolbox/tensor.h>
 
 namespace tensor = suanpan::tensor;
-namespace transform = suanpan::transform;
 
 const uvec NonlocalIsotropicElastic3D::UD{0, 1, 2, 3, 4, 5};
 const uvec NonlocalIsotropicElastic3D::DD{6};
@@ -60,7 +59,7 @@ int NonlocalIsotropicElastic3D::update_trial_status(const vec& t_strain) {
         vec principal_stress;    // 3
         mat principal_direction; // 3x3
         if(!eig_sym(principal_stress, principal_direction, tensor::stress::to_tensor(target_stress), "std")) return SUANPAN_FAIL;
-        const auto [tension_projector, tension_derivative] = transform::stress::eigen_to_tensile_derivative(principal_stress, principal_direction);
+        const auto [tension_projector, tension_derivative] = suanpan::transform::stress::eigen_to_tensile_derivative(principal_stress, principal_direction);
 
         target_stress = tension_projector * target_stress;
         target_der = solve(initial_stiffness(UD, UD), target_stress).t() * tension_derivative;

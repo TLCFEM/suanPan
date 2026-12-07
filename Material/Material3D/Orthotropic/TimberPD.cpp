@@ -20,7 +20,6 @@
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
 namespace transform = suanpan::transform;
 
 TimberPD::TimberPD(const unsigned T, vec&& EE, vec&& VV, vec&& SS, vec&& HH, const double R)
@@ -47,7 +46,7 @@ int TimberPD::update_trial_status(const vec& t_strain) {
 
     vec principal_stress;    // 3
     mat principal_direction; // 3x3
-    if(!eig_sym(principal_stress, principal_direction, tensor::stress::to_tensor(trial_stress), "std")) return SUANPAN_FAIL;
+    if(!eig_sym(principal_stress, principal_direction, suanpan::tensor::stress::to_tensor(trial_stress), "std")) return SUANPAN_FAIL;
 
     auto stiffness_t = transform::stress::eigen_to_tensile_derivative(principal_stress, principal_direction).second;
     decltype(stiffness_t) stiffness_c = eye(6, 6) - stiffness_t;

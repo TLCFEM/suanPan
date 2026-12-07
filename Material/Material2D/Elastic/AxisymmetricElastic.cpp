@@ -19,15 +19,13 @@
 
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 AxisymmetricElastic::AxisymmetricElastic(const unsigned T, const double E, const double P, const double R)
     : Material2D(T, PlaneType::A, R)
     , elastic_modulus(E)
     , poissons_ratio(P) {}
 
 int AxisymmetricElastic::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio)(span(0, 3), span(0, 3));
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio)(span(0, 3), span(0, 3));
 
     return SUANPAN_SUCCESS;
 }

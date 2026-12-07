@@ -20,9 +20,7 @@
 #include <Domain/DomainBase.h>
 #include <filesystem>
 
-namespace fs = std::filesystem;
-
-extern fs::path SUANPAN_OUTPUT;
+extern std::filesystem::path SUANPAN_OUTPUT;
 
 void VisualisationRecorder::record_impl([[maybe_unused]] const shared_ptr<DomainBase>& D) {
 #ifdef SUANPAN_VTK

@@ -19,14 +19,12 @@
 
 #include <Toolbox/tensor.h>
 
-namespace tensor = suanpan::tensor;
-
 IsotropicElastic3D::IsotropicElastic3D(const unsigned T, const double E, const double P, const double R)
     : DataIsotropicElastic3D{.elastic_modulus = fabs(E), .poissons_ratio = fabs(P)}
     , Material3D(T, R) {}
 
 int IsotropicElastic3D::initialize(const shared_ptr<DomainBase>&) {
-    initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     ConstantStiffness(this);
 

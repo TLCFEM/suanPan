@@ -22,7 +22,6 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
-namespace shape = suanpan::shape;
 namespace interpolation = suanpan::interpolation;
 
 C3D8I::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
@@ -142,7 +141,7 @@ int C3D8I::reset_status() {
     return code;
 }
 
-mat C3D8I::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::cube(coordinate, order, c_node); }
+mat C3D8I::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::cube(coordinate, order, c_node); }
 
 std::vector<vec> C3D8I::record(const OutputType P) const {
     std::vector<vec> data;

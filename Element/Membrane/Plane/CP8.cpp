@@ -24,9 +24,7 @@
 #include <Toolbox/tensor.h>
 
 namespace tensor = suanpan::tensor;
-namespace shape = suanpan::shape;
 namespace interpolation = suanpan::interpolation;
-namespace area = suanpan::geometry;
 
 CP8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
     : coor(std::move(C))
@@ -52,7 +50,7 @@ int CP8::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(m_dof);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(mat(ele_coor.head_rows(4))));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(mat(ele_coor.head_rows(4))));
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
@@ -180,7 +178,7 @@ int CP8::reset_status() {
     return code;
 }
 
-mat CP8::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat CP8::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> CP8::record(const OutputType P) const {
     std::vector<vec> data;

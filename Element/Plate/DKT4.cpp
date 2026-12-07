@@ -22,8 +22,6 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
-namespace shape = suanpan::shape;
-
 DKT4::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)
     , factor(F)
@@ -127,7 +125,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         auto& c_pt = int_pt.emplace_back(vec{plan(I, 0), plan(I, 1)});
 
-        const auto pn = shape::quad(c_pt.coor, 1, 8);
+        const auto pn = suanpan::shape::quad(c_pt.coor, 1, 8);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
 

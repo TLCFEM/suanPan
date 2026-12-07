@@ -22,10 +22,9 @@
 #include <Element/Element.h>
 #include <filesystem>
 
-namespace fs = std::filesystem;
 namespace hdf5 = suanpan::hdf5;
 
-extern fs::path SUANPAN_OUTPUT;
+extern std::filesystem::path SUANPAN_OUTPUT;
 
 void FrameRecorder::record_impl([[maybe_unused]] const shared_ptr<DomainBase>& D) {
 #ifdef SUANPAN_HDF5

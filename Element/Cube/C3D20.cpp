@@ -24,7 +24,6 @@
 #include <Toolbox/tensor.h>
 
 namespace tensor = suanpan::tensor;
-namespace shape = suanpan::shape;
 
 C3D20::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
     : coor(std::move(C))
@@ -181,7 +180,7 @@ int C3D20::reset_status() {
     return code;
 }
 
-mat C3D20::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::cube(coordinate, order, c_node); }
+mat C3D20::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::cube(coordinate, order, c_node); }
 
 std::vector<vec> C3D20::record(const OutputType P) const {
     std::vector<vec> data;
