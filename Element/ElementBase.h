@@ -83,7 +83,7 @@ public:
 
     [[nodiscard]] virtual Type type() const = 0;
 
-    virtual void update_dof_encoding() = 0;
+    virtual void update_dof_encoding(bool) = 0;
 
     [[nodiscard]] virtual bool if_update_mass() const = 0;
     [[nodiscard]] virtual bool if_update_viscous() const = 0;

@@ -210,7 +210,7 @@ public:
 
     [[nodiscard]] Type type() const override;
 
-    void update_dof_encoding() override;
+    void update_dof_encoding(bool) override;
 
     [[nodiscard]] bool if_update_mass() const override;
     [[nodiscard]] bool if_update_viscous() const override;

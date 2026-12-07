@@ -18,9 +18,9 @@
  * @class graph
  * @brief A compact CSR graph together with graph ordering and coloring algorithms.
  *
- * The graph is undirected: each edge must be stored in both adjacency lists.
- * Self-loops are permitted. The coloring algorithms ignore them, while RCM simply
- * does not visit a vertex twice.
+ * The graph is undirected and built from connectivity cliques. Rows are deduplicated
+ * but not sorted. Self-loops are permitted. The coloring algorithms ignore them, while
+ * RCM simply does not visit a vertex twice.
  *
  * @author tlc
  * @date 06/12/2026
@@ -35,13 +35,30 @@
 
 #include <Toolbox/utility.h>
 #include <algorithm>
-#include <concepts>
 #include <cstddef>
 #include <numeric>
 #include <span>
 #include <vector>
 
 namespace suanpan {
+    /**
+     * @brief Build clique views from an offset/index CSR pair.
+     *
+     * `off` holds one more entry than the number of cliques, starts at zero, and
+     * ends at `idx.size()`. The returned spans refer to `idx`, which must outlive them.
+     */
+    template<std::unsigned_integral T> [[nodiscard]] std::vector<std::span<const T>> make_cliques(const std::vector<T>& off, const std::vector<T>& idx) {
+        std::vector<std::span<const T>> cliques;
+
+        if(off.empty()) return cliques;
+
+        const std::span<const T> data(idx);
+        cliques.reserve(off.size() - 1);
+        for(auto I = std::size_t{0}; I + 1 < off.size(); ++I) cliques.emplace_back(data.subspan(off[I], off[I + 1] - off[I]));
+
+        return cliques;
+    }
+
     template<std::unsigned_integral T> struct graph {
         std::vector<T> off; // size n + 1
         std::vector<T> idx; // neighbour indices
@@ -67,28 +84,53 @@ namespace suanpan {
         }
 
         /**
-         * @brief Build a graph from adjacency lists.
+         * @brief Build a graph from connectivity cliques.
          *
-         * Each row is sorted and deduplicated. Passing an rvalue avoids one copy.
-         * Every neighbour index must lie in `[0, adjacency.size())`.
+         * Each clique connects all of its entries. Rows are deduplicated but not sorted.
+         * Every clique entry must lie in `[0, num_node)`.
          */
-        [[nodiscard]] static graph from_adjacency(std::vector<std::vector<T>> adjacency) {
-            const auto num_node = static_cast<T>(adjacency.size());
-
+        template<std::unsigned_integral U = T> [[nodiscard]] static graph from_connectivity(const std::vector<std::span<const U>>& cliques, const T num_node) {
             graph result;
-            result.off.resize(num_node + 1, T{0});
+            result.off.resize(static_cast<std::size_t>(num_node) + 1, T{0});
 
-            suanpan::for_each(num_node, [&](const T I) {
-                auto& row = adjacency[I];
-                std::ranges::sort(row);
-                row.erase(std::ranges::unique(row).begin(), row.end());
-                result.off[I + 1] = static_cast<T>(row.size());
-            });
+            if(0 == num_node) return result;
 
-            for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
+            std::vector<T> incidence_off(result.off), incidence;
+            for(const auto& clique : cliques)
+                for(const auto neighbour : clique) ++incidence_off[static_cast<T>(neighbour) + 1];
+            for(T I{0}; I < num_node; ++I) incidence_off[I + 1] += incidence_off[I];
 
+            incidence.resize(incidence_off.back());
+            std::vector<T> cursor(incidence_off.cbegin(), incidence_off.cend() - 1);
+            for(std::size_t C{0}; C < cliques.size(); ++C)
+                for(const auto neighbour : cliques[C]) incidence[cursor[static_cast<T>(neighbour)]++] = static_cast<T>(C);
+
+            std::vector<T> stamp(num_node, ~T{0});
+
+            for(T R{0}; R < num_node; ++R) {
+                auto& row = result.off[R + 1];
+                for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
+                    for(const auto neighbour : cliques[incidence[P]])
+                        if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
+                            stamp[target] = R;
+                            ++row;
+                        }
+            }
+
+            for(T I{0}; I < num_node; ++I) result.off[I + 1] += result.off[I];
             result.idx.resize(result.off.back());
-            suanpan::for_each(num_node, [&](const T I) { std::ranges::copy(adjacency[I], result.idx.begin() + static_cast<std::ptrdiff_t>(result.off[I])); });
+
+            std::ranges::fill(stamp, ~T{0});
+
+            for(T R{0}; R < num_node; ++R) {
+                auto pos = result.off[R];
+                for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
+                    for(const auto neighbour : cliques[incidence[P]])
+                        if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
+                            stamp[target] = R;
+                            result.idx[pos++] = target;
+                        }
+            }
 
             return result;
         }
@@ -97,7 +139,7 @@ namespace suanpan {
     namespace detail {
         template<std::unsigned_integral T> std::vector<std::vector<T>> to_color_map(const std::span<const T> color) {
             std::vector<std::vector<T>> color_map(color.empty() ? T{0} : static_cast<T>(*std::ranges::max_element(color) + 1));
-            for(auto I = std::size_t{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
+            for(std::size_t I{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
             return color_map;
         }
 
@@ -163,12 +205,12 @@ namespace suanpan {
         queue.reserve(num_node);
         next.reserve(num_node);
 
-        auto position = uword{0};
+        uword position{0};
         auto traverse = [&](const T start) {
             queue.assign(1, start);
             visited[start] = true;
 
-            for(auto head = std::size_t{0}; head < queue.size(); ++head) {
+            for(std::size_t head{0}; head < queue.size(); ++head) {
                 const auto node = queue[head];
                 permutation(position++) = node;
 
@@ -260,7 +302,6 @@ namespace suanpan {
             for(T I{0}; I < num_node; ++I)
                 if(is_max[I]) maxima.push_back(I);
 
-            // Priorities form a strict total order, so this is unreachable.
             if(maxima.empty()) break;
 
             suanpan::for_each(maxima.size(), [&](const auto I) {
