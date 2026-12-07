@@ -346,7 +346,7 @@ jobs:
         compiler:
           - clang
         os:
-          - macos-26-xlarge
+          - macos-15-xlarge
         vtk:
           - 'ON'
     timeout-minutes: 90
