@@ -52,6 +52,7 @@
 #include <string>
 #include <vector>
 
+namespace suanpan {
 namespace hdf5 {
     class File;
     class Group;
@@ -201,6 +202,9 @@ namespace hdf5 {
         [[nodiscard]] bool merge(const File&) const;
     };
 } // namespace hdf5
+} // namespace suanpan
+
+namespace hdf5 = suanpan::hdf5;
 
 #endif
 

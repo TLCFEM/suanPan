@@ -2226,7 +2226,7 @@ int create_new_element(const shared_ptr<DomainBase>& domain, std::istringstream&
     };
 
     if(const auto factory = registry.fetch(element_id); nullptr != factory) factory(new_element, command, tag);
-    else external_module::object(new_element, domain, element_id, command, tag);
+    else suanpan::external::object(new_element, domain, element_id, command, tag);
 
     if(nullptr == new_element || !domain->insert(std::move(new_element)))
         suanpan_error("Fail to create new element via \"{}\".\n", command.str());
@@ -2278,7 +2278,7 @@ int create_new_modifier(const shared_ptr<DomainBase>& domain, std::istringstream
     };
 
     if(const auto factory = registry.fetch(modifier_type); nullptr != factory) factory(new_modifier, command, tag);
-    else external_module::object(new_modifier, domain, modifier_type, command, tag);
+    else suanpan::external::object(new_modifier, domain, modifier_type, command, tag);
 
     if(nullptr == new_modifier || !domain->insert(std::move(new_modifier)))
         suanpan_error("Fail to create new modifier via \"{}\".\n", command.str());

@@ -4904,7 +4904,7 @@ int create_new_section(const shared_ptr<DomainBase>& domain, std::istringstream&
     unique_ptr<Section> new_section = nullptr;
 
     if(const auto factory = registry.fetch(section_id); nullptr != factory) factory(new_section, command, tag, designation);
-    else external_module::object(new_section, domain, section_id, command, tag);
+    else suanpan::external::object(new_section, domain, section_id, command, tag);
 
     if(new_section == nullptr || !domain->insert(std::move(new_section))) suanpan_error("Fail to create new section via \"{}\".\n", command.str());
 

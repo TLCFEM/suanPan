@@ -31,6 +31,7 @@
 
 #include <suanPan.h>
 
+namespace suanpan {
 namespace interpolation {
     template<typename T> Row<T> linear(const T X, const T Y) { return {1., X, Y, X * Y}; }
 
@@ -47,11 +48,11 @@ namespace interpolation {
     template<typename T> Row<T> cubic(const Col<T>& C) { return cubic(C(0), C(1)); }
 } // namespace interpolation
 
-namespace area {
+namespace geometry {
     template<typename T> T triangle(const Mat<T>& EC);
 
     template<typename T> T shoelace(const Mat<T>& C);
-} // namespace area
+} // namespace geometry
 
 namespace shape {
     template<typename T> Mat<T> truss(T int_pts, unsigned order = 0, unsigned num_node = 2);
@@ -104,9 +105,9 @@ namespace shape {
     template<typename T> Mat<T> linear_stress(T X, T Y);
 } // namespace shape
 
-template<typename T> T area::triangle(const Mat<T>& EC) { return .5 * (EC(0, 0) * (EC(1, 1) - EC(2, 1)) + EC(1, 0) * (EC(2, 1) - EC(0, 1)) + EC(2, 0) * (EC(0, 1) - EC(1, 1))); }
+template<typename T> T geometry::triangle(const Mat<T>& EC) { return .5 * (EC(0, 0) * (EC(1, 1) - EC(2, 1)) + EC(1, 0) * (EC(2, 1) - EC(0, 1)) + EC(2, 0) * (EC(0, 1) - EC(1, 1))); }
 
-template<typename T> T area::shoelace(const Mat<T>& C) {
+template<typename T> T geometry::shoelace(const Mat<T>& C) {
     suanpan_assert([&] { if(2 != C.n_cols) throw std::invalid_argument("need two columns"); });
 
     const auto S = C.n_rows;
@@ -701,6 +702,11 @@ mat shape::strain7(const vec& C, const double V) { return strain(C, V, 7); }
 mat shape::strain9(const vec& C, const double V) { return strain(C, V, 9); }
 
 mat shape::strain11(const vec& C, const double V) { return strain(C, V, 11); }
+} // namespace suanpan
+
+namespace interpolation = suanpan::interpolation;
+namespace area = suanpan::geometry;
+namespace shape = suanpan::shape;
 
 #endif
 

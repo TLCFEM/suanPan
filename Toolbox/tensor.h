@@ -33,6 +33,7 @@
 
 template<typename T> class Quaternion;
 
+namespace suanpan {
 namespace tensor {
     mat isotropic_stiffness(double, double, unsigned = 0u);
     mat orthotropic_stiffness(const vec&, const vec&);
@@ -222,6 +223,10 @@ namespace transform {
         vec to_area_coordinate(const vec&, const mat&);
     }
 } // namespace transform
+} // namespace suanpan
+
+namespace tensor = suanpan::tensor;
+namespace transform = suanpan::transform;
 
 namespace suanpan {
     template<typename T> T ramp(const T in) { return in > T(0) ? in : T(0); }

@@ -118,6 +118,7 @@ namespace {
     }
 } // namespace
 
+namespace suanpan {
 namespace hdf5 {
     Dataset::~Dataset() { close(); }
 
@@ -298,5 +299,6 @@ namespace hdf5 {
 
     bool File::merge(const File& source) const { return merge_impl(source.id(), "/", id_, "/"); }
 } // namespace hdf5
+} // namespace suanpan
 
 #endif
