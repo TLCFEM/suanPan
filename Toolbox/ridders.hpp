@@ -46,6 +46,8 @@
  * @param max_iteration The maximum number of iterations to perform (default is 50).
  * @return The estimated root of the function within the specified tolerance.
  */
+namespace suanpan {
+namespace math {
 template<std::invocable<double> T> double ridders(const T& func, double x1, double f1, double x2, double f2, const double tolerance, const unsigned max_iteration = 50) {
     auto target = .5 * (x1 + x2);
 
@@ -106,6 +108,9 @@ template<std::invocable<double> T> double ridders_guess(const T& func, double x1
 }
 
 template<std::invocable<double> T> double ridders_guess(const T& func, double x1, double x2, const double tolerance, const unsigned max_iteration = 50) { return ridders_guess(func, x1, func(x1), x2, func(x2), tolerance, max_iteration); }
+
+} // namespace math
+} // namespace suanpan
 
 #endif
 

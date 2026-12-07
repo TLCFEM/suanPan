@@ -31,6 +31,8 @@
 
 #include <Toolbox/tensor.h>
 
+namespace suanpan {
+namespace math {
 template<typename T> class Quaternion {
     T re;
     Col<T> im;
@@ -181,6 +183,8 @@ template<typename T> Col<T> Quaternion<T>::to_pseudo() const {
 
     return rotation;
 }
+} // namespace math
+} // namespace suanpan
 
 #endif
 

@@ -2,6 +2,8 @@
 
 #include <Domain/MetaMat/SolverSetting.hpp>
 #include <Toolbox/LBFGS.hpp>
+
+using suanpan::math::LBFGS;
 #include <sstream>
 
 namespace {

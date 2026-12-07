@@ -2,6 +2,8 @@
 
 #include <Toolbox/brent.hpp>
 #include <Toolbox/ridders.hpp>
+
+using namespace suanpan::math;
 #include <cmath>
 
 TEST_CASE("Brent Solves Linear Function", "[Utility][Utility.RootFinding]") {

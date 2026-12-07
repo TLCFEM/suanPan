@@ -31,9 +31,11 @@
 
 #include <Toolbox/utility.h>
 
-template<typename T> class Quaternion;
-
 namespace suanpan {
+namespace math {
+template<typename T> class Quaternion;
+} // namespace math
+
 namespace tensor {
     mat isotropic_stiffness(double, double, unsigned = 0u);
     mat orthotropic_stiffness(const vec&, const vec&);
@@ -155,7 +157,7 @@ namespace transform {
 
     template<typename T> Mat<T> rodrigues(const Mat<T>& R) { return arma::expmat(transform::skew_symm(R)); }
 
-    template<typename T> Quaternion<T> to_quaternion(const Mat<T>& R) {
+    template<typename T> math::Quaternion<T> to_quaternion(const Mat<T>& R) {
         if(3 == R.n_elem) {
             const auto angle = arma::norm(R);
 

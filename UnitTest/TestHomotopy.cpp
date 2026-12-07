@@ -2,6 +2,8 @@
 
 #include <Toolbox/homotopy.hpp>
 
+using namespace suanpan::math;
+
 TEST_CASE("Arctangent System", "[Utility][Utility.Homotopy]") {
     const auto arctan_system = [](const vec& x) {
         return std::pair{vec{std::atan(x(0))}, mat{1. / (1. + x(0) * x(0))}};

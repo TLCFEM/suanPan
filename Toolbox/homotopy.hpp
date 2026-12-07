@@ -30,6 +30,8 @@
 
 #include <suanPan.h>
 
+namespace suanpan {
+namespace math {
 struct homotopy_config {
     double incre_t = .5;
     double tolerance = 1e-7;
@@ -95,6 +97,9 @@ template<typename JT, typename FT, typename ST> requires is_arma_mat<double, JT>
 
     return SUANPAN_SUCCESS;
 }
+
+} // namespace math
+} // namespace suanpan
 
 #endif
 
