@@ -38,8 +38,6 @@
 #include <cstddef>
 #include <numeric>
 #include <span>
-#include <thread>
-#include <utility>
 #include <vector>
 
 namespace suanpan {
@@ -107,52 +105,32 @@ namespace suanpan {
             for(std::size_t C{0}; C < cliques.size(); ++C)
                 for(const auto neighbour : cliques[C]) incidence[cursor[static_cast<T>(neighbour)]++] = static_cast<T>(C);
 
-#ifdef SUANPAN_MT
-            const auto workers = std::clamp(std::thread::hardware_concurrency(), 1u, 32u);
-#else
-            constexpr auto workers = 1u;
-#endif
-            const auto chunks = std::min(workers, std::max(1u, static_cast<unsigned>(num_node) / 4096u));
-            const auto block = [&](const unsigned W) {
-                const auto begin = static_cast<std::size_t>(num_node) * W / chunks;
-                const auto end = static_cast<std::size_t>(num_node) * (W + 1) / chunks;
-                return std::pair{static_cast<T>(begin), static_cast<T>(end)};
-            };
+            std::vector<T> stamp(num_node, ~T{0});
 
-            std::vector<std::vector<T>> stamps(chunks);
-
-            suanpan::for_each(chunks, [&](const unsigned W) {
-                auto& stamp = stamps[W];
-                stamp.assign(num_node, ~T{0});
-                const auto [begin, end] = block(W);
-                for(T R = begin; R < end; ++R) {
-                    auto& row = result.off[R + 1];
-                    for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
-                        for(const auto neighbour : cliques[incidence[P]])
-                            if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
-                                stamp[target] = R;
-                                ++row;
-                            }
-                }
-            });
+            for(T R = 0; R < num_node; ++R) {
+                auto& row = result.off[R + 1];
+                for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
+                    for(const auto neighbour : cliques[incidence[P]])
+                        if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
+                            stamp[target] = R;
+                            ++row;
+                        }
+            }
 
             for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
             result.idx.resize(result.off.back());
 
-            suanpan::for_each(chunks, [&](const unsigned W) {
-                auto& stamp = stamps[W];
-                std::ranges::fill(stamp, ~T{0});
-                const auto [begin, end] = block(W);
-                for(T R = begin; R < end; ++R) {
-                    auto pos = result.off[R];
-                    for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
-                        for(const auto neighbour : cliques[incidence[P]])
-                            if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
-                                stamp[target] = R;
-                                result.idx[pos++] = target;
-                            }
-                }
-            });
+            std::ranges::fill(stamp, ~T{0});
+
+            for(T R = 0; R < num_node; ++R) {
+                auto pos = result.off[R];
+                for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
+                    for(const auto neighbour : cliques[incidence[P]])
+                        if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
+                            stamp[target] = R;
+                            result.idx[pos++] = target;
+                        }
+            }
 
             return result;
         }
