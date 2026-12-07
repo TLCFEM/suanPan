@@ -98,7 +98,7 @@ namespace suanpan {
             std::vector<T> incidence_off(result.off), incidence;
             for(const auto& clique : cliques)
                 for(const auto neighbour : clique) ++incidence_off[static_cast<T>(neighbour) + 1];
-            for(T I = 0; I < num_node; ++I) incidence_off[I + 1] += incidence_off[I];
+            for(T I{0}; I < num_node; ++I) incidence_off[I + 1] += incidence_off[I];
 
             incidence.resize(incidence_off.back());
             std::vector<T> cursor(incidence_off.cbegin(), incidence_off.cend() - 1);
@@ -107,7 +107,7 @@ namespace suanpan {
 
             std::vector<T> stamp(num_node, ~T{0});
 
-            for(T R = 0; R < num_node; ++R) {
+            for(T R{0}; R < num_node; ++R) {
                 auto& row = result.off[R + 1];
                 for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
                     for(const auto neighbour : cliques[incidence[P]])
@@ -117,12 +117,12 @@ namespace suanpan {
                         }
             }
 
-            for(T I = 0; I < num_node; ++I) result.off[I + 1] += result.off[I];
+            for(T I{0}; I < num_node; ++I) result.off[I + 1] += result.off[I];
             result.idx.resize(result.off.back());
 
             std::ranges::fill(stamp, ~T{0});
 
-            for(T R = 0; R < num_node; ++R) {
+            for(T R{0}; R < num_node; ++R) {
                 auto pos = result.off[R];
                 for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
                     for(const auto neighbour : cliques[incidence[P]])
@@ -139,7 +139,7 @@ namespace suanpan {
     namespace detail {
         template<std::unsigned_integral T> std::vector<std::vector<T>> to_color_map(const std::span<const T> color) {
             std::vector<std::vector<T>> color_map(color.empty() ? T{0} : static_cast<T>(*std::ranges::max_element(color) + 1));
-            for(auto I = std::size_t{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
+            for(std::size_t I{0}; I < color.size(); ++I) color_map[color[I]].push_back(static_cast<T>(I));
             return color_map;
         }
 
@@ -205,12 +205,12 @@ namespace suanpan {
         queue.reserve(num_node);
         next.reserve(num_node);
 
-        auto position = uword{0};
+        uword position{0};
         auto traverse = [&](const T start) {
             queue.assign(1, start);
             visited[start] = true;
 
-            for(auto head = std::size_t{0}; head < queue.size(); ++head) {
+            for(std::size_t head{0}; head < queue.size(); ++head) {
                 const auto node = queue[head];
                 permutation(position++) = node;
 
