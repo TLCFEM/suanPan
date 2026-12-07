@@ -178,6 +178,7 @@ public:
      * The nodes connected by elements are also found and returned.
      */
     [[nodiscard]] std::set<uword> get_involving_nodes(const shared_ptr<DomainBase>&) const;
+    [[nodiscard]] std::set<uword> get_involving_dofs(const shared_ptr<DomainBase>&) const;
 
     [[nodiscard]] const uvec& get_node_dof() const;
 

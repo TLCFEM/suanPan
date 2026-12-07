@@ -388,8 +388,8 @@ namespace suanpan {
         return a;
     }
 
-    template<std::integral T> std::vector<T>& append_to(std::vector<T>& a, const uvec& b) {
-        a.reserve(a.size() + b.size());
+    template<std::integral T, std::ranges::input_range R> requires std::convertible_to<std::ranges::range_value_t<R>, T> std::vector<T>& append_to(std::vector<T>& a, const R& b) {
+        if constexpr(std::ranges::sized_range<R>) a.reserve(a.size() + std::ranges::size(b));
         auto casted_view = b | std::views::transform([](auto val) { return static_cast<T>(val); });
         a.insert(a.end(), casted_view.begin(), casted_view.end());
         return a;

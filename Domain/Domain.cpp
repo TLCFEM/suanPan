@@ -889,19 +889,17 @@ int Domain::reorder_dof() {
     encoded.reserve(std::accumulate(elements.cbegin(), elements.cend(), std::size_t{0}, [](std::size_t sum, auto& t_element) { return sum + t_element->get_dof_encoding().n_elem; }));
     off.reserve(element_pond.size() + constraint_pond.size() + 1);
 
-    for(auto& t_element : elements) {
-        suanpan::append_to(encoded, t_element->get_dof_encoding());
+    const auto checkin = [&](auto&& input) {
+        suanpan::append_to(encoded, std::forward<decltype(input)>(input));
         off.emplace_back(static_cast<unsigned>(encoded.size()));
-    }
+    };
+
+    for(auto& t_element : elements) checkin(t_element->get_dof_encoding());
 
     // for nonlinear constraint
     // need to consider all constraints including inactive ones
-    for(const auto& t_constraint : constraint_pond | std::views::values) {
-        if(!t_constraint->is_connected()) continue;
-        for(const auto t_tag : t_constraint->get_involving_nodes(shared_from_this()))
-            if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) suanpan::append_to(encoded, t_node->get_original_dof());
-        off.emplace_back(static_cast<unsigned>(encoded.size()));
-    }
+    for(const auto& t_constraint : constraint_pond | std::views::values)
+        if(t_constraint->is_connected()) checkin(t_constraint->get_involving_dofs(shared_from_this()));
 
     const auto graph = suanpan::graph<unsigned>::from_connectivity(suanpan::make_cliques(off, encoded), global_num_dof);
     const auto idx_rcm = suanpan::rcm(graph);

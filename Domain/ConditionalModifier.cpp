@@ -116,6 +116,18 @@ std::set<uword> ConditionalModifier::get_involving_nodes(const shared_ptr<Domain
     return pool;
 }
 
+std::set<uword> ConditionalModifier::get_involving_dofs(const shared_ptr<DomainBase>& D) const {
+    std::set<uword> pool;
+
+    for(const auto tag : get_involving_nodes(D))
+        if(auto& node = D->get<Node>(tag); nullptr != node && node->is_active()) {
+            auto& dofs = node->get_reordered_dof();
+            pool.insert(dofs.cbegin(), dofs.cend());
+        }
+
+    return pool;
+}
+
 const uvec& ConditionalModifier::get_node_dof() const { return target_dof; }
 
 void ConditionalModifier::deinitialize() { initialized = false; }
