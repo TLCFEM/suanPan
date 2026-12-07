@@ -18,8 +18,9 @@
 #include "Tabular.h"
 
 #include <Domain/DomainBase.h>
+#include <filesystem>
 
-namespace fs = suanpan::fs;
+namespace fs = std::filesystem;
 
 Tabular::Tabular(const unsigned T, vec&& TI, vec&& M)
     : Amplitude(T)

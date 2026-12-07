@@ -25,6 +25,7 @@
 #include <UnitTest/CatchHeader.h>
 #include <argparse/argparse.hpp>
 #include <array>
+#include <filesystem>
 #ifdef SUANPAN_WIN
 #include <Windows.h>
 #endif
@@ -65,7 +66,7 @@ using suanpan::is_equal;
 using suanpan::is_equal_any;
 using suanpan::cli::execute_command;
 
-namespace fs = suanpan::fs;
+namespace fs = std::filesystem;
 
 bool SUANPAN_PRINT = true;
 bool SUANPAN_COLOR = true;

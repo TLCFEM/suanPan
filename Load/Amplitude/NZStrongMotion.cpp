@@ -18,8 +18,9 @@
 #include "NZStrongMotion.h"
 
 #include <Domain/DomainBase.h>
+#include <filesystem>
 
-namespace fs = suanpan::fs;
+namespace fs = std::filesystem;
 
 NZStrongMotion::NZStrongMotion(const unsigned T, const char* P)
     : Amplitude(T)

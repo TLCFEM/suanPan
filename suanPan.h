@@ -205,11 +205,6 @@ inline auto& SUANPAN_CFTL = std::cout;
 #include <armadillo/arma>
 using namespace arma;
 
-#include <filesystem>
-namespace suanpan {
-    namespace fs = std::filesystem;
-}
-
 #ifdef SUANPAN_DISTRIBUTED
 #include <mpl/mpl.hpp>
 

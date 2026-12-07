@@ -20,10 +20,11 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/Expression.h>
 #include <Toolbox/TokenRegistry.h>
+#include <filesystem>
 
 using suanpan::get_input;
 
-namespace fs = suanpan::fs;
+namespace fs = std::filesystem;
 
 int check_file(std::string& expression) {
     if(!fs::exists(expression)) return SUANPAN_SUCCESS;

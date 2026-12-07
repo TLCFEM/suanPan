@@ -18,8 +18,9 @@
 #include "VisualisationRecorder.h"
 
 #include <Domain/DomainBase.h>
+#include <filesystem>
 
-namespace fs = suanpan::fs;
+namespace fs = std::filesystem;
 
 extern fs::path SUANPAN_OUTPUT;
 

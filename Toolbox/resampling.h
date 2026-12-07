@@ -29,6 +29,7 @@
 #define RESAMPLING_H
 
 #include <Toolbox/utility.h>
+#include <filesystem>
 
 namespace suanpan::resampling {
     enum class WindowType {
@@ -122,7 +123,7 @@ namespace suanpan::resampling {
 
     template<WindowType T> mat upsampling(const std::string& file_name, const uword up_rate, const uword window_size) {
         mat ext_data;
-        if(std::error_code code; !fs::exists(file_name, code) || !ext_data.load(file_name, raw_ascii) || ext_data.empty() || ext_data.n_cols < 2) {
+        if(std::error_code code; !std::filesystem::exists(file_name, code) || !ext_data.load(file_name, raw_ascii) || ext_data.empty() || ext_data.n_cols < 2) {
             ext_data.reset();
             return ext_data;
         }

@@ -23,6 +23,7 @@
 #include <Domain/ExternalModule.h>
 #include <Material/Material>
 #include <Toolbox/TokenRegistry.h>
+#include <filesystem>
 
 using suanpan::get_input;
 using suanpan::get_optional_input;
@@ -30,7 +31,7 @@ using suanpan::get_remaining;
 using suanpan::is_equal;
 using suanpan::is_true;
 
-namespace fs = suanpan::fs;
+namespace fs = std::filesystem;
 
 namespace {
     void new_afc01(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {

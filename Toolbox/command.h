@@ -34,6 +34,7 @@ inline constexpr auto SUANPAN_MINOR = 4;
 inline constexpr auto SUANPAN_PATCH = 0;
 inline constexpr auto SUANPAN_CODE = "Deneb";
 
+#include <filesystem>
 #include <suanPan.h>
 
 class Bead;
@@ -47,7 +48,7 @@ namespace suanpan::cli {
 
     int execute_command(std::istringstream&);
 
-    suanpan::fs::path get_history_path();
+    std::filesystem::path get_history_path();
 } // namespace suanpan::cli
 
 #endif

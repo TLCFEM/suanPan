@@ -61,6 +61,7 @@
 #pragma warning(push)
 #pragma warning(disable : 4996)
 #endif
+#include <filesystem>
 #include <linenoise/linenoise.hpp>
 #ifdef SUANPAN_MSVC
 #pragma warning(pop)
@@ -110,7 +111,7 @@ using suanpan::tester::test_material_with_base3d;
 using suanpan::tester::test_section;
 using suanpan::tester::test_section_by_deformation_history;
 
-namespace fs = suanpan::fs;
+namespace fs = std::filesystem;
 
 unsigned SUANPAN_WARNING_COUNT = 0;
 unsigned SUANPAN_ERROR_COUNT = 0;
