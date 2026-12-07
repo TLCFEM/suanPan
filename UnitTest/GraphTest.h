@@ -33,18 +33,23 @@
 
 namespace suanpan::test {
     inline suanpan::graph<unsigned> make_graph(const unsigned N, const std::vector<std::pair<unsigned, unsigned>>& edges) {
-        std::vector<std::vector<unsigned>> cliques;
-        cliques.reserve(edges.size() + N);
+        std::vector<unsigned> off{0}, idx;
+        off.reserve(edges.size() + N + 1);
+        idx.reserve(2 * edges.size() + N);
 
-        for(auto I = unsigned{0}; I < N; ++I) cliques.push_back({I});
+        // One singleton clique per node, so every node carries a self-loop.
+        for(auto I = unsigned{0}; I < N; ++I) {
+            idx.emplace_back(I);
+            off.emplace_back(static_cast<unsigned>(idx.size()));
+        }
 
-        for(const auto& [A, B] : edges) cliques.push_back({A, B});
+        for(const auto& [A, B] : edges) {
+            idx.emplace_back(A);
+            idx.emplace_back(B);
+            off.emplace_back(static_cast<unsigned>(idx.size()));
+        }
 
-        std::vector<std::span<const unsigned>> spans;
-        spans.reserve(cliques.size());
-        for(const auto& clique : cliques) spans.emplace_back(clique);
-
-        return suanpan::graph<unsigned>::from_connectivity(spans, N);
+        return suanpan::graph<unsigned>::from_cliques(off, idx, N);
     }
 
     inline suanpan::graph<unsigned> make_random_graph(const unsigned N, const double density, std::mt19937& engine) {

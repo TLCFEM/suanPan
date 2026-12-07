@@ -850,7 +850,7 @@ std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_c
         ++element_tag;
     });
 
-    return {std::move(element_map), suanpan::graph<unsigned>::from_connectivity(suanpan::make_cliques(node_off, node_idx), element_tag)};
+    return {std::move(element_map), suanpan::graph<unsigned>::from_cliques(node_off, node_idx, element_tag)};
 }
 
 const DomainBase::TagMap& Domain::get_compact_node_map() const { return compact_node; }
@@ -901,7 +901,7 @@ int Domain::reorder_dof() {
     for(const auto& t_constraint : constraint_pond | std::views::values)
         if(t_constraint->is_connected()) checkin(t_constraint->get_involving_dofs(shared_from_this()));
 
-    const auto [dof_permutation, dof_position, bandwidth] = suanpan::reorder(suanpan::graph<unsigned>::from_connectivity(suanpan::make_cliques(off, encoded), global_num_dof));
+    const auto [dof_permutation, dof_position, bandwidth] = suanpan::reorder(suanpan::graph<unsigned>::from_cliques(off, encoded, global_num_dof));
 
     suanpan_debug("The global matrix has a size of {} with bandwidth {}.\n", global_num_dof, bandwidth);
 

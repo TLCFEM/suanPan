@@ -41,24 +41,6 @@
 #include <vector>
 
 namespace suanpan {
-    /**
-     * @brief Build clique views from an offset/index CSR pair.
-     *
-     * `off` holds one more entry than the number of cliques, starts at zero, and
-     * ends at `idx.size()`. The returned spans refer to `idx`, which must outlive them.
-     */
-    template<std::unsigned_integral T> [[nodiscard]] std::vector<std::span<const T>> make_cliques(const std::vector<T>& off, const std::vector<T>& idx) {
-        std::vector<std::span<const T>> cliques;
-
-        if(off.empty()) return cliques;
-
-        const std::span<const T> data(idx);
-        cliques.reserve(off.size() - 1);
-        for(auto I = std::size_t{0}; I + 1 < off.size(); ++I) cliques.emplace_back(data.subspan(off[I], off[I + 1] - off[I]));
-
-        return cliques;
-    }
-
     template<std::unsigned_integral T> struct graph {
         std::vector<T> off; // size n + 1
         std::vector<T> idx; // neighbour indices
@@ -84,37 +66,39 @@ namespace suanpan {
         }
 
         /**
-         * @brief Build a graph from connectivity cliques.
+         * @brief Build a graph from connectivity cliques given in compressed sparse row form.
          *
-         * Each clique connects all of its entries. Rows are deduplicated but not sorted.
-         * Every clique entry must lie in `[0, num_node)`.
+         * `off` holds one more entry than the number of cliques, starts at zero and ends at
+         * `idx.size()`. Each clique connects all of its entries. Rows are deduplicated but not
+         * sorted. Every clique entry must lie in `[0, num_node)`.
          */
-        template<std::unsigned_integral U = T> [[nodiscard]] static graph from_connectivity(const std::vector<std::span<const U>>& cliques, const T num_node) {
+        [[nodiscard]] static graph from_cliques(const std::vector<T>& off, const std::vector<T>& idx, const T num_node) {
             graph result;
             result.off.resize(static_cast<std::size_t>(num_node) + 1, T{0});
 
             if(0 == num_node) return result;
 
             std::vector<T> incidence_off(result.off), incidence;
-            for(const auto& clique : cliques)
-                for(const auto neighbour : clique) ++incidence_off[static_cast<T>(neighbour) + 1];
+            for(const auto neighbour : idx) ++incidence_off[static_cast<T>(neighbour) + 1];
             for(T I{0}; I < num_node; ++I) incidence_off[I + 1] += incidence_off[I];
 
             incidence.resize(incidence_off.back());
             std::vector<T> cursor(incidence_off.cbegin(), incidence_off.cend() - 1);
-            for(std::size_t C{0}; C < cliques.size(); ++C)
-                for(const auto neighbour : cliques[C]) incidence[cursor[static_cast<T>(neighbour)]++] = static_cast<T>(C);
+            for(std::size_t C{0}; C + 1 < off.size(); ++C)
+                for(auto P = off[C]; P < off[C + 1]; ++P) incidence[cursor[idx[P]]++] = static_cast<T>(C);
 
             std::vector<T> stamp(num_node, ~T{0});
 
             for(T R{0}; R < num_node; ++R) {
                 auto& row = result.off[R + 1];
-                for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
-                    for(const auto neighbour : cliques[incidence[P]])
-                        if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
+                for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P) {
+                    const auto clique = incidence[P];
+                    for(auto Q = off[clique]; Q < off[clique + 1]; ++Q)
+                        if(const auto target = idx[Q]; stamp[target] != R) {
                             stamp[target] = R;
                             ++row;
                         }
+                }
             }
 
             for(T I{0}; I < num_node; ++I) result.off[I + 1] += result.off[I];
@@ -124,12 +108,14 @@ namespace suanpan {
 
             for(T R{0}; R < num_node; ++R) {
                 auto pos = result.off[R];
-                for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P)
-                    for(const auto neighbour : cliques[incidence[P]])
-                        if(const auto target = static_cast<T>(neighbour); stamp[target] != R) {
+                for(T P = incidence_off[R]; P < incidence_off[R + 1]; ++P) {
+                    const auto clique = incidence[P];
+                    for(auto Q = off[clique]; Q < off[clique + 1]; ++Q)
+                        if(const auto target = idx[Q]; stamp[target] != R) {
                             stamp[target] = R;
                             result.idx[pos++] = target;
                         }
+                }
             }
 
             return result;
