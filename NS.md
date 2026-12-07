@@ -845,6 +845,7 @@ The migration has been implemented on `feature/namespace-cleanup`, rebased onto
 | `refactor: move parser and tester entry points into suanpan namespaces` | 4 | `suanpan::parser`, `suanpan::tester` |
 | `refactor: remove global namespace aliases and add namespace guard` | 5 | `Script/NamespaceCheck.sh`, alias removal, test updates |
 | `style: apply clang-format to migrated sources` | 5 | clang-format 23 over the migrated files |
+| `refactor: update developer examples for moved input helpers` | 5 | `using suanpan::get_input;` in `Developer/` |
 | `docs: sync namespace plan with implementation` | 5 | this section |
 
 Implementation notes:
@@ -869,5 +870,6 @@ Implementation notes:
   out-of-scope `using namespace arma;` in `suanPan.h`.
 * The optional `suanpan::visualisation` move for the VTK parser helpers was not
   applied because VTK builds are optional. `vtkBase` remains global.
-* `Developer/` was not changed: model types are unchanged, so the external
-  module interface and source compatibility are preserved.
+* `Developer/` examples only needed `using suanpan::get_input;`; model types are
+  unchanged, so the external module interface and source compatibility are
+  preserved.

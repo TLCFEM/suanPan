@@ -19,6 +19,8 @@
 
 #include <Toolbox/utility.h>
 
+using suanpan::get_input;
+
 SUANPAN_EXPORT void new_modifierexample(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
     double a, b;
     if(!get_input(command, a, b)) {
