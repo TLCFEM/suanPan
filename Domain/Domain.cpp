@@ -901,24 +901,15 @@ int Domain::reorder_dof() {
     for(const auto& t_constraint : constraint_pond | std::views::values)
         if(t_constraint->is_connected()) checkin(t_constraint->get_involving_dofs(shared_from_this()));
 
-    const auto graph = suanpan::graph<unsigned>::from_connectivity(suanpan::make_cliques(off, encoded), global_num_dof);
-    const auto idx_rcm = suanpan::rcm(graph);
-    const uvec idx_sorted = sort_index(idx_rcm);
+    const auto [dof_permutation, dof_position, bandwidth] = suanpan::reorder(suanpan::graph<unsigned>::from_connectivity(suanpan::make_cliques(off, encoded), global_num_dof));
 
-    // get bandwidth
-    auto low_bw = 0, up_bw = 0;
-    for(unsigned i{0}; i < global_num_dof; ++i)
-        for(const auto j : graph[idx_rcm(i)])
-            if(const auto t_bw = static_cast<int>(idx_sorted(j)) - static_cast<int>(i); t_bw > low_bw) low_bw = t_bw;
-            else if(t_bw < up_bw) up_bw = t_bw;
-
-    suanpan_debug("The global matrix has a size of {} with bandwidth {} (lower) and {} (upper).\n", global_num_dof, low_bw, -up_bw);
+    suanpan_debug("The global matrix has a size of {} with bandwidth {}.\n", global_num_dof, bandwidth);
 
     // assign new labels to active nodes
-    suanpan::for_all(node_pond.get(), [&](const shared_ptr<Node>& t_node) { t_node->set_reordered_dof(idx_sorted); });
+    suanpan::for_all(node_pond.get(), [&](const shared_ptr<Node>& t_node) { t_node->set_reordered_dof(dof_position); });
 
     factory->set_size(global_num_dof);
-    factory->set_bandwidth(static_cast<unsigned>(low_bw), static_cast<unsigned>(-up_bw));
+    factory->set_bandwidth(bandwidth, bandwidth);
 
     return SUANPAN_SUCCESS;
 }
