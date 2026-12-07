@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef MINMAXHISTORY_H
-#define MINMAXHISTORY_H
+#pragma once
 
 #include <Constraint/Criterion/Criterion.h>
 
@@ -74,7 +73,5 @@ public:
 
     unique_ptr<Criterion> unique_copy() override;
 };
-
-#endif
 
 //! @}

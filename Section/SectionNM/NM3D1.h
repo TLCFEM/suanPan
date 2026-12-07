@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NM3D1_H
-#define NM3D1_H
+#pragma once
 
 #include <Section/SectionNM/SectionNM3D.h>
 
@@ -47,7 +46,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

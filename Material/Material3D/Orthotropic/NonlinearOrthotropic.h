@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef NONLINEARORTHOTROPIC_H
-#define NONLINEARORTHOTROPIC_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 
@@ -89,7 +88,5 @@ public:
         double = 0. // density
     );
 };
-
-#endif
 
 //! @}

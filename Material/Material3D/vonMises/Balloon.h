@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BALLOON_H
-#define BALLOON_H
+#pragma once
 
 #include "BalloonUtil.h"
 
@@ -71,7 +70,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

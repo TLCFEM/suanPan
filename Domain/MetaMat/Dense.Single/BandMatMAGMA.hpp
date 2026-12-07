@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef BANDMATMAGMA_HPP
-#define BANDMATMAGMA_HPP
+
+#pragma once
 
 #include "BandMat.hpp"
 
@@ -172,7 +172,5 @@ template<sp_d T> int BandMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
 
     return INFO;
 }
-
-#endif
 
 //! @}

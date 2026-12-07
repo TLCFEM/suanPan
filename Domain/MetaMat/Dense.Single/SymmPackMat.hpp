@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef SYMMPACKMAT_HPP
-#define SYMMPACKMAT_HPP
+
+#pragma once
 
 #include "../DenseMat.hpp"
 
@@ -151,7 +151,5 @@ template<sp_d T> int SymmPackMat<T>::solve_trs(Mat<T>& X, Mat<T>&& B) {
 
     return INFO;
 }
-
-#endif
 
 //! @}

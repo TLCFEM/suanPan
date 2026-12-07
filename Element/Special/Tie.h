@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef TIE_H
-#define TIE_H
+#pragma once
 
 #include <Element/Element.h>
 
@@ -51,7 +50,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

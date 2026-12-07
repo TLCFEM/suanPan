@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef TRANSLATIONCONNECTOR_H
-#define TRANSLATIONCONNECTOR_H
+#pragma once
 
 #include <Element/Element.h>
 
@@ -71,7 +70,5 @@ public:
     TranslationConnector3D(const unsigned T, uvec&& N, const double P)
         : TranslationConnector(T, std::move(N), 3u, P) {}
 };
-
-#endif
 
 //! @}

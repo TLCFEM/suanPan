@@ -38,8 +38,7 @@
  * @{
  */
 
-#ifndef LBFGS_HPP
-#define LBFGS_HPP
+#pragma once
 
 #include <deque>
 #include <suanPan.h>
@@ -123,7 +122,5 @@ namespace suanpan::math {
     };
 
 } // namespace suanpan::math
-
-#endif
 
 //! @}

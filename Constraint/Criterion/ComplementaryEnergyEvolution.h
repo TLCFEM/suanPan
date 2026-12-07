@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef COMPLEMENTARYENERGYEVOLUTION_H
-#define COMPLEMENTARYENERGYEVOLUTION_H
+#pragma once
 
 #include "EnergyEvolution.h"
 
@@ -48,7 +47,5 @@ public:
 
     unique_ptr<Criterion> unique_copy() override;
 };
-
-#endif
 
 //! @}

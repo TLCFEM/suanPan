@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef RECORDER_H
-#define RECORDER_H
+#pragma once
 
 #include <Domain/Tag.h>
 #include <Recorder/OutputType.h>
@@ -95,7 +94,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef UNIAXIAL_H
-#define UNIAXIAL_H
+#pragma once
 
 #include <Material/Material3D/Wrapper/StressWrapper.h>
 
@@ -42,7 +41,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

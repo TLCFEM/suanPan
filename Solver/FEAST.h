@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef FEAST_H
-#define FEAST_H
+#pragma once
 
 #include <Solver/Solver.h>
 
@@ -43,7 +42,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

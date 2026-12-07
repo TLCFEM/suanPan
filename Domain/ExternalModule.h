@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef EXTERNALMODULE_H
-#define EXTERNALMODULE_H
+#pragma once
 
 #include <Domain/DomainBase.h>
 
@@ -96,7 +95,5 @@ namespace suanpan::external {
             }
     }
 } // namespace suanpan::external
-
-#endif
 
 //! @}

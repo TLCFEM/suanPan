@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SECTIONNM_H
-#define SECTIONNM_H
+#pragma once
 
 #include <Section/Section.h>
 
@@ -52,7 +51,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

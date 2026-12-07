@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef HOMOGENEOUS_H
-#define HOMOGENEOUS_H
+#pragma once
 
 #include <Material/Material.h>
 #include <Section/SectionShell/SectionShell.h>
@@ -62,7 +61,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

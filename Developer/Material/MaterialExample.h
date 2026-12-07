@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef MATERIALEXAMPLE_H
-#define MATERIALEXAMPLE_H
+#pragma once
 
 #include <Material/Material.h>
 
@@ -73,7 +72,5 @@ public:
 };
 
 SUANPAN_EXPORT void new_materialexample(unique_ptr<Material>&, std::istringstream&, unsigned);
-
-#endif
 
 //! @}

@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef SIMPLESAND_H
-#define SIMPLESAND_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 
@@ -87,7 +86,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

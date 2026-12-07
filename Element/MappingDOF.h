@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef MAPPINGDOF_H
-#define MAPPINGDOF_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -35,7 +34,5 @@ struct MappingDOF {
     uword g_row, g_col;
     uword l_row, l_col;
 };
-
-#endif
 
 //! @}

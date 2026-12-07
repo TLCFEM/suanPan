@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef LEENEWMARKFULL_H
-#define LEENEWMARKFULL_H
+#pragma once
 
 #include "LeeNewmarkBase.h"
 
@@ -105,7 +104,5 @@ template<sp_d in_dt, sp_i in_it> void LeeNewmarkFull::assemble(sp_mat& graph, co
 
     if(build_graph) graph(row_shift / n_block, col_shift / n_block) += scalar;
 }
-
-#endif
 
 //! @}

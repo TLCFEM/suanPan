@@ -35,8 +35,7 @@
  * @{
  */
 
-#ifndef NODE_H
-#define NODE_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -245,7 +244,5 @@ namespace suanpan {
         return 2u == dimension ? std::vector{Node::DOF::U1, Node::DOF::U2, Node::DOF::UR3} : std::vector{Node::DOF::U1, Node::DOF::U2, Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2, Node::DOF::UR3};
     }
 } // namespace suanpan
-
-#endif
 
 //! @}

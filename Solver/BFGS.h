@@ -37,8 +37,7 @@
  * @{
  */
 
-#ifndef BFGS_H
-#define BFGS_H
+#pragma once
 
 #include <Solver/Solver.h>
 #include <deque>
@@ -57,7 +56,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef PARABOLICCC_H
-#define PARABOLICCC_H
+#pragma once
 
 #include "NonlinearCamClay.h"
 
@@ -59,7 +58,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

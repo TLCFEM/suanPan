@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CSC_FORM_HPP
-#define CSC_FORM_HPP
+#pragma once
 
 #include "triplet_form.hpp"
 
@@ -228,7 +227,5 @@ template<sp_d data_t, sp_i index_t> template<sp_d in_dt, sp_i in_it> csc_form<da
     *this = csc_form(in_mat, SparseBase::ZERO, false);
     return *this;
 }
-
-#endif
 
 //! @}

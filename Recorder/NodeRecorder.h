@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NODERECORDER_H
-#define NODERECORDER_H
+#pragma once
 
 #include <Recorder/Recorder.h>
 
@@ -50,7 +49,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef BILINEARDP_H
-#define BILINEARDP_H
+#pragma once
 
 #include "NonlinearDruckerPrager.h"
 
@@ -57,7 +56,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

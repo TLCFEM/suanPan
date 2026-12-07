@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef BANDMATCLUSTER_HPP
-#define BANDMATCLUSTER_HPP
+
+#pragma once
 
 #include "../DenseMat.hpp"
 
@@ -145,7 +145,5 @@ template<sp_d T> int BandMatCluster<T>::solve_trs(Mat<T>& X, Mat<T>&& B) {
     return INFO;
 }
 #pragma GCC diagnostic pop
-
-#endif
 
 //! @}

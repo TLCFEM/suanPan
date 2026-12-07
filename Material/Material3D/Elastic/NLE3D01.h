@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NLE3D01_H
-#define NLE3D01_H
+#pragma once
 
 #include "IsotropicNonlinearElastic3D.h"
 
@@ -56,7 +55,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CELL2D_H
-#define CELL2D_H
+#pragma once
 
 #include <Section/Section2D/Section2D.h>
 
@@ -48,7 +47,5 @@ public:
 };
 
 using Bar2D = Cell2D;
-
-#endif
 
 //! @}

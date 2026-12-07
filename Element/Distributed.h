@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef DISTRIBUTED_H
-#define DISTRIBUTED_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -70,7 +69,5 @@ public:
     template<typename T> static auto gather(T&&) {}
 #endif
 };
-
-#endif // DISTRIBUTED_H
 
 //! @}

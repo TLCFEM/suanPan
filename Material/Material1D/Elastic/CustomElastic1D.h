@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef CUSTOMELASTIC1D_H
-#define CUSTOMELASTIC1D_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/Expression.h>
@@ -52,7 +51,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef BOX2D_H
-#define BOX2D_H
+#pragma once
 
 #include <Section/Section2D/ISection2D.h>
 
@@ -54,7 +53,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

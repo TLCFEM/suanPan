@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef RELERROR_H
-#define RELERROR_H
+#pragma once
 
 #include "Converger.h"
 
@@ -39,7 +38,5 @@ public:
 
     bool is_converged(unsigned) override;
 };
-
-#endif
 
 //! @}

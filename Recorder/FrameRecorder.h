@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef FRAMERECORDER_H
-#define FRAMERECORDER_H
+#pragma once
 
 #include <Recorder/Recorder.h>
 #include <Toolbox/HDF5Wrapper.h>
@@ -51,7 +50,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef TENSOR_H
-#define TENSOR_H
+#pragma once
 
 #include <Toolbox/utility.h>
 
@@ -228,7 +227,5 @@ namespace suanpan::transform {
 namespace suanpan {
     template<typename T> T ramp(const T in) { return in > T(0) ? in : T(0); }
 } // namespace suanpan
-
-#endif
 
 //! @}

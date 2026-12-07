@@ -37,8 +37,7 @@
  * @{
  */
 
-#ifndef NONLINEARCAMCLAY_H
-#define NONLINEARCAMCLAY_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 
@@ -80,7 +79,5 @@ public:
 
     int update_trial_status(const vec&) override;
 };
-
-#endif
 
 //! @}

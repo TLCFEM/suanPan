@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef FULLMATCUDA_HPP
-#define FULLMATCUDA_HPP
+
+#pragma once
 
 #include "../cuda_ptr.hpp"
 #include "FullMat.hpp"
@@ -165,7 +165,5 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
 
     return flag;
 }
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CUSTOMJ2_H
-#define CUSTOMJ2_H
+#pragma once
 
 #include "NonlinearJ2.h"
 
@@ -60,7 +59,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

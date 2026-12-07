@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef CP8_H
-#define CP8_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -82,7 +81,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

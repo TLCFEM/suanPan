@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef ARNOLDI_H
-#define ARNOLDI_H
+#pragma once
 
 #include <Solver/Solver.h>
 
@@ -47,7 +46,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

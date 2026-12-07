@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BRENT_HPP
-#define BRENT_HPP
+#pragma once
 
 #include <suanPan.h>
 
@@ -113,7 +112,5 @@ namespace suanpan::math {
     }
 
 } // namespace suanpan::math
-
-#endif
 
 //! @}

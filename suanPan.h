@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SUANPAN_H
-#define SUANPAN_H
+#pragma once
 
 // SUANPAN_DEBUG
 // _DEBUG --> MSVC
@@ -417,7 +416,5 @@ namespace suanpan {
 
     template<typename T1> [[nodiscard]] enable_if2<is_arma_type<T1>::value, typename T1::pod_type>::result inf_norm(const T1& X) { return arma::norm(X, "inf"); }
 } // namespace suanpan
-
-#endif
 
 //! @}

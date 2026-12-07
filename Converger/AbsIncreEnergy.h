@@ -33,8 +33,7 @@
  * @{
  */
 
-#ifndef ABSINCREENERGY_H
-#define ABSINCREENERGY_H
+#pragma once
 
 #include "Converger.h"
 
@@ -46,7 +45,5 @@ public:
 
     bool is_converged(unsigned) override;
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef HOMOTOPY_HPP
-#define HOMOTOPY_HPP
+#pragma once
 
 #include <suanPan.h>
 
@@ -98,7 +97,5 @@ namespace suanpan::math {
     }
 
 } // namespace suanpan::math
-
-#endif
 
 //! @}

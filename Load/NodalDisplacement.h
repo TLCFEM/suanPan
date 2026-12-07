@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef NODALDISPLACEMENT_H
-#define NODALDISPLACEMENT_H
+#pragma once
 
 #include "Load.h"
 
@@ -62,7 +61,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif // NODALDISPLACEMENT_H
 
 //! @}

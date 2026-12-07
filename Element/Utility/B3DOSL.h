@@ -38,8 +38,7 @@
  * @{
  */
 
-#ifndef B3DOSL_H
-#define B3DOSL_H
+#pragma once
 
 #include "B3DL.h"
 
@@ -58,7 +57,5 @@ public:
     [[nodiscard]] mat to_global_mass_mat(const mat&) const override;
     [[nodiscard]] mat to_global_stiffness_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

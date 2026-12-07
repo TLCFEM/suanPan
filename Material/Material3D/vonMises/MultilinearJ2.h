@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef MULTILINEARJ2_H
-#define MULTILINEARJ2_H
+#pragma once
 
 #include "NonlinearJ2.h"
 
@@ -52,7 +51,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

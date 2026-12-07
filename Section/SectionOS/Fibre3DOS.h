@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef FIBRE3DOS_H
-#define FIBRE3DOS_H
+#pragma once
 
 #include <Section/Fibre.h>
 
@@ -39,7 +38,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

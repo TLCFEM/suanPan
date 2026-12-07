@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef METAMAT_HPP
-#define METAMAT_HPP
+#pragma once
 
 #include "SolverSetting.hpp"
 #include "triplet_form.hpp"
@@ -292,7 +291,5 @@ template<sp_d data_t, sp_i index_t> triplet_form<data_t, index_t> to_triplet_for
 }
 
 template<sp_d data_t, sp_i index_t> triplet_form<data_t, index_t> to_triplet_form(const shared_ptr<MetaMat<data_t>>& in_mat) { return to_triplet_form<data_t, index_t>(in_mat.get()); }
-
-#endif
 
 //! @}

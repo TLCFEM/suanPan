@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NODEGROUP_H
-#define NODEGROUP_H
+#pragma once
 
 #include "Group.h"
 
@@ -46,7 +45,5 @@ public:
 
     void initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

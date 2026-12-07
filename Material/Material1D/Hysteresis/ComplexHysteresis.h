@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef COMPLEXHYSTERESIS_H
-#define COMPLEXHYSTERESIS_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 
@@ -79,7 +78,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

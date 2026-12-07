@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef EIGEN_PARPACK_H
-#define EIGEN_PARPACK_H
+#pragma once
 
 #include <Domain/MetaMat/MetaMat>
 
@@ -40,7 +39,5 @@ namespace suanpan::eigen {
     int eig_solve(cx_vec&, const std::shared_ptr<MetaMat<double>>&, unsigned);
 
 } // namespace suanpan::eigen
-
-#endif
 
 //! @}

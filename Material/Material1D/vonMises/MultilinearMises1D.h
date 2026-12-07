@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MULTILINEARMISES1D_H
-#define MULTILINEARMISES1D_H
+#pragma once
 
 #include <Material/Material1D/vonMises/NonlinearMises1D.h>
 
@@ -52,7 +51,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

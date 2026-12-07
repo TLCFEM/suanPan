@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef BATHEEXPLICIT_H
-#define BATHEEXPLICIT_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -61,7 +60,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

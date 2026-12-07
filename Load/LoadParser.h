@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef LOADPARSER_H
-#define LOADPARSER_H
+#pragma once
 
 #include <memory>
 
@@ -37,7 +36,5 @@ namespace suanpan::parser {
 
     int create_new_load(const std::shared_ptr<DomainBase>&, std::istringstream&);
 } // namespace suanpan::parser
-
-#endif
 
 //! @}

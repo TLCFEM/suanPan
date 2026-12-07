@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef LINEAR_H
-#define LINEAR_H
+#pragma once
 
 #include <Load/Amplitude/Amplitude.h>
 
@@ -43,7 +42,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

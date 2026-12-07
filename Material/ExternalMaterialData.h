@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef EXTERNALMATERIALDATA_H
-#define EXTERNALMATERIALDATA_H
+#pragma once
 
 enum ExternalMaterialOp {
     /*allocate memory, initialise variables based on parameters defined by users*/
@@ -77,7 +76,5 @@ struct ExternalMaterialData {
     double* pool = nullptr;     // stores states, should be allocated by dll
     double* constant = nullptr; // stores model constants, should be allocated by main exe
 };
-
-#endif
 
 //! @}

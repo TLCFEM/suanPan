@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef YLD0418P_H
-#define YLD0418P_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/Expression.h>
@@ -101,7 +100,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

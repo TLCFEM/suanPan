@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef PEAKORIENTED_H
-#define PEAKORIENTED_H
+#pragma once
 
 #include "SimpleHysteresis.h"
 
@@ -37,7 +36,5 @@ class PeakOriented : public SimpleHysteresis {
 public:
     PeakOriented(int, double);
 };
-
-#endif
 
 //! @}

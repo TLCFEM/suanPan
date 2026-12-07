@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef BSPLINESURFACE_H
-#define BSPLINESURFACE_H
+#pragma once
 
 #include "BSpline.h"
 
@@ -81,7 +80,5 @@ class BSplineSurface4D final : public BSplineSurface {
 public:
     explicit BSplineSurface4D(vec, vec, field<vec>&& = {});
 };
-
-#endif
 
 //! @}

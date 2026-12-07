@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef ELEMENTTEMPLATE_H
-#define ELEMENTTEMPLATE_H
+#pragma once
 
 #include "MaterialElement.h"
 
@@ -55,7 +54,5 @@ public:
     int clear_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

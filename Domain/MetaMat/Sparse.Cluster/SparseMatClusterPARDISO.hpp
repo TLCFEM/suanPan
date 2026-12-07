@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SPARSEMATMPIPARDISO_HPP
-#define SPARSEMATMPIPARDISO_HPP
+#pragma once
 
 #include "../SparseMat.hpp"
 
@@ -86,7 +85,5 @@ template<sp_d T, ezp::matrix_type mtype> int SparseMatBaseClusterPARDISO<T, mtyp
 template<sp_d T> using SparseMatClusterPARDISO = SparseMatBaseClusterPARDISO<T, ezp::real_and_nonsymmetric>;
 template<sp_d T> using SparseSymmMatClusterPARDISO = SparseMatBaseClusterPARDISO<T, ezp::real_and_symmetric_indefinite>;
 template<sp_d T> using SparseSPDMatClusterPARDISO = SparseMatBaseClusterPARDISO<T, ezp::real_and_symmetric_positive_definite>;
-
-#endif
 
 //! @}

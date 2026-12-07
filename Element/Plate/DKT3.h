@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef DKT3_H
-#define DKT3_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -89,7 +88,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

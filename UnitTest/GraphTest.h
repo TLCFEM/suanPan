@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef GRAPHTEST_H
-#define GRAPHTEST_H
+#pragma once
 
 #include <Toolbox/graph.hpp>
 #include <random>
@@ -64,7 +63,5 @@ namespace suanpan::test {
         return make_graph(N, edges);
     }
 } // namespace suanpan::test
-
-#endif
 
 //! @}

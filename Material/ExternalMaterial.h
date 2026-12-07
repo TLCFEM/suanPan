@@ -47,8 +47,7 @@
  * @{
  */
 
-#ifndef EXTERNALMATERIAL_H
-#define EXTERNALMATERIAL_H
+#pragma once
 
 #include "ExternalMaterialData.h"
 
@@ -95,7 +94,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef RESOURCEHOLDER_H
-#define RESOURCEHOLDER_H
+#pragma once
 
 #include <memory>
 
@@ -65,7 +64,5 @@ public:
 
     bool operator==(std::nullptr_t null) const { return object == null; }
 };
-
-#endif
 
 //! @}

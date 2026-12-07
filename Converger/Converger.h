@@ -34,8 +34,7 @@
  * @{
  */
 
-#ifndef CONVERGER_H
-#define CONVERGER_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -83,7 +82,5 @@ public:
 
     virtual bool is_converged(unsigned) = 0;
 };
-
-#endif
 
 //! @}

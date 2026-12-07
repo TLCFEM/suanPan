@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef ELEMENT_H
-#define ELEMENT_H
+#pragma once
 
 #include <Element/Distributed.h>
 #include <Element/ElementBase.h>
@@ -313,7 +312,5 @@ public:
 
     [[nodiscard]] mat compute_shape_function(const mat&, unsigned) const override;
 };
-
-#endif
 
 //! @}

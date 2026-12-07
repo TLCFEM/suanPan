@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef DUNCANSELIG_H
-#define DUNCANSELIG_H
+#pragma once
 
 #include <Material/Material2D/Material2D.h>
 
@@ -143,7 +142,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

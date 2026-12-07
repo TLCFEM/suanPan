@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CAX8_H
-#define CAX8_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -76,7 +75,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

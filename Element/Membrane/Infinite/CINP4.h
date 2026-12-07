@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef CINP4_H
-#define CINP4_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -82,7 +81,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

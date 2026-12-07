@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef NURBS_H
-#define NURBS_H
+#pragma once
 
 #include "BSpline.h"
 
@@ -68,7 +67,5 @@ class NURBSCurve4D final : public NURBS {
 public:
     explicit NURBSCurve4D(vec, field<vec>&& = {});
 };
-
-#endif
 
 //! @}

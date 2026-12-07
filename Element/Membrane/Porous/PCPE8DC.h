@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef PCPE8DC_H
-#define PCPE8DC_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -87,7 +86,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

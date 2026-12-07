@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef ARGUMENT_H
-#define ARGUMENT_H
+#pragma once
 
 #include <Step/Bead.h>
 
@@ -40,7 +39,5 @@ namespace suanpan::cli {
 
     extern void test_mode();
 } // namespace suanpan::cli
-
-#endif
 
 //! @}

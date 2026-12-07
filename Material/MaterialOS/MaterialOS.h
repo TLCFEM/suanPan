@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef MATERIALOS_H
-#define MATERIALOS_H
+#pragma once
 
 #include <Material/Material.h>
 
@@ -39,7 +38,5 @@ public:
         double    // density
     );
 };
-
-#endif
 
 //! @}

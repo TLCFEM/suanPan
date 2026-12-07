@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef CONSTANT_H
-#define CONSTANT_H
+#pragma once
 
 #include <Load/Amplitude/Amplitude.h>
 
@@ -43,7 +42,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

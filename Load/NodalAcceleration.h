@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef ACCELERATION_H
-#define ACCELERATION_H
+#pragma once
 
 #include "Load.h"
 
@@ -47,7 +46,5 @@ public:
 
     int process(const shared_ptr<DomainBase>&) override;
 };
-
-#endif // ACCELERATION_H
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef EMBED_H
-#define EMBED_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -90,7 +89,5 @@ public:
         return SUANPAN_SUCCESS;
     }
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MODIFIER_H
-#define MODIFIER_H
+#pragma once
 
 #include <Element/Element.h>
 
@@ -59,7 +58,5 @@ public:
 
     bool if_apply(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

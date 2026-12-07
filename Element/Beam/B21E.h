@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef B21E_H
-#define B21E_H
+#pragma once
 
 #include "B21.h"
 
@@ -56,7 +55,5 @@ public:
     int clear_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

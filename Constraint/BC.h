@@ -23,8 +23,7 @@
  * @{
  */
 
-#ifndef BC_H
-#define BC_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -98,7 +97,5 @@ public:
 };
 
 void set_constraint_multiplier(double);
-
-#endif
 
 //! @}

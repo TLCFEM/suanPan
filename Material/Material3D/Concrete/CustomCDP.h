@@ -40,8 +40,7 @@
  * @{
  */
 
-#ifndef CUSTOMCDP_H
-#define CUSTOMCDP_H
+#pragma once
 
 #include "NonlinearCDP.h"
 
@@ -75,7 +74,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

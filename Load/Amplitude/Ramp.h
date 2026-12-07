@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef RAMP_H
-#define RAMP_H
+#pragma once
 
 #include <Load/Amplitude/Amplitude.h>
 
@@ -44,7 +43,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

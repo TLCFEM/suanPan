@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef RAMBERGOSGOOD_H
-#define RAMBERGOSGOOD_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 
@@ -59,7 +58,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

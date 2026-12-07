@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CSR_FORM_HPP
-#define CSR_FORM_HPP
+#pragma once
 
 #include "triplet_form.hpp"
 
@@ -252,7 +251,5 @@ template<sp_d data_t, sp_i index_t> template<sp_d in_dt, sp_i in_it> csr_form<da
     *this = csr_form(in_mat, SparseBase::ZERO, false);
     return *this;
 }
-
-#endif
 
 //! @}

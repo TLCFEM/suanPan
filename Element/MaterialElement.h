@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MATERIALELEMENT_H
-#define MATERIALELEMENT_H
+#pragma once
 
 #include <Element/Element.h>
 
@@ -82,7 +81,5 @@ public:
         std::vector<Node::DOF>&& = {Node::DOF::U1, Node::DOF::U2, Node::DOF::U3} // dof identifier
     );
 };
-
-#endif
 
 //! @}

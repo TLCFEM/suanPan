@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SPARSEMATMPILIS_HPP
-#define SPARSEMATMPILIS_HPP
+#pragma once
 
 #include "../SparseMat.hpp"
 #include "../csr_form.hpp"
@@ -74,7 +73,5 @@ template<sp_d T> int SparseMatClusterLIS<T>::solve_full(Mat<T>& X) {
     return info;
 }
 #pragma GCC diagnostic pop
-
-#endif
 
 //! @}

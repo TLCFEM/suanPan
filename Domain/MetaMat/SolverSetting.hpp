@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SOLVERSETTING_HPP
-#define SOLVERSETTING_HPP
+#pragma once
 
 #include <Toolbox/utility.h>
 
@@ -69,7 +68,5 @@ template<sp_d data_t> struct SolverSetting {
         option.resize(pos == std::string::npos ? max_length : pos);
     }
 };
-
-#endif
 
 //! @}

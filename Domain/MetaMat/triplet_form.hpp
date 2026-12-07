@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef TRIPLET_FORM_HPP
-#define TRIPLET_FORM_HPP
+#pragma once
 
 #include <Toolbox/utility.h>
 #include <numeric>
@@ -739,7 +738,5 @@ template<sp_d data_t, sp_i index_t> triplet_form<data_t, index_t> operator+(trip
     mat_a += mat_b;
     return std::move(mat_a);
 }
-
-#endif
 
 //! @}

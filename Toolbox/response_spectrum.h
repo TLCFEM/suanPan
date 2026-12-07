@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef RESPONSE_SPECTRUM_H
-#define RESPONSE_SPECTRUM_H
+#pragma once
 
 #include <Toolbox/utility.h>
 
@@ -150,7 +149,5 @@ namespace suanpan::dynamics {
         return arma::join_rows(interval * arma::regspace<Col<T>>(T(0), static_cast<double>(motion.n_elem) - T(1)), system.compute_response(interval, motion));
     }
 } // namespace suanpan::dynamics
-
-#endif
 
 //! @}

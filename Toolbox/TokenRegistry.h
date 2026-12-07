@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef TOKENREGISTRY_H
-#define TOKENREGISTRY_H
+#pragma once
 
 #include <Toolbox/utility.h>
 
@@ -54,7 +53,5 @@ public:
 
     [[nodiscard]] auto size() const { return pool.size(); }
 };
-
-#endif
 
 //! @}

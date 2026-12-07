@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef TABLECDP_H
-#define TABLECDP_H
+#pragma once
 
 #include "NonlinearCDP.h"
 
@@ -62,7 +61,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

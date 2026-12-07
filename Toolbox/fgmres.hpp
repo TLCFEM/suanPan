@@ -37,8 +37,7 @@
  * @{
  */
 
-#ifndef FGMRES_HPP
-#define FGMRES_HPP
+#pragma once
 
 #include <mkl_rci.h>
 #include <suanPan.h>
@@ -177,7 +176,5 @@ int fgmres_solve(const T& kernel, const vec& diagonal, double* left, double* rig
     suanpan_debug("Converged in {} iterations.\n", counter);
     return 0;
 }
-
-#endif
 
 //! @}

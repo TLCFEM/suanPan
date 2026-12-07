@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef COMMAND_H
-#define COMMAND_H
+#pragma once
 
 inline constexpr auto SUANPAN_MAJOR = 4;
 inline constexpr auto SUANPAN_MINOR = 4;
@@ -50,7 +49,5 @@ namespace suanpan::cli {
 
     std::filesystem::path get_history_path();
 } // namespace suanpan::cli
-
-#endif
 
 //! @}

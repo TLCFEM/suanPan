@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef ELEMENTPARSER_H
-#define ELEMENTPARSER_H
+#pragma once
 
 #include <memory>
 
@@ -39,7 +38,5 @@ namespace suanpan::parser {
     int create_new_modifier(const std::shared_ptr<DomainBase>&, std::istringstream&);
     int create_new_orientation(const std::shared_ptr<DomainBase>&, std::istringstream&);
 } // namespace suanpan::parser
-
-#endif
 
 //! @}

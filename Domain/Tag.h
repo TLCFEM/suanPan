@@ -23,8 +23,7 @@
  * @{
  */
 
-#ifndef TAG_H
-#define TAG_H
+#pragma once
 
 // ReSharper disable once CppUnusedIncludeDirective
 #include <suanPan.h> // for derived classes
@@ -97,7 +96,5 @@ public:
     UniqueTag& operator=(UniqueTag&&) = delete;
     ~UniqueTag() override = default;
 };
-
-#endif
 
 //! @}

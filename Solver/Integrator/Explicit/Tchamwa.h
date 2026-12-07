@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef TCHAMWA_H
-#define TCHAMWA_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -48,7 +47,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

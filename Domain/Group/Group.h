@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef GROUP_H
-#define GROUP_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -47,7 +46,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

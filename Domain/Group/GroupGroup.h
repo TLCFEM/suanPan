@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef GROUPGROUP_H
-#define GROUPGROUP_H
+#pragma once
 
 #include "Group.h"
 
@@ -39,7 +38,5 @@ public:
 
     void initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

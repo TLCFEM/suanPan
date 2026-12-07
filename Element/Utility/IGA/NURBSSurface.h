@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef NURBSSURFACE_H
-#define NURBSSURFACE_H
+#pragma once
 
 #include "BSplineSurface.h"
 #include "NURBS.h"
@@ -62,7 +61,5 @@ class NURBSSurface4D final : public NURBSSurface {
 public:
     explicit NURBSSurface4D(vec, vec, field<vec>&& = {});
 };
-
-#endif
 
 //! @}

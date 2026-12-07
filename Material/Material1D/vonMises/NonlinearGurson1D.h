@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NONLINEARGURSON1D_H
-#define NONLINEARGURSON1D_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 
@@ -70,7 +69,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

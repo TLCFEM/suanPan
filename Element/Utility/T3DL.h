@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef T3DL_H
-#define T3DL_H
+#pragma once
 
 #include <Element/Utility/Orientation.h>
 
@@ -49,7 +48,5 @@ public:
     [[nodiscard]] mat to_global_mass_mat(const mat&) const override;
     [[nodiscard]] mat to_global_stiffness_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

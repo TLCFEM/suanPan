@@ -36,8 +36,7 @@
  * @{
  */
 
-#ifndef INTEGRATOR_H
-#define INTEGRATOR_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -190,7 +189,5 @@ public:
     vec from_incre_acceleration(const vec&, const uvec&) override; // obtain target acceleration from increment of acceleration
     vec from_total_acceleration(const vec&, const uvec&) override;
 };
-
-#endif
 
 //! @}

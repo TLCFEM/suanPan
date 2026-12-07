@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MISC_H
-#define MISC_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -35,7 +34,5 @@ namespace suanpan::io {
     void save_gnuplot();
 
 } // namespace suanpan::io
-
-#endif
 
 //! @}

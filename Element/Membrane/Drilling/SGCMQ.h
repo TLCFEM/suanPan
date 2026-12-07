@@ -31,8 +31,7 @@
  * @{
  */
 
-#ifndef SGCMQ_H
-#define SGCMQ_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -96,7 +95,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

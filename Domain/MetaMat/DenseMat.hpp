@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef DENSEMAT_HPP
-#define DENSEMAT_HPP
+#pragma once
 
 #include "MetaMat.hpp"
 
@@ -130,7 +129,5 @@ public:
 #endif
     }
 };
-
-#endif
 
 //! @}

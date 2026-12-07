@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef LEENEWMARK_H
-#define LEENEWMARK_H
+#pragma once
 
 #include "LeeNewmarkBase.h"
 
@@ -76,7 +75,5 @@ class LeeElementalNewmark final : public LeeNewmark {
 public:
     using LeeNewmark::LeeNewmark;
 };
-
-#endif
 
 //! @}

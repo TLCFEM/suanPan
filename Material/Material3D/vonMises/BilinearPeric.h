@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BILINEARPERIC_H
-#define BILINEARPERIC_H
+#pragma once
 
 #include "NonlinearPeric.h"
 
@@ -52,7 +51,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef RIGIDWALLMULTIPLIER_H
-#define RIGIDWALLMULTIPLIER_H
+#pragma once
 
 #include "RigidWallPenalty.h"
 
@@ -58,7 +57,5 @@ public:
     RigidWallMultiplier3D(unsigned, unsigned, vec3&&, vec3&&, double);
     RigidWallMultiplier3D(unsigned, unsigned, vec3&&, vec3&&, vec3&&, double);
 };
-
-#endif
 
 //! @}

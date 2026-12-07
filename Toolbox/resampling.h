@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef RESAMPLING_H
-#define RESAMPLING_H
+#pragma once
 
 #include <Toolbox/utility.h>
 #include <filesystem>
@@ -150,7 +149,5 @@ namespace suanpan::resampling {
 
     mat upsampling(const std::string&, const std::string&, uword, uword = 8u);
 } // namespace suanpan::resampling
-
-#endif
 
 //! @}

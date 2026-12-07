@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef FLUID_H
-#define FLUID_H
+#pragma once
 
 #include <Material/Material.h>
 
@@ -55,7 +54,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

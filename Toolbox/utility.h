@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef UTILITY_H
-#define UTILITY_H
+#pragma once
 
 #include <concepts>
 #include <functional>
@@ -240,7 +239,5 @@ namespace suanpan {
 
     double perturb(double, double = 1E-5);
 } // namespace suanpan
-
-#endif
 
 //! @}

@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef BANDMATSPIKE_HPP
-#define BANDMATSPIKE_HPP
+
+#pragma once
 
 #include "BandMatSpikeBase.hpp"
 
@@ -270,7 +270,5 @@ template<sp_d T> int BandMatSpike<T>::solve_trs(Mat<T>& X, Mat<T>&& B) {
 
     return SUANPAN_SUCCESS;
 }
-
-#endif
 
 //! @}

@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef ASYNC_PRINT_H
-#define ASYNC_PRINT_H
+#pragma once
 
 #include <iosfwd>
 
@@ -52,7 +51,5 @@ namespace suanpan {
         ~AsyncPrintGuard() { disable_async_print(); }
     };
 } // namespace suanpan
-
-#endif
 
 //! @}

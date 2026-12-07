@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef NURBSVOLUME_H
-#define NURBSVOLUME_H
+#pragma once
 
 #include "BSplineVolume.h"
 #include "NURBS.h"
@@ -57,7 +56,5 @@ class NURBSVolume4D final : public NURBSVolume {
 public:
     explicit NURBSVolume4D(vec, vec, vec, field<vec>&& = {});
 };
-
-#endif
 
 //! @}

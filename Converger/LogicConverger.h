@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef LOGICCONVERGER_H
-#define LOGICCONVERGER_H
+#pragma once
 
 #include "Converger.h"
 
@@ -69,7 +68,5 @@ public:
 
     bool is_converged(unsigned) override;
 };
-
-#endif
 
 //! @}

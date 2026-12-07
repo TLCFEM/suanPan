@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef SPARSEMATSUPERLU_HPP
-#define SPARSEMATSUPERLU_HPP
+
+#pragma once
 
 #include "../SparseMat.hpp"
 #include "../csc_form.hpp"
@@ -186,6 +186,5 @@ template<sp_d T> int SparseMatSuperLU<T>::solve_trs(Mat<T>& out_mat, Mat<T>&& in
 
     return flag;
 }
-#endif
 
 //! @}

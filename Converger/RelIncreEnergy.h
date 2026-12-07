@@ -33,8 +33,7 @@
  * @{
  */
 
-#ifndef RELINCREENERGY_H
-#define RELINCREENERGY_H
+#pragma once
 
 #include "Converger.h"
 
@@ -48,7 +47,5 @@ public:
 
     bool is_converged(unsigned) override;
 };
-
-#endif
 
 //! @}

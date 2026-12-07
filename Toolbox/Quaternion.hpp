@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef QUATERNION_H
-#define QUATERNION_H
+#pragma once
 
 #include <Toolbox/tensor.h>
 
@@ -183,7 +182,5 @@ namespace suanpan::math {
         return rotation;
     }
 } // namespace suanpan::math
-
-#endif
 
 //! @}

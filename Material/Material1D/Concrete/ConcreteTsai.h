@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CONCRETETSAI_H
-#define CONCRETETSAI_H
+#pragma once
 
 #include <Material/Material1D/Hysteresis/SimpleHysteresis.h>
 
@@ -64,7 +63,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

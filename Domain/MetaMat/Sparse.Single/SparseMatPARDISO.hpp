@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef SPARSEMATPARDISO_HPP
-#define SPARSEMATPARDISO_HPP
+
+#pragma once
 
 #include "../SparseMat.hpp"
 
@@ -128,7 +128,5 @@ template<sp_d T, la_it MT> int SparseMatBasePARDISO<T, MT>::direct_solve(Mat<T>&
 
 template<sp_d T> using SparseMatPARDISO = SparseMatBasePARDISO<T, 11>;
 template<sp_d T> using SparseSymmMatPARDISO = SparseMatBasePARDISO<T, -2>;
-
-#endif
 
 //! @}

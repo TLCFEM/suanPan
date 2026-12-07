@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef OALTS_H
-#define OALTS_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -63,7 +62,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

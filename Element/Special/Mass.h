@@ -52,8 +52,7 @@
  * @{
  */
 
-#ifndef MASS_H
-#define MASS_H
+#pragma once
 
 #include <Element/Element.h>
 
@@ -145,7 +144,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

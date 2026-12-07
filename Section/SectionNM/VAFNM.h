@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef VAFNM_H
-#define VAFNM_H
+#pragma once
 
 #include "NonlinearNM.h"
 
@@ -69,7 +68,5 @@ public:
         vec&&
     );
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CELL3D_H
-#define CELL3D_H
+#pragma once
 
 #include <Section/Section3D/Section3D.h>
 
@@ -49,7 +48,5 @@ public:
 };
 
 using Bar3D = Cell3D;
-
-#endif
 
 //! @}

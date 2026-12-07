@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef STEP_H
-#define STEP_H
+#pragma once
 
 #include <Domain/Factory.hpp>
 #include <Domain/Tag.h>
@@ -127,7 +126,5 @@ public:
     void set_band(bool) const;
     void set_sparse(bool) const;
 };
-
-#endif
 
 //! @}

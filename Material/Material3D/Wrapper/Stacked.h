@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef STACKED_H
-#define STACKED_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/ResourceHolder.h>
@@ -56,7 +55,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef HDF_H
-#define HDF_H
+#pragma once
 
 #ifdef SUANPAN_HDF5
 
@@ -43,8 +42,6 @@ public:
 
     int save() override;
 };
-
-#endif
 
 #endif
 

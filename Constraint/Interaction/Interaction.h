@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef INTERACTION_H
-#define INTERACTION_H
+#pragma once
 
 #include <Domain/Tag.h>
 #include <set>
@@ -96,7 +95,5 @@ public:
     void apply(bool, const shared_ptr<Element>&) const override;
     void apply(bool, const shared_ptr<InteractionPair>&) const override {}
 };
-
-#endif
 
 //! @}

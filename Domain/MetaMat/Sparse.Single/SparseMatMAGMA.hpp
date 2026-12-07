@@ -31,8 +31,8 @@
 // ReSharper disable CppCStyleCast
 // ReSharper disable CppClangTidyBugproneBranchClone
 // ReSharper disable CppClangTidyClangDiagnosticMissingFieldInitializers
-#ifndef SPARSEMATMAGMA_HPP
-#define SPARSEMATMAGMA_HPP
+
+#pragma once
 
 #include "../SparseMat.hpp"
 
@@ -384,7 +384,5 @@ template<sp_d T> int SparseMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
 
     return SUANPAN_SUCCESS;
 }
-
-#endif
 
 //! @}

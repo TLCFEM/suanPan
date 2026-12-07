@@ -34,8 +34,7 @@
  * @{
  */
 
-#ifndef ELASTIC2D_H
-#define ELASTIC2D_H
+#pragma once
 
 #include <Material/Material2D/Material2D.h>
 
@@ -67,7 +66,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

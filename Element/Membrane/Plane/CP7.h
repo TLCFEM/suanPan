@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef CP7_H
-#define CP7_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -73,7 +72,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

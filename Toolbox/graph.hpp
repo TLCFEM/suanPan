@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef GRAPH_HPP
-#define GRAPH_HPP
+#pragma once
 
 #include <Toolbox/utility.h>
 #include <algorithm>
@@ -336,7 +335,5 @@ namespace suanpan {
         return detail::to_color_map<T>(color);
     }
 } // namespace suanpan
-
-#endif
 
 //! @}

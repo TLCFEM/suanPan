@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef WILSONPENZIENNEWMARK_H
-#define WILSONPENZIENNEWMARK_H
+#pragma once
 
 #include "Newmark.h"
 
@@ -59,7 +58,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

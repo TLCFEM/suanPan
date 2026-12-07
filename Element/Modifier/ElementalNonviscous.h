@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef ELEMENTALNONVISCOUS_H
-#define ELEMENTALNONVISCOUS_H
+#pragma once
 
 #include <Domain/Factory.hpp>
 #include <Element/Modifier/Modifier.h>
@@ -57,7 +56,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

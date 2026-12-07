@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MULTILINEARPO_H
-#define MULTILINEARPO_H
+#pragma once
 
 #include <Material/Material1D/Hysteresis/PeakOriented.h>
 
@@ -50,7 +49,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

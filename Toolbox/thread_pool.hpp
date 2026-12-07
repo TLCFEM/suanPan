@@ -11,8 +11,8 @@
  * @addtogroup Utility
  * @{
  */
-#ifndef THREAD_POOL_HPP
-#define THREAD_POOL_HPP
+
+#pragma once
 
 #include <condition_variable>
 #include <future>
@@ -185,7 +185,5 @@ namespace suanpan::concurrency {
     };
 
 } // namespace suanpan::concurrency
-
-#endif
 
 //! @}

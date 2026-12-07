@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CIRCLE3D_H
-#define CIRCLE3D_H
+#pragma once
 
 #include <Section/Section3D/Section3D.h>
 
@@ -51,7 +50,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

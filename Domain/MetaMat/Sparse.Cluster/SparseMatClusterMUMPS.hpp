@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SPARSEMATMPIMUMPS_HPP
-#define SPARSEMATMPIMUMPS_HPP
+#pragma once
 
 #include "../SparseMat.hpp"
 
@@ -83,7 +82,5 @@ template<sp_d T, ezp::symmetric_pattern sym> int SparseMatBaseClusterMUMPS<T, sy
 template<sp_d T> using SparseMatClusterMUMPS = SparseMatBaseClusterMUMPS<T, ezp::unsymmetric>;
 template<sp_d T> using SparseSymmMatClusterMUMPS = SparseMatBaseClusterMUMPS<T, ezp::symmetric_indefinite>;
 template<sp_d T> using SparseSPDMatClusterMUMPS = SparseMatBaseClusterMUMPS<T, ezp::symmetric_positive_definite>;
-
-#endif
 
 //! @}

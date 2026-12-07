@@ -34,8 +34,7 @@
  * @{
  */
 
-#ifndef GENERALIZEDALPHA_H
-#define GENERALIZEDALPHA_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -72,7 +71,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

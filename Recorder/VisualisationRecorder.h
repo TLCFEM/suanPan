@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef VISUALISATIONRECORDER_H
-#define VISUALISATIONRECORDER_H
+#pragma once
 
 #include <Recorder/Recorder.h>
 
@@ -61,7 +60,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

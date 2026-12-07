@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SECTIONNM3D_H
-#define SECTIONNM3D_H
+#pragma once
 
 #include <Section/SectionNM/SectionNM.h>
 
@@ -49,7 +48,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

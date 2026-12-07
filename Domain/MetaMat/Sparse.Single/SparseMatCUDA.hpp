@@ -31,8 +31,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef SPARSEMATCUDA_HPP
-#define SPARSEMATCUDA_HPP
+
+#pragma once
 
 #include "../SparseMat.hpp"
 #include "../csr_form.hpp"
@@ -146,7 +146,5 @@ template<sp_d T> int SparseMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) 
 
     return 0 == code.max() ? SUANPAN_SUCCESS : SUANPAN_FAIL;
 }
-
-#endif
 
 //! @}

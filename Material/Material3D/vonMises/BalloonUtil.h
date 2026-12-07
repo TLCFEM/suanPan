@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BALLOONUTIL_H
-#define BALLOONUTIL_H
+#pragma once
 
 #include <Material/Material.h>
 #include <numeric> // std::accumulate
@@ -114,7 +113,5 @@ protected:
         return {-log(z), -1. / z};
     }
 };
-
-#endif
 
 //! @}

@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef MATERIALTEMPLATE_H
-#define MATERIALTEMPLATE_H
+#pragma once
 
 #include <Material/Material.h>
 
@@ -49,7 +48,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

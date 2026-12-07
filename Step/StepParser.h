@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef STEPPARSER_H
-#define STEPPARSER_H
+#pragma once
 
 #include <memory>
 
@@ -35,7 +34,5 @@ class DomainBase;
 namespace suanpan::parser {
     int create_new_step(const std::shared_ptr<DomainBase>&, std::istringstream&);
 } // namespace suanpan::parser
-
-#endif
 
 //! @}

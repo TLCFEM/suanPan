@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef NODELINE_H
-#define NODELINE_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -53,7 +52,5 @@ public:
     void clear_status() override;
     void reset_status() override;
 };
-
-#endif
 
 //! @}

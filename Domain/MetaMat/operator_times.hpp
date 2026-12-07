@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef OPERATOR_TIMES_HPP
-#define OPERATOR_TIMES_HPP
+#pragma once
 
 template<sp_d T> op_add<T> operator+(const shared_ptr<MetaMat<T>>& A, const shared_ptr<MetaMat<T>>& B) { return op_add<T>(A, B); }
 
@@ -103,7 +102,5 @@ template<sp_d DT, sp_i IT> const unique_ptr<MetaMat<DT>>& operator+=(const uniqu
     M->operator+=(A);
     return M;
 }
-
-#endif // OPERATOR_TIMES_HPP
 
 //! @}

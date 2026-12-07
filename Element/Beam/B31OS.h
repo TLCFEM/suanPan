@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef B31OS_H
-#define B31OS_H
+#pragma once
 
 #include <Element/SectionElement.h>
 #include <Element/Utility/Orientation.h>
@@ -83,7 +82,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

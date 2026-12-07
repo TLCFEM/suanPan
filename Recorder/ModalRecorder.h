@@ -48,8 +48,7 @@
  * @{
  */
 
-#ifndef MODALRECORDER_H
-#define MODALRECORDER_H
+#pragma once
 
 #include <Domain/Node.h>
 #include <Recorder/Recorder.h>
@@ -72,7 +71,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

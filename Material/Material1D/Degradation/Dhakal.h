@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef DHAKAL_H
-#define DHAKAL_H
+#pragma once
 
 #include "Degradation.h"
 
@@ -51,7 +50,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

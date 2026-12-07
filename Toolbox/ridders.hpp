@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef RIDDERS_HPP
-#define RIDDERS_HPP
+#pragma once
 
 #include <suanPan.h>
 
@@ -109,7 +108,5 @@ namespace suanpan::math {
     template<std::invocable<double> T> double ridders_guess(const T& func, double x1, double x2, const double tolerance, const unsigned max_iteration = 50) { return ridders_guess(func, x1, func(x1), x2, func(x2), tolerance, max_iteration); }
 
 } // namespace suanpan::math
-
-#endif
 
 //! @}

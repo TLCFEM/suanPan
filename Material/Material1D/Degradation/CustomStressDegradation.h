@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CUSTOMSTRESSDEGRADATION_H
-#define CUSTOMSTRESSDEGRADATION_H
+#pragma once
 
 #include "Degradation.h"
 
@@ -53,7 +52,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

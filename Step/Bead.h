@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BEAD_H
-#define BEAD_H
+#pragma once
 
 #include <Domain/Storage.hpp>
 
@@ -63,7 +62,5 @@ public:
     std::string& variable(const std::string&);
     std::string replace_variable(std::string_view);
 };
-
-#endif
 
 //! @}

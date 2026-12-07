@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BILINEARVISCOSITY_H
-#define BILINEARVISCOSITY_H
+#pragma once
 
 #include "NonlinearViscosity.h"
 
@@ -53,7 +52,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

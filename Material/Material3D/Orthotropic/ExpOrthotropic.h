@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef EXPORTHOTROPIC_H
-#define EXPORTHOTROPIC_H
+#pragma once
 
 #include "NonlinearOrthotropic.h"
 
@@ -61,7 +60,5 @@ public:
 
     unique_ptr<Material> unique_copy() override { return std::make_unique<ExpTsaiWu>(*this); }
 };
-
-#endif
 
 //! @}

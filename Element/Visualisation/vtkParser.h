@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef VTKPARSER_H
-#define VTKPARSER_H
+#pragma once
 
 #include <Recorder/OutputType.h>
 #include <suanPan.h>
@@ -64,8 +63,6 @@ inline int vtk_parser(const shared_ptr<DomainBase>&, std::istringstream&) {
     suanpan_warning("Visualisation related functionalities are not available as the current build is not compiled with the VTK support.\n");
     return 0;
 }
-
-#endif
 
 #endif
 

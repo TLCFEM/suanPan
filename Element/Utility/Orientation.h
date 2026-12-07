@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef ORIENTATION_H
-#define ORIENTATION_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -116,7 +115,5 @@ public:
     [[nodiscard]] virtual mat to_global_geometry_mat(const mat&) const;
     [[nodiscard]] virtual mat to_global_stiffness_mat(const mat&) const = 0;
 };
-
-#endif
 
 //! @}

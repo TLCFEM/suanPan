@@ -32,8 +32,7 @@
  * @{
  */
 
-#ifndef DOMAINBASE_H
-#define DOMAINBASE_H
+#pragma once
 
 #include <Domain/Tag.h>
 #include <Toolbox/container.h>
@@ -651,7 +650,5 @@ template<> inline bool DomainBase::find<Section>(const unsigned T) { return find
 template<> inline bool DomainBase::find<Solver>(const unsigned T) { return find_solver(T); }
 
 template<> inline bool DomainBase::find<Step>(const unsigned T) { return find_step(T); }
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef TSECTION3D_H
-#define TSECTION3D_H
+#pragma once
 
 #include <Section/Section3D/ISection3D.h>
 
@@ -53,7 +52,5 @@ public:
 
     unique_ptr<Section> unique_copy() override;
 };
-
-#endif
 
 //! @}

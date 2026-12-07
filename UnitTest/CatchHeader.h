@@ -25,13 +25,10 @@
  * @{
  */
 
-#ifndef CATCHHEADER_H
-#define CATCHHEADER_H
+#pragma once
 
 #include <catch/catch_amalgamated.hpp>
 
 using Catch::Approx;
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef NEWTON_H
-#define NEWTON_H
+#pragma once
 
 #include <Solver/Solver.h>
 
@@ -56,7 +55,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

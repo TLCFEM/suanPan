@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef T3D2S_H
-#define T3D2S_H
+#pragma once
 
 #include <Element/SectionElement.h>
 
@@ -71,7 +70,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

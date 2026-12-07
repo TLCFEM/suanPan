@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef BANDSYMMMAT_HPP
-#define BANDSYMMMAT_HPP
+
+#pragma once
 
 #include "../DenseMat.hpp"
 
@@ -162,7 +162,5 @@ template<sp_d T> int BandSymmMat<T>::solve_trs(Mat<T>& X, Mat<T>&& B) {
 
     return INFO;
 }
-
-#endif
 
 //! @}

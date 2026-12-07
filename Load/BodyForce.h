@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef BODYFORCE_H
-#define BODYFORCE_H
+#pragma once
 
 #include "Load.h"
 
@@ -56,7 +55,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

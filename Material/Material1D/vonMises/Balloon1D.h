@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BALLOON1D_H
-#define BALLOON1D_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 #include <Material/Material3D/vonMises/BalloonUtil.h>
@@ -71,7 +70,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

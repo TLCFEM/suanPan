@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SOLVER_H
-#define SOLVER_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -62,7 +61,5 @@ public:
     void set_integrator(const shared_ptr<Integrator>&);
     [[nodiscard]] const shared_ptr<Integrator>& get_integrator() const;
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef STORAGE_H
-#define STORAGE_H
+#pragma once
 
 #include <Toolbox/container.h>
 
@@ -231,7 +230,5 @@ using OrientationStorage = Storage<Orientation>;
 using RecorderStorage = Storage<Recorder>;
 using SectionStorage = Storage<Section>;
 using SolverStorage = Storage<Solver>;
-
-#endif
 
 //! @}

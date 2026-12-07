@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef COUPLEMATERIAL_H
-#define COUPLEMATERIAL_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -99,7 +98,5 @@ public:
 
     void initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

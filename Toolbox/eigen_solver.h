@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef EIGEN_SOLVER_H
-#define EIGEN_SOLVER_H
+#pragma once
 
 #ifdef SUANPAN_DISTRIBUTED
 #include <Toolbox/eigen_parpack.h>
@@ -35,8 +34,6 @@
 #else
 #include <Toolbox/eigen_arpack.h>
 #include <Toolbox/eigen_feast.h>
-#endif
-
 #endif
 
 //! @}

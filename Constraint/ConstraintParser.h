@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef CONSTRAINTPARSER_H
-#define CONSTRAINTPARSER_H
+#pragma once
 
 #include <memory>
 
@@ -39,7 +38,5 @@ namespace suanpan::parser {
 
     int create_new_interaction(const std::shared_ptr<DomainBase>&, std::istringstream&);
 } // namespace suanpan::parser
-
-#endif
 
 //! @}

@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef PRESTRAIN_H
-#define PRESTRAIN_H
+#pragma once
 
 #include <Load/Amplitude/Amplitude.h>
 #include <Material/Material1D/Material1D.h>
@@ -72,7 +71,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef C3D8I_H
-#define C3D8I_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -72,7 +71,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

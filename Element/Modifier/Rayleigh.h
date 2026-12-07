@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef RAYLEIGH_H
-#define RAYLEIGH_H
+#pragma once
 
 #include <Element/Modifier/Modifier.h>
 
@@ -38,7 +37,5 @@ public:
 
     int update_status() override;
 };
-
-#endif
 
 //! @}

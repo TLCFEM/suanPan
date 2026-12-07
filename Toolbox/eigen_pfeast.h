@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef EIGEN_PFEAST_H
-#define EIGEN_PFEAST_H
+#pragma once
 
 #include <Domain/Factory.hpp>
 
@@ -36,7 +35,5 @@ namespace suanpan::eigen {
     int feast_solve(const std::shared_ptr<Factory<double>>&, unsigned, double, double);
 
 } // namespace suanpan::eigen
-
-#endif
 
 //! @}

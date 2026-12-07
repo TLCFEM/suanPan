@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BUCKLE_H
-#define BUCKLE_H
+#pragma once
 
 #include <Step/Static.h>
 
@@ -38,7 +37,5 @@ public:
 
     int analyze() override;
 };
-
-#endif
 
 //! @}

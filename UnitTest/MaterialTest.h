@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MATERIALTEST_H
-#define MATERIALTEST_H
+#pragma once
 
 #include "CatchHeader.h"
 
@@ -71,7 +70,5 @@ namespace suanpan::test {
         REQUIRE(norm(material->get_trial_stiffness() - stiffness) < 1E-12);
     }
 } // namespace suanpan::test
-
-#endif
 
 //! @}

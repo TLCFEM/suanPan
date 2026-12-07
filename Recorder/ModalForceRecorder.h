@@ -55,8 +55,7 @@
  * @{
  */
 
-#ifndef MODALFORCERECORDER_H
-#define MODALFORCERECORDER_H
+#pragma once
 
 #include <Recorder/Recorder.h>
 
@@ -75,7 +74,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

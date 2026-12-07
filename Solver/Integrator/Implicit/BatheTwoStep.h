@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef BATHETWOSTEP_H
-#define BATHETWOSTEP_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -70,7 +69,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

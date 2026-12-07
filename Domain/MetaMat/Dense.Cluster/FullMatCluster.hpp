@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef FULLMATCLUSTER_HPP
-#define FULLMATCLUSTER_HPP
+
+#pragma once
 
 #include "../DenseMat.hpp"
 
@@ -124,7 +124,5 @@ template<sp_d T, typename solver_t> int FullMatBaseCluster<T, solver_t>::solve_t
 
 template<sp_d T> using FullMatCluster = FullMatBaseCluster<T, ezp::pgesv<T, la_it>>;
 template<sp_d T> using FullSymmMatCluster = FullMatBaseCluster<T, ezp::pposv<T, la_it>>;
-
-#endif
 
 //! @}

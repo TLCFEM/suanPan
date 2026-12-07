@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef AFC_H
-#define AFC_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 
@@ -71,7 +70,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

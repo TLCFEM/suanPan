@@ -37,8 +37,7 @@
  * @{
  */
 
-#ifndef NEWMARK_H
-#define NEWMARK_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -64,7 +63,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

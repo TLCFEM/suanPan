@@ -39,8 +39,7 @@
  * @{
  */
 
-#ifndef EXPJ2_H
-#define EXPJ2_H
+#pragma once
 
 #include "NonlinearJ2.h"
 
@@ -70,7 +69,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

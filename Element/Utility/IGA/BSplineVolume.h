@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef BSPLINEVOLUME_H
-#define BSPLINEVOLUME_H
+#pragma once
 
 #include "BSpline.h"
 
@@ -76,7 +75,5 @@ class BSplineVolume4D final : public BSplineVolume {
 public:
     explicit BSplineVolume4D(vec, vec, vec, field<vec>&& = {});
 };
-
-#endif
 
 //! @}

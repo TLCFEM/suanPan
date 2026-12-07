@@ -40,8 +40,7 @@
  * @{
  */
 
-#ifndef HDF5WRAPPER_H
-#define HDF5WRAPPER_H
+#pragma once
 
 #ifdef SUANPAN_HDF5
 
@@ -201,8 +200,6 @@ namespace suanpan::hdf5 {
         [[nodiscard]] bool merge(const File&) const;
     };
 } // namespace suanpan::hdf5
-
-#endif
 
 #endif
 

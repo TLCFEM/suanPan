@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef OPTIMIZATION_H
-#define OPTIMIZATION_H
+#pragma once
 
 #include "Static.h"
 
@@ -39,7 +38,5 @@ public:
 
     int analyze() override;
 };
-
-#endif
 
 //! @}

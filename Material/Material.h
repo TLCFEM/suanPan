@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MATERIAL_H
-#define MATERIAL_H
+#pragma once
 
 #include <Domain/Tag.h>
 #include <array>
@@ -220,7 +219,5 @@ protected:
 namespace suanpan {
     unique_ptr<Material> unique_copy(const shared_ptr<Material>&);
 } // namespace suanpan
-
-#endif
 
 //! @}

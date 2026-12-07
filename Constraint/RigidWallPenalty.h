@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef RIGIDWALLPENALTY_H
-#define RIGIDWALLPENALTY_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -78,7 +77,5 @@ public:
     RigidWallPenalty3D(unsigned, unsigned, vec3&&, vec3&&, double);
     RigidWallPenalty3D(unsigned, unsigned, vec3&&, vec3&&, vec3&&, double);
 };
-
-#endif
 
 //! @}

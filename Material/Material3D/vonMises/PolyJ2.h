@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef POLYJ2_H
-#define POLYJ2_H
+#pragma once
 
 #include "NonlinearJ2.h"
 
@@ -54,7 +53,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

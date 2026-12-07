@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef ELEMENTBASE_H
-#define ELEMENTBASE_H
+#pragma once
 
 #include <Domain/Node.h>
 #include <Element/MappingDOF.h>
@@ -188,7 +187,5 @@ public:
 
     [[nodiscard]] virtual mat compute_shape_function(const mat&, unsigned) const = 0;
 };
-
-#endif
 
 //! @}

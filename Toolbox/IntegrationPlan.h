@@ -58,8 +58,7 @@
  * @{
  */
 
-#ifndef INTEGRATIONPLAN_H
-#define INTEGRATIONPLAN_H
+#pragma once
 
 #include <armadillo/arma>
 
@@ -102,7 +101,5 @@ template<> void IntegrationPlan::generate<IntegrationPlan::Type::RADAU>(unsigned
 template<> void IntegrationPlan::generate<IntegrationPlan::Type::LAGUERRE>(unsigned, unsigned);
 template<> void IntegrationPlan::generate<IntegrationPlan::Type::IRONS>(unsigned, unsigned);
 template<> void IntegrationPlan::generate<IntegrationPlan::Type::TRIANGLE>(unsigned, unsigned);
-
-#endif
 
 //! @}

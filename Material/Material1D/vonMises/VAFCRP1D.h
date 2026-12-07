@@ -33,8 +33,7 @@
  * @{
  */
 
-#ifndef VAFCRP1D_H
-#define VAFCRP1D_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 
@@ -72,7 +71,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

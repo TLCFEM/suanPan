@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SUBLOADINGUTIL_H
-#define SUBLOADINGUTIL_H
+#pragma once
 
 #include <array>
 #include <cmath>
@@ -66,7 +65,5 @@ protected:
         return {-log(z), -1. / z};
     }
 };
-
-#endif
 
 //! @}

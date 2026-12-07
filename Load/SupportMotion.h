@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef SUPPORTMOTION_H
-#define SUPPORTMOTION_H
+#pragma once
 
 #include "Load.h"
 
@@ -68,7 +67,5 @@ public:
 
     int process(const shared_ptr<DomainBase>&) override;
 };
-
-#endif // SUPPORTMOTION_H
 
 //! @}

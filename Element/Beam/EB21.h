@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef ELASTICB21_H
-#define ELASTICB21_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 #include <Element/Utility/Orientation.h>
@@ -71,7 +70,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

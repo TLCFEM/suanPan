@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SHAPE_H
-#define SHAPE_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -703,7 +702,5 @@ namespace suanpan {
 
     mat shape::strain11(const vec& C, const double V) { return strain(C, V, 11); }
 } // namespace suanpan
-
-#endif
 
 //! @}

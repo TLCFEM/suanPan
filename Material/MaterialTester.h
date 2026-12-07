@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MATERIALTESTER_H
-#define MATERIALTESTER_H
+#pragma once
 
 #include <memory>
 
@@ -40,7 +39,5 @@ namespace suanpan::tester {
     int test_material_by_strain_history(const std::shared_ptr<DomainBase>&, std::istringstream&);
     int test_material_by_stress_history(const std::shared_ptr<DomainBase>&, std::istringstream&);
 } // namespace suanpan::tester
-
-#endif
 
 //! @}

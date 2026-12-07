@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef TREE_COMMON_HPP
-#define TREE_COMMON_HPP
+#pragma once
 
 #include <cmath>
 #include <concepts>
@@ -45,7 +44,5 @@ template<std::floating_point T = double> struct BoundingBox {
 
     bool overlap(const BoundingBox& other) const { return std::fabs(center.x - other.center.x) < (dimension.x + other.dimension.x) && std::fabs(center.y - other.center.y) < (dimension.y + other.dimension.y); }
 };
-
-#endif
 
 //! @}

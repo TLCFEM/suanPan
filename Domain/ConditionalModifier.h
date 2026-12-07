@@ -91,8 +91,7 @@
  * @{
  */
 
-#ifndef CONDITIONALMODIFIER_H
-#define CONDITIONALMODIFIER_H
+#pragma once
 
 #include <Domain/DomainBase.h>
 #include <Domain/Node.h>
@@ -224,7 +223,5 @@ public:
 };
 
 std::vector<Node::DOF> parse_dof(std::string_view);
-
-#endif
 
 //! @}

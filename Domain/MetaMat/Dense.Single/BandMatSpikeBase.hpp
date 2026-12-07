@@ -30,8 +30,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef BANDMATSPIKEBASE_HPP
-#define BANDMATSPIKEBASE_HPP
+
+#pragma once
 
 #include "../DenseMat.hpp"
 
@@ -107,7 +107,5 @@ template<sp_d T> Mat<T> BandMatSpikeBase<T>::operator*(const Mat<T>& X) const {
     else suanpan::for_each(X.n_cols, [&](const uword I) { arma_fortran(arma_dgbmv)(&TRAN, &M, &N, &KL, &KU, &ALPHA, this->memptr(), &LDA, X.colptr(I), &INC, &BETA, Y.colptr(I), &INC); });
     return Y;
 }
-
-#endif
 
 //! @}

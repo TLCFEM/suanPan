@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef NODEBASEDCRITERION_H
-#define NODEBASEDCRITERION_H
+#pragma once
 
 #include <Constraint/Criterion/Criterion.h>
 #include <Domain/Node.h>
@@ -52,7 +51,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

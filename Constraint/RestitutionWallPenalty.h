@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef RESTITUTIONWALLPENALTY_H
-#define RESTITUTIONWALLPENALTY_H
+#pragma once
 
 #include "RigidWallPenalty.h"
 
@@ -69,7 +68,5 @@ public:
     RestitutionWallPenalty3D(unsigned, unsigned, vec3&&, vec3&&, double, double);
     RestitutionWallPenalty3D(unsigned, unsigned, vec3&&, vec3&&, vec3&&, double, double);
 };
-
-#endif
 
 //! @}

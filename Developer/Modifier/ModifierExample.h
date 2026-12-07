@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MODIFIEREXAMPLE_H
-#define MODIFIEREXAMPLE_H
+#pragma once
 
 #include <Element/Modifier/Modifier.h>
 
@@ -40,7 +39,5 @@ public:
 };
 
 SUANPAN_EXPORT void new_modifierexample(unique_ptr<Modifier>&, std::istringstream&, unsigned);
-
-#endif
 
 //! @}

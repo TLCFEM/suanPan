@@ -31,8 +31,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef BANDMATSPIKEGPU_HPP
-#define BANDMATSPIKEGPU_HPP
+
+#pragma once
 
 #include "../cuda_ptr.hpp"
 #include "BandMatSpikeBase.hpp"
@@ -122,7 +122,5 @@ template<sp_d T> int BandMatSpikeGPU<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
 
     return SUANPAN_SUCCESS;
 }
-
-#endif
 
 //! @}

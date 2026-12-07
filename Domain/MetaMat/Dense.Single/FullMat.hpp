@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef FULLMAT_HPP
-#define FULLMAT_HPP
+
+#pragma once
 
 #include "../DenseMat.hpp"
 
@@ -155,7 +155,5 @@ template<sp_d T> int FullMat<T>::solve_trs(Mat<T>& X, Mat<T>&& B) {
 
     return INFO;
 }
-
-#endif
 
 //! @}

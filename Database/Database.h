@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef DATABASE_H
-#define DATABASE_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -43,7 +42,5 @@ public:
 
     virtual int save() = 0;
 };
-
-#endif
 
 //! @}

@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef CONTACT2D_H
-#define CONTACT2D_H
+#pragma once
 
 #include <Element/Element.h>
 
@@ -70,7 +69,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

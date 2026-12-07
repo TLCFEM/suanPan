@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef FACTORY_HPP
-#define FACTORY_HPP
+#pragma once
 
 #include <Domain/MetaMat/MetaMat>
 #include <Element/MappingDOF.h>
@@ -2251,7 +2250,5 @@ template<sp_d T> void Factory<T>::update_current_temperature_by(const Col<T>& M)
     trial_temperature = current_temperature += M;
     incre_temperature.zeros();
 }
-
-#endif // FACTORY_HPP
 
 //! @}

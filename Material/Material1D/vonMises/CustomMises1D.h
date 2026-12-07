@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef CUSTOMMISES1D_H
-#define CUSTOMMISES1D_H
+#pragma once
 
 #include <Material/Material1D/vonMises/NonlinearMises1D.h>
 #include <Toolbox/Expression.h>
@@ -55,7 +54,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SECTIONSHELL_H
-#define SECTIONSHELL_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -127,7 +126,5 @@ namespace suanpan {
     unique_ptr<SectionShell> unique_copy(const shared_ptr<SectionShell>&);
     unique_ptr<SectionShell> unique_copy(const unique_ptr<SectionShell>&);
 } // namespace suanpan
-
-#endif
 
 //! @}

@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef BILINEARCC_H
-#define BILINEARCC_H
+#pragma once
 
 #include "NonlinearCamClay.h"
 
@@ -58,7 +57,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

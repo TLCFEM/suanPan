@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef CUDA_PTR_HPP
-#define CUDA_PTR_HPP
+#pragma once
 
 #include <cuda_runtime.h>
 
@@ -76,7 +75,5 @@ public:
         cudaStreamSynchronize(s);
     }
 };
-
-#endif
 
 //! @}

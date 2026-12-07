@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef MINMAXRESISTANCE_H
-#define MINMAXRESISTANCE_H
+#pragma once
 
 #include "NodeBasedCriterion.h"
 
@@ -59,7 +58,5 @@ public:
 
     unique_ptr<Criterion> unique_copy() override;
 };
-
-#endif
 
 //! @}

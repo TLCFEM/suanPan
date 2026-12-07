@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CUSTOMORTHOTROPIC_H
-#define CUSTOMORTHOTROPIC_H
+#pragma once
 
 #include "NonlinearOrthotropic.h"
 
@@ -73,7 +72,5 @@ public:
 
     unique_ptr<Material> unique_copy() override { return std::make_unique<CustomTsaiWu>(*this); }
 };
-
-#endif
 
 //! @}

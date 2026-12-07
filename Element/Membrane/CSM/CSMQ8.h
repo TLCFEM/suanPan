@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef CSMQ8_H
-#define CSMQ8_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 #include <Material/CoupleMaterial.h>
@@ -82,7 +81,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

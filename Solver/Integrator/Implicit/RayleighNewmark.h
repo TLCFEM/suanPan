@@ -37,8 +37,7 @@
  * @{
  */
 
-#ifndef RAYLEIGHNEWMARK_H
-#define RAYLEIGHNEWMARK_H
+#pragma once
 
 #include "Newmark.h"
 
@@ -53,7 +52,5 @@ public:
 
     void assemble_resistance() override;
 };
-
-#endif
 
 //! @}

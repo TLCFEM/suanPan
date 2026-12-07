@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef PLANESTRAIN_H
-#define PLANESTRAIN_H
+#pragma once
 
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
@@ -63,7 +62,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

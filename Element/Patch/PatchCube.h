@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef PATCHCUBE_H
-#define PATCHCUBE_H
+#pragma once
 
 #include <Element/Patch/Patch.h>
 
@@ -70,7 +69,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

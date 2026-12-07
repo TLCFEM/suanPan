@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MPDC_H
-#define MPDC_H
+#pragma once
 
 #include <Solver/Solver.h>
 
@@ -36,7 +35,5 @@ public:
 
     int analyze() override;
 };
-
-#endif // MPDC_H
 
 //! @}

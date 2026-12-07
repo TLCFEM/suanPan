@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef KELVIN_H
-#define KELVIN_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
@@ -58,7 +57,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}
