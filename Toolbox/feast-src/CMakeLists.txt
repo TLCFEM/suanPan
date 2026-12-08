@@ -68,6 +68,8 @@ if (SP_ENABLE_MPI)
             ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../../Libs
             LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../../Libs
     )
+
+    target_link_libraries(pfeast PRIVATE MPI::MPI_Fortran)
 else ()
     add_library(feast_obj OBJECT ${FEAST_SRC})
     target_compile_definitions(feast_obj PRIVATE ${SP_FEAST_COMPILE_DEFINITIONS})
