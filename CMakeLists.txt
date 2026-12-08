@@ -194,11 +194,9 @@ if (SP_ENABLE_MKL)
                 set(MKL_MPI mpich)
             endif ()
         endif ()
-        # MUMPS only supports LP64 ScaLAPACK, ezp refuses to build it in ILP64
         if (SP_ENABLE_64BIT_INDEXING)
             set(EZP_ENABLE_MUMPS OFF CACHE BOOL "" FORCE)
         else ()
-            # avoid a stale OFF value when reconfiguring an existing build tree
             set(EZP_ENABLE_MUMPS ON CACHE BOOL "" FORCE)
             add_compile_definitions(SUANPAN_MUMPS)
         endif ()
@@ -434,8 +432,6 @@ else ()
     endif ()
 endif ()
 
-# The Fortran integer width follows the BLAS ABI and is applied per target, so that the MPI
-# shim can stay 32-bit even in a 64-bit indexing build.
 function(sp_enable_fortran_64bit_integer target)
     if (SP_FORTRAN_INTEGER_8_FLAG)
         target_compile_options(${target} PRIVATE ${SP_FORTRAN_INTEGER_8_FLAG})

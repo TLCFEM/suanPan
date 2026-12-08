@@ -1499,31 +1499,21 @@ template<sp_d T> unique_ptr<MetaMat<T>> Factory<T>::get_basic_container() {
     case StorageScheme::BANDSYMM:
         return std::make_unique<BandSymmMatCluster<T>>(n_size, n_lobw);
     case StorageScheme::SPARSE:
+#ifdef SUANPAN_MUMPS
+        if(contain_solver_type(SolverType::MUMPS)) return std::make_unique<SparseMatClusterMUMPS<T>>(n_size, n_size, n_elem);
+#endif
 #ifdef SUANPAN_MKL
         if(contain_solver_type(SolverType::PARDISO)) return std::make_unique<SparseMatClusterPARDISO<T>>(n_size, n_size, n_elem);
 #endif
-        if(contain_solver_type(SolverType::LIS)) return std::make_unique<SparseMatClusterLIS<T>>(n_size, n_size, n_elem);
-#ifdef SUANPAN_MUMPS
-        return std::make_unique<SparseMatClusterMUMPS<T>>(n_size, n_size, n_elem);
-#elif defined(SUANPAN_MKL)
-        // MUMPS requires LP64 ScaLAPACK, fall back to PARDISO for 64-bit indexing
-        return std::make_unique<SparseMatClusterPARDISO<T>>(n_size, n_size, n_elem);
-#else
         return std::make_unique<SparseMatClusterLIS<T>>(n_size, n_size, n_elem);
-#endif
     case StorageScheme::SPARSESYMM:
+#ifdef SUANPAN_MUMPS
+        if(contain_solver_type(SolverType::MUMPS)) return std::make_unique<SparseSymmMatClusterMUMPS<T>>(n_size, n_size, n_elem);
+#endif
 #ifdef SUANPAN_MKL
         if(contain_solver_type(SolverType::PARDISO)) return std::make_unique<SparseSymmMatClusterPARDISO<T>>(n_size, n_size, n_elem);
 #endif
-        if(contain_solver_type(SolverType::LIS)) return std::make_unique<SparseMatClusterLIS<T>>(n_size, n_size, n_elem);
-#ifdef SUANPAN_MUMPS
-        return std::make_unique<SparseSymmMatClusterMUMPS<T>>(n_size, n_size, n_elem);
-#elif defined(SUANPAN_MKL)
-        // MUMPS requires LP64 ScaLAPACK, fall back to PARDISO for 64-bit indexing
-        return std::make_unique<SparseSymmMatClusterPARDISO<T>>(n_size, n_size, n_elem);
-#else
         return std::make_unique<SparseMatClusterLIS<T>>(n_size, n_size, n_elem);
-#endif
 #else
     case StorageScheme::FULL:
 #ifdef SUANPAN_CUDA

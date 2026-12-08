@@ -35,10 +35,6 @@ target_compile_options(feast_comm_obj PRIVATE ${SP_FEAST_COMPILE_OPTIONS})
 sp_enable_fortran_64bit_integer(feast_comm_obj)
 
 if (SP_ENABLE_MPI)
-    # FEAST itself keeps the BLAS integer width (it calls the ILP64 MKL routines), but the
-    # standard MPI library is always 32-bit. In a 64-bit indexing build every MPI call is
-    # therefore routed through a thin shim that is compiled with default (32-bit) integers
-    # and converts the scalars. In a 32-bit build the calls already match the MPI ABI.
     if (SP_ENABLE_64BIT_INDEXING)
         list(APPEND SP_FEAST_COMPILE_DEFINITIONS
                 MPI_ALLREDUCE=sp_mpi_allreduce
@@ -60,8 +56,6 @@ if (SP_ENABLE_MPI)
 
     if (SP_ENABLE_64BIT_INDEXING)
         add_library(feast_mpi_shim_obj OBJECT sp_mpi_shim.f90)
-        # The shim must keep the default 32-bit integers while the imported MKL target adds
-        # -fdefault-integer-8 for ILP64. Drop the inherited libraries, then link only MPI.
         set_target_properties(feast_mpi_shim_obj PROPERTIES LINK_LIBRARIES "MPI::MPI_Fortran")
         target_link_libraries(feast_mpi_shim_obj PRIVATE MPI::MPI_Fortran)
 

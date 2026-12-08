@@ -1078,12 +1078,7 @@ namespace {
                 t_step->set_lis_option(command);
             }
             else if(is_equal(value, "MUMPS")) {
-#ifdef SUANPAN_MUMPS
                 t_step->set_system_solver(SolverType::MUMPS);
-#else
-                // MUMPS requires LP64 ScaLAPACK, fall back to PARDISO for 64-bit indexing
-                t_step->set_system_solver(SolverType::PARDISO);
-#endif
                 t_step->set_option(command);
             }
 #ifdef SUANPAN_CUDA
@@ -1116,12 +1111,7 @@ namespace {
                 t_step->set_lis_option(command);
             }
             else if(is_equal(value, "MUMPS")) {
-#ifdef SUANPAN_MUMPS
                 t_step->set_sub_system_solver(SolverType::MUMPS);
-#else
-                // MUMPS requires LP64 ScaLAPACK, fall back to PARDISO for 64-bit indexing
-                t_step->set_sub_system_solver(SolverType::PARDISO);
-#endif
                 t_step->set_option(command);
             }
 #ifdef SUANPAN_CUDA
