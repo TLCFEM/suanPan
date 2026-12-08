@@ -33,8 +33,6 @@
 #include <Solver/Solver.h>
 #include <Step/ArcLength.h>
 #include <Toolbox/Expression.h>
-#include <algorithm>
-#include <unordered_map>
 
 Domain::Domain(const unsigned T)
     : DomainBase(T)
