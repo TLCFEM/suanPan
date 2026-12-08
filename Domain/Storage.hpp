@@ -102,9 +102,6 @@ template<typename T> class Storage : public std::enable_shared_from_this<Storage
     using const_iterator = std::unordered_map<unsigned, shared_ptr<T>>::const_iterator;
     using iterator = std::unordered_map<unsigned, shared_ptr<T>>::iterator;
 
-    // Objects are inserted and erased exclusively from the serial parsing stage,
-    // while the parallel stage only reads from the storage. Plain hash containers
-    // avoid the synchronization overhead of their concurrent counterparts here.
     std::unordered_set<unsigned> bait;                /**< data storage */
     std::unordered_map<unsigned, shared_ptr<T>> pond; /**< data storage */
 
@@ -168,8 +165,6 @@ template<typename T> bool Storage<T>::find(const unsigned L) const { return pond
 template<typename T> bool Storage<T>::erase(const unsigned L) { return pond.erase(L) == 1; }
 
 template<typename T> void Storage<T>::enable(const unsigned L) {
-    // The const lookup avoids inserting through operator[] and the double
-    // hash lookup done by find() followed by operator[].
     if(const auto& obj = at(L); obj) obj->enable();
 }
 

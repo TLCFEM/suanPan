@@ -861,20 +861,12 @@ const DomainBase::TagMapCollection& Domain::get_compact_node_map_per_material() 
 const DomainBase::TagMapCollection& Domain::get_compact_node_map_per_section() const { return compact_node_per_section; }
 
 uvec Domain::flatten_group(const uvec& groups) {
-    // Usually only a handful of groups are expanded, a sequential collection
-    // avoids the overhead of a concurrent set.
     std::vector<uword> tag;
 
     for(const auto I : groups)
-        if(auto& group = get<Group>(I)) {
-            auto& pool = group->get_pool();
-            tag.insert(tag.end(), pool.cbegin(), pool.cend());
-        }
+        if(auto& group = get<Group>(I)) suanpan::append_to(tag, group->get_pool());
 
-    std::sort(tag.begin(), tag.end());
-    tag.erase(std::unique(tag.begin(), tag.end()), tag.end());
-
-    return uvec(tag);
+    return suanpan::unique(tag);
 }
 
 int Domain::reorder_dof() {
