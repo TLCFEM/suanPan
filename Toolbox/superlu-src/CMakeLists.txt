@@ -1,21 +1,16 @@
-cmake_minimum_required(VERSION 3.18)
-
-project(superlu C)
-
-set(LIBRARY_OUTPUT_PATH ${PROJECT_BINARY_DIR}/../../Libs)
-
 file(GLOB SUPERLU_SRC "*.c")
 
-add_compile_definitions(NDEBUG)
-add_compile_definitions(PRNTlevel=0)
-add_compile_definitions(Add_)
+add_library(superlu STATIC ${SUPERLU_SRC})
+
+set_target_properties(superlu PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../../Libs
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../../Libs
+)
+
+target_compile_definitions(superlu PRIVATE NDEBUG PRNTlevel=0 Add_)
 
 if (CMAKE_C_COMPILER_ID MATCHES "MSVC")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} /W0")
+    target_compile_options(superlu PRIVATE /W0)
 else ()
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -w")
+    target_compile_options(superlu PRIVATE -w)
 endif ()
-
-add_library(${PROJECT_NAME} STATIC ${SUPERLU_SRC})
-
-message(STATUS "SUPERLU C_FLAGS: ${CMAKE_C_FLAGS}")
