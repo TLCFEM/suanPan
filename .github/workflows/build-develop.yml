@@ -24,7 +24,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.build }}-${{ matrix.compiler.c }}-${{ matrix.vtk }}-${{ matrix.avx }}-${{ matrix.mkl }}-${{ matrix.aocl }}
-          max-size: 1G
+          max-size: 2G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
@@ -199,7 +199,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.os }}
-          max-size: 1G
+          max-size: 2G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
@@ -350,7 +350,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.build }}-${{ matrix.avx }}-${{ matrix.vtk }}
-          max-size: 2G
+          max-size: 1G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
@@ -439,7 +439,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.build }}-${{ matrix.avx }}-${{ matrix.mkl }}-${{ matrix.small_memory }}-${{ matrix.vtk }}
-          max-size: 1G
+          max-size: 2G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
