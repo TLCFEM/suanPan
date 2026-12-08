@@ -7,17 +7,30 @@
 # Example, smoke-command, and test-suite failures are all reported and make
 # the script exit with a nonzero status.
 #
-# Usage: ./Coverage.sh <build_folder>
+# Usage: ./Coverage.sh <build_folder> [--no-tests]
 #   build_folder: Directory containing the compiled suanPan binary
+#   --no-tests:   Skip the Catch2 test suite (useful for MPI builds)
 #
 # Example: ./Coverage.sh ./build
 # -----------------------------------------------------------------------------
 set -uo pipefail
 
 if [ $# -eq 0 ]; then
-  echo "Usage: $0 <build_folder>"
+  echo "Usage: $0 <build_folder> [--no-tests]"
   exit 1
 fi
+
+RUN_TESTS=1
+for arg in "${@:2}"; do
+  case "$arg" in
+    --no-tests) RUN_TESTS=0 ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      echo "Usage: $0 <build_folder> [--no-tests]" >&2
+      exit 1
+      ;;
+  esac
+done
 
 cd "$1" || exit 1
 
@@ -126,16 +139,20 @@ for args in "-t" "-vb -t" "-nc -vb -t" "-nc -vb -np -t" "-v"; do
 done
 
 test_failures=0
-echo -e "\nRunning Catch2 test suite (output saved to Results/tests.log) ..."
-if ./suanPan -ct >"$ROOTDIR/Results/tests.log" 2>&1; then
-  tail -n 3 "$ROOTDIR/Results/tests.log"
-else
-  test_failures=1
-  echo "Catch2 test suite failed; tail of Results/tests.log:" >&2
-  tail -n 40 "$ROOTDIR/Results/tests.log" >&2
-fi
+if [ "$RUN_TESTS" -eq 1 ]; then
+  echo -e "\nRunning Catch2 test suite (output saved to Results/tests.log) ..."
+  if ./suanPan -ct >"$ROOTDIR/Results/tests.log" 2>&1; then
+    tail -n 3 "$ROOTDIR/Results/tests.log"
+  else
+    test_failures=1
+    echo "Catch2 test suite failed; tail of Results/tests.log:" >&2
+    tail -n 40 "$ROOTDIR/Results/tests.log" >&2
+  fi
 
-rm -rf "$ROOTDIR/Results/tests.log"
+  rm -rf "$ROOTDIR/Results/tests.log"
+else
+  echo -e "\nSkipping Catch2 test suite."
+fi
 
 if ! tar -czf Results.tar.gz Results; then
   echo "Failed to create Results.tar.gz." >&2
