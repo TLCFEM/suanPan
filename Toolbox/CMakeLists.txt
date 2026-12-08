@@ -18,20 +18,29 @@ else ()
     target_sources(${PROJECT_NAME} PRIVATE eigen_arpack.cpp eigen_feast.cpp)
 endif ()
 
+set(SP_ARGUMENT_COMPILE_DEFINITIONS)
+
 if (SP_ENABLE_AOCL)
-    set_source_files_properties(argument.cpp PROPERTIES COMPILE_DEFINITIONS "SUANPAN_AOCL")
+    list(APPEND SP_ARGUMENT_COMPILE_DEFINITIONS SUANPAN_AOCL)
 endif ()
 
 if (SUANPAN_DATE)
-    set_source_files_properties(argument.cpp PROPERTIES COMPILE_DEFINITIONS "SUANPAN_DATE=${SUANPAN_DATE}")
+    list(APPEND SP_ARGUMENT_COMPILE_DEFINITIONS SUANPAN_DATE=${SUANPAN_DATE})
 endif ()
 
 if (SP_AMD64)
     if (SP_ENABLE_AVX512)
-        set_source_files_properties(argument.cpp PROPERTIES COMPILE_DEFINITIONS "SUANPAN_AVX512")
+        list(APPEND SP_ARGUMENT_COMPILE_DEFINITIONS SUANPAN_AVX512)
     elseif (SP_ENABLE_AVX2)
-        set_source_files_properties(argument.cpp PROPERTIES COMPILE_DEFINITIONS "SUANPAN_AVX2")
+        list(APPEND SP_ARGUMENT_COMPILE_DEFINITIONS SUANPAN_AVX2)
     elseif (SP_ENABLE_AVX)
-        set_source_files_properties(argument.cpp PROPERTIES COMPILE_DEFINITIONS "SUANPAN_AVX")
+        list(APPEND SP_ARGUMENT_COMPILE_DEFINITIONS SUANPAN_AVX)
     endif ()
+endif ()
+
+if (SP_ARGUMENT_COMPILE_DEFINITIONS)
+    set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/argument.cpp
+            TARGET_DIRECTORY ${PROJECT_NAME}
+            APPEND PROPERTY COMPILE_DEFINITIONS "${SP_ARGUMENT_COMPILE_DEFINITIONS}"
+    )
 endif ()
