@@ -27,7 +27,9 @@
 
 #pragma once
 
-#include <Toolbox/container.h>
+#include <suanPan.h>
+#include <unordered_map>
+#include <unordered_set>
 
 class Amplitude;
 class Expression;
@@ -97,11 +99,14 @@ template<typename T> class Storage : public std::enable_shared_from_this<Storage
 
     const shared_ptr<T> empty = nullptr;
 
-    using const_iterator = suanpan::unordered_map<unsigned, shared_ptr<T>>::const_iterator;
-    using iterator = suanpan::unordered_map<unsigned, shared_ptr<T>>::iterator;
+    using const_iterator = std::unordered_map<unsigned, shared_ptr<T>>::const_iterator;
+    using iterator = std::unordered_map<unsigned, shared_ptr<T>>::iterator;
 
-    suanpan::unordered_set<unsigned> bait;                /**< data storage */
-    suanpan::unordered_map<unsigned, shared_ptr<T>> pond; /**< data storage */
+    // Objects are inserted and erased exclusively from the serial parsing stage,
+    // while the parallel stage only reads from the storage. Plain hash containers
+    // avoid the synchronization overhead of their concurrent counterparts here.
+    std::unordered_set<unsigned> bait;                /**< data storage */
+    std::unordered_map<unsigned, shared_ptr<T>> pond; /**< data storage */
 
 public:
     using object_type = T;
@@ -160,20 +165,16 @@ template<typename T> const std::vector<shared_ptr<T>>& Storage<T>::get() const {
 
 template<typename T> bool Storage<T>::find(const unsigned L) const { return pond.contains(L); }
 
-template<typename T> bool Storage<T>::erase(const unsigned L) {
-#ifdef SUANPAN_MT
-    return pond.unsafe_erase(L) == 1;
-#else
-    return pond.erase(L) == 1;
-#endif
-}
+template<typename T> bool Storage<T>::erase(const unsigned L) { return pond.erase(L) == 1; }
 
 template<typename T> void Storage<T>::enable(const unsigned L) {
-    if(find(L)) pond[L]->enable();
+    // The const lookup avoids inserting through operator[] and the double
+    // hash lookup done by find() followed by operator[].
+    if(const auto& obj = at(L); obj) obj->enable();
 }
 
 template<typename T> void Storage<T>::disable(const unsigned L) {
-    if(find(L)) pond[L]->disable();
+    if(const auto& obj = at(L); obj) obj->disable();
 }
 
 template<typename T> void Storage<T>::update() {
