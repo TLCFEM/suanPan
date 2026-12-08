@@ -33,7 +33,6 @@
 #include <Solver/Solver.h>
 #include <Step/ArcLength.h>
 #include <Toolbox/Expression.h>
-#include <unordered_map>
 
 Domain::Domain(const unsigned T)
     : DomainBase(T)
@@ -860,16 +859,12 @@ const DomainBase::TagMapCollection& Domain::get_compact_node_map_per_material() 
 const DomainBase::TagMapCollection& Domain::get_compact_node_map_per_section() const { return compact_node_per_section; }
 
 uvec Domain::flatten_group(const uvec& groups) {
-    suanpan::set<uword> tag;
+    std::vector<uword> tag;
 
-    suanpan::for_all(groups, [&](const uword I) {
-        if(auto& group = get<Group>(I)) {
-            auto& pool = group->get_pool();
-            tag.insert(pool.cbegin(), pool.cend());
-        }
-    });
+    for(const auto I : groups)
+        if(auto& group = get<Group>(I)) suanpan::append_to(tag, group->get_pool());
 
-    return to_uvec(tag);
+    return suanpan::unique(tag);
 }
 
 int Domain::reorder_dof() {
