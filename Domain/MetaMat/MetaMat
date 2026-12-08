@@ -33,7 +33,9 @@
 #include "Dense.Cluster/BandSymmMatCluster.hpp"
 #include "Dense.Cluster/FullMatCluster.hpp"
 #include "Sparse.Cluster/SparseMatClusterLIS.hpp"
+#ifdef SUANPAN_MUMPS
 #include "Sparse.Cluster/SparseMatClusterMUMPS.hpp"
+#endif
 #ifdef SUANPAN_MKL
 #include "Sparse.Cluster/SparseMatClusterPARDISO.hpp"
 #endif

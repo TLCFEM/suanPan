@@ -193,9 +193,11 @@ namespace {
         add<T>(entries, "FullSymmMatCluster", [](const Problem<T>& p) { return std::make_shared<FullSymmMatCluster<T>>(p.n, p.n); });
         add<T>(entries, "BandMatCluster", [band](const Problem<T>& p) { return std::make_shared<BandMatCluster<T>>(p.n, band, band); });
         add<T>(entries, "BandSymmMatCluster", [band](const Problem<T>& p) { return std::make_shared<BandSymmMatCluster<T>>(p.n, band); });
+#ifdef SUANPAN_MUMPS
         add<T>(entries, "SparseMatClusterMUMPS", [](const Problem<T>& p) { return std::make_shared<SparseMatClusterMUMPS<T>>(p.n, p.n); });
         add<T>(entries, "SparseSymmMatClusterMUMPS", [](const Problem<T>& p) { return std::make_shared<SparseSymmMatClusterMUMPS<T>>(p.n, p.n); });
         add<T>(entries, "SparseSPDMatClusterMUMPS", [](const Problem<T>& p) { return std::make_shared<SparseSPDMatClusterMUMPS<T>>(p.n, p.n); });
+#endif
 #ifdef SUANPAN_MKL
         add<T>(entries, "SparseMatClusterPARDISO", [](const Problem<T>& p) { return std::make_shared<SparseMatClusterPARDISO<T>>(p.n, p.n); });
         add<T>(entries, "SparseSymmMatClusterPARDISO", [](const Problem<T>& p) { return std::make_shared<SparseSymmMatClusterPARDISO<T>>(p.n, p.n); });
