@@ -400,7 +400,7 @@ else ()
     if (CMAKE_Fortran_COMPILER_ID MATCHES "Intel")
         set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -fpp")
         if (SP_ENABLE_64BIT_INDEXING)
-            set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -integer-size 64")
+            set(SP_FORTRAN_INTEGER_8_FLAG -integer-size 64)
         endif ()
 
         if (SP_AMD64)
@@ -417,7 +417,7 @@ else ()
     else ()
         set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -cpp")
         if (SP_ENABLE_64BIT_INDEXING)
-            set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -fdefault-integer-8")
+            set(SP_FORTRAN_INTEGER_8_FLAG -fdefault-integer-8)
         endif ()
 
         if (SP_AMD64)
@@ -433,6 +433,14 @@ else ()
         endif ()
     endif ()
 endif ()
+
+# The Fortran integer width follows the BLAS ABI and is applied per target, so that the MPI
+# shim can stay 32-bit even in a 64-bit indexing build.
+function(sp_enable_fortran_64bit_integer target)
+    if (SP_FORTRAN_INTEGER_8_FLAG)
+        target_compile_options(${target} PRIVATE ${SP_FORTRAN_INTEGER_8_FLAG})
+    endif ()
+endfunction()
 
 if (SP_ENABLE_MKL)
     if (SP_ENABLE_MPI)

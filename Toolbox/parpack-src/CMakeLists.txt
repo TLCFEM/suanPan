@@ -1,6 +1,7 @@
 file(GLOB PARPACK_SRC "*.f")
 
 add_library(parpack_obj OBJECT ${PARPACK_SRC})
+sp_enable_fortran_64bit_integer(parpack_obj)
 add_library(parpack $<TARGET_OBJECTS:parpack_obj>)
 
 set_target_properties(parpack PROPERTIES
