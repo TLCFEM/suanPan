@@ -1,34 +1,3 @@
-target_sources(${PROJECT_NAME} PRIVATE
-        TestAsyncPrint.cpp
-        TestColor.cpp
-        TestContainer.cpp
-        TestCDPM2.cpp
-        TestDafaliasManzari.cpp
-        TestDuncanSelig.cpp
-        TestDruckerPrager.cpp
-        TestEigen.cpp
-        TestExpression.cpp
-        TestFGMRES.cpp
-        TestGPUBenchmark.cpp
-        TestGraph.cpp
-        TestHomotopy.cpp
-        TestIGA.cpp
-        TestIGAReference.cpp
-        TestIntegration.cpp
-        TestMatrix.cpp
-        TestMetaMatAll.cpp
-        TestMode.cpp
-        TestQuaternion.cpp
-        TestRootFinding.cpp
-        TestSampling.cpp
-        TestShape.cpp
-        TestSimpleSand.cpp
-        TestSolver.cpp
-        TestSorting.cpp
-        TestString.cpp
-        TestSurfaceNM.cpp
-        TestTensor.cpp
-        TestThreadPool.cpp
-        TestTree.cpp
-        TestUtility.cpp
-)
+file(GLOB UNIT_TEST_SRC "Test*.cpp")
+
+target_sources(${PROJECT_NAME} PRIVATE ${UNIT_TEST_SRC})
