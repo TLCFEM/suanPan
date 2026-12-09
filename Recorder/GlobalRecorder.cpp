@@ -80,9 +80,7 @@ void GlobalStiffnessRecorder::record_impl(const shared_ptr<DomainBase>& D) {
             });
         });
 
-    allreduce(stiffness);
-
-    insert({stiffness}, 0);
+    insert({allreduce(stiffness)}, 0);
 
     insert(D->get_factory()->get_current_time());
 }
@@ -109,9 +107,7 @@ void GlobalMassRecorder::record_impl(const shared_ptr<DomainBase>& D) {
             });
         });
 
-    allreduce(mass);
-
-    insert({mass}, 0);
+    insert({allreduce(mass)}, 0);
 
     insert(D->get_factory()->get_current_time());
 }

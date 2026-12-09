@@ -90,7 +90,8 @@ void ModalForceRecorder::save(const shared_ptr<DomainBase>&) {
 
 #ifdef SUANPAN_HDF5
     std::ostringstream file_name;
-    // Modal forces are allreduced to identical global data on every rank, write once.
+    // ReSharper disable once CppIfCanBeReplacedByConstexprIf
+    // ReSharper disable once CppUnreachableCode
     if(comm_size > 1 && 0 != comm_rank) return;
     file_name << 'R' << get_tag() << "-ModalForce.h5";
 

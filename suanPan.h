@@ -262,13 +262,13 @@ template<mpl_data_t T> auto& reduce(const Mat<T>& object) {
 inline constexpr auto comm_rank{0};
 inline constexpr auto comm_size{1};
 
-template<typename T> auto bcast_from_root(T&& object) { return std::forward<T>(object); }
+template<typename T> decltype(auto) bcast_from_root(T&& object) { return std::forward<T>(object); }
 
-template<typename T> auto allreduce(T&& object) { return std::forward<T>(object); }
+template<typename T> decltype(auto) allreduce(T&& object) { return std::forward<T>(object); }
 
-template<typename T> auto allgather(const std::vector<T>& object) { return object; }
+template<typename T> const std::vector<T>& allgather(const std::vector<T>& object) { return object; }
 
-template<typename T> auto reduce(T&& object) { return std::forward<T>(object); }
+template<typename T> decltype(auto) reduce(T&& object) { return std::forward<T>(object); }
 #endif
 
 inline void barrier() {

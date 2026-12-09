@@ -149,14 +149,13 @@ void Recorder::clear_status() {
 
 void Recorder::save(const shared_ptr<DomainBase>& D) {
     std::ostringstream file_name, recorder_name;
-    const auto distributed = is_distributed();
     // ReSharper disable once CppIfCanBeReplacedByConstexprIf
     // ReSharper disable once CppDFAUnreachableCode
     if(comm_size > 1) {
-        // Non-distributed recorders hold identical data on every rank, so only the root
-        // writes the result. Distributed recorders write one file per rank and are merged.
-        if(!distributed && 0 != comm_rank) return;
-        if(distributed) file_name << 'P' << comm_rank << '-';
+        if(is_distributed()) file_name << 'P' << comm_rank << '-';
+        // ReSharper disable once CppIfCanBeReplacedByConstexprIf
+        // ReSharper disable once CppDFAUnreachableCode
+        else if(0 != comm_rank) return;
     }
     recorder_name << 'R' << get_tag() << '-' << to_name(original_type);
     file_name << recorder_name.str();
@@ -196,8 +195,6 @@ void Recorder::save(const shared_ptr<DomainBase>& D) {
         file.close();
 
         recorder_name << ".h5";
-        // Run the collective merge inline: recorders are saved in a deterministic order by
-        // the main thread, whereas detached async merges could race each other.
         combine(recorder_name.str());
     }
     else

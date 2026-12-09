@@ -41,12 +41,10 @@ int Step::initialize() {
         // LAPACK and SPIKE are for dense only
         if(SolverType::LAPACK == system_solver || SolverType::SPIKE == system_solver) {
 #ifdef SUANPAN_DISTRIBUTED
-            // Prefer a distributed sparse direct solver when one is available; the LIS
-            // fallback is iterative and can be orders of magnitude slower.
-#ifdef SUANPAN_MUMPS
-            system_solver = SolverType::MUMPS;
-#elif defined(SUANPAN_MKL)
+#ifdef SUANPAN_MKL
             system_solver = SolverType::PARDISO;
+#elif defined(SUANPAN_MUMPS)
+            system_solver = SolverType::MUMPS;
 #else
             system_solver = SolverType::SUPERLU;
 #endif

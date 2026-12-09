@@ -1141,9 +1141,6 @@ int Domain::initialize_material() {
     suanpan::set<unsigned> remove_list;
 
     remove_list.clear();
-    // Initialize sequentially: wrapper materials (e.g. Axisymmetric) copy and initialize
-    // other materials, so parallel initialization would let a copy observe a partially
-    // published source material.
     for(const auto& t_material : material_pond) {
         if(t_material.second->is_initialized() || !t_material.second->is_active()) continue;
 
@@ -1151,10 +1148,8 @@ int Domain::initialize_material() {
         if(SUANPAN_SUCCESS != t_material.second->initialize_base(shared_from_this()) || SUANPAN_SUCCESS != t_material.second->initialize(shared_from_this())) {
             disable_material(t_material.first);
             remove_list.insert(t_material.first);
-            continue;
         }
-
-        t_material.second->set_initialized(true);
+        else t_material.second->set_initialized(true);
     }
     for(const auto idx : remove_list) erase_material(idx);
     material_pond.update();
@@ -1166,8 +1161,6 @@ int Domain::initialize_section() {
     suanpan::set<unsigned> remove_list;
 
     remove_list.clear();
-    // Sections may reference materials and other sections, initialize in dependency-safe
-    // order instead of through the parallel for_all.
     for(const auto& t_section : section_pond) {
         if(t_section.second->is_initialized() || !t_section.second->is_active()) continue;
 
@@ -1175,10 +1168,8 @@ int Domain::initialize_section() {
         if(SUANPAN_SUCCESS != t_section.second->initialize_base(shared_from_this()) || SUANPAN_SUCCESS != t_section.second->initialize(shared_from_this())) {
             disable_section(t_section.first);
             remove_list.insert(t_section.first);
-            continue;
         }
-
-        t_section.second->set_initialized(true);
+        else t_section.second->set_initialized(true);
     }
     for(const auto idx : remove_list) erase_section(idx);
     section_pond.update();
@@ -1323,8 +1314,6 @@ int Domain::process_modifier() {
 
 void Domain::record() {
 #ifdef SUANPAN_DISTRIBUTED
-    // Recorders may issue MPI collectives. They must be called in the same order on
-    // every rank, so scheduling them in parallel would desynchronise the collectives.
     for(const auto& t_recorder : recorder_pond.get()) t_recorder->record(shared_from_this());
 #else
     suanpan::for_all(recorder_pond.get(), [&](const shared_ptr<Recorder>& t_recorder) { t_recorder->record(shared_from_this()); });

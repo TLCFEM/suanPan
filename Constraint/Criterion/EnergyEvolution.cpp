@@ -51,8 +51,6 @@ int EnergyEvolution::process(const shared_ptr<DomainBase>& D) {
     vec current_energy(static_cast<uword>(map.size()));
     vec state(static_cast<uword>(map.size()));
 
-    // Only the owner of an element has up-to-date energy. Non-owners contribute
-    // zero so that the reduced vectors describe the global model.
     suanpan::for_each(current_energy.n_elem, [&](const uword I) {
         if(!D->find<Element>(index[I])) {
             current_energy(I) = 0.;

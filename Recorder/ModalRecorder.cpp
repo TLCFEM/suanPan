@@ -103,7 +103,8 @@ void ModalRecorder::save(const shared_ptr<DomainBase>&) {
 
 #ifdef SUANPAN_HDF5
     std::ostringstream file_name;
-    // Modal data is global and identical on every rank, so only the root writes.
+    // ReSharper disable once CppIfCanBeReplacedByConstexprIf
+    // ReSharper disable once CppUnreachableCode
     if(comm_size > 1 && 0 != comm_rank) return;
     file_name << 'R' << get_tag() << "-Modal.h5";
 
