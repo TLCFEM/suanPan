@@ -47,8 +47,8 @@ if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
 endif ()
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
-include_directories(Include)
-include_directories(Include/fmt/include)
+include_directories(SYSTEM Include)
+include_directories(SYSTEM Include/fmt/include)
 
 message(STATUS "CMAKE_BUILD_TYPE: ${CMAKE_BUILD_TYPE}")
 
@@ -120,7 +120,7 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Darwin") # MAC PLATFORM
         set(COMPILER_IDENTIFIER "gcc-mac")
     elseif (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         set(COMPILER_IDENTIFIER "clang-mac")
-        include_directories(
+        include_directories(SYSTEM
                 "/usr/local/include"
                 "/usr/local/opt/llvm/include"
                 "/usr/local/opt/libomp/include"
@@ -202,7 +202,7 @@ if (SP_ENABLE_MKL)
         endif ()
         set(EZP_ENABLE_OPENMP ON)
         add_subdirectory(Include/ezp)
-        include_directories(Include/ezp/mpl)
+        include_directories(SYSTEM Include/ezp/mpl)
     endif ()
     find_package(MKL REQUIRED PATHS ${MKL_PATH} "/opt/intel/oneapi/mkl/latest" "C:/Program Files (x86)/Intel/oneAPI/mkl/latest")
     add_compile_definitions(SUANPAN_MKL)
@@ -236,7 +236,7 @@ if (SP_ENABLE_CUDA)
         if (MAGMA_HEADER MATCHES "MAGMA_HEADER-NOTFOUND")
             message(FATAL_ERROR "The MAGMA header <magma.h> is not found: ${MAGMA_PATH}.")
         endif ()
-        include_directories(${MAGMA_PATH}/include)
+        include_directories(SYSTEM ${MAGMA_PATH}/include)
         link_directories(${MAGMA_PATH}/lib)
         link_libraries(magma magma_sparse)
         add_compile_definitions(SUANPAN_MAGMA)
@@ -258,7 +258,7 @@ if (SP_ENABLE_HDF5)
     if (SP_ENABLE_VTK)
         string(REGEX REPLACE "/lib6?4?/cmake/vtk" "/include/vtk" VTK_INCLUDE ${VTK_DIR}) # on linux
         string(REGEX REPLACE "\\\\lib6?4?\\\\cmake\\\\vtk" "\\\\include\\\\vtk" VTK_INCLUDE ${VTK_INCLUDE}) # on windows
-        include_directories(${VTK_INCLUDE}/vtkhdf5 ${VTK_INCLUDE}/vtkhdf5/src)
+        include_directories(SYSTEM ${VTK_INCLUDE}/vtkhdf5 ${VTK_INCLUDE}/vtkhdf5/src)
         find_file(HDF5_HEADER NAMES hdf5.h PATHS ${VTK_INCLUDE}/vtkhdf5/src NO_DEFAULT_PATH)
         if (HDF5_HEADER MATCHES "HDF5_HEADER-NOTFOUND")
             message(FATAL_ERROR "The HDF5 header <hdf5.h> is not found.")
@@ -269,7 +269,7 @@ if (SP_ENABLE_HDF5)
         find_package(HDF5 REQUIRED COMPONENTS C)
         link_libraries(hdf5::hdf5)
     else ()
-        include_directories(Include/hdf5 Include/hdf5-${SP_EXTERNAL_LIB_PATH})
+        include_directories(SYSTEM Include/hdf5 Include/hdf5-${SP_EXTERNAL_LIB_PATH})
         if (COMPILER_IDENTIFIER MATCHES "vs")
             link_libraries(libhdf5 shlwapi)
         else ()
@@ -285,7 +285,7 @@ if (SP_BUILD_PARALLEL)
         find_package(TBB REQUIRED)
         link_libraries(TBB::tbb TBB::tbbmalloc TBB::tbbmalloc_proxy)
     else ()
-        include_directories(Include/tbb)
+        include_directories(SYSTEM Include/tbb)
         if (COMPILER_IDENTIFIER MATCHES "gcc-win")
             link_libraries(tbb12)
         else ()
@@ -294,7 +294,7 @@ if (SP_BUILD_PARALLEL)
         option(SP_ENABLE_TBB_ALLOC "Build with TBB's memory allocator." OFF)
         if (SP_ENABLE_TBB_ALLOC)
             add_compile_definitions(ARMA_USE_TBB_ALLOC) # for armadillo to use tbb allocator
-            include_directories(Include/tbb/oneapi) # because armadillo assumes oneapi be in the include path
+            include_directories(SYSTEM Include/tbb/oneapi) # because armadillo assumes oneapi be in the include path
             link_libraries(tbbmalloc tbbmalloc_proxy)
         endif ()
     endif ()
