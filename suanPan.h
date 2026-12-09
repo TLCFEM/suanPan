@@ -236,6 +236,24 @@ template<mpl_data_t T> auto& allreduce(const Mat<T>& object) {
     return object;
 }
 
+template<typename T> auto allgather(const std::vector<T>& object) {
+    std::vector<unsigned> counts(comm_size);
+    comm_world.allgather(static_cast<unsigned>(object.size()), counts.data());
+
+    mpl::contiguous_layouts<T> layouts;
+    mpl::displacements displacements(comm_size);
+    std::size_t total_size{0};
+    for(auto I{0}; I < comm_size; ++I) {
+        layouts.push_back(mpl::contiguous_layout<T>{counts[I]});
+        displacements[I] = static_cast<MPI_Aint>(total_size * sizeof(T));
+        total_size += counts[I];
+    }
+
+    std::vector<T> gathered(total_size);
+    comm_world.allgatherv(object.data(), mpl::contiguous_layout<T>{object.size()}, gathered.data(), layouts, displacements);
+    return gathered;
+}
+
 template<mpl_data_t T> auto& reduce(const Mat<T>& object) {
     comm_world.reduce(mpl::plus<T>(), 0, const_cast<T*>(object.memptr()), mpl::contiguous_layout<T>{object.n_elem});
     return object;
@@ -247,6 +265,8 @@ inline constexpr auto comm_size{1};
 template<typename T> auto bcast_from_root(T&& object) { return std::forward<T>(object); }
 
 template<typename T> auto allreduce(T&& object) { return std::forward<T>(object); }
+
+template<typename T> auto allgather(const std::vector<T>& object) { return object; }
 
 template<typename T> auto reduce(T&& object) { return std::forward<T>(object); }
 #endif

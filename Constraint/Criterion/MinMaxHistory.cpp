@@ -27,27 +27,39 @@ HistoryCriterion::HistoryCriterion(const unsigned T, const OutputType HT, const 
     , history_type(HT) {}
 
 int HistoryCriterion::process(const shared_ptr<DomainBase>& D) {
+    std::vector<unsigned> to_disable;
+
+    // Only the rank owning an element has up-to-date history for it. Evaluating
+    // remote elements can produce decisions that differ between ranks.
     if(indices.is_empty())
         suanpan::for_all(D->get_element_pool(), [&](const shared_ptr<Element>& t_element) {
+            if(!t_element->is_local) return;
             for(auto& I : t_element->record(history_type))
                 for(const auto J : I)
                     if(check(J)) {
-                        D->disable_element(t_element->get_tag());
+                        to_disable.emplace_back(t_element->get_tag());
                         return;
                     }
         });
     else
         suanpan::for_all(D->get_element_pool(), [&](const shared_ptr<Element>& t_element) {
+            if(!t_element->is_local) return;
             for(auto& I : t_element->record(history_type)) {
                 uword valid_count{0};
                 for(const auto J : indices)
                     if(J < I.size() && check(I(J))) valid_count += 1;
                 if(valid_count == accu(indices < I.size())) {
-                    D->disable_element(t_element->get_tag());
+                    to_disable.emplace_back(t_element->get_tag());
                     return;
                 }
             }
         });
+
+    // Gather the local decisions so every rank disables the same elements and
+    // restarts together.
+    to_disable = allgather(to_disable);
+
+    for(const auto tag : to_disable) D->disable_element(tag);
 
     return D->soft_restart();
 }
