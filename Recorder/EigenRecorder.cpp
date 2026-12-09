@@ -51,9 +51,8 @@ void EigenRecorder::save(const shared_ptr<DomainBase>&) {
 
 #ifdef SUANPAN_HDF5
     std::ostringstream file_name;
-    // ReSharper disable once CppIfCanBeReplacedByConstexprIf
-    // ReSharper disable once CppUnreachableCode
-    if(comm_size > 1) file_name << 'P' << comm_rank << '-';
+    // Eigenvalues and eigenvectors are gathered on every rank, so only the root writes.
+    if(comm_size > 1 && 0 != comm_rank) return;
     file_name << "Eigenvalue.h5";
 
     suanpan::hdf5::File file(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);

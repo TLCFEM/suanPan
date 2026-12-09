@@ -39,7 +39,21 @@ int Step::initialize() {
 
     if(sparse_mat) {
         // LAPACK and SPIKE are for dense only
-        if(SolverType::LAPACK == system_solver || SolverType::SPIKE == system_solver) system_solver = SolverType::SUPERLU;
+        if(SolverType::LAPACK == system_solver || SolverType::SPIKE == system_solver) {
+#ifdef SUANPAN_DISTRIBUTED
+            // Prefer a distributed sparse direct solver when one is available; the LIS
+            // fallback is iterative and can be orders of magnitude slower.
+#ifdef SUANPAN_MUMPS
+            system_solver = SolverType::MUMPS;
+#elif defined(SUANPAN_MKL)
+            system_solver = SolverType::PARDISO;
+#else
+            system_solver = SolverType::SUPERLU;
+#endif
+#else
+            system_solver = SolverType::SUPERLU;
+#endif
+        }
     }
     else if(!symm_mat && band_mat) {
         // only LAPACK, SPIKE and CUDA are supported
