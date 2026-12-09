@@ -310,9 +310,10 @@ namespace suanpan {
 #endif
     }
 
-    inline unsigned atomic_load(const unsigned& target) noexcept {
+    inline unsigned atomic_load(unsigned& target) noexcept {
 #if defined(__cpp_lib_atomic_ref) && __cpp_lib_atomic_ref >= 201806L
-        return std::atomic_ref<const unsigned>(target).load(std::memory_order_relaxed);
+        // std::atomic_ref<const T> is ill-formed, the standard requires a non-const T.
+        return std::atomic_ref<unsigned>(target).load(std::memory_order_relaxed);
 #elif defined(__GNUC__) || defined(__clang__)
         return __atomic_load_n(&target, __ATOMIC_RELAXED);
 #else

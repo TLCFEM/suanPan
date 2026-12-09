@@ -39,6 +39,7 @@
 
 #pragma once
 
+#include <array>
 #include <mkl_rci.h>
 #include <suanPan.h>
 
