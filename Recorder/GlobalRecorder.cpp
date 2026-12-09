@@ -31,23 +31,27 @@ void GlobalRecorder::assemble_matrix(const mat& local, const uvec& encoding, mat
 void GlobalRecorder::record_impl(const shared_ptr<DomainBase>& D) {
     if(OutputType::KE == variable_type) {
         auto kinetic_energy = 0.;
-        for(auto& I : D->get_pool<Element>()) kinetic_energy += I->get_kinetic_energy();
-        insert({{kinetic_energy, D->get_factory()->get_kinetic_energy()}}, 0);
+        for(auto& I : D->get_pool<Element>())
+            if(I->is_local) kinetic_energy += I->get_kinetic_energy();
+        insert({{allreduce(kinetic_energy), D->get_factory()->get_kinetic_energy()}}, 0);
     }
     else if(OutputType::VE == variable_type) {
         auto viscous_energy = 0.;
-        for(auto& I : D->get_pool<Element>()) viscous_energy += I->get_viscous_energy();
-        insert({{viscous_energy, D->get_factory()->get_viscous_energy()}}, 0);
+        for(auto& I : D->get_pool<Element>())
+            if(I->is_local) viscous_energy += I->get_viscous_energy();
+        insert({{allreduce(viscous_energy), D->get_factory()->get_viscous_energy()}}, 0);
     }
     else if(OutputType::NVE == variable_type) {
         auto nonviscous_energy = 0.;
-        for(auto& I : D->get_pool<Element>()) nonviscous_energy += I->get_nonviscous_energy();
-        insert({{nonviscous_energy, D->get_factory()->get_nonviscous_energy()}}, 0);
+        for(auto& I : D->get_pool<Element>())
+            if(I->is_local) nonviscous_energy += I->get_nonviscous_energy();
+        insert({{allreduce(nonviscous_energy), D->get_factory()->get_nonviscous_energy()}}, 0);
     }
     else if(OutputType::SE == variable_type) {
         auto strain_energy = 0.;
-        for(auto& I : D->get_pool<Element>()) strain_energy += I->get_strain_energy();
-        insert({{strain_energy, D->get_factory()->get_strain_energy()}}, 0);
+        for(auto& I : D->get_pool<Element>())
+            if(I->is_local) strain_energy += I->get_strain_energy();
+        insert({{allreduce(strain_energy), D->get_factory()->get_strain_energy()}}, 0);
     }
     else return;
 
@@ -65,15 +69,18 @@ void GlobalStiffnessRecorder::record_impl(const shared_ptr<DomainBase>& D) {
     vec stiffness(S * S, fill::zeros);
 
     auto& C = D->get_color_map();
-    if(mat g_stiffness(stiffness.memptr(), S, S, false, true); C.empty())
-        for(const auto& I : D->get_element_pool()) assemble_matrix(I->get_current_stiffness(), I->get_dof_encoding(), g_stiffness);
+    if(mat g_stiffness(stiffness.memptr(), S, S, false, true); C.empty()) {
+        for(const auto& I : D->get_element_pool())
+            if(I->is_local) assemble_matrix(I->get_current_stiffness(), I->get_dof_encoding(), g_stiffness);
+    }
     else
         std::ranges::for_each(C, [&](const std::vector<unsigned>& color) {
             suanpan::for_all(color, [&](const unsigned tag) {
-                const auto& I = D->get<Element>(tag);
-                assemble_matrix(I->get_current_stiffness(), I->get_dof_encoding(), g_stiffness);
+                if(const auto& I = D->get<Element>(tag); I->is_local) assemble_matrix(I->get_current_stiffness(), I->get_dof_encoding(), g_stiffness);
             });
         });
+
+    allreduce(stiffness);
 
     insert({stiffness}, 0);
 
@@ -91,15 +98,18 @@ void GlobalMassRecorder::record_impl(const shared_ptr<DomainBase>& D) {
     vec mass(S * S, fill::zeros);
 
     auto& C = D->get_color_map();
-    if(mat g_mass(mass.memptr(), S, S, false, true); C.empty())
-        for(const auto& I : D->get_element_pool()) assemble_matrix(I->get_current_mass(), I->get_dof_encoding(), g_mass);
+    if(mat g_mass(mass.memptr(), S, S, false, true); C.empty()) {
+        for(const auto& I : D->get_element_pool())
+            if(I->is_local) assemble_matrix(I->get_current_mass(), I->get_dof_encoding(), g_mass);
+    }
     else
         std::ranges::for_each(C, [&](const std::vector<unsigned>& color) {
             suanpan::for_all(color, [&](const unsigned tag) {
-                const auto& I = D->get<Element>(tag);
-                assemble_matrix(I->get_current_mass(), I->get_dof_encoding(), g_mass);
+                if(const auto& I = D->get<Element>(tag); I->is_local) assemble_matrix(I->get_current_mass(), I->get_dof_encoding(), g_mass);
             });
         });
+
+    allreduce(mass);
 
     insert({mass}, 0);
 
