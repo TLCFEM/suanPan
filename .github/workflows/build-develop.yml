@@ -228,7 +228,7 @@ jobs:
           -DSP_ENABLE_MKL=ON \
           -DSP_ENABLE_MPI=ON \
           -DSP_ENABLE_SHARED_MKL=OFF \
-          -DSP_ENABLE_VTK=ON \
+          -DSP_ENABLE_VTK=OFF \
           -DVTK_PATH=/home/runner/work/suanPan/suanPan/lib/cmake/vtk-9.7/
           cmake --build build --target install --config RelWithDebInfo -j $(nproc)
           cmake --build build --target package
