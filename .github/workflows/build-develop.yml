@@ -121,7 +121,7 @@ jobs:
         run: |
           export LD_LIBRARY_PATH=/home/runner/work/suanPan/suanPan/build/dist/lib
           cd build
-          bash ../Script/Coverage.sh .
+          bash ../Script/Coverage.sh . --concurrent-tests
           # fastcov replaces lcov --capture/--remove: it fans gcov out over all
           # available cores instead of processing .gcda files serially.
           wget -q -O "$RUNNER_TEMP/fastcov.py" https://raw.githubusercontent.com/RPGillespie6/fastcov/refs/heads/master/fastcov.py

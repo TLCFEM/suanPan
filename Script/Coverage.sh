@@ -7,14 +7,16 @@
 # Example, smoke-command, and test-suite failures are all reported and make
 # the script exit with a nonzero status.
 #
-# Usage: ./Coverage.sh <build_folder> [--no-tests] [--mpi RANKS] [--timeout SECONDS]
-#   build_folder:      Directory containing the compiled suanPan binary
-#   --no-tests:        Skip the Catch2 test suite (useful for MPI builds)
-#   --mpi RANKS:       Launch every suanPan invocation through mpiexec/mpirun
-#                      with RANKS processes, e.g. --mpi 2
-#   --timeout SECONDS: Kill an example after SECONDS (default: 300)
+# Usage: ./Coverage.sh <build_folder> [--no-tests] [--concurrent-tests] [--mpi RANKS] [--timeout SECONDS]
+#   build_folder:       Directory containing the compiled suanPan binary
+#   --no-tests:         Skip the Catch2 test suite (useful for MPI builds)
+#   --concurrent-tests: Run the Catch2 test suite alongside the examples
+#   --mpi RANKS:        Launch every suanPan invocation through mpiexec/mpirun
+#                       with RANKS processes, e.g. --mpi 2
+#   --timeout SECONDS:  Kill an example after SECONDS (default: 300)
 #
 # Example: ./Coverage.sh ./build
+#          ./Coverage.sh ./build --concurrent-tests
 #          ./Coverage.sh ./build-mpi --no-tests --mpi 2
 # -----------------------------------------------------------------------------
 set -uo pipefail
@@ -24,7 +26,7 @@ set -uo pipefail
 export OMP_WAIT_POLICY
 
 usage() {
-  echo "Usage: $0 <build_folder> [--no-tests] [--mpi RANKS] [--timeout SECONDS]"
+  echo "Usage: $0 <build_folder> [--no-tests] [--concurrent-tests] [--mpi RANKS] [--timeout SECONDS]"
 }
 
 if [ $# -eq 0 ]; then
@@ -36,37 +38,45 @@ BUILD_FOLDER=$1
 shift
 
 RUN_TESTS=1
+CONCURRENT_TESTS=0
 MPI_RANKS=0
 EXAMPLE_TIMEOUT=300
 while [ $# -gt 0 ]; do
   case "$1" in
-    --no-tests) RUN_TESTS=0 ;;
-    --mpi)
-      shift
-      if [ $# -eq 0 ] || ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
-        echo "--mpi requires a positive number of ranks." >&2
-        usage >&2
-        exit 1
-      fi
-      MPI_RANKS=$1
-      ;;
-    --timeout)
-      shift
-      if [ $# -eq 0 ] || ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
-        echo "--timeout requires a positive number of seconds." >&2
-        usage >&2
-        exit 1
-      fi
-      EXAMPLE_TIMEOUT=$1
-      ;;
-    *)
-      echo "Unknown option: $1" >&2
+  --no-tests) RUN_TESTS=0 ;;
+  --concurrent-tests) CONCURRENT_TESTS=1 ;;
+  --mpi)
+    shift
+    if [ $# -eq 0 ] || ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
+      echo "--mpi requires a positive number of ranks." >&2
       usage >&2
       exit 1
-      ;;
+    fi
+    MPI_RANKS=$1
+    ;;
+  --timeout)
+    shift
+    if [ $# -eq 0 ] || ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
+      echo "--timeout requires a positive number of seconds." >&2
+      usage >&2
+      exit 1
+    fi
+    EXAMPLE_TIMEOUT=$1
+    ;;
+  *)
+    echo "Unknown option: $1" >&2
+    usage >&2
+    exit 1
+    ;;
   esac
   shift
 done
+
+if [ "$RUN_TESTS" -eq 0 ] && [ "$CONCURRENT_TESTS" -eq 1 ]; then
+  echo "--concurrent-tests cannot be used together with --no-tests." >&2
+  usage >&2
+  exit 1
+fi
 
 cd "$BUILD_FOLDER" || exit 1
 
@@ -110,8 +120,17 @@ declare -A timings
 
 ROOTDIR=$(pwd)
 TIME_TMP="$ROOTDIR/.coverage_time"
+TEST_LOG="$ROOTDIR/Results/tests.log"
+TEST_PID=""
 mkdir -p Results
-trap 'rm -f "$TIME_TMP"' EXIT
+cleanup() {
+  rm -f "$TIME_TMP"
+  if [ -n "$TEST_PID" ]; then
+    kill "$TEST_PID" 2>/dev/null || true
+    wait "$TEST_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
 
 # Distributed builds need more than one rank to exercise the MPI code paths.
 # The launcher is only used when explicitly requested with --mpi RANKS.
@@ -160,6 +179,41 @@ run_timed() {
   fi
 }
 
+# Starts the Catch2 suite in the background so it overlaps with the examples.
+start_tests() {
+  echo -e "\nRunning Catch2 test suite concurrently with examples (output saved to Results/tests.log) ..."
+  "${SUANPAN_CMD[@]}" -ct >"$TEST_LOG" 2>&1 &
+  TEST_PID=$!
+}
+
+# Collects the background test suite and reports its result.
+wait_for_tests() {
+  if wait "$TEST_PID"; then
+    tail -n 3 "$TEST_LOG"
+  else
+    test_failures=1
+    echo "Catch2 test suite failed; tail of Results/tests.log:" >&2
+    tail -n 40 "$TEST_LOG" >&2
+  fi
+  TEST_PID=""
+}
+
+# Runs the Catch2 suite after the examples instead of alongside them.
+run_tests_sequential() {
+  echo -e "\nRunning Catch2 test suite (output saved to Results/tests.log) ..."
+  if "${SUANPAN_CMD[@]}" -ct >"$TEST_LOG" 2>&1; then
+    tail -n 3 "$TEST_LOG"
+  else
+    test_failures=1
+    echo "Catch2 test suite failed; tail of Results/tests.log:" >&2
+    tail -n 40 "$TEST_LOG" >&2
+  fi
+}
+
+if [ "$RUN_TESTS" -eq 1 ] && [ "$CONCURRENT_TESTS" -eq 1 ]; then
+  start_tests
+fi
+
 example_failures=0
 for file in "${files[@]}"; do
   echo "Processing $file ..."
@@ -203,16 +257,13 @@ done
 
 test_failures=0
 if [ "$RUN_TESTS" -eq 1 ]; then
-  echo -e "\nRunning Catch2 test suite (output saved to Results/tests.log) ..."
-  if "${SUANPAN_CMD[@]}" -ct >"$ROOTDIR/Results/tests.log" 2>&1; then
-    tail -n 3 "$ROOTDIR/Results/tests.log"
+  if [ "$CONCURRENT_TESTS" -eq 1 ]; then
+    wait_for_tests
   else
-    test_failures=1
-    echo "Catch2 test suite failed; tail of Results/tests.log:" >&2
-    tail -n 40 "$ROOTDIR/Results/tests.log" >&2
+    run_tests_sequential
   fi
 
-  rm -rf "$ROOTDIR/Results/tests.log"
+  rm -f "$TEST_LOG"
 else
   echo -e "\nSkipping Catch2 test suite."
 fi
