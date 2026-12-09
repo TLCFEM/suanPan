@@ -102,7 +102,9 @@ else
   echo "Cannot find timeout; examples run without a time limit." >&2
 fi
 
-mapfile -t files < <(find ../Example -name "*.supan" | grep -v "Misc")
+# Example/Other/Example.supan is a benchmark that needs minutes even on one rank;
+# it is not a correctness check and would dominate the timing summary.
+mapfile -t files < <(find ../Example -name "*.supan" | grep -v "Misc" | grep -v "/Other/Example.supan")
 
 declare -A timings
 

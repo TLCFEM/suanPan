@@ -93,6 +93,17 @@ Three complete sweeps of every example except `Example/Misc` and the
 The sweeps used an idle-output watchdog (10 s without output = hang) and a hard
 120 s cap, so stalled examples would be reported instead of blocking the run.
 
+The official launcher also passes:
+
+```bash
+cd build-mpi
+bash ../Script/Coverage.sh . --no-tests --mpi 2 --timeout 60
+```
+
+All 368 non-benchmark examples and all CLI smoke commands finish successfully.
+`Script/Coverage.sh` now skips `Example/Other/Example.supan` because it is a
+benchmark that needs minutes even on one rank.
+
 Targeted stress on the previously failing candidates:
 
 - `Example/Element/CAX4.supan`: 40 consecutive 2-rank runs, no crash.
@@ -118,7 +129,6 @@ Expected/non-blocking output seen while sweeping:
   names that do not exist in the parser; unrelated to MPI.
 - External `ModuleBundle` examples fail to load their `.so` files unless
   `SP_BUILD_DLL_EXAMPLE=ON`; unrelated to MPI.
-- `Example/Other/Example.supan` is a benchmark; skip it when timing examples.
 
 ## Remaining tasks
 
@@ -128,5 +138,3 @@ Expected/non-blocking output seen while sweeping:
       example exercises it yet.
 - [ ] The 2-rank banded/ScaLAPACK path is still slower than one rank on small
       models (`DC3D4.supan`); profile the communication if it becomes important.
-- [ ] `Example/Other/Example.supan` is a benchmark and is excluded from the timed
-      sweeps above.
