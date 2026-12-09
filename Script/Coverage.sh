@@ -11,6 +11,8 @@
 #   build_folder: Directory containing the compiled suanPan binary
 #   --no-tests:   Skip the Catch2 test suite (useful for MPI builds)
 #
+# MPI builds are detected from CMakeCache.txt and run with two ranks.
+#
 # Example: ./Coverage.sh ./build
 # -----------------------------------------------------------------------------
 set -uo pipefail
@@ -68,6 +70,23 @@ TIME_TMP="$ROOTDIR/.coverage_time"
 mkdir -p Results
 trap 'rm -f "$TIME_TMP"' EXIT
 
+# Distributed builds need more than one rank to exercise the MPI code paths.
+# Without a launcher every run reports a single-process MPI environment.
+MPI_RANKS=2
+SUANPAN_CMD=("$ROOTDIR/suanPan")
+if [ -f CMakeCache.txt ] && grep -Eq '^SP_ENABLE_MPI:BOOL=(ON|TRUE|YES|1)$' CMakeCache.txt; then
+  MPIEXEC=$(sed -n 's/^MPIEXEC_EXECUTABLE:FILEPATH=//p' CMakeCache.txt | head -n 1)
+  if [ -z "$MPIEXEC" ] || [ ! -x "$MPIEXEC" ]; then
+    MPIEXEC=$(type -P mpirun || type -P mpiexec || true)
+  fi
+  if [ -z "$MPIEXEC" ]; then
+    echo "MPI build detected, but no mpirun or mpiexec was found." >&2
+    exit 1
+  fi
+  SUANPAN_CMD=("$MPIEXEC" -n "$MPI_RANKS" "$ROOTDIR/suanPan")
+  echo "MPI build detected; running with $MPI_RANKS ranks via $MPIEXEC."
+fi
+
 LAST_STATUS=0
 LAST_ELAPSED="n/a"
 
@@ -107,7 +126,7 @@ for file in "${files[@]}"; do
   cd "$(dirname "$FILEPATH")" || exit 1
 
   # Truncate rather than append so repeated runs do not duplicate output.
-  run_timed "$ROOTDIR/Results/$FILEBASE" "$ROOTDIR/suanPan" -nc -f "$FILEBASE"
+  run_timed "$ROOTDIR/Results/$FILEBASE" "${SUANPAN_CMD[@]}" -nc -f "$FILEBASE"
 
   if [ "$LAST_STATUS" -ne 0 ]; then
     echo "Error processing $file (exit code $LAST_STATUS)." >&2
@@ -132,7 +151,7 @@ done
 smoke_failures=0
 for args in "-t" "-vb -t" "-nc -vb -t" "-nc -vb -np -t" "-v"; do
   # shellcheck disable=SC2086
-  if ! ./suanPan $args >/dev/null 2>&1; then
+  if ! "${SUANPAN_CMD[@]}" $args >/dev/null 2>&1; then
     echo "Smoke command failed: suanPan $args" >&2
     smoke_failures=$((smoke_failures + 1))
   fi
@@ -141,7 +160,7 @@ done
 test_failures=0
 if [ "$RUN_TESTS" -eq 1 ]; then
   echo -e "\nRunning Catch2 test suite (output saved to Results/tests.log) ..."
-  if ./suanPan -ct >"$ROOTDIR/Results/tests.log" 2>&1; then
+  if "${SUANPAN_CMD[@]}" -ct >"$ROOTDIR/Results/tests.log" 2>&1; then
     tail -n 3 "$ROOTDIR/Results/tests.log"
   else
     test_failures=1
