@@ -58,13 +58,9 @@ int EnergyEvolution::process(const shared_ptr<DomainBase>& D) {
             current_energy(I) = 0.;
             state(I) = -1.; // not defined
         }
-        else if(auto& t_element = D->get<Element>(index[I]); !t_element->is_local) {
+        else if(auto& t_element = D->get<Element>(index[I]); !t_element->is_local || !t_element->is_active()) {
             current_energy(I) = 0.;
-            state(I) = 0.; // contributed by the owner only
-        }
-        else if(!t_element->is_active()) {
-            current_energy(I) = 0.;
-            state(I) = 0.; // disabled
+            state(I) = 0.; // owned by another rank or disabled
         }
         else {
             current_energy(I) = get_energy(t_element.get()) / t_element->get_characteristic_length();
