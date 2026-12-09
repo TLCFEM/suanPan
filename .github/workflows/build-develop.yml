@@ -248,7 +248,7 @@ jobs:
           source /opt/intel/oneapi/setvars.sh
           export LD_LIBRARY_PATH="/home/runner/work/suanPan/suanPan/build/dist/lib:${LD_LIBRARY_PATH:-}"
           cd build
-          bash ../Script/Coverage.sh . --no-tests
+          bash ../Script/Coverage.sh . --no-tests --mpi 2
           # fastcov replaces lcov --capture/--remove: it fans gcov out over all
           # available cores instead of processing .gcda files serially.
           wget -q -O "$RUNNER_TEMP/fastcov.py" https://raw.githubusercontent.com/RPGillespie6/fastcov/refs/heads/master/fastcov.py

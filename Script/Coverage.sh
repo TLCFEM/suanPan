@@ -7,34 +7,53 @@
 # Example, smoke-command, and test-suite failures are all reported and make
 # the script exit with a nonzero status.
 #
-# Usage: ./Coverage.sh <build_folder> [--no-tests]
+# Usage: ./Coverage.sh <build_folder> [--no-tests] [--mpi RANKS]
 #   build_folder: Directory containing the compiled suanPan binary
 #   --no-tests:   Skip the Catch2 test suite (useful for MPI builds)
-#
-# MPI builds are detected from CMakeCache.txt and run with two ranks.
+#   --mpi RANKS:  Launch every suanPan invocation through mpiexec/mpirun
+#                 with RANKS processes, e.g. --mpi 2
 #
 # Example: ./Coverage.sh ./build
+#          ./Coverage.sh ./build-mpi --no-tests --mpi 2
 # -----------------------------------------------------------------------------
 set -uo pipefail
 
+usage() {
+  echo "Usage: $0 <build_folder> [--no-tests] [--mpi RANKS]"
+}
+
 if [ $# -eq 0 ]; then
-  echo "Usage: $0 <build_folder> [--no-tests]"
+  usage
   exit 1
 fi
 
+BUILD_FOLDER=$1
+shift
+
 RUN_TESTS=1
-for arg in "${@:2}"; do
-  case "$arg" in
+MPI_RANKS=0
+while [ $# -gt 0 ]; do
+  case "$1" in
     --no-tests) RUN_TESTS=0 ;;
+    --mpi)
+      shift
+      if [ $# -eq 0 ] || ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
+        echo "--mpi requires a positive number of ranks." >&2
+        usage >&2
+        exit 1
+      fi
+      MPI_RANKS=$1
+      ;;
     *)
-      echo "Unknown option: $arg" >&2
-      echo "Usage: $0 <build_folder> [--no-tests]" >&2
+      echo "Unknown option: $1" >&2
+      usage >&2
       exit 1
       ;;
   esac
+  shift
 done
 
-cd "$1" || exit 1
+cd "$BUILD_FOLDER" || exit 1
 
 if [ ! -f "suanPan" ]; then
   echo "This script must be executed in the folder contains suanPan."
@@ -71,20 +90,16 @@ mkdir -p Results
 trap 'rm -f "$TIME_TMP"' EXIT
 
 # Distributed builds need more than one rank to exercise the MPI code paths.
-# Without a launcher every run reports a single-process MPI environment.
-MPI_RANKS=2
+# The launcher is only used when explicitly requested with --mpi RANKS.
 SUANPAN_CMD=("$ROOTDIR/suanPan")
-if [ -f CMakeCache.txt ] && grep -Eq '^SP_ENABLE_MPI:BOOL=(ON|TRUE|YES|1)$' CMakeCache.txt; then
-  MPIEXEC=$(sed -n 's/^MPIEXEC_EXECUTABLE:FILEPATH=//p' CMakeCache.txt | head -n 1)
-  if [ -z "$MPIEXEC" ] || [ ! -x "$MPIEXEC" ]; then
-    MPIEXEC=$(type -P mpirun || type -P mpiexec || true)
-  fi
+if [ "$MPI_RANKS" -gt 0 ]; then
+  MPIEXEC=$(type -P mpiexec || type -P mpirun || true)
   if [ -z "$MPIEXEC" ]; then
-    echo "MPI build detected, but no mpirun or mpiexec was found." >&2
+    echo "Cannot find mpiexec or mpirun for --mpi $MPI_RANKS." >&2
     exit 1
   fi
   SUANPAN_CMD=("$MPIEXEC" -n "$MPI_RANKS" "$ROOTDIR/suanPan")
-  echo "MPI build detected; running with $MPI_RANKS ranks via $MPIEXEC."
+  echo "Running with $MPI_RANKS MPI ranks via $MPIEXEC."
 fi
 
 LAST_STATUS=0
