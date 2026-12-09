@@ -299,9 +299,9 @@ namespace suanpan {
         return pattern;
     }
 
-    inline unsigned atomic_increment(unsigned& target) noexcept {
+    template<typename T> T atomic_increment(T& target) noexcept {
 #if defined(__cpp_lib_atomic_ref) && __cpp_lib_atomic_ref >= 201806L
-        return std::atomic_ref<unsigned>(target).fetch_add(1, std::memory_order_relaxed);
+        return std::atomic_ref<T>(target).fetch_add(1, std::memory_order_relaxed);
 #elif defined(__GNUC__) || defined(__clang__)
         return __atomic_fetch_add(&target, 1, __ATOMIC_RELAXED);
 #else
@@ -310,10 +310,9 @@ namespace suanpan {
 #endif
     }
 
-    inline unsigned atomic_load(unsigned& target) noexcept {
+    template<typename T> T atomic_load(T& target) noexcept {
 #if defined(__cpp_lib_atomic_ref) && __cpp_lib_atomic_ref >= 201806L
-        // std::atomic_ref<const T> is ill-formed, the standard requires a non-const T.
-        return std::atomic_ref<unsigned>(target).load(std::memory_order_relaxed);
+        return std::atomic_ref<T>(target).load(std::memory_order_relaxed);
 #elif defined(__GNUC__) || defined(__clang__)
         return __atomic_load_n(&target, __ATOMIC_RELAXED);
 #else
