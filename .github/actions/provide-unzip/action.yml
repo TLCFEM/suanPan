@@ -1,0 +1,27 @@
+name: Provide unzip
+description: Provide an `unzip` command on Windows runners, where Git for Windows no longer ships one.
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Windows'
+      name: Add unzip shim
+      run: |
+        if command -v unzip > /dev/null 2>&1; then
+          echo 'unzip is already available'
+          exit 0
+        fi
+        shim_dir="$(cygpath -u "$RUNNER_TEMP")/unzip-shim"
+        mkdir -p "$shim_dir"
+        cat > "$shim_dir/unzip" <<'EOF'
+        #!/bin/sh
+        archive=$1
+        shift
+        destination=.
+        if [ "${1:-}" = "-d" ]; then
+          destination=$2
+        fi
+        exec /c/Windows/System32/tar.exe -xf "$archive" -C "$destination"
+        EOF
+        chmod +x "$shim_dir/unzip"
+        cygpath -w "$shim_dir" >> "$GITHUB_PATH"
+      shell: bash
