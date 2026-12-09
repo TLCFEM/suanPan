@@ -32,6 +32,7 @@ void FrameRecorder::record_impl([[maybe_unused]] const shared_ptr<DomainBase>& D
     auto group = file.create_group(group_name.str());
 
     for(auto& I : D->get_element_pool()) {
+        if(!I->is_local) continue;
         if(const auto data = normalise_size(I->record(variable_type)); !data.empty()) {
             mat data_to_write(data[0].n_elem, static_cast<uword>(data.size()));
 
@@ -48,11 +49,21 @@ FrameRecorder::FrameRecorder(const unsigned T, const OutputType L, const unsigne
     : Recorder(T, {}, L, I, true) {
 #ifdef SUANPAN_HDF5
     std::ostringstream file_name;
+    // ReSharper disable once CppIfCanBeReplacedByConstexprIf
+    // ReSharper disable once CppUnreachableCode
+    if(comm_size > 1) file_name << 'P' << comm_rank << '-';
     file_name << 'R' << get_tag() << '-' << to_name(original_type) << ".h5";
     file = suanpan::hdf5::File(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);
 #endif
 }
 
-void FrameRecorder::save(const shared_ptr<DomainBase>&) {}
+void FrameRecorder::save(const shared_ptr<DomainBase>&) {
+#ifdef SUANPAN_HDF5
+    file.close();
+    std::ostringstream recorder_name;
+    recorder_name << 'R' << get_tag() << '-' << to_name(original_type) << ".h5";
+    combine(recorder_name.str());
+#endif
+}
 
 void FrameRecorder::print() { suanpan_info("A frame recorder.\n"); }

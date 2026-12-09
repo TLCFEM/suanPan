@@ -7,19 +7,68 @@
 # Example, smoke-command, and test-suite failures are all reported and make
 # the script exit with a nonzero status.
 #
-# Usage: ./Coverage.sh <build_folder>
-#   build_folder: Directory containing the compiled suanPan binary
+# Usage: ./Coverage.sh <build_folder> [--no-tests] [--mpi RANKS] [--timeout SECONDS]
+#   build_folder:      Directory containing the compiled suanPan binary
+#   --no-tests:        Skip the Catch2 test suite (useful for MPI builds)
+#   --mpi RANKS:       Launch every suanPan invocation through mpiexec/mpirun
+#                      with RANKS processes, e.g. --mpi 2
+#   --timeout SECONDS: Kill an example after SECONDS (default: 300)
 #
 # Example: ./Coverage.sh ./build
+#          ./Coverage.sh ./build-mpi --no-tests --mpi 2
 # -----------------------------------------------------------------------------
 set -uo pipefail
 
+# Passive waiting avoids OpenMP worker threads spinning while MPI ranks wait.
+: "${OMP_WAIT_POLICY:=PASSIVE}"
+export OMP_WAIT_POLICY
+
+usage() {
+  echo "Usage: $0 <build_folder> [--no-tests] [--mpi RANKS] [--timeout SECONDS]"
+}
+
 if [ $# -eq 0 ]; then
-  echo "Usage: $0 <build_folder>"
+  usage
   exit 1
 fi
 
-cd "$1" || exit 1
+BUILD_FOLDER=$1
+shift
+
+RUN_TESTS=1
+MPI_RANKS=0
+EXAMPLE_TIMEOUT=300
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-tests) RUN_TESTS=0 ;;
+    --mpi)
+      shift
+      if [ $# -eq 0 ] || ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
+        echo "--mpi requires a positive number of ranks." >&2
+        usage >&2
+        exit 1
+      fi
+      MPI_RANKS=$1
+      ;;
+    --timeout)
+      shift
+      if [ $# -eq 0 ] || ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
+        echo "--timeout requires a positive number of seconds." >&2
+        usage >&2
+        exit 1
+      fi
+      EXAMPLE_TIMEOUT=$1
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+cd "$BUILD_FOLDER" || exit 1
 
 if [ ! -f "suanPan" ]; then
   echo "This script must be executed in the folder contains suanPan."
@@ -46,7 +95,16 @@ find_time_binary() {
 
 TIME_BIN=$(find_time_binary) || TIME_BIN=""
 
-mapfile -t files < <(find ../Example -name "*.supan" | grep -v "Misc")
+TIMEOUT_CMD=()
+if TIMEOUT_BIN=$(type -P timeout 2>/dev/null); then
+  TIMEOUT_CMD=("$TIMEOUT_BIN" --signal=TERM --kill-after=5s "$EXAMPLE_TIMEOUT")
+else
+  echo "Cannot find timeout; examples run without a time limit." >&2
+fi
+
+# Example/Other/Example.supan is a benchmark that needs minutes even on one rank;
+# it is not a correctness check and would dominate the timing summary.
+mapfile -t files < <(find ../Example -name "*.supan" | grep -v "Misc" | grep -v "/Other/Example.supan")
 
 declare -A timings
 
@@ -54,6 +112,24 @@ ROOTDIR=$(pwd)
 TIME_TMP="$ROOTDIR/.coverage_time"
 mkdir -p Results
 trap 'rm -f "$TIME_TMP"' EXIT
+
+# Distributed builds need more than one rank to exercise the MPI code paths.
+# The launcher is only used when explicitly requested with --mpi RANKS.
+SUANPAN_CMD=("$ROOTDIR/suanPan")
+if [ "$MPI_RANKS" -gt 0 ]; then
+  MPIEXEC=$(type -P mpiexec || type -P mpirun || true)
+  if [ -z "$MPIEXEC" ]; then
+    echo "Cannot find mpiexec or mpirun for --mpi $MPI_RANKS." >&2
+    exit 1
+  fi
+  SUANPAN_CMD=("$MPIEXEC" -n "$MPI_RANKS" "$ROOTDIR/suanPan")
+  # Multiple ranks each starting a full set of BLAS/OpenMP threads oversubscribe
+  # the machine and distort timings, so default to one thread per rank.
+  if [ "$MPI_RANKS" -gt 1 ] && [ -z "${OMP_NUM_THREADS:-}" ]; then
+    export OMP_NUM_THREADS=1
+  fi
+  echo "Running with $MPI_RANKS MPI ranks via $MPIEXEC (OMP_NUM_THREADS=${OMP_NUM_THREADS:-default})."
+fi
 
 LAST_STATUS=0
 LAST_ELAPSED="n/a"
@@ -94,7 +170,7 @@ for file in "${files[@]}"; do
   cd "$(dirname "$FILEPATH")" || exit 1
 
   # Truncate rather than append so repeated runs do not duplicate output.
-  run_timed "$ROOTDIR/Results/$FILEBASE" "$ROOTDIR/suanPan" -nc -f "$FILEBASE"
+  run_timed "$ROOTDIR/Results/$FILEBASE" "${TIMEOUT_CMD[@]}" "${SUANPAN_CMD[@]}" -nc -f "$FILEBASE"
 
   if [ "$LAST_STATUS" -ne 0 ]; then
     echo "Error processing $file (exit code $LAST_STATUS)." >&2
@@ -119,23 +195,27 @@ done
 smoke_failures=0
 for args in "-t" "-vb -t" "-nc -vb -t" "-nc -vb -np -t" "-v"; do
   # shellcheck disable=SC2086
-  if ! ./suanPan $args >/dev/null 2>&1; then
+  if ! "${TIMEOUT_CMD[@]}" "${SUANPAN_CMD[@]}" $args >/dev/null 2>&1; then
     echo "Smoke command failed: suanPan $args" >&2
     smoke_failures=$((smoke_failures + 1))
   fi
 done
 
 test_failures=0
-echo -e "\nRunning Catch2 test suite (output saved to Results/tests.log) ..."
-if ./suanPan -ct >"$ROOTDIR/Results/tests.log" 2>&1; then
-  tail -n 3 "$ROOTDIR/Results/tests.log"
-else
-  test_failures=1
-  echo "Catch2 test suite failed; tail of Results/tests.log:" >&2
-  tail -n 40 "$ROOTDIR/Results/tests.log" >&2
-fi
+if [ "$RUN_TESTS" -eq 1 ]; then
+  echo -e "\nRunning Catch2 test suite (output saved to Results/tests.log) ..."
+  if "${SUANPAN_CMD[@]}" -ct >"$ROOTDIR/Results/tests.log" 2>&1; then
+    tail -n 3 "$ROOTDIR/Results/tests.log"
+  else
+    test_failures=1
+    echo "Catch2 test suite failed; tail of Results/tests.log:" >&2
+    tail -n 40 "$ROOTDIR/Results/tests.log" >&2
+  fi
 
-rm -rf "$ROOTDIR/Results/tests.log"
+  rm -rf "$ROOTDIR/Results/tests.log"
+else
+  echo -e "\nSkipping Catch2 test suite."
+fi
 
 if ! tar -czf Results.tar.gz Results; then
   echo "Failed to create Results.tar.gz." >&2

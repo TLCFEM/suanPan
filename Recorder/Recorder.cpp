@@ -151,7 +151,12 @@ void Recorder::save(const shared_ptr<DomainBase>& D) {
     std::ostringstream file_name, recorder_name;
     // ReSharper disable once CppIfCanBeReplacedByConstexprIf
     // ReSharper disable once CppDFAUnreachableCode
-    if(comm_size > 1) file_name << 'P' << comm_rank << '-';
+    if(comm_size > 1) {
+        if(is_distributed()) file_name << 'P' << comm_rank << '-';
+        // ReSharper disable once CppIfCanBeReplacedByConstexprIf
+        // ReSharper disable once CppDFAUnreachableCode
+        else if(0 != comm_rank) return;
+    }
     recorder_name << 'R' << get_tag() << '-' << to_name(original_type);
     file_name << recorder_name.str();
     const auto origin_name = file_name.str();
@@ -190,7 +195,7 @@ void Recorder::save(const shared_ptr<DomainBase>& D) {
         file.close();
 
         recorder_name << ".h5";
-        D->insert(std::async(std::launch::async, &Recorder::combine, this, recorder_name.str()));
+        combine(recorder_name.str());
     }
     else
 #endif

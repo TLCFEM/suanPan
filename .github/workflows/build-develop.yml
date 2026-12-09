@@ -223,11 +223,12 @@ jobs:
           -DSP_BUILD_PARALLEL=ON \
           -DSP_ENABLE_64BIT_INDEXING=ON \
           -DSP_ENABLE_AVX2=ON \
+          -DSP_ENABLE_CODECOV=ON \
           -DSP_ENABLE_IOMP=OFF \
           -DSP_ENABLE_MKL=ON \
           -DSP_ENABLE_MPI=ON \
           -DSP_ENABLE_SHARED_MKL=OFF \
-          -DSP_ENABLE_VTK=ON \
+          -DSP_ENABLE_VTK=OFF \
           -DVTK_PATH=/home/runner/work/suanPan/suanPan/lib/cmake/vtk-9.7/
           cmake --build build --target install --config RelWithDebInfo -j $(nproc)
           cmake --build build --target package
@@ -242,6 +243,24 @@ jobs:
         with:
           name: ${{ env.ARTIFACT }}
           path: build/dist
+      - name: Run coverage
+        run: |
+          source /opt/intel/oneapi/setvars.sh
+          export LD_LIBRARY_PATH="/home/runner/work/suanPan/suanPan/build/dist/lib:${LD_LIBRARY_PATH:-}"
+          cd build
+          bash ../Script/Coverage.sh . --no-tests --mpi 2
+          # fastcov replaces lcov --capture/--remove: it fans gcov out over all
+          # available cores instead of processing .gcda files serially.
+          wget -q -O "$RUNNER_TEMP/fastcov.py" https://raw.githubusercontent.com/RPGillespie6/fastcov/refs/heads/master/fastcov.py
+          python3 "$RUNNER_TEMP/fastcov.py" --lcov --output coverage.info --search-directory . --exclude /usr --jobs "$(nproc)" --dump-statistic
+      - env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        if: ${{ hashFiles('./build/coverage.info') != '' }}
+        name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          files: ./build/coverage.info
+          plugins: gcov
     strategy:
       matrix:
         os:

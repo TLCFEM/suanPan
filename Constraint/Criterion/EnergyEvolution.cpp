@@ -49,23 +49,25 @@ int EnergyEvolution::process(const shared_ptr<DomainBase>& D) {
     if(20 == balanced_iteration) return SUANPAN_EXIT;
 
     vec current_energy(static_cast<uword>(map.size()));
-
-    Col<int> state(static_cast<uword>(map.size()));
+    vec state(static_cast<uword>(map.size()));
 
     suanpan::for_each(current_energy.n_elem, [&](const uword I) {
         if(!D->find<Element>(index[I])) {
             current_energy(I) = 0.;
-            state(I) = -1; // not defined
+            state(I) = -1.; // not defined
         }
-        else if(auto& t_element = D->get<Element>(index[I]); !t_element->is_active()) {
+        else if(auto& t_element = D->get<Element>(index[I]); !t_element->is_local || !t_element->is_active()) {
             current_energy(I) = 0.;
-            state(I) = 0; // disabled
+            state(I) = 0.; // owned by another rank or disabled
         }
         else {
             current_energy(I) = get_energy(t_element.get()) / t_element->get_characteristic_length();
-            state(I) = 1; // enabled
+            state(I) = 1.; // enabled
         }
     });
+
+    allreduce(current_energy);
+    allreduce(state);
 
     const auto sum_energy = accu(current_energy);
 

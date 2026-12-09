@@ -60,7 +60,7 @@
 template<typename T> requires requires(const T& a, const mat& b) { { a * b } -> std::same_as<mat>; a.n_rows; }
 int fgmres_solve(const T& kernel, const vec& diagonal, double* left, double* right, const double tolerance, MKL_INT* itercount = nullptr) {
     const auto n = static_cast<MKL_INT>(kernel.n_rows);
-    const auto r = std::min(MKL_INT{150}, n);
+    const auto r = std::min(static_cast<MKL_INT>(150), n);
 
     if(n <= 0 || nullptr == left || nullptr == right || !std::isfinite(tolerance) || tolerance <= 0. || diagonal.n_elem != static_cast<uword>(n)) {
         suanpan_error("Invalid arguments.\n");
@@ -104,7 +104,7 @@ int fgmres_solve(const T& kernel, const vec& diagonal, double* left, double* rig
         suanpan_debug("Parameter check reported code {}.\n", info);
     }
 
-    const auto limit = std::max(MKL_INT{32}, 10 * ipar[4] + 32);
+    const auto limit = std::max(static_cast<MKL_INT>(32), 10 * ipar[4] + 32);
     auto converged{false};
     auto exhausted{false};
 

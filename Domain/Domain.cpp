@@ -1141,18 +1141,16 @@ int Domain::initialize_material() {
     suanpan::set<unsigned> remove_list;
 
     remove_list.clear();
-    suanpan::for_all(material_pond, [&](const dual<Material>& t_material) {
-        if(t_material.second->is_initialized() || !t_material.second->is_active()) return;
+    for(const auto& t_material : material_pond) {
+        if(t_material.second->is_initialized() || !t_material.second->is_active()) continue;
 
         // if fail to initialize, the material is invalid, remove it from the model
         if(SUANPAN_SUCCESS != t_material.second->initialize_base(shared_from_this()) || SUANPAN_SUCCESS != t_material.second->initialize(shared_from_this())) {
             disable_material(t_material.first);
             remove_list.insert(t_material.first);
-            return;
         }
-
-        t_material.second->set_initialized(true);
-    });
+        else t_material.second->set_initialized(true);
+    }
     for(const auto idx : remove_list) erase_material(idx);
     material_pond.update();
 
@@ -1163,18 +1161,16 @@ int Domain::initialize_section() {
     suanpan::set<unsigned> remove_list;
 
     remove_list.clear();
-    suanpan::for_all(section_pond, [&](const dual<Section>& t_section) {
-        if(t_section.second->is_initialized() || !t_section.second->is_active()) return;
+    for(const auto& t_section : section_pond) {
+        if(t_section.second->is_initialized() || !t_section.second->is_active()) continue;
 
         // if fail to initialize, the section is invalid, remove it from the model
         if(SUANPAN_SUCCESS != t_section.second->initialize_base(shared_from_this()) || SUANPAN_SUCCESS != t_section.second->initialize(shared_from_this())) {
             disable_section(t_section.first);
             remove_list.insert(t_section.first);
-            return;
         }
-
-        t_section.second->set_initialized(true);
-    });
+        else t_section.second->set_initialized(true);
+    }
     for(const auto idx : remove_list) erase_section(idx);
     section_pond.update();
 
@@ -1317,7 +1313,11 @@ int Domain::process_modifier() {
 }
 
 void Domain::record() {
+#ifdef SUANPAN_DISTRIBUTED
+    for(const auto& t_recorder : recorder_pond.get()) t_recorder->record(shared_from_this());
+#else
     suanpan::for_all(recorder_pond.get(), [&](const shared_ptr<Recorder>& t_recorder) { t_recorder->record(shared_from_this()); });
+#endif
 }
 
 void Domain::enable_all() {

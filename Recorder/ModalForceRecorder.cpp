@@ -92,7 +92,7 @@ void ModalForceRecorder::save(const shared_ptr<DomainBase>&) {
     std::ostringstream file_name;
     // ReSharper disable once CppIfCanBeReplacedByConstexprIf
     // ReSharper disable once CppUnreachableCode
-    if(comm_size > 1) file_name << 'P' << comm_rank << '-';
+    if(comm_size > 1 && 0 != comm_rank) return;
     file_name << 'R' << get_tag() << "-ModalForce.h5";
 
     suanpan::hdf5::File file(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);

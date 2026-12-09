@@ -53,7 +53,7 @@ void EigenRecorder::save(const shared_ptr<DomainBase>&) {
     std::ostringstream file_name;
     // ReSharper disable once CppIfCanBeReplacedByConstexprIf
     // ReSharper disable once CppUnreachableCode
-    if(comm_size > 1) file_name << 'P' << comm_rank << '-';
+    if(comm_size > 1 && 0 != comm_rank) return; // only the root writes
     file_name << "Eigenvalue.h5";
 
     suanpan::hdf5::File file(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);

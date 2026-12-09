@@ -49,8 +49,11 @@ int ArcLength::initialize() {
 
     // Ramm needs the sign of the determinant, use solvers that provide it
 #ifdef SUANPAN_DISTRIBUTED
-    // the distributed sparse matrices are handled by MUMPS, which reports the sign
+#ifdef SUANPAN_MUMPS
     if(sparse_mat) factory->set_solver_type(SolverType::MUMPS);
+#else
+    if(sparse_mat) factory->set_solver_type(SolverType::PARDISO);
+#endif
     // the distributed dense matrices are handled by ScaLAPACK, which reports the sign
     else factory->set_solver_type(SolverType::LAPACK);
 #else
