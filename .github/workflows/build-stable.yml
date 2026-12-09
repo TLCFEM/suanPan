@@ -399,7 +399,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.avx }}-${{ matrix.mkl }}-${{ matrix.vtk }}
-          max-size: 1G
+          max-size: 2G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:

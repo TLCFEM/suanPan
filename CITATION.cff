@@ -14,7 +14,7 @@ authors:
     family-names: Chang
     email: tlcfem@gmail.com
     orcid: 'https://orcid.org/0000-0002-4911-0230'
-    affiliation: Humboldt-Universität zu Berlin
+    affiliation: Max-Planck-Institut für Radioastronomie
 identifiers:
   - type: doi
     value: 10.5281/zenodo.1285221
@@ -33,4 +33,4 @@ keywords:
   - Time Integration
 license: GPL-3.0
 version: "4.4.0"
-date-released: '2026-12-12'
+date-released: '2026-12-10'
