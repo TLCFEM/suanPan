@@ -1,0 +1,65 @@
+# A TEST MODEL FOR UNIFORMDISPLACEMENT
+
+# Three parallel trusses with different axial stiffness.
+# The top nodes are tied on DoF 2, so they share the same vertical displacement.
+# A total force of 6 is applied to one of them and is redistributed by the
+# constraint according to the stiffness of each truss.
+
+node 1 0 0
+node 2 1 0
+node 3 2 0
+node 4 0 1
+node 5 1 1
+node 6 2 1
+
+material Elastic1D 1 100
+
+element T2D2 1 1 4 1 1
+element T2D2 2 2 5 1 2
+element T2D2 3 3 6 1 3
+
+fix 1 1 1 2 3
+fix 2 2 1 2 3
+fix 3 1 4 5 6
+
+constraint UniformDisplacement 4 2 4 5 6
+
+cload 1 0 6 2 4
+
+step static 1 1
+solver Newton 1
+set fixed_step_size true
+set ini_step_size 1
+
+converger RelIncreDisp 1 1E-12 10 1
+
+analyze
+
+# Node 4:
+# Coordinate:
+#   0.0000e+00  1.0000e+00
+# Displacement:
+#   0.0000e+00  1.0000e-02
+# Resistance:
+#   0.0000e+00  1.0000e+00
+#
+# Node 5:
+# Coordinate:
+#   1.0000e+00  1.0000e+00
+# Displacement:
+#   0.0000e+00  1.0000e-02
+# Resistance:
+#   0.0000e+00  2.0000e+00
+#
+# Node 6:
+# Coordinate:
+#   2.0000e+00  1.0000e+00
+# Displacement:
+#   0.0000e+00  1.0000e-02
+# Resistance:
+#   0.0000e+00  3.0000e+00
+peek node 4 5 6
+
+reset
+clear
+exit

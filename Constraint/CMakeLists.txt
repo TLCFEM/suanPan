@@ -13,6 +13,7 @@ target_sources(${PROJECT_NAME} PRIVATE
         RestitutionWallPenalty.cpp
         RigidWallMultiplier.cpp
         RigidWallPenalty.cpp
+        UniformDisplacement.cpp
 )
 
 add_subdirectory(Criterion)
