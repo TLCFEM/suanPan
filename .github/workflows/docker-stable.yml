@@ -2,7 +2,7 @@ concurrency:
   cancel-in-progress: false
   group: ${{ github.workflow }}-${{ github.ref }}
 env:
-  version: 4.4.0
+  version: 4.4.1
 jobs:
   build-suanpan-image:
     if: ${{ !contains(github.event.head_commit.message, '[skip.all]') }}
