@@ -28,14 +28,13 @@
  * @{
  */
 
-#ifndef NODELINE_H
-#define NODELINE_H
+#pragma once
 
 #include "Constraint.h"
 
 class NodeLine final : public Constraint {
     static const mat rotation;
-    static const span span_i, span_j, span_k;
+    static constexpr span span_i{0, 1}, span_j{2, 3}, span_k{4, 5};
 
     bool initial_right{true};
 
@@ -53,7 +52,5 @@ public:
     void clear_status() override;
     void reset_status() override;
 };
-
-#endif
 
 //! @}

@@ -5,7 +5,7 @@
 
 using namespace suanpan;
 
-TEST_CASE("Binomial Compute Basic Function", "[Utility.Binomial]") {
+TEST_CASE("Binomial Known Values", "[Utility][Utility.Numeric]") {
     REQUIRE(165 == suanpan::binomial(11, 3));
     REQUIRE(6435 == suanpan::binomial(15, 7));
     REQUIRE(455 == suanpan::binomial(15, 3));
@@ -13,7 +13,7 @@ TEST_CASE("Binomial Compute Basic Function", "[Utility.Binomial]") {
     REQUIRE(220 == suanpan::binomial(12, 3));
 }
 
-TEST_CASE("Binomial Edge Cases", "[Utility.Binomial]") {
+TEST_CASE("Binomial Edge Cases", "[Utility][Utility.Numeric]") {
     REQUIRE(1 == suanpan::binomial(0, 0));
     REQUIRE(1 == suanpan::binomial(10, 0));
     REQUIRE(1 == suanpan::binomial(10, 10));
@@ -27,7 +27,7 @@ TEST_CASE("Binomial Edge Cases", "[Utility.Binomial]") {
     REQUIRE(5 == suanpan::binomial(5, 4));
 }
 
-TEST_CASE("Sign", "[Utility.Sign]") {
+TEST_CASE("Sign Function", "[Utility][Utility.Numeric]") {
     REQUIRE(Approx(1) == suanpan::sign(std::numeric_limits<double>::epsilon()));
     REQUIRE(Approx(-1) == suanpan::sign(-std::numeric_limits<double>::epsilon()));
     REQUIRE(Approx(0) == suanpan::sign(0));
@@ -38,7 +38,7 @@ TEST_CASE("Sign", "[Utility.Sign]") {
     REQUIRE(Approx(0) == suanpan::sign(0.));
 }
 
-TEST_CASE("Clamp", "[Utility.Clamp]") {
+TEST_CASE("Clamp Bounds", "[Utility][Utility.Numeric]") {
     REQUIRE(Approx(2.) == suanpan::clamp(5., 0., 2.));
     REQUIRE(Approx(0.) == suanpan::clamp(-5., 0., 2.));
     REQUIRE(Approx(1.5) == suanpan::clamp(1.5, 0., 2.));
@@ -54,14 +54,14 @@ TEST_CASE("Clamp", "[Utility.Clamp]") {
     REQUIRE(Approx(1.) == suanpan::clamp(.1, .2, .8, 1., 2.));
 }
 
-TEST_CASE("Clamp Unit", "[Utility.Clamp]") {
+TEST_CASE("Clamp To Unit Interval", "[Utility][Utility.Numeric]") {
     REQUIRE(Approx(0.) == suanpan::clamp_unit<double>(-.5));
     REQUIRE(Approx(1.) == suanpan::clamp_unit<double>(1.5));
     REQUIRE(Approx(.5) == suanpan::clamp_unit<double>(.5));
     REQUIRE(Approx(0.) == suanpan::clamp_unit(0.));
 }
 
-TEST_CASE("Approx Equal", "[Utility.Approx]") {
+TEST_CASE("Approximate Equality", "[Utility][Utility.Numeric]") {
     REQUIRE(suanpan::approx_equal(1., 1. + 1E-16));
     REQUIRE(!suanpan::approx_equal(1., 1. + 1E-3));
     REQUIRE(suanpan::approx_equal(0., 0.));
@@ -70,13 +70,13 @@ TEST_CASE("Approx Equal", "[Utility.Approx]") {
     REQUIRE(!suanpan::approx_equal(1., 2.));
 }
 
-TEST_CASE("Middle Element", "[Utility.Middle]") {
+TEST_CASE("Middle Element", "[Utility][Utility.Numeric]") {
     REQUIRE(2 == suanpan::middle(std::vector<int>{1, 2, 3}));
     REQUIRE(3 == suanpan::middle(std::vector<int>{1, 2, 3, 4})); // element at size/2 index
     REQUIRE(5 == suanpan::middle(std::vector<double>{1., 5., 9.}));
 }
 
-TEST_CASE("String Case Conversion", "[Utility.StringCase]") {
+TEST_CASE("String Case Conversion", "[Utility][Utility.String]") {
     REQUIRE('A' == suanpan::to_upper('a'));
     REQUIRE('A' == suanpan::to_upper('A'));
     REQUIRE('z' == suanpan::to_lower('Z'));
@@ -92,7 +92,7 @@ TEST_CASE("String Case Conversion", "[Utility.StringCase]") {
     REQUIRE("abc" == suanpan::to_lower(std::string("ABC")));
 }
 
-TEST_CASE("Unique Container", "[Utility.Unique]") {
+TEST_CASE("Unique Elements", "[Utility][Utility.Algorithm]") {
     auto v = std::vector{3, 1, 2, 2, 3, 1, 4};
     const auto& r = suanpan::unique(v);
     REQUIRE(v.size() == 4);
@@ -103,14 +103,14 @@ TEST_CASE("Unique Container", "[Utility.Unique]") {
     REQUIRE(v[3] == 4);
 }
 
-TEST_CASE("Max Element", "[Utility.MaxElement]") {
+TEST_CASE("Maximum Element", "[Utility][Utility.Algorithm]") {
     std::vector v{1, 5, 3, 9, 2};
     REQUIRE(9 == *suanpan::max_element(v.begin(), v.end()));
     std::vector w{1.1, .5, 2.2};
     REQUIRE(Approx(2.2) == *suanpan::max_element(w.begin(), w.end()));
 }
 
-TEST_CASE("Parallel All/None/Any Of", "[Utility.Parallel]") {
+TEST_CASE("Parallel Predicate Queries", "[Utility][Utility.Algorithm]") {
     std::vector v{2, 4, 6, 8};
     REQUIRE(suanpan::all_of(v, [](const int i) { return i % 2 == 0; }));
     REQUIRE(!suanpan::all_of(v, [](const int i) { return i > 4; }));
@@ -120,7 +120,7 @@ TEST_CASE("Parallel All/None/Any Of", "[Utility.Parallel]") {
     REQUIRE(!suanpan::any_of(v, [](const int i) { return i == 9; }));
 }
 
-TEST_CASE("For Each", "[Utility.ForEach]") {
+TEST_CASE("Parallel For Each", "[Utility][Utility.Algorithm]") {
     std::vector v(10, 0);
     for_each(static_cast<uword>(v.size()), [&](const uword I) { ++v[I]; });
     for(const auto X : v) REQUIRE(1 == X);
@@ -131,7 +131,20 @@ TEST_CASE("For Each", "[Utility.ForEach]") {
     for(auto I = 1u; I < 5u; ++I) REQUIRE(1 == w[I]);
 }
 
-TEST_CASE("Hacker Const Cast", "[Utility.Hacker]") {
+TEST_CASE("Parallel Invoke", "[Utility][Utility.Algorithm]") {
+    std::vector<int> values(4, 0);
+
+    suanpan::parallel_invoke(
+        [&] { values[0] = 1; },
+        [&] { values[1] = 2; },
+        [&] { values[2] = 3; },
+        [&] { values[3] = 4; }
+    );
+
+    for(auto I{0u}; I < values.size(); ++I) REQUIRE(static_cast<int>(I) + 1 == values[I]);
+}
+
+TEST_CASE("Hacker Mutates Const Reference", "[Utility][Utility.Core]") {
     auto value = 42;
     const auto& cref = value;
     hacker(cref) = 43;
@@ -146,7 +159,7 @@ TEST_CASE("Hacker Const Cast", "[Utility.Hacker]") {
     delete ptr;
 }
 
-TEST_CASE("Get Input Scalar", "[Utility.GetInput]") {
+TEST_CASE("Get Input Scalars", "[Utility][Utility.Input]") {
     std::istringstream stream("1 2 3");
     double a{}, b{}, c{};
     REQUIRE(get_input(stream, a, b, c));
@@ -155,7 +168,7 @@ TEST_CASE("Get Input Scalar", "[Utility.GetInput]") {
     REQUIRE(Approx(3) == c);
 }
 
-TEST_CASE("Get Input Vector", "[Utility.GetInput]") {
+TEST_CASE("Get Input Vector", "[Utility][Utility.Input]") {
     std::istringstream stream("1 2 3");
     vec out(3, fill::none);
     REQUIRE(get_input(stream, out));
@@ -164,7 +177,7 @@ TEST_CASE("Get Input Vector", "[Utility.GetInput]") {
     REQUIRE(Approx(3) == out(2));
 }
 
-TEST_CASE("Get Input Tuple", "[Utility.GetInput]") {
+TEST_CASE("Get Input Tuple", "[Utility][Utility.Input]") {
     std::istringstream stream("1 2.5 x");
     std::tuple<int, double, std::string> out;
     REQUIRE(get_input(stream, out));
@@ -173,7 +186,7 @@ TEST_CASE("Get Input Tuple", "[Utility.GetInput]") {
     REQUIRE("x" == std::get<2>(out));
 }
 
-TEST_CASE("Get Remaining Vector", "[Utility.GetRemaining]") {
+TEST_CASE("Get Remaining Values", "[Utility][Utility.Input]") {
     std::istringstream stream("1 2 3 4");
     const auto v = get_remaining<int>(stream);
     REQUIRE(4 == v.size());
@@ -181,7 +194,7 @@ TEST_CASE("Get Remaining Vector", "[Utility.GetRemaining]") {
     REQUIRE(4 == v[3]);
 }
 
-TEST_CASE("Get Remaining As Set", "[Utility.GetRemainingSet]") {
+TEST_CASE("Get Remaining Values As Set", "[Utility][Utility.Input]") {
     std::istringstream stream("3 1 2 3 1");
     const auto s = get_remaining_as_set<int>(stream);
     REQUIRE(3 == s.size());
@@ -189,12 +202,12 @@ TEST_CASE("Get Remaining As Set", "[Utility.GetRemainingSet]") {
     REQUIRE(3 == *s.rbegin());
 }
 
-TEST_CASE("get_input Templated Stream", "[Utility.GetInputT]") {
+TEST_CASE("Get Input From Templated Stream", "[Utility][Utility.Input]") {
     std::istringstream stream("7");
     REQUIRE(7 == get_input<int>(stream));
 }
 
-TEST_CASE("Get Remaining Multi Type", "[Utility.GetRemainingMulti]") {
+TEST_CASE("Get Remaining Values With Multiple Types", "[Utility][Utility.Input]") {
     // number of columns in each vector must match
     std::istringstream stream("1 2\n3 4\n5 6");
     const auto [ints, doubles] = get_remaining<int, double>(stream);
@@ -204,7 +217,7 @@ TEST_CASE("Get Remaining Multi Type", "[Utility.GetRemainingMulti]") {
     REQUIRE(4 == doubles[1]);
 }
 
-TEST_CASE("Get Remaining As Tuple", "[Utility.GetRemainingTuple]") {
+TEST_CASE("Get Remaining Values As Tuples", "[Utility][Utility.Input]") {
     std::istringstream stream("1 2\n3 4");
     const auto v = get_remaining_as_tuple<int, double>(stream);
     REQUIRE(2 == v.size());
@@ -212,19 +225,19 @@ TEST_CASE("Get Remaining As Tuple", "[Utility.GetRemainingTuple]") {
     REQUIRE(Approx(4) == std::get<1>(v[1]));
 }
 
-TEST_CASE("Ignore Whitespace", "[Utility.IgnoreWhitespace]") {
+TEST_CASE("Ignore Leading Whitespace", "[Utility][Utility.Input]") {
     std::istringstream stream("   \t\tabc");
     ignore_whitespace(stream);
     REQUIRE('a' == stream.peek());
 }
 
-TEST_CASE("Get Remaining String", "[Utility.GetRemainingString]") {
+TEST_CASE("Get Remaining String", "[Utility][Utility.Input]") {
     std::istringstream stream("  hello world ");
     const auto s = get_remaining(stream);
     REQUIRE("hello world " == s);
 }
 
-TEST_CASE("Get Optional Input", "[Utility.GetOptional]") {
+TEST_CASE("Get Optional Input", "[Utility][Utility.Input]") {
     std::istringstream stream("1 2");
     double a{}, b{}, c{};
     REQUIRE(get_optional_input(stream, a, b, c));
@@ -239,7 +252,7 @@ TEST_CASE("Get Optional Input", "[Utility.GetOptional]") {
     REQUIRE(stream2.eof());
 }
 
-TEST_CASE("Is Equal", "[Utility.IsEqual]") {
+TEST_CASE("Case Insensitive Equality", "[Utility][Utility.String]") {
     REQUIRE(is_equal('a', 'A'));
     REQUIRE(is_equal('a', 'a'));
     REQUIRE(!is_equal('a', 'b'));
@@ -250,25 +263,25 @@ TEST_CASE("Is Equal", "[Utility.IsEqual]") {
     REQUIRE(!is_equal(std::string_view("Hello"), std::string_view("World")));
 }
 
-TEST_CASE("Is Equal Any", "[Utility.IsEqualAny]") {
+TEST_CASE("Case Insensitive Equality Against Any", "[Utility][Utility.String]") {
     REQUIRE(is_equal_any(std::string_view("X"), "x", "y"));
     REQUIRE(!is_equal_any(std::string_view("Z"), "x", "y"));
 }
 
-TEST_CASE("If Startswith", "[Utility.IfStartswith]") {
+TEST_CASE("Prefix Matching", "[Utility][Utility.String]") {
     REQUIRE(if_startswith("suanPan", "suan"));
     REQUIRE(if_startswith("suanPan", "SUAN"));
     REQUIRE(!if_startswith("suanPan", "pan"));
     REQUIRE(!if_startswith("ab", "abc"));
 }
 
-TEST_CASE("If Contain", "[Utility.IfContain]") {
+TEST_CASE("Substring Matching", "[Utility][Utility.String]") {
     REQUIRE(if_contain(std::string("hello world"), "world"));
     REQUIRE(if_contain(std::string("hello world"), std::string("lo wo")));
     REQUIRE(!if_contain(std::string("hello"), "world"));
 }
 
-TEST_CASE("Is True / Is False", "[Utility.IsTrue]") {
+TEST_CASE("Boolean String Parsing", "[Utility][Utility.String]") {
     for(const std::vector<std::string> truthy{"On", "True", "T", "1", "Yes", "Y", "yes", "tRuE"}; const auto& s : truthy) REQUIRE(is_true(s));
 
     for(const std::vector<std::string> falsy{"Off", "False", "F", "0", "No", "N", "no", "fAlSe"}; const auto& s : falsy) REQUIRE(is_false(s));
@@ -277,7 +290,7 @@ TEST_CASE("Is True / Is False", "[Utility.IsTrue]") {
     REQUIRE(!is_false("Maybe"));
 }
 
-TEST_CASE("Is Integer", "[Utility.IsInteger]") {
+TEST_CASE("Integer String Parsing", "[Utility][Utility.String]") {
     REQUIRE(is_integer("0"));
     REQUIRE(is_integer("12345"));
     REQUIRE(!is_integer(""));
@@ -286,7 +299,7 @@ TEST_CASE("Is Integer", "[Utility.IsInteger]") {
     REQUIRE(!is_integer("-1"));
 }
 
-TEST_CASE("Perturb", "[Utility.Perturb]") {
+TEST_CASE("Perturbation Range", "[Utility][Utility.Numeric]") {
     // perturb scales by 1 + randu * fraction, so the result must remain within the expected band
     for(auto I = 0; I < 100; ++I) {
         const auto p = perturb(10., .01);
@@ -294,47 +307,4 @@ TEST_CASE("Perturb", "[Utility.Perturb]") {
         REQUIRE(p <= 10. + 10. * .01);
         REQUIRE(Approx(10.).margin(0.11) == p);
     }
-}
-
-TEST_CASE("Expression Split Empty / Invalid", "[Utility.ExpressionSplit]") {
-    const auto r1 = expression::split("x|y");
-    REQUIRE(2 == r1.size());
-    REQUIRE(1u == r1[0].second);
-    REQUIRE(1u == r1[1].second);
-
-    // leading integer means invalid expression
-    const auto r2 = expression::split("5|x");
-    REQUIRE(r2.empty());
-}
-
-TEST_CASE("Matrix Allocation", "[Utility.Matrix]") {
-    BENCHMARK("Static Size 20") {
-        mat::fixed<20, 20> A(fill::randn);
-        A(10, 10) = 1.;
-        REQUIRE(A.n_elem == 400);
-        return A;
-    };
-
-    BENCHMARK("Dynamic Size 20") {
-        mat A(20, 20, fill::randn);
-        A(10, 10) = 1.;
-        REQUIRE(A.n_elem == 400);
-        return A;
-    };
-}
-
-TEST_CASE("Matrix Resize", "[Utility.Matrix]") {
-    BENCHMARK("Upsize") { return vec(4).resize(6); };
-
-    BENCHMARK("Downsize") { return vec(4).resize(2); };
-}
-
-TEST_CASE("Color Print", "[Utility.Print]") {
-    suanpan_info("TEST.\n");
-    suanpan_highlight("TEST.\n");
-    suanpan_debug("TEST.\n");
-    suanpan_warning("TEST.\n");
-    suanpan_error("TEST.\n");
-    suanpan_fatal("TEST.\n");
-    suanpan_info("TEST.\n", vec{1, 2, 3});
 }

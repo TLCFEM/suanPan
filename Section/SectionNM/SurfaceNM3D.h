@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SURFACENM3D_H
-#define SURFACENM3D_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -48,7 +47,5 @@ public:
     [[nodiscard]] vec compute_dsf(const vec&, const vec&) const;
     [[nodiscard]] mat compute_ddsf(const vec&, const vec&) const;
 };
-
-#endif
 
 //! @}

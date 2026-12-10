@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef OUTPUTTYPE_H
-#define OUTPUTTYPE_H
+#pragma once
 
 #include <algorithm>
 #include <magic_enum/magic_enum.hpp>
@@ -290,7 +289,5 @@ constexpr OutputType to_token(std::string&& L) {
 std::string to_category(OutputType);
 
 int to_index(OutputType);
-
-#endif
 
 //! @}

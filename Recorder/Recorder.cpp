@@ -17,12 +17,11 @@
 
 #include "Recorder.h"
 
-extern fs::path SUANPAN_OUTPUT;
+#include <Domain/DomainBase.h>
+#include <Toolbox/HDF5Wrapper.h>
+#include <filesystem>
 
-#ifdef SUANPAN_HDF5
-#include <hdf5.h>
-#include <hdf5_hl.h>
-#endif
+extern std::filesystem::path SUANPAN_OUTPUT;
 
 auto Recorder::normalise_size(std::vector<std::vector<vec>>& container) {
     uword cell_size{0}, inner_size{0};
@@ -51,6 +50,62 @@ std::vector<vec> Recorder::normalise_size(std::vector<vec>&& container) {
 }
 
 const uvec& Recorder::update_tag(const shared_ptr<DomainBase>&) { return object_tag = reference_tag; }
+
+void Recorder::combine(const std::string_view recorder_name) const {
+    if(!is_distributed() || comm_size == 1) return;
+
+    barrier();
+
+    // ReSharper disable once CppIfCanBeReplacedByConstexprIf
+    if(0 != comm_rank) return;
+
+#ifdef SUANPAN_HDF5
+    std::vector<std::filesystem::path> file_paths;
+    file_paths.reserve(comm_size);
+
+    for(auto I{0}; I < comm_size; ++I) {
+        std::ostringstream distributed_name;
+        distributed_name << 'P' << I << '-' << recorder_name;
+        file_paths.emplace_back(SUANPAN_OUTPUT / distributed_name.str());
+    }
+
+    std::erase_if(file_paths, [](const std::filesystem::path& file_path) { return !std::filesystem::exists(file_path); });
+    if(file_paths.empty()) return;
+
+    const auto target_path = SUANPAN_OUTPUT / recorder_name;
+
+    suanpan::hdf5::File target(target_path, suanpan::hdf5::File::Mode::Truncate);
+    if(!target) {
+        suanpan_warning("Failed to create combined HDF5 file {}.\n", recorder_name);
+        return;
+    }
+
+    bool success = true;
+
+    for(const auto& file_path : file_paths)
+        if(!target.merge(suanpan::hdf5::File(file_path, suanpan::hdf5::File::Mode::ReadOnly))) {
+            suanpan_warning("Failed to open HDF5 file {} for combination.\n", file_path.generic_string());
+            success = false;
+            continue;
+        }
+
+    target.close();
+
+    if(!success) {
+        std::error_code error;
+        std::filesystem::remove(target_path, error);
+        return;
+    }
+
+    for(const auto& file_path : file_paths) {
+        std::error_code error;
+        std::filesystem::remove(file_path, error);
+        if(error) suanpan_warning("Failed to remove distributed HDF5 file {}: {}.\n", file_path.generic_string(), error.message());
+    }
+#else
+    (void)recorder_name;
+#endif
+}
 
 /**
  * \brief ctor
@@ -92,24 +147,27 @@ void Recorder::clear_status() {
     data_pool.clear();
 }
 
-void Recorder::save() {
-    std::ostringstream file_name;
+void Recorder::save(const shared_ptr<DomainBase>& D) {
+    std::ostringstream file_name, recorder_name;
     // ReSharper disable once CppIfCanBeReplacedByConstexprIf
     // ReSharper disable once CppDFAUnreachableCode
-    if(comm_size > 1) file_name << 'P' << comm_rank << '-';
-    file_name << 'R' << get_tag() << '-' << to_name(original_type);
+    if(comm_size > 1) {
+        if(is_distributed()) file_name << 'P' << comm_rank << '-';
+        // ReSharper disable once CppIfCanBeReplacedByConstexprIf
+        // ReSharper disable once CppDFAUnreachableCode
+        else if(0 != comm_rank) return;
+    }
+    recorder_name << 'R' << get_tag() << '-' << to_name(original_type);
+    file_name << recorder_name.str();
     const auto origin_name = file_name.str();
 
 #ifdef SUANPAN_HDF5
     if(use_hdf5) {
         file_name << ".h5";
 
-        const auto file_id = H5Fcreate((SUANPAN_OUTPUT / file_name.str()).generic_string().c_str(), H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
+        suanpan::hdf5::File file(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);
 
-        std::string group_name = "/";
-        group_name += origin_name;
-
-        const auto group_id = H5Gcreate(file_id, group_name.c_str(), H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+        auto group = file.create_group('/' + origin_name);
 
         for(auto& [tag, object_data] : data_pool) {
             if(object_data.empty()) continue;
@@ -127,20 +185,22 @@ void Recorder::save() {
                 }
             }
 
-            hsize_t dimension[2]{data_to_write.n_cols, data_to_write.n_rows};
-
             std::ostringstream dataset_name;
             dataset_name << origin_name.c_str() << tag;
 
-            H5LTmake_dataset(group_id, dataset_name.str().c_str(), 2, dimension, H5T_NATIVE_DOUBLE, data_to_write.mem);
+            group.create_dataset(dataset_name.str(), data_to_write.mem, {static_cast<hsize_t>(data_to_write.n_cols), static_cast<hsize_t>(data_to_write.n_rows)});
         }
 
-        H5Gclose(group_id);
-        H5Fclose(file_id);
+        group.close();
+        file.close();
+
+        recorder_name << ".h5";
+        combine(recorder_name.str());
     }
     else
 #endif
     {
+        (void)D;
         for(auto& [tag, object_data] : data_pool) {
             if(object_data.empty()) continue;
 

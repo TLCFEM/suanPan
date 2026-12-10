@@ -25,14 +25,14 @@
  * @{
  */
 
-#ifndef MISC_H
-#define MISC_H
+#pragma once
 
 #include <suanPan.h>
 
-void save_result(const mat&);
-void save_gnuplot();
+namespace suanpan::io {
+    void save_result(const mat&);
+    void save_gnuplot();
 
-#endif
+} // namespace suanpan::io
 
 //! @}

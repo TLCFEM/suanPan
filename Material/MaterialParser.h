@@ -25,15 +25,14 @@
  * @{
  */
 
-#ifndef MATERIALPARSER_H
-#define MATERIALPARSER_H
+#pragma once
 
 #include <memory>
 
 class DomainBase;
 
-int create_new_material(const std::shared_ptr<DomainBase>&, std::istringstream&);
-
-#endif
+namespace suanpan::parser {
+    int create_new_material(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace suanpan::parser
 
 //! @}

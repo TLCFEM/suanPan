@@ -26,16 +26,13 @@
  * @{
  */
 
-#ifndef CSR_FORM_HPP
-#define CSR_FORM_HPP
+#pragma once
 
 #include "triplet_form.hpp"
 
 template<sp_d data_t, sp_i index_t> class csc_form;
 
 template<sp_d data_t, sp_i index_t> class csr_form final {
-    const data_t bin = data_t(0);
-
     using index_ptr = std::unique_ptr<index_t[]>;
     using data_ptr = std::unique_ptr<data_t[]>;
 
@@ -119,7 +116,7 @@ public:
         if(in_row < n_rows && in_col < n_cols)
             for(auto I = row_ptr[in_row]; I < row_ptr[in_row + 1]; ++I)
                 if(in_col == col_idx[I]) return val_idx[I];
-        return access::rw(bin) = data_t(0);
+        return data_t(0);
     }
 
     Mat<data_t> operator*(const Col<data_t>& in_mat) const {
@@ -133,7 +130,23 @@ public:
     Mat<data_t> operator*(const Mat<data_t>& in_mat) const {
         Mat<data_t> out_mat = arma::zeros<Mat<data_t>>(in_mat.n_rows, in_mat.n_cols);
 
-        suanpan::for_each(n_rows, [&](const index_t I) { for(auto J = row_ptr[I]; J < row_ptr[I + 1]; ++J) out_mat.row(I) += val_idx[J] * in_mat.row(col_idx[J]); });
+        if(1 == in_mat.n_cols) {
+            const auto* const src = in_mat.memptr();
+            auto* const dst = out_mat.memptr();
+            suanpan::for_each(n_rows, [&](const index_t I) {
+                auto sum = data_t(0);
+                for(auto J = row_ptr[I]; J < row_ptr[I + 1]; ++J) sum += val_idx[J] * src[col_idx[J]];
+                dst[I] = sum;
+            });
+        }
+        else
+            suanpan::for_each(n_rows, [&](const index_t I) {
+                for(auto J = row_ptr[I]; J < row_ptr[I + 1]; ++J) {
+                    const auto col = static_cast<uword>(col_idx[J]);
+                    const auto val = val_idx[J];
+                    for(uword K{0}; K < in_mat.n_cols; ++K) out_mat(static_cast<uword>(I), K) += val * in_mat(col, K);
+                }
+            });
 
         return out_mat;
     }
@@ -238,7 +251,5 @@ template<sp_d data_t, sp_i index_t> template<sp_d in_dt, sp_i in_it> csr_form<da
     *this = csr_form(in_mat, SparseBase::ZERO, false);
     return *this;
 }
-
-#endif
 
 //! @}

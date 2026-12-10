@@ -19,7 +19,6 @@
 
 #include <Domain/Domain.h>
 #include <Step/Step.h>
-#include <ranges>
 #include <regex>
 
 Bead::Bead() { insert(std::make_shared<Domain>(1)); }

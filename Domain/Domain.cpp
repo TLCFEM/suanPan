@@ -22,13 +22,9 @@
 #include <Constraint/Interaction/Interaction.h>
 #include <Converger/Converger.h>
 #include <Database/Database.h>
-#include <Domain/Factory.hpp>
 #include <Domain/Group/Group.h>
-#include <Domain/Node.h>
-#include <Element/Element.h>
 #include <Element/Modifier/Modifier.h>
 #include <Element/Utility/Orientation.h>
-#include <Load/Amplitude/Amplitude.h>
 #include <Load/Load.h>
 #include <Material/Material.h>
 #include <Recorder/Recorder.h>
@@ -37,10 +33,6 @@
 #include <Solver/Solver.h>
 #include <Step/ArcLength.h>
 #include <Toolbox/Expression.h>
-#include <Toolbox/sort_color.hpp>
-#include <Toolbox/sort_rcm.h>
-#include <numeric>
-#include <ranges>
 
 Domain::Domain(const unsigned T)
     : DomainBase(T)
@@ -820,31 +812,44 @@ void Domain::set_color_model(const ColorMethod B) {
 const std::vector<std::vector<unsigned>>& Domain::get_color_map() const { return color_map; }
 
 std::pair<std::vector<unsigned>, suanpan::graph<unsigned>> Domain::get_element_connectivity(const bool all_elements) {
-    // node tag <--> pool of connected elements
-    suanpan::unordered_map<uword, suanpan::unordered_set<unsigned>> node_register;
-
-    // element tag mapping
-    std::vector<unsigned> element_map; // new_idx -> old_tag
-    element_map.reserve(element_pond.size());
-
-    auto element_tag = 0u;
-
-    auto populate = [&](const shared_ptr<Element>& t_element) {
-        element_map.emplace_back(t_element->get_tag());
-        suanpan::for_all(t_element->get_node_encoding(), [&](const uword t_node) { node_register[t_node].insert(element_tag); });
-        element_tag++;
+    const auto for_each_element = [&](auto&& fn) {
+        if(all_elements)
+            for(const auto& t_element : element_pond | std::views::values) fn(t_element);
+        else
+            for(auto& t_element : element_pond.get()) fn(t_element);
     };
 
-    if(all_elements)
-        for(auto& t_element : element_pond | std::views::values) populate(t_element);
-    else
-        for(auto& t_element : element_pond.get()) populate(t_element);
+    // element tag mapping
+    std::vector<unsigned> element_map; // dense index -> tag
+    element_map.reserve(element_pond.size());
 
-    suanpan::graph<unsigned> element_register(element_tag);
+    // compact node tags: tag -> dense index
+    std::unordered_map<uword, unsigned> node_map;
+    node_map.reserve(node_pond.size());
+    std::vector<unsigned> node_off{0};
+    node_off.reserve(node_pond.size() + 1);
 
-    suanpan::for_all(node_register, [&](const std::pair<uword, suanpan::unordered_set<unsigned>>& t_node) { for(const auto& t_element = t_node.second; const auto I : t_element) element_register[I].insert(t_element.cbegin(), t_element.cend()); });
+    for_each_element([&](const shared_ptr<Element>& t_element) {
+        element_map.emplace_back(t_element->get_tag());
+        for(const auto t_tag : t_element->get_node_encoding()) {
+            const auto [iterator, inserted] = node_map.try_emplace(t_tag, static_cast<unsigned>(node_off.size() - 1));
+            if(inserted) node_off.emplace_back(0);
+            ++node_off[iterator->second + 1];
+        }
+    });
 
-    return std::make_pair(std::move(element_map), std::move(element_register));
+    for(std::size_t I = 1; I < node_off.size(); ++I) node_off[I] += node_off[I - 1];
+
+    // node -> incident elements
+    std::vector<unsigned> node_idx(node_off.back());
+    std::vector<unsigned> cursor(node_off.cbegin(), node_off.cend() - 1);
+    auto element_tag{0u};
+    for_each_element([&](const shared_ptr<Element>& t_element) {
+        for(const auto t_tag : t_element->get_node_encoding()) node_idx[cursor[node_map.at(t_tag)]++] = element_tag;
+        ++element_tag;
+    });
+
+    return {std::move(element_map), suanpan::graph<unsigned>::from_cliques(node_off, node_idx, element_tag)};
 }
 
 const DomainBase::TagMap& Domain::get_compact_node_map() const { return compact_node; }
@@ -854,64 +859,52 @@ const DomainBase::TagMapCollection& Domain::get_compact_node_map_per_material() 
 const DomainBase::TagMapCollection& Domain::get_compact_node_map_per_section() const { return compact_node_per_section; }
 
 uvec Domain::flatten_group(const uvec& groups) {
-    suanpan::set<uword> tag;
+    std::vector<uword> tag;
 
-    suanpan::for_all(groups, [&](const uword I) {
-        if(auto& group = get<Group>(I)) {
-            auto& pool = group->get_pool();
-            tag.insert(pool.cbegin(), pool.cend());
-        }
-    });
+    for(const auto I : groups)
+        if(auto& group = get<Group>(I)) suanpan::append_to(tag, group->get_pool());
 
-    return to_uvec(tag);
+    return suanpan::unique(tag);
 }
 
 int Domain::reorder_dof() {
     // assign dof label for active dof
-    auto dof_counter = 0u;
-    for(const auto& t_node : node_pond.get()) t_node->set_original_dof(dof_counter);
-    if(0u == dof_counter) return SUANPAN_FAIL;
+    auto global_num_dof{0u};
+    for(const auto& t_node : node_pond.get()) t_node->set_original_dof(global_num_dof);
+    if(0u == global_num_dof) return SUANPAN_FAIL;
     // active flag is now properly set for node and element
+
+    suanpan::for_all(element_pond.get(), [](const shared_ptr<Element>& t_element) { t_element->update_dof_encoding(false); });
+
+    auto& elements = element_pond.get();
 
     // RCM optimization
     // collect connectivity
-    std::vector<suanpan::unordered_set<uword>> adjacency(dof_counter);
-    suanpan::for_all(element_pond.get(), [&](const shared_ptr<Element>& t_element) {
-        t_element->update_dof_encoding();
-        for(auto& t_encoding = t_element->get_dof_encoding(); const auto I : t_encoding) adjacency[I].insert(t_encoding.cbegin(), t_encoding.cend());
-    });
+    std::vector<unsigned> encoded, off{0};
+    encoded.reserve(std::accumulate(elements.cbegin(), elements.cend(), std::size_t{0}, [](std::size_t sum, auto& t_element) { return sum + t_element->get_dof_encoding().n_elem; }));
+    off.reserve(element_pond.size() + constraint_pond.size() + 1);
+
+    const auto checkin = [&](auto&& input) {
+        suanpan::append_to(encoded, std::forward<decltype(input)>(input));
+        off.emplace_back(static_cast<unsigned>(encoded.size()));
+    };
+
+    for(auto& t_element : elements) checkin(t_element->get_dof_encoding());
 
     // for nonlinear constraint
     // need to consider all constraints including inactive ones
-    suanpan::for_all(constraint_pond, [&](const dual<Constraint>& t_constraint) {
-        if(!t_constraint.second->is_connected()) return;
-        std::set<uword> t_encoding;
-        for(const auto t_tag : t_constraint.second->get_involving_nodes(shared_from_this()))
-            if(auto& t_node = get<Node>(t_tag); nullptr != t_node && t_node->is_active()) {
-                auto& t_dof = t_node->get_original_dof();
-                t_encoding.insert(t_dof.cbegin(), t_dof.cend());
-            }
-        for(const auto t_dof : t_encoding) adjacency[t_dof].insert(t_encoding.cbegin(), t_encoding.cend());
-    });
+    for(const auto& t_constraint : constraint_pond | std::views::values)
+        if(t_constraint->is_connected()) checkin(t_constraint->get_involving_dofs(shared_from_this()));
 
-    const auto idx_rcm = sort_rcm(adjacency);
-    const uvec idx_sorted = sort_index(idx_rcm);
+    const auto [dof_permutation, dof_position, bandwidth] = suanpan::reorder(suanpan::graph<unsigned>::from_cliques(off, encoded, global_num_dof));
 
-    // get bandwidth
-    auto low_bw = 0, up_bw = 0;
-    for(unsigned i{0}; i < dof_counter; ++i)
-        for(const auto j : adjacency[idx_rcm(i)]) {
-            if(const auto t_bw = static_cast<int>(idx_sorted(j)) - static_cast<int>(i); t_bw > low_bw) low_bw = t_bw;
-            else if(t_bw < up_bw) up_bw = t_bw;
-        }
-
-    suanpan_debug("The global matrix has a size of {} with bandwidth {} (lower) and {} (upper).\n", dof_counter, low_bw, -up_bw);
+    suanpan_debug("The global matrix has a size of {} with bandwidth {}.\n", global_num_dof, bandwidth);
 
     // assign new labels to active nodes
-    suanpan::for_all(node_pond.get(), [&](const shared_ptr<Node>& t_node) { t_node->set_reordered_dof(idx_sorted); });
+    suanpan::for_all(node_pond.get(), [&](const shared_ptr<Node>& t_node) { t_node->set_reordered_dof(dof_position); });
 
-    factory->set_size(dof_counter);
-    factory->set_bandwidth(static_cast<unsigned>(low_bw), static_cast<unsigned>(-up_bw));
+    factory->set_size(global_num_dof);
+    factory->set_bandwidth(bandwidth, bandwidth);
 
     return SUANPAN_SUCCESS;
 }
@@ -919,11 +912,9 @@ int Domain::reorder_dof() {
 int Domain::assign_color() {
     // deal with k-coloring optimization
     if(ColorMethod::OFF != color_model) {
-        const auto color_algorithm = ColorMethod::WP == color_model ? sort_color_wp<unsigned> : sort_color_mis<unsigned>;
-
         const auto [element_map, element_register] = get_element_connectivity(false);
 
-        color_map = color_algorithm(element_register);
+        color_map = ColorMethod::JP == color_model ? suanpan::color_jp(element_register) : suanpan::color_mis(element_register);
 
         suanpan::for_all(color_map, [&](std::vector<unsigned>& color) { std::ranges::transform(color, color.begin(), [&](const unsigned element) { return element_map[element]; }); });
 
@@ -1018,7 +1009,7 @@ int Domain::initialize() {
     initialize_material();
     initialize_section();
 
-    // set dof number to zero before first initialisation of elements
+    // set dof number to zero before first initialization of elements
     // for restart analysis that may reassign dof
     suanpan::for_all(node_pond, [](const dual<Node>& t_node) { t_node.second->deinitialize(); });
     node_pond.update();
@@ -1033,17 +1024,17 @@ int Domain::initialize() {
     remove_list.clear();
     suanpan::for_all(element_pond, [&](const dual<Element>& t_element) {
         if(!t_element.second->is_active()) return;
-        // clear node pointer array to enable initialisation
+        // clear node pointer array to enable initialization
         t_element.second->clear_node_ptr();
         if(SUANPAN_SUCCESS != t_element.second->initialize_base(shared_from_this())) {
             disable_element(t_element.first);
             remove_list.insert(t_element.first);
         }
     });
-    for(const auto I : remove_list) erase_element(I);
+    for(const auto idx : remove_list) erase_element(idx);
     element_pond.update();
 
-    // initialise nodal variables with proper number of DoFs
+    // initialize nodal variables with proper number of DoFs
     suanpan::for_all(node_pond, [&](const dual<Node>& t_node) { t_node.second->initialize(shared_from_this()); });
     node_pond.update();
 
@@ -1056,30 +1047,22 @@ int Domain::initialize() {
     auto nlgeom = false;
     // initialize derived elements
     suanpan::for_all(element_pond.get(), [&](const shared_ptr<Element>& t_element) {
-        if(t_element->is_initialized()) {
-            // model changed due to addition/deletion of elements, etc.
-            // the element itself is not modified, just update dof encoding
-            t_element->update_dof_encoding();
-            // cannot update status here due to some unknown reason
-            // maybe machine error or inconsistent tolerance due to material models
-            if(t_element->is_nlgeom()) nlgeom = true;
-            return;
+        if(!t_element->is_initialized()) {
+            // if first initialization fails, the element can be safely deleted
+            if(SUANPAN_SUCCESS != t_element->initialize(shared_from_this())) {
+                disable_element(t_element->get_tag());
+                remove_list.insert(t_element->get_tag());
+                return;
+            }
+
+            t_element->set_initialized(true);
+            t_element->update_status(); // to get the very first matrix
         }
 
-        // if first initialisation fails, the element can be safely deleted
-        if(SUANPAN_SUCCESS != t_element->initialize(shared_from_this())) {
-            disable_element(t_element->get_tag());
-            remove_list.insert(t_element->get_tag());
-            return;
-        }
-
-        t_element->set_initialized(true);
-        t_element->update_dof_encoding();
-        // to get the very first matrix
-        t_element->update_status();
+        t_element->update_dof_encoding(true);
         if(t_element->is_nlgeom()) nlgeom = true;
     });
-    for(const auto I : remove_list) erase_element(I);
+    for(const auto idx : remove_list) erase_element(idx);
     element_pond.update();
     if(element_pond.get().empty()) {
         suanpan_warning("No active elements.\n");
@@ -1094,7 +1077,7 @@ int Domain::initialize() {
     if(auto& t_modifier_pool = access::rw(modifier_pond.get()); t_modifier_pool.size() > 1)
         suanpan_sort(t_modifier_pool.begin(), t_modifier_pool.end(), [&](const shared_ptr<Modifier>& a, const shared_ptr<Modifier>& b) { return a->get_tag() < b->get_tag(); });
 
-    // set some factory properties for later initialisation
+    // set some factory properties for later initialization
     factory->set_nlgeom(nlgeom);
     factory->set_nonviscous(nonviscous);
 
@@ -1138,7 +1121,7 @@ int Domain::initialize_reference() {
     // need to initialize it for updating of load factor
     const auto ref_dof = to_uvec(factory->get_reference_dof());
 
-    // eigenanalysis does not initialise displacement vectors
+    // eigenanalysis does not initialize displacement vectors
     if(ref_dof.is_empty() || AnalysisType::EIGEN == factory->get_analysis_type()) return SUANPAN_SUCCESS;
 
     factory->initialize_settlement();
@@ -1158,19 +1141,17 @@ int Domain::initialize_material() {
     suanpan::set<unsigned> remove_list;
 
     remove_list.clear();
-    suanpan::for_all(material_pond, [&](const dual<Material>& t_material) {
-        if(t_material.second->is_initialized() || !t_material.second->is_active()) return;
+    for(const auto& t_material : material_pond) {
+        if(t_material.second->is_initialized() || !t_material.second->is_active()) continue;
 
         // if fail to initialize, the material is invalid, remove it from the model
         if(SUANPAN_SUCCESS != t_material.second->initialize_base(shared_from_this()) || SUANPAN_SUCCESS != t_material.second->initialize(shared_from_this())) {
             disable_material(t_material.first);
             remove_list.insert(t_material.first);
-            return;
         }
-
-        t_material.second->set_initialized(true);
-    });
-    for(const auto I : remove_list) erase_material(I);
+        else t_material.second->set_initialized(true);
+    }
+    for(const auto idx : remove_list) erase_material(idx);
     material_pond.update();
 
     return SUANPAN_SUCCESS;
@@ -1180,19 +1161,17 @@ int Domain::initialize_section() {
     suanpan::set<unsigned> remove_list;
 
     remove_list.clear();
-    suanpan::for_all(section_pond, [&](const dual<Section>& t_section) {
-        if(t_section.second->is_initialized() || !t_section.second->is_active()) return;
+    for(const auto& t_section : section_pond) {
+        if(t_section.second->is_initialized() || !t_section.second->is_active()) continue;
 
         // if fail to initialize, the section is invalid, remove it from the model
         if(SUANPAN_SUCCESS != t_section.second->initialize_base(shared_from_this()) || SUANPAN_SUCCESS != t_section.second->initialize(shared_from_this())) {
             disable_section(t_section.first);
             remove_list.insert(t_section.first);
-            return;
         }
-
-        t_section.second->set_initialized(true);
-    });
-    for(const auto I : remove_list) erase_section(I);
+        else t_section.second->set_initialized(true);
+    }
+    for(const auto idx : remove_list) erase_section(idx);
     section_pond.update();
 
     return SUANPAN_SUCCESS;
@@ -1247,7 +1226,7 @@ int Domain::process_load(const bool full) {
 
 int Domain::process_constraint(const bool full) {
     // ! Tasks:
-    // ! 1. process initialised constraints
+    // ! 1. process initialized constraints
     // ! 2. clear previous auxiliary variables as they may change size
     // ! 3. assemble constraint resistance
     // ! 4. assemble auxiliary resistance, load, and stiffness
@@ -1334,7 +1313,11 @@ int Domain::process_modifier() {
 }
 
 void Domain::record() {
+#ifdef SUANPAN_DISTRIBUTED
+    for(const auto& t_recorder : recorder_pond.get()) t_recorder->record(shared_from_this());
+#else
     suanpan::for_all(recorder_pond.get(), [&](const shared_ptr<Recorder>& t_recorder) { t_recorder->record(shared_from_this()); });
+#endif
 }
 
 void Domain::enable_all() {

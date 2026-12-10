@@ -26,13 +26,11 @@
  * @{
  */
 
-#ifndef CUSTOMSTRESSDEGRADATION_H
-#define CUSTOMSTRESSDEGRADATION_H
+#pragma once
 
 #include "Degradation.h"
 
 #include <Toolbox/Expression.h>
-#include <Toolbox/ResourceHolder.h>
 
 class CustomStressDegradation final : public StressDegradation {
     const unsigned positive_expression_tag, negative_expression_tag;
@@ -54,7 +52,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

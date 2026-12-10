@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef DOMAIN_H
-#define DOMAIN_H
+#pragma once
 
 #include <Domain/DomainBase.h>
 #include <Domain/Storage.hpp>
@@ -429,7 +428,5 @@ public:
 
     void save(std::string) override;
 };
-
-#endif
 
 //! @}

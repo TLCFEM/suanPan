@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SINGLESECTION3D_H
-#define SINGLESECTION3D_H
+#pragma once
 
 #include <Element/SectionElement.h>
 
@@ -54,7 +53,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

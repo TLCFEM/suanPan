@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef MPC_H
-#define MPC_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -46,7 +45,5 @@ public:
 
     int process(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

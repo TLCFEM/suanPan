@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef ORIGINORIENTED_H
-#define ORIGINORIENTED_H
+#pragma once
 
 #include <Material/Material1D/Hysteresis/SimpleHysteresis.h>
 
@@ -39,7 +38,5 @@ class OriginOriented : public SimpleHysteresis {
 public:
     OriginOriented(int, double);
 };
-
-#endif
 
 //! @}

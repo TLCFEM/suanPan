@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef PARTICLECOLLISION3D_H
-#define PARTICLECOLLISION3D_H
+#pragma once
 
 #include "ParticleCollision.h"
 
@@ -54,7 +53,5 @@ class ParticleCollision3D final : public ParticleCollision {
 public:
     ParticleCollision3D(unsigned, double, double);
 };
-
-#endif
 
 //! @}

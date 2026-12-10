@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef AXISTMMETRICELASTIC_H
-#define AXISTMMETRICELASTIC_H
+#pragma once
 
 #include <Material/Material2D/Material2D.h>
 
@@ -58,7 +57,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

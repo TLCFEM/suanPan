@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef GSSE_H
-#define GSSE_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -69,7 +68,5 @@ class ICL final : public GSSE {
 public:
     ICL(unsigned, double);
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef DYNAMIC_H
-#define DYNAMIC_H
+#pragma once
 
 #include <Solver/Integrator/Integrator.h>
 #include <Step/Step.h>
@@ -41,7 +40,5 @@ public:
 
     int analyze() override;
 };
-
-#endif
 
 //! @}

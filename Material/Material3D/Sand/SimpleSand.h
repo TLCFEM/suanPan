@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef SIMPLESAND_H
-#define SIMPLESAND_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 
@@ -49,11 +48,11 @@ struct DataSimpleSand {
 };
 
 class SimpleSand final : protected DataSimpleSand, public Material3D {
-    static constexpr unsigned max_iteration = 20u;
+    static constexpr unsigned max_iteration = 25u;
     static const mat unit_dev_tensor;
 
     static constexpr uword sa = 0, sb = 1;
-    static const span sc, sd;
+    static constexpr span sc{2, 7}, sd{8, 13};
 
     const double shear = elastic_modulus / (2. + 2. * poissons_ratio); // shear modulus
     const double double_shear = 2. * shear;                            // double shear
@@ -87,7 +86,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

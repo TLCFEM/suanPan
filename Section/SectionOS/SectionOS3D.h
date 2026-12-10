@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef SECTIONOS3D_H
-#define SECTIONOS3D_H
+#pragma once
 
 #include <Material/Material.h>
 #include <Section/Section.h>
@@ -67,7 +66,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

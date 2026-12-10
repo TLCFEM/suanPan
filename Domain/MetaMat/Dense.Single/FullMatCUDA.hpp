@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef FULLMATCUDA_HPP
-#define FULLMATCUDA_HPP
+
+#pragma once
 
 #include "../cuda_ptr.hpp"
 #include "FullMat.hpp"
@@ -39,26 +39,35 @@ template<sp_d T> class FullMatCUDA final : public FullMat<T> {
     cusolverDnHandle_t handle = nullptr;
     cudaStream_t stream = nullptr;
 
-    cuda_ptr info{sizeof(int), 1}, d_ipiv{sizeof(int), static_cast<int>(this->n_rows)}, d_A{}, d_work{};
+    cuda_ptr info{sizeof(int), 1}, d_ipiv{sizeof(int), static_cast<size_t>(this->n_rows)}, d_A{}, d_work{}, d_x{};
+
+    static void ensure_capacity(cuda_ptr& ptr, const size_t unit, const size_t size) {
+        if(ptr.unit != unit || ptr.size != size) ptr = cuda_ptr(unit, size);
+    }
 
     void init_config() {
         cusolverDnCreate(&handle);
         cudaStreamCreate(&stream);
         cusolverDnSetStream(handle, stream);
 
-        int work_size = 0;
-        if(std::is_same_v<T, float> || Precision::MIXED == this->setting.precision) {
-            d_A = cuda_ptr(sizeof(float), static_cast<int>(this->n_elem));
-            cusolverDnSgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<float>(), d_A.size, &work_size);
-            d_work = cuda_ptr(sizeof(float), work_size);
-        }
-        else {
-            d_A = cuda_ptr(sizeof(double), static_cast<int>(this->n_elem));
-            cusolverDnDgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<double>(), d_A.size, &work_size);
-            d_work = cuda_ptr(sizeof(double), work_size);
-        }
-
         this->factored = false;
+    }
+
+    // the precision may be switched after construction, thus the workspace
+    // must be allocated according to the precision used by the solver
+    void allocate_workspace() {
+        const auto single_precision = std::is_same_v<T, float> || Precision::MIXED == this->setting.precision;
+        const auto unit = single_precision ? sizeof(float) : sizeof(double);
+
+        ensure_capacity(d_A, unit, static_cast<size_t>(this->n_elem));
+
+        int work_size = 0;
+        if(single_precision) cusolverDnSgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<float>(), static_cast<int>(d_A.size), &work_size);
+        else cusolverDnDgetrf_bufferSize(handle, static_cast<int>(this->n_rows), static_cast<int>(this->n_cols), d_A.get<double>(), static_cast<int>(d_A.size), &work_size);
+
+        ensure_capacity(d_work, unit, static_cast<size_t>(work_size));
+        ensure_capacity(d_ipiv, sizeof(int), static_cast<size_t>(this->n_rows));
+        ensure_capacity(info, sizeof(int), 1);
     }
 
     void release() const {
@@ -96,11 +105,12 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
         // pure float
         if(!this->factored) {
             this->factored = true;
+            allocate_workspace();
             d_A.copy_from(this->memptr(), stream);
             cusolverDnSgetrf(handle, NROW, NCOL, d_A.get<float>(), NROW, d_work.get<float>(), d_ipiv.get(), info.get());
         }
 
-        const cuda_ptr d_x{sizeof(float), static_cast<int>(B.n_elem)};
+        ensure_capacity(d_x, sizeof(float), static_cast<size_t>(B.n_elem));
         d_x.copy_from(B.memptr(), stream);
 
         cusolverDnSgetrs(handle, CUBLAS_OP_N, NROW, static_cast<int>(B.n_cols), d_A.get<float>(), NROW, d_ipiv.get(), d_x.get<float>(), NROW, info.get());
@@ -112,41 +122,37 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
         // mixed precision
         if(!this->factored) {
             this->factored = true;
+            allocate_workspace();
             this->s_memory = this->to_float();
             d_A.copy_from(this->s_memory.memptr(), stream);
             cusolverDnSgetrf(handle, NROW, NCOL, d_A.get<float>(), NROW, d_work.get<float>(), d_ipiv.get(), info.get());
         }
 
-        const cuda_ptr d_x{sizeof(float), static_cast<int>(B.n_elem)};
+        ensure_capacity(d_x, sizeof(float), static_cast<size_t>(B.n_elem));
 
-        X = arma::zeros(B.n_rows, B.n_cols);
-
-        mat full_residual = B;
-
-        std::uint8_t counter{0};
-        while(counter++ < this->setting.iterative_refinement) {
-            const auto multiplier = norm(full_residual);
-            if(multiplier < this->setting.tolerance) break;
-            suanpan_debug("Mixed precision algorithm multiplier: {:.5E}.\n", multiplier);
-
-            auto residual = conv_to<fmat>::from(full_residual / multiplier);
+        this->mixed_trs(X, Mat<T>(B), [&](fmat& residual) {
             d_x.copy_from(residual.memptr(), stream);
 
             cusolverDnSgetrs(handle, CUBLAS_OP_N, NROW, static_cast<int>(B.n_cols), d_A.get<float>(), NROW, d_ipiv.get(), d_x.get<float>(), NROW, info.get());
 
             d_x.copy_to(residual.memptr(), stream);
-            full_residual = B - this->operator*(X += multiplier * conv_to<mat>::from(residual));
-        }
+
+            int code;
+            info.copy_to(&code, stream);
+
+            return code;
+        });
     }
     else {
         // pure double
         if(!this->factored) {
             this->factored = true;
+            allocate_workspace();
             d_A.copy_from(this->memptr(), stream);
             cusolverDnDgetrf(handle, NROW, NCOL, d_A.get<double>(), NROW, d_work.get<double>(), d_ipiv.get(), info.get());
         }
 
-        const cuda_ptr d_x{sizeof(float), static_cast<int>(B.n_elem)};
+        ensure_capacity(d_x, sizeof(T), static_cast<size_t>(B.n_elem));
         d_x.copy_from(B.memptr(), stream);
 
         cusolverDnDgetrs(handle, CUBLAS_OP_N, NROW, static_cast<int>(B.n_cols), d_A.get<double>(), NROW, d_ipiv.get(), d_x.get<double>(), NROW, info.get());
@@ -159,7 +165,5 @@ template<sp_d T> int FullMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) {
 
     return flag;
 }
-
-#endif
 
 //! @}

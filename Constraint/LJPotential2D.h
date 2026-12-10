@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef LJPOTENTIAL2D_H
-#define LJPOTENTIAL2D_H
+#pragma once
 
 #include "ParticleCollision2D.h"
 
@@ -38,7 +37,5 @@ class LJPotential2D final : public ParticleCollision2D {
 public:
     using ParticleCollision2D::ParticleCollision2D;
 };
-
-#endif
 
 //! @}

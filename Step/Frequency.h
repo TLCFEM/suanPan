@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef FREQUENCY_H
-#define FREQUENCY_H
+#pragma once
 
 #include <Step/Step.h>
 
@@ -44,7 +43,5 @@ public:
     void set_eigen_number(unsigned) const;
     [[nodiscard]] unsigned get_eigen_number() const;
 };
-
-#endif
 
 //! @}

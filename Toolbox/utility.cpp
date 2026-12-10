@@ -17,8 +17,6 @@
 
 #include "utility.h"
 
-#include <suanPan.h>
-
 unsigned long long suanpan::binomial(unsigned long long n, unsigned long long k) {
     auto c = 1llu;
 
@@ -67,6 +65,10 @@ std::string suanpan::to_lower(std::string&& U) {
     return std::move(U);
 }
 
+std::string suanpan::to_upper(const std::string_view U) { return to_upper(std::string{U}); }
+
+std::string suanpan::to_lower(const std::string_view U) { return to_lower(std::string{U}); }
+
 std::vector<std::pair<std::string, unsigned>> suanpan::expression::split(const std::string_view variable_string) {
     std::vector<std::string> variable_list;
     auto I = variable_string.cbegin(), J = variable_string.cbegin();
@@ -90,39 +92,43 @@ std::vector<std::pair<std::string, unsigned>> suanpan::expression::split(const s
     return variable_size_list;
 }
 
-std::istringstream& ignore_whitespace(std::istringstream& I) {
-    while(true)
-        if(const auto peek_value = I.peek(); is_equal(peek_value, '\t') || is_equal(peek_value, ' ')) I.ignore();
-        else break;
+namespace suanpan {
+    std::istringstream& ignore_whitespace(std::istringstream& I) {
+        while(true)
+            if(const auto peek_value = I.peek(); is_equal(peek_value, '\t') || is_equal(peek_value, ' ')) I.ignore();
+            else break;
 
-    return I;
-}
+        return I;
+    }
 
-std::string get_remaining(std::istringstream& I) { return {std::istreambuf_iterator<char>(ignore_whitespace(I)), std::istreambuf_iterator<char>()}; }
+    std::string get_remaining(std::istringstream& I) { return {std::istreambuf_iterator<char>(ignore_whitespace(I)), std::istreambuf_iterator<char>()}; }
 
-bool is_equal(const char A, const char B) { return tolower(static_cast<int>(A)) == tolower(static_cast<int>(B)); }
+    bool is_equal(const char A, const char B) { return tolower(static_cast<int>(A)) == tolower(static_cast<int>(B)); }
 
-bool is_equal(const int A, const char B) { return tolower(A) == tolower(static_cast<int>(B)); }
+    bool is_equal(const int A, const char B) { return tolower(A) == tolower(static_cast<int>(B)); }
 
-bool is_equal(const std::string_view A, const std::string_view B) { return _strcmpi(A.data(), B.data()) == 0; }
+    bool is_equal(const std::string_view A, const std::string_view B) {
+        return A.size() == B.size() && std::ranges::equal(A, B, [](const char L, const char R) { return std::tolower(static_cast<unsigned char>(L)) == std::tolower(static_cast<unsigned char>(R)); });
+    }
 
-bool if_startswith(const std::string_view A, const std::string_view B) {
-    if(A.size() < B.size()) return false;
+    bool if_startswith(const std::string_view A, const std::string_view B) {
+        if(A.size() < B.size()) return false;
 
-    for(size_t i = 0; i < B.size(); ++i)
-        if(std::tolower(static_cast<unsigned char>(A[i])) != std::tolower(static_cast<unsigned char>(B[i]))) return false;
+        for(size_t i = 0; i < B.size(); ++i)
+            if(std::tolower(static_cast<unsigned char>(A[i])) != std::tolower(static_cast<unsigned char>(B[i]))) return false;
 
-    return true;
-}
+        return true;
+    }
 
-bool if_contain(const std::string& A, const char* B) { return A.find(B) != std::string::npos; }
+    bool if_contain(const std::string& A, const char* B) { return A.find(B) != std::string::npos; }
 
-bool if_contain(const std::string& A, const std::string& B) { return A.find(B) != std::string::npos; }
+    bool if_contain(const std::string& A, const std::string& B) { return A.find(B) != std::string::npos; }
 
-bool is_true(const std::string_view S) { return is_equal_any(S, "On", "True", "T", "1", "Yes", "Y"); }
+    bool is_true(const std::string_view S) { return is_equal_any(S, "On", "True", "T", "1", "Yes", "Y"); }
 
-bool is_false(const std::string_view S) { return is_equal_any(S, "Off", "False", "F", "0", "No", "N"); }
+    bool is_false(const std::string_view S) { return is_equal_any(S, "Off", "False", "F", "0", "No", "N"); }
 
-bool is_integer(const std::string& S) { return !S.empty() && std::all_of(S.cbegin(), S.cend(), isdigit); }
+    bool is_integer(const std::string& S) { return !S.empty() && std::ranges::all_of(S, isdigit); }
 
-double perturb(const double input, const double fraction) { return input * (1. + randu<double>() * fraction); }
+    double perturb(const double input, const double fraction) { return input * (1. + randu<double>() * fraction); }
+} // namespace suanpan

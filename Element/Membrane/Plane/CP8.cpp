@@ -22,7 +22,6 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
-#include <Toolbox/utility.h>
 
 CP8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
     : coor(std::move(C))
@@ -48,7 +47,7 @@ int CP8::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(m_dof);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(mat(ele_coor.head_rows(4))));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(mat(ele_coor.head_rows(4))));
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
@@ -114,13 +113,13 @@ int CP8::update_status() {
                 BN(2, L) = I.pn_pxy(0, J) * gradient(1, 1) + I.pn_pxy(1, J) * gradient(1, 0);
             }
 
-            if(I.m_material->update_trial_status(tensor::strain::to_voigt(tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.m_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             const auto t_weight = I.weight * thickness;
 
             auto& t_stress = I.m_material->get_trial_stress();
 
-            const auto sigma = tensor::stress::to_tensor(t_stress);
+            const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
 
             for(unsigned J{0}, L{0}, M{1}; J < m_node; ++J, L += m_dof, M += m_dof) {
                 const vec t_vec = sigma * I.pn_pxy.col(J);
@@ -176,7 +175,7 @@ int CP8::reset_status() {
     return code;
 }
 
-mat CP8::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat CP8::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> CP8::record(const OutputType P) const {
     std::vector<vec> data;
@@ -207,19 +206,19 @@ mat CP8::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::quadratic(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::quadratic(int_pt[I].coor);
     }
 
     mat data(m_node, 9);
 
-    data.row(0) = interpolation::quadratic(-1., -1.);
-    data.row(1) = interpolation::quadratic(1., -1.);
-    data.row(2) = interpolation::quadratic(1., 1.);
-    data.row(3) = interpolation::quadratic(-1., 1.);
-    data.row(4) = interpolation::quadratic(0., -1.);
-    data.row(5) = interpolation::quadratic(1., 0.);
-    data.row(6) = interpolation::quadratic(0., 1.);
-    data.row(7) = interpolation::quadratic(-1., 0.);
+    data.row(0) = suanpan::interpolation::quadratic(-1., -1.);
+    data.row(1) = suanpan::interpolation::quadratic(1., -1.);
+    data.row(2) = suanpan::interpolation::quadratic(1., 1.);
+    data.row(3) = suanpan::interpolation::quadratic(-1., 1.);
+    data.row(4) = suanpan::interpolation::quadratic(0., -1.);
+    data.row(5) = suanpan::interpolation::quadratic(1., 0.);
+    data.row(6) = suanpan::interpolation::quadratic(0., 1.);
+    data.row(7) = suanpan::interpolation::quadratic(-1., 0.);
 
     return (data * solve(A, B.t())).t();
 }

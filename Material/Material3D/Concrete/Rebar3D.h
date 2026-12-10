@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef REBAR3D_H
-#define REBAR3D_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/ResourceHolder.h>
@@ -64,7 +63,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

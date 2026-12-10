@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef T2DC_H
-#define T2DC_H
+#pragma once
 
 #include <Element/Utility/T2DL.h>
 
@@ -44,7 +43,5 @@ public:
 
     [[nodiscard]] mat to_global_geometry_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

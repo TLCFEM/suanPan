@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef GSSSS_H
-#define GSSSS_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -86,7 +85,5 @@ class GSSSSOptimal final : public GSSSS {
 public:
     GSSSSOptimal(unsigned, double);
 };
-
-#endif
 
 //! @}

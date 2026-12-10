@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef STRAINENERGYEVOLUTION_H
-#define STRAINENERGYEVOLUTION_H
+#pragma once
 
 #include "EnergyEvolution.h"
 
@@ -48,7 +47,5 @@ public:
 
     unique_ptr<Criterion> unique_copy() override;
 };
-
-#endif
 
 //! @}

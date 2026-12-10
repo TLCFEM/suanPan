@@ -18,7 +18,6 @@
 #include "CustomJ2.h"
 
 #include <Domain/DomainBase.h>
-#include <Toolbox/utility.h>
 
 double CustomJ2::compute_k(const double p_strain) const { return k_expression->evaluate(p_strain).at(0); }
 

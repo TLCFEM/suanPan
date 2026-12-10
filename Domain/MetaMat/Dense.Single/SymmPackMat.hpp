@@ -27,15 +27,15 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef SYMMPACKMAT_HPP
-#define SYMMPACKMAT_HPP
+
+#pragma once
 
 #include "../DenseMat.hpp"
 
 template<sp_d T> class SymmPackMat final : public DenseMat<T> {
     static constexpr auto UPLO = 'L';
 
-    static T bin;
+    static thread_local T bin;
 
     const uword length; // 2n-1
 
@@ -78,7 +78,7 @@ public:
     [[nodiscard]] int sign_det() const override { return 1; }
 };
 
-template<sp_d T> T SymmPackMat<T>::bin = T(0);
+template<sp_d T> thread_local T SymmPackMat<T>::bin = T(0);
 
 template<sp_d T> Mat<T> SymmPackMat<T>::operator*(const Mat<T>& X) const {
     auto Y = Mat<T>(arma::size(X), fill::none);
@@ -151,7 +151,5 @@ template<sp_d T> int SymmPackMat<T>::solve_trs(Mat<T>& X, Mat<T>&& B) {
 
     return INFO;
 }
-
-#endif
 
 //! @}

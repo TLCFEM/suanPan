@@ -25,15 +25,14 @@
  * @{
  */
 
-#ifndef SECTIONPARSER_H
-#define SECTIONPARSER_H
+#pragma once
 
 #include <memory>
 
 class DomainBase;
 
-int create_new_section(const std::shared_ptr<DomainBase>&, std::istringstream&);
-
-#endif
+namespace suanpan::parser {
+    int create_new_section(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace suanpan::parser
 
 //! @}

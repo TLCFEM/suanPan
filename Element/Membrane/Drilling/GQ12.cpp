@@ -21,7 +21,6 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <Toolbox/utility.h>
 
 GQ12::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M)
     : coor(std::move(C))
@@ -42,7 +41,7 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     const auto LX1 = ele_coor(1, 1) - ele_coor(0, 1);
     const auto LX2 = ele_coor(2, 1) - ele_coor(1, 1);
@@ -164,7 +163,7 @@ int GQ12::reset_status() {
     return code;
 }
 
-mat GQ12::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat GQ12::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> GQ12::record(const OutputType P) const {
     std::vector<vec> data;
@@ -203,15 +202,15 @@ mat GQ12::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::linear(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
     }
 
     mat data(m_node, 4);
 
-    data.row(0) = interpolation::linear(-1., -1.);
-    data.row(1) = interpolation::linear(1., -1.);
-    data.row(2) = interpolation::linear(1., 1.);
-    data.row(3) = interpolation::linear(-1., 1.);
+    data.row(0) = suanpan::interpolation::linear(-1., -1.);
+    data.row(1) = suanpan::interpolation::linear(1., -1.);
+    data.row(2) = suanpan::interpolation::linear(1., 1.);
+    data.row(3) = suanpan::interpolation::linear(-1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

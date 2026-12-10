@@ -2,7 +2,9 @@
 
 #include <Toolbox/resampling.h>
 
-TEST_CASE("GCD", "[Utility.Sampling]") {
+using namespace suanpan::resampling;
+
+TEST_CASE("Greatest Common Divisor", "[Utility][Utility.Sampling]") {
     REQUIRE(gcd(20, 10) == 10);
     REQUIRE(gcd(14, 24) == 2);
     REQUIRE(gcd(56, 98) == 14);
@@ -13,7 +15,7 @@ TEST_CASE("GCD", "[Utility.Sampling]") {
     REQUIRE(gcd(17, 13) == 1); // coprime
 }
 
-TEST_CASE("Window Functions", "[Utility.Sampling]") {
+TEST_CASE("Spectral Window Functions", "[Utility][Utility.Sampling]") {
     // all windows evaluated at n=9 (indices 0..8) must produce symmetric, bounded values
     for(const auto& w : {hamming(9), hann(9), blackman(9), blackman_nuttall(9), blackman_harris(9), flat_top(9)}) {
         REQUIRE(9 == w.n_elem);
@@ -36,7 +38,7 @@ TEST_CASE("Window Functions", "[Utility.Sampling]") {
     REQUIRE(Approx(1.).margin(1E-12) == hn(4));
 }
 
-TEST_CASE("FIR Filter Normalised", "[Utility.Sampling]") {
+TEST_CASE("FIR Filter Normalisation", "[Utility][Utility.Sampling]") {
     // low pass / band stop filters are normalised so the coefficients sum to 1 (DC gain 1)
     const auto lp = fir_low_pass<WindowType::Hamming>(8, .4);
     REQUIRE(Approx(1.).margin(1E-9) == sum(lp));
@@ -53,7 +55,7 @@ TEST_CASE("FIR Filter Normalised", "[Utility.Sampling]") {
 #endif
 }
 
-TEST_CASE("Upsampling Preserves Signal", "[Utility.Sampling]") {
+TEST_CASE("Upsampling Preserves Constant Signal", "[Utility][Utility.Sampling]") {
     // a constant signal upsampled must remain constant (edge transients excluded)
     const vec in(32, fill::ones);
     vec out = upsampling<WindowType::Hamming>(in, 4, 8);
@@ -69,7 +71,7 @@ TEST_CASE("Upsampling Preserves Signal", "[Utility.Sampling]") {
     REQUIRE(max_dev < .15);
 }
 
-TEST_CASE("FIR", "[Utility.Sampling]") {
+TEST_CASE("FIR Filter Types", "[Utility][Utility.Sampling]") {
     fir_low_pass<WindowType::Hamming>(4, .1);
     fir_low_pass<WindowType::Hann>(4, .1);
     fir_low_pass<WindowType::Blackman>(4, .1);

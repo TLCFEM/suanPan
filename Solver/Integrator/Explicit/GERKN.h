@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef GERKN_H
-#define GERKN_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -86,7 +85,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

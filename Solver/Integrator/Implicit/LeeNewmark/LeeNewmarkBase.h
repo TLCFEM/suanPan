@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef LEENEWMARKBASE_H
-#define LEENEWMARKBASE_H
+#pragma once
 
 #include "../Newmark.h"
 
@@ -82,7 +81,5 @@ public:
     void clear_status() final;
     void reset_status() final;
 };
-
-#endif
 
 //! @}

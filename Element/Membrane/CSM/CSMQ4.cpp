@@ -19,10 +19,8 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material2D/Material2D.h>
-#include <Recorder/OutputType.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <Toolbox/utility.h>
 
 const uvec CSMQ4::t_dof{0, 1, 3, 4, 6, 7, 9, 10};
 const uvec CSMQ4::r_dof{2, 5, 8, 11};
@@ -50,7 +48,7 @@ int CSMQ4::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    if(characteristic_length < 0.) access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    if(characteristic_length < 0.) access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
 
@@ -89,7 +87,7 @@ int CSMQ4::initialize(const shared_ptr<DomainBase>& D) {
 
         const auto location = (n * ele_coor).eval();
 
-        const mat phi_a = shape::linear_stress(location(0), location(1));
+        const mat phi_a = suanpan::shape::linear_stress(location(0), location(1));
         const mat phi_b = solve(c_pt.m_material->get_initial_stiffness(), phi_a);
 
         E1 += c_pt.weight * phi_r.t() * c_pt.m_couple->get_initial_stiffness() * phi_r;
@@ -187,7 +185,7 @@ int CSMQ4::reset_status() {
     return code;
 }
 
-mat CSMQ4::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat CSMQ4::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> CSMQ4::record(const OutputType P) const {
     std::vector<vec> data;
@@ -221,15 +219,15 @@ mat CSMQ4::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::linear(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
     }
 
     mat data(m_node, 4);
 
-    data.row(0) = interpolation::linear(-1., -1.);
-    data.row(1) = interpolation::linear(1., -1.);
-    data.row(2) = interpolation::linear(1., 1.);
-    data.row(3) = interpolation::linear(-1., 1.);
+    data.row(0) = suanpan::interpolation::linear(-1., -1.);
+    data.row(1) = suanpan::interpolation::linear(1., -1.);
+    data.row(2) = suanpan::interpolation::linear(1., 1.);
+    data.row(3) = suanpan::interpolation::linear(-1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

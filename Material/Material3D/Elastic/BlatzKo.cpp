@@ -40,7 +40,7 @@ unique_ptr<Material> BlatzKo::unique_copy() { return std::make_unique<BlatzKo>(*
 int BlatzKo::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;
 
-    vec G = weight % t_strain + tensor::unit_tensor2;
+    vec G = weight % t_strain + suanpan::tensor::unit_tensor2;
 
     vec H(6);
     H(0) = G(1) * G(2) - G(4) * G(4);
@@ -54,7 +54,7 @@ int BlatzKo::update_trial_status(const vec& t_strain) {
 
     auto factor_a = pow(std::max(datum::eps, I3), -half_beta_two);
 
-    trial_stress = shear_modulus * (tensor::unit_tensor2 - factor_a * H);
+    trial_stress = shear_modulus * (suanpan::tensor::unit_tensor2 - factor_a * H);
 
     G *= -(factor_a *= 2. * shear_modulus);
 

@@ -27,11 +27,9 @@
  * @{
  */
 
-#ifndef MATRIXMODIFIER_H
-#define MATRIXMODIFIER_H
+#pragma once
 
 #include <Element/Element.h>
-#include <suanPan.h>
 
 namespace suanpan {
     namespace mass {
@@ -119,7 +117,5 @@ template<typename T> void suanpan::damping::elemental::apply(const shared_ptr<El
 
     access::rw(element_obj->get_trial_damping_force()) = damping * element_obj->get_trial_velocity();
 }
-
-#endif
 
 //! @}

@@ -1,0 +1,35 @@
+jobs:
+  delete-deployment:
+    needs: guard
+    permissions: {}
+    runs-on: ubuntu-slim
+    steps:
+      - name: Remove deployment environment
+        uses: strumwolf/delete-deployment-environment@v4
+        with:
+          environment: github-pages
+          token: ${{ secrets.ALL }}
+    timeout-minutes: 10
+  delete-packages:
+    needs: guard
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove untagged packages
+        uses: Chizkiyahu/delete-untagged-ghcr-action@v6
+        with:
+          owner_type: user
+          package_name: suanpan
+          token: ${{ secrets.ALL }}
+          untagged_only: true
+    timeout-minutes: 10
+  guard:
+    uses: ./.github/workflows/guard.yml
+name: 'Maintenance: Cleanup'
+'on':
+  workflow_call:
+    secrets:
+      ALL:
+        required: true
+  workflow_dispatch: null
+permissions: {}

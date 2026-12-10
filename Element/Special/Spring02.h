@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SPRING02_H
-#define SPRING02_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -62,7 +61,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

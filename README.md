@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Resource/suanPan-ua.svg" width="150" alt="suanPan logo"/>
+<img src="Resource/suanPan-animated.svg" width="200" alt="suanPan logo"/>
 
 # suanPan
 
@@ -22,7 +22,7 @@
 <a href="https://www.codefactor.io/repository/github/tlcfem/suanpan"><img src="https://www.codefactor.io/repository/github/tlcfem/suanpan/badge" alt="CodeFactor"/></a>
 </br>
 <a href="https://github.com/TLCFEM/suanPan/releases"><img src="https://img.shields.io/github/release-pre/TLCFEM/suanPan.svg?color=44cc11" alt="Release"/></a>
-<a href="https://github.com/TLCFEM/suanPan/actions/workflows/dev-all.yml"><img src="https://github.com/TLCFEM/suanPan/actions/workflows/dev-all.yml/badge.svg?branch=dev" alt="CI/CD"/></a>
+<a href="https://github.com/TLCFEM/suanPan/actions/workflows/build-develop.yml"><img src="https://github.com/TLCFEM/suanPan/actions/workflows/build-develop.yml/badge.svg?branch=dev" alt="CI/CD"/></a>
 <a href="https://copr.fedorainfracloud.org/coprs/tlcfem/suanPan/"><img src="https://copr.fedorainfracloud.org/coprs/tlcfem/suanPan/package/suanPan/status_image/last_build.png" alt="Copr build"/></a>
 <a href="https://github.com/TLCFEM/suanPan/issues"><img src="https://img.shields.io/github/issues/TLCFEM/suanPan.svg?color=44cc11" alt="Issues"/></a>
 </br>
@@ -74,8 +74,8 @@
     - [Docker](#docker)
     - [Other Platforms](#other-platforms)
   - [🛠 Automation \& Tooling](#-automation--tooling)
-      - [VS Code \[Recommended\]](#vs-code-recommended)
-      - [Sublime Text \[Deprecated\]](#sublime-text-deprecated)
+      - [VS Code](#vs-code)
+      - [Sublime Text](#sublime-text)
   - [📚 Dependencies](#-dependencies)
   - [🔨 How To Compile](#-how-to-compile)
   - [🎉 Happy Modelling](#-happy-modelling)
@@ -314,12 +314,12 @@ Advanced users can compile the program from source to enable GPU-based solvers, 
 
 ## 🛠 Automation & Tooling
 
-#### VS Code [Recommended]
+#### VS Code
 
 The VS Code extension is available [here](https://marketplace.visualstudio.com/items?itemName=tlc.suanpan).
 It provides syntax highlighting and autocompletion, and can run models using the specified executable or Docker container.
 
-#### Sublime Text [Deprecated]
+#### Sublime Text
 
 On Windows, a batch file named `AddAssociation.bat` is provided in the archive.
 It sets up file associations and prepares a suitable working environment (build system, autocompletion, highlighting) for [Sublime Text](https://www.sublimetext.com/).
@@ -343,29 +343,28 @@ Additional libraries used in **suanPan** are listed below.
 <details>
 <summary>Click to expand the full dependency list</summary>
 
-- [**AMD Optimizing CPU Libraries (AOCL)**](https://www.amd.com/en/developer/aocl.html) version 5.3
+- [**AMD Optimizing CPU Libraries (AOCL)**](https://www.amd.com/en/developer/aocl.html) version 6.0
 - [**ARPACK**](https://github.com/opencollab/arpack-ng)
-- [**Armadillo**](http://arma.sourceforge.net/) version 15.6.2
+- [**Armadillo**](http://arma.sourceforge.net/) version 15.8.0
 - [**CUDA**](https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/) version 12.9
 - [**Catch2**](https://github.com/catchorg/Catch2) version 3.16.1
 - [**FEAST**](http://www.feast-solver.org/) version 4.0
 - [**HDF5**](https://www.hdfgroup.org/solutions/hdf5/) version 2.2.0
-- [**MAGMA**](https://icl.utk.edu/magma/) version 2.9.0
+- [**MAGMA**](https://icl.utk.edu/magma/) version 2.10.0
 - [**OpenBLAS**](https://github.com/xianyi/OpenBLAS) version 0.3.34
 - [**SPIKE**](http://www.spike-solver.org/) version 1.0
 - [**SuperLU MT**](https://portal.nersc.gov/project/sparse/superlu/) version 4.0.0
 - [**SuperLU**](https://portal.nersc.gov/project/sparse/superlu/) version 7.0.1
 - [**TBB** Threading Building Blocks](https://github.com/oneapi-src/oneTBB) version 2023.1.0
-- [**VTK**](https://vtk.org/) version 9.7.1
+- [**VTK**](https://vtk.org/) version 9.7.2
 - [**argparse**](https://github.com/p-ranav/argparse)
 - [**cpp-linenoise**](https://github.com/yhirose/cpp-linenoise)
 - [**exprtk**](https://github.com/ArashPartow/exprtk) version 0.0.3
 - [**ezp**](https://github.com/TLCFEM/ezp)
 - [**fmt**](https://github.com/fmtlib/fmt) version 12.2.1
-- [**magic_enum**](https://github.com/Neargye/magic_enum) version 0.9.8
-- [**oneMKL**](https://software.intel.com/content/www/us/en/develop/tools/oneapi/components/onemkl.html) version 2026.2.0
+- [**magic_enum**](https://github.com/Neargye/magic_enum) version 0.10.0
+- [**oneMKL**](https://software.intel.com/content/www/us/en/develop/tools/oneapi/components/onemkl.html) version 2026.2.2
 - [**whereami**](https://github.com/gpakosz/whereami)
-- **thread_pool** abridged version of [`thread-pool`](https://github.com/bshoshany/thread-pool)
 
 </details>
 

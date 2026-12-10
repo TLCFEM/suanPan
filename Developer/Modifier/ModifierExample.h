@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MODIFIEREXAMPLE_H
-#define MODIFIEREXAMPLE_H
+#pragma once
 
 #include <Element/Modifier/Modifier.h>
 
@@ -39,8 +38,6 @@ public:
     int update_status() override;
 };
 
-SUANPAN_EXPORT void new_modifierexample(unique_ptr<Modifier>&, std::istringstream&);
-
-#endif
+SUANPAN_EXPORT void new_modifierexample(unique_ptr<Modifier>&, std::istringstream&, unsigned);
 
 //! @}

@@ -36,8 +36,7 @@
  * @{
  */
 
-#ifndef INTEGRATOR_H
-#define INTEGRATOR_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -50,6 +49,9 @@ class Integrator : public UniqueTag {
     std::weak_ptr<DomainBase> database;
 
 protected:
+    // assemble the four independent resistance contributions concurrently
+    void assemble_resistance_vectors() const;
+
     virtual void update_parameter(double);
 
     [[nodiscard]] virtual int process_load_impl(bool);
@@ -187,7 +189,5 @@ public:
     vec from_incre_acceleration(const vec&, const uvec&) override; // obtain target acceleration from increment of acceleration
     vec from_total_acceleration(const vec&, const uvec&) override;
 };
-
-#endif
 
 //! @}

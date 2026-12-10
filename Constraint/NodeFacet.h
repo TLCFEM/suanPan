@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef NODEFACET_H
-#define NODEFACET_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -48,7 +47,5 @@ public:
     void clear_status() override;
     void reset_status() override;
 };
-
-#endif
 
 //! @}

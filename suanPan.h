@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SUANPAN_H
-#define SUANPAN_H
+#pragma once
 
 // SUANPAN_DEBUG
 // _DEBUG --> MSVC
@@ -172,9 +171,9 @@ SUANPAN_EXPORT unsigned SUANPAN_WARNING_COUNT;
 SUANPAN_EXPORT unsigned SUANPAN_ERROR_COUNT;
 #endif
 
-constexpr auto SUANPAN_EXIT = 1;
-constexpr auto SUANPAN_SUCCESS = 0;
-constexpr auto SUANPAN_FAIL = -1;
+inline constexpr auto SUANPAN_EXIT = 1;
+inline constexpr auto SUANPAN_SUCCESS = 0;
+inline constexpr auto SUANPAN_FAIL = -1;
 
 // TWO IMPLEMENTATIONS
 #ifndef SUANPAN_WIN
@@ -191,7 +190,9 @@ constexpr auto SUANPAN_FAIL = -1;
 #define suanpan_for_each std::for_each
 #endif
 
+#include <atomic>
 #include <iostream>
+#include <string>
 inline auto& SUANPAN_COUT = std::cout;
 inline auto& SUANPAN_CWRN = std::cout;
 inline auto& SUANPAN_CERR = std::cout;
@@ -201,10 +202,8 @@ inline auto& SUANPAN_CFTL = std::cout;
 #define ARMA_CERR_STREAM SUANPAN_COUT
 
 #include <armadillo/arma>
-using namespace arma;
 
-#include <filesystem>
-namespace fs = std::filesystem;
+using namespace arma;
 
 #ifdef SUANPAN_DISTRIBUTED
 #include <mpl/mpl.hpp>
@@ -237,6 +236,24 @@ template<mpl_data_t T> auto& allreduce(const Mat<T>& object) {
     return object;
 }
 
+template<typename T> auto allgather(const std::vector<T>& object) {
+    std::vector<unsigned> counts(comm_size);
+    comm_world.allgather(static_cast<unsigned>(object.size()), counts.data());
+
+    mpl::contiguous_layouts<T> layouts;
+    mpl::displacements displacements(comm_size);
+    std::size_t total_size{0};
+    for(auto I{0}; I < comm_size; ++I) {
+        layouts.push_back(mpl::contiguous_layout<T>{counts[I]});
+        displacements[I] = static_cast<MPI_Aint>(total_size * sizeof(T));
+        total_size += counts[I];
+    }
+
+    std::vector<T> gathered(total_size);
+    comm_world.allgatherv(object.data(), mpl::contiguous_layout<T>{object.size()}, gathered.data(), layouts, displacements);
+    return gathered;
+}
+
 template<mpl_data_t T> auto& reduce(const Mat<T>& object) {
     comm_world.reduce(mpl::plus<T>(), 0, const_cast<T*>(object.memptr()), mpl::contiguous_layout<T>{object.n_elem});
     return object;
@@ -245,25 +262,35 @@ template<mpl_data_t T> auto& reduce(const Mat<T>& object) {
 inline constexpr auto comm_rank{0};
 inline constexpr auto comm_size{1};
 
-template<typename T> auto bcast_from_root(T&& object) { return std::forward<T>(object); }
+template<typename T> decltype(auto) bcast_from_root(T&& object) { return std::forward<T>(object); }
 
-template<typename T> auto allreduce(T&& object) { return std::forward<T>(object); }
+template<typename T> decltype(auto) allreduce(T&& object) { return std::forward<T>(object); }
 
-template<typename T> auto reduce(T&& object) { return std::forward<T>(object); }
+template<typename T> const std::vector<T>& allgather(const std::vector<T>& object) { return object; }
+
+template<typename T> decltype(auto) reduce(T&& object) { return std::forward<T>(object); }
 #endif
 
+inline void barrier() {
+#ifdef SUANPAN_DISTRIBUTED
+    comm_world.barrier();
+#endif
+}
+
 #include <fmt/color.h>
-#include <mutex>
 
 namespace suanpan {
-    inline std::mutex print_mutex;
+#ifdef SUANPAN_DLL
+    SUANPAN_IMPORT void print_message(std::string&& message, std::ostream& stream);
+#else
+    SUANPAN_EXPORT void print_message(std::string&& message, std::ostream& stream);
+#endif
 
     inline std::string pattern(const std::string_view header, const std::string_view file_path, const std::string_view format) {
         std::string pattern;
 
         // ReSharper disable once CppIfCanBeReplacedByConstexprIf
-        // ReSharper disable once CppDFAConstantConditions
-        // ReSharper disable once CppDFAUnreachableCode
+        // ReSharper disable once CppUnreachableCode
         if(comm_size > 1) pattern.append(fmt::format("[P{}] ", comm_rank));
 
         const auto pos = file_path.find_last_of("/\\");
@@ -272,48 +299,67 @@ namespace suanpan {
         return pattern;
     }
 
+    template<typename T> T atomic_increment(T& target) noexcept {
+#if defined(__cpp_lib_atomic_ref) && __cpp_lib_atomic_ref >= 201806L
+        return std::atomic_ref<T>(target).fetch_add(1, std::memory_order_relaxed);
+#elif defined(__GNUC__) || defined(__clang__)
+        return __atomic_fetch_add(&target, 1, __ATOMIC_RELAXED);
+#else
+        static_assert(sizeof(target) == 0, "atomic_increment requires std::atomic_ref or GCC/Clang __atomic_fetch_add");
+        return 0U;
+#endif
+    }
+
+    template<typename T> T atomic_load(T& target) noexcept {
+#if defined(__cpp_lib_atomic_ref) && __cpp_lib_atomic_ref >= 201806L
+        return std::atomic_ref<T>(target).load(std::memory_order_relaxed);
+#elif defined(__GNUC__) || defined(__clang__)
+        return __atomic_load_n(&target, __ATOMIC_RELAXED);
+#else
+        static_assert(sizeof(target) == 0, "atomic_load requires std::atomic_ref or GCC/Clang __atomic_load_n");
+        return 0U;
+#endif
+    }
+
     template<typename... T> void debug(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
         if(!SUANPAN_VERBOSE || !SUANPAN_PRINT) return;
-        const std::scoped_lock lock(print_mutex);
-        if(SUANPAN_COLOR) SUANPAN_COUT << fmt::vformat(fg(fmt::color::sky_blue), pattern("DEBUG", file_name, format_str), fmt::make_format_args(line, args...));
-        else SUANPAN_COUT << fmt::vformat(pattern("DEBUG", file_name, format_str), fmt::make_format_args(line, args...));
+        if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::sky_blue), pattern("DEBUG", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_COUT);
+        else print_message(fmt::vformat(pattern("DEBUG", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_COUT);
     }
 
     template<typename... T> void warning(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
-        SUANPAN_WARNING_COUNT += 1;
+        // ReSharper disable once CppExpressionWithoutSideEffects
+        atomic_increment(SUANPAN_WARNING_COUNT);
         if(!SUANPAN_PRINT) return;
-        const std::scoped_lock lock(print_mutex);
-        if(SUANPAN_COLOR) SUANPAN_CWRN << fmt::vformat(fg(fmt::color::gold), pattern("WARNING", file_name, format_str), fmt::make_format_args(line, args...));
-        else SUANPAN_CWRN << fmt::vformat(pattern("WARNING", file_name, format_str), fmt::make_format_args(line, args...));
+        if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::gold), pattern("WARNING", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CWRN);
+        else print_message(fmt::vformat(pattern("WARNING", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CWRN);
     }
 
     template<typename... T> void error(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
-        SUANPAN_ERROR_COUNT += 1;
+        // ReSharper disable once CppExpressionWithoutSideEffects
+        atomic_increment(SUANPAN_ERROR_COUNT);
         if(!SUANPAN_PRINT) return;
-        const std::scoped_lock lock(print_mutex);
-        if(SUANPAN_COLOR) SUANPAN_CERR << fmt::vformat(fg(fmt::color::crimson), pattern("ERROR", file_name, format_str), fmt::make_format_args(line, args...));
-        else SUANPAN_CERR << fmt::vformat(pattern("ERROR", file_name, format_str), fmt::make_format_args(line, args...));
+        if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::crimson), pattern("ERROR", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CERR);
+        else print_message(fmt::vformat(pattern("ERROR", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CERR);
     }
 
     template<typename... T> void fatal(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
         if(!SUANPAN_PRINT) return;
-        const std::scoped_lock lock(print_mutex);
-        if(SUANPAN_COLOR) SUANPAN_CFTL << fmt::vformat(fg(fmt::color::deep_pink), pattern("FATAL", file_name, format_str), fmt::make_format_args(line, args...));
-        else SUANPAN_CFTL << fmt::vformat(pattern("FATAL", file_name, format_str), fmt::make_format_args(line, args...));
+        if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::deep_pink), pattern("FATAL", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CFTL);
+        else print_message(fmt::vformat(pattern("FATAL", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_CFTL);
     }
 
     template<typename... T> void info(const std::string_view format_sv, const T&... args) {
         if(!SUANPAN_PRINT) return;
-        const std::scoped_lock lock(print_mutex);
-        if(SUANPAN_COLOR) SUANPAN_COUT << fmt::vformat(fg(fmt::color::spring_green), format_sv, fmt::make_format_args(args...));
-        else SUANPAN_COUT << fmt::vformat(format_sv, fmt::make_format_args(args...));
+        if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::spring_green), format_sv, fmt::make_format_args(args...)), SUANPAN_COUT);
+        else print_message(fmt::vformat(format_sv, fmt::make_format_args(args...)), SUANPAN_COUT);
     }
 
     template<typename... T> std::string format(const std::string_view format_str, const T&... args) { return fmt::vformat(format_str, fmt::make_format_args(args...)); }
 
     template<typename T> std::string format(const Col<T>& in_vec) {
         std::string output;
-        if(std::is_floating_point_v<T>)
+        if constexpr(std::is_floating_point_v<T>)
             for(const auto I : in_vec) output.append(format(" {: 1.4e}", I));
         else
             for(const auto I : in_vec) output.append(format(" {:6d}", I));
@@ -323,9 +369,8 @@ namespace suanpan {
 
     template<typename T> void info(const Col<T>& in_vec) {
         if(!SUANPAN_PRINT) return;
-        const std::scoped_lock lock(print_mutex);
-        if(SUANPAN_COLOR) SUANPAN_COUT << fmt::format(fg(fmt::color::spring_green), "{}", format(in_vec));
-        else SUANPAN_COUT << format(in_vec);
+        if(SUANPAN_COLOR) print_message(fmt::format(fg(fmt::color::spring_green), "{}", format(in_vec)), SUANPAN_COUT);
+        else print_message(format(in_vec), SUANPAN_COUT);
     }
 
     template<typename T> void info(const std::string_view format_sv, const Col<T>& in_vec) {
@@ -333,16 +378,14 @@ namespace suanpan {
         std::string output{format(format_sv)};
         if(format_sv.back() != '\t' && format_sv.back() != '\n') output += '\n';
         output += format(in_vec);
-        const std::scoped_lock lock(print_mutex);
-        if(SUANPAN_COLOR) SUANPAN_COUT << fmt::format(fg(fmt::color::spring_green), "{}", output);
-        else SUANPAN_COUT << output;
+        if(SUANPAN_COLOR) print_message(fmt::format(fg(fmt::color::spring_green), "{}", output), SUANPAN_COUT);
+        else print_message(std::move(output), SUANPAN_COUT);
     }
 
     template<typename... T> void highlight(const std::string_view format_sv, const T&... args) {
         if(!SUANPAN_PRINT) return;
-        const std::scoped_lock lock(print_mutex);
-        if(SUANPAN_COLOR) SUANPAN_COUT << fmt::vformat(fg(fmt::color::cyan), format_sv, fmt::make_format_args(args...));
-        else SUANPAN_COUT << fmt::vformat(format_sv, fmt::make_format_args(args...));
+        if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::cyan), format_sv, fmt::make_format_args(args...)), SUANPAN_COUT);
+        else print_message(fmt::vformat(format_sv, fmt::make_format_args(args...)), SUANPAN_COUT);
     }
 } // namespace suanpan
 
@@ -360,6 +403,7 @@ template<std::invocable F> auto suanpan_assert([[maybe_unused]] F&& handler) {
 #define suanpan_fatal(...) suanpan::fatal(__FILE__, __LINE__, ##__VA_ARGS__)
 
 #include <memory>
+#include <ranges>
 
 using std::shared_ptr;
 using std::unique_ptr;
@@ -374,15 +418,23 @@ namespace suanpan {
         suanpan_for_each(target.begin(), target.end(), std::forward<Handler>(func));
     }
 
-    template<typename T> std::vector<T>& append_to(std::vector<T>& a, std::vector<T>&& b) {
+    template<typename T, typename U> requires std::same_as<std::remove_cvref_t<U>, std::vector<T>> std::vector<T>& append_to(std::vector<T>& a, U&& b) {
         a.reserve(a.size() + b.size());
-        a.insert(a.end(), std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()));
+
+        if constexpr(std::is_rvalue_reference_v<U&&> && !std::is_const_v<std::remove_reference_t<U>>) a.insert(a.end(), std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()));
+        else a.insert(a.end(), b.begin(), b.end());
+
         return a;
     }
 
-    template<typename T1> [[nodiscard]] typename enable_if2<is_arma_type<T1>::value, typename T1::pod_type>::result inf_norm(const T1& X) { return arma::norm(X, "inf"); }
-} // namespace suanpan
+    template<std::integral T, std::ranges::input_range R> requires std::convertible_to<std::ranges::range_value_t<R>, T> std::vector<T>& append_to(std::vector<T>& a, const R& b) {
+        if constexpr(std::ranges::sized_range<R>) a.reserve(a.size() + std::ranges::size(b));
+        auto casted_view = b | std::views::transform([](auto val) { return static_cast<T>(val); });
+        a.insert(a.end(), casted_view.begin(), casted_view.end());
+        return a;
+    }
 
-#endif
+    template<typename T1> [[nodiscard]] enable_if2<is_arma_type<T1>::value, typename T1::pod_type>::result inf_norm(const T1& X) { return arma::norm(X, "inf"); }
+} // namespace suanpan
 
 //! @}

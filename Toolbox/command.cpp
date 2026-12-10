@@ -28,13 +28,10 @@
 #include <Domain/ExternalModule.h>
 #include <Domain/Group/Group.h>
 #include <Domain/Group/GroupParser.h>
-#include <Domain/Node.h>
-#include <Element/Element.h>
 #include <Element/ElementParser.h>
 #include <Element/Modifier/Modifier.h>
 #include <Element/Utility/Orientation.h>
 #include <Element/Visualisation/vtkParser.h>
-#include <Load/Amplitude/Amplitude.h>
 #include <Load/Load.h>
 #include <Load/LoadParser.h>
 #include <Material/Material.h>
@@ -48,35 +45,83 @@
 #include <Solver/Integrator/Integrator.h>
 #include <Solver/Solver.h>
 #include <Solver/SolverParser.h>
-#include <Step/Bead.h>
 #include <Step/Frequency.h>
-#include <Step/Step.h>
 #include <Step/StepParser.h>
 #include <Toolbox/Expression.h>
 #include <Toolbox/ExpressionParser.h>
+#include <Toolbox/TokenRegistry.h>
 #include <Toolbox/argument.h>
+#include <Toolbox/async_print.h>
 #include <Toolbox/resampling.h>
 #include <Toolbox/response_spectrum.h>
 #include <Toolbox/thread_pool.hpp>
-#include <ranges>
 #include <regex>
-#include <thread>
+
+#ifdef SUANPAN_MSVC
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
+#include <linenoise/linenoise.hpp>
+#ifdef SUANPAN_MSVC
+#pragma warning(pop)
+#endif
 
 using std::ifstream;
-using std::ofstream;
 using std::vector;
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::if_contain;
+using suanpan::is_equal;
+using suanpan::is_equal_any;
+using suanpan::is_true;
+using suanpan::cli::execute_command;
+using suanpan::cli::print_version;
+using suanpan::cli::process_command;
+using suanpan::cli::process_file;
+using suanpan::concurrency::thread_pool;
+using suanpan::dynamics::response_spectrum;
+using suanpan::dynamics::sdof_response;
+using suanpan::parser::create_new_amplitude;
+using suanpan::parser::create_new_constraint;
+using suanpan::parser::create_new_converger;
+using suanpan::parser::create_new_criterion;
+using suanpan::parser::create_new_element;
+using suanpan::parser::create_new_expression;
+using suanpan::parser::create_new_group;
+using suanpan::parser::create_new_integrator;
+using suanpan::parser::create_new_interaction;
+using suanpan::parser::create_new_load;
+using suanpan::parser::create_new_mass;
+using suanpan::parser::create_new_material;
+using suanpan::parser::create_new_modifier;
+using suanpan::parser::create_new_orientation;
+using suanpan::parser::create_new_recorder;
+using suanpan::parser::create_new_section;
+using suanpan::parser::create_new_solver;
+using suanpan::parser::create_new_step;
+using suanpan::resampling::upsampling;
+using suanpan::tester::test_material;
+using suanpan::tester::test_material_by_load;
+using suanpan::tester::test_material_by_load_with_base3d;
+using suanpan::tester::test_material_by_strain_history;
+using suanpan::tester::test_material_by_stress_history;
+using suanpan::tester::test_material_with_base3d;
+using suanpan::tester::test_section;
+using suanpan::tester::test_section_by_deformation_history;
 
 unsigned SUANPAN_WARNING_COUNT = 0;
 unsigned SUANPAN_ERROR_COUNT = 0;
 int SUANPAN_NUM_THREADS = std::max(1, static_cast<int>(std::thread::hardware_concurrency()));
 int SUANPAN_NUM_NODES = comm_size;
-fs::path SUANPAN_OUTPUT = fs::current_path();
-extern fs::path SUANPAN_EXE;
+std::filesystem::path SUANPAN_OUTPUT = std::filesystem::current_path();
+extern std::filesystem::path SUANPAN_EXE;
 
 namespace {
     int benchmark() {
         constexpr auto N = 50;
         constexpr auto M = 5120;
+        constexpr auto W = 56;
 
         thread_pool pool(1);
 
@@ -87,12 +132,9 @@ namespace {
 
         for(auto I = 1; I <= N; ++I) {
             pool.push_task([I] {
-                SUANPAN_COUT << '[';
-                const auto length = static_cast<int>(50. * I / N);
-                for(auto J = 0; J < length; ++J) SUANPAN_COUT << '=';
-                for(auto J = length; J < 50; ++J) SUANPAN_COUT << '-';
-                SUANPAN_COUT << "]\r";
-                SUANPAN_COUT.flush();
+                const auto length = W * I / N;
+                suanpan_info("[{:=<{}}{:-<{}}]\r", "", length, "", W - length);
+                suanpan::flush_print(SUANPAN_COUT);
             });
             vec x = solve(A, b);
             x(randi<uvec>(1, distr_param(0, M - 1))).fill(I);
@@ -153,11 +195,13 @@ namespace {
         unique_ptr<std::stringbuf> buffer_tmp;
 
         const auto redirect = [&] {
+            suanpan::flush_print(SUANPAN_COUT);
             buffer_backup = SUANPAN_COUT.rdbuf();
             buffer_tmp = std::make_unique<std::stringbuf>();
             SUANPAN_COUT.rdbuf(buffer_tmp.get());
         };
         const auto restore = [&] {
+            suanpan::flush_print(SUANPAN_COUT);
             SUANPAN_COUT.rdbuf(buffer_backup);
             for(const auto I : buffer_tmp->str()) {
                 SUANPAN_COUT << I;
@@ -287,11 +331,11 @@ namespace {
 
         std::error_code code;
         mat motion, period;
-        if(!fs::exists(motion_name, code) || !motion.load(motion_name, raw_ascii) || motion.empty()) {
+        if(!std::filesystem::exists(motion_name, code) || !motion.load(motion_name, raw_ascii) || motion.empty()) {
             suanpan_error("A valid ground motion stored in either one or two columns is required.\n");
             return;
         }
-        if(!fs::exists(period_name, code) || !period.load(period_name, raw_ascii) || period.empty()) {
+        if(!std::filesystem::exists(period_name, code) || !period.load(period_name, raw_ascii) || period.empty()) {
             suanpan_error("A valid period vector stored in one column is required.\n");
             return;
         }
@@ -335,7 +379,7 @@ namespace {
         }
 
         mat motion;
-        if(std::error_code code; !fs::exists(motion_name, code) || !motion.load(motion_name, raw_ascii) || motion.empty()) {
+        if(std::error_code code; !std::filesystem::exists(motion_name, code) || !motion.load(motion_name, raw_ascii) || motion.empty()) {
             suanpan_error("A valid ground motion stored in either one or two columns is required.\n");
             return;
         }
@@ -809,7 +853,7 @@ namespace {
         if(is_equal(object_id, "Recorder")) {
             unsigned tag;
             while(get_input(command, tag))
-                if(domain->find_recorder(tag)) domain->get_recorder(tag)->save();
+                if(domain->find_recorder(tag)) domain->get_recorder(tag)->save(domain);
         }
         else if(is_equal(object_id, "Stiffness")) {
             std::string name = "K";
@@ -920,9 +964,9 @@ namespace {
                 return SUANPAN_SUCCESS;
             }
 
-            if(is_equal(value, "$pwd")) SUANPAN_OUTPUT = canonical(fs::current_path());
+            if(is_equal(value, "$pwd")) SUANPAN_OUTPUT = canonical(std::filesystem::current_path());
             else {
-                fs::path new_path = value;
+                std::filesystem::path new_path = value;
                 if(new_path.is_relative()) new_path = SUANPAN_OUTPUT / new_path;
 
                 if(!exists(new_path)) {
@@ -974,6 +1018,7 @@ namespace {
                 suanpan_error("A valid value is required.\n");
             else if(is_equal(value, "WP")) domain->set_color_model(DomainBase::ColorMethod::WP);
             else if(is_equal(value, "MIS")) domain->set_color_model(DomainBase::ColorMethod::MIS);
+            else if(is_equal(value, "JP")) domain->set_color_model(DomainBase::ColorMethod::JP);
             else domain->set_color_model(DomainBase::ColorMethod::OFF);
 
             return SUANPAN_SUCCESS;
@@ -1378,284 +1423,8 @@ namespace {
 
         return true;
     }
-} // namespace
 
-int process_command(const shared_ptr<Bead>& model, const std::string_view command_str) {
-    if(nullptr == model) return SUANPAN_SUCCESS;
-
-    std::istringstream command{model->replace_variable(command_str)};
-
-    std::string command_id;
-    if(!get_input(command, command_id)) return SUANPAN_SUCCESS;
-
-    if(is_equal_any(command_id, "exit", "quit")) return SUANPAN_EXIT;
-
-    if(is_equal(command_id, "overview")) {
-        overview();
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "file")) {
-        std::string file_name;
-        if(!get_input(command, file_name)) {
-            suanpan_error("A valid file name is required.\n");
-            return SUANPAN_SUCCESS;
-        }
-
-        return process_file(model, file_name.c_str());
-    }
-
-    if(is_equal_any(command_id, "var", "variable")) {
-        if(std::string name; get_input(command, name)) model->variable(name) = get_remaining(command);
-        else suanpan_error("A valid file name is required.\n");
-
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "domain")) return create_new_domain(model, command);
-
-    if(is_equal(command_id, "enable")) return enable_object(model, command);
-    if(is_equal(command_id, "disable")) return disable_object(model, command);
-    if(is_equal(command_id, "mute")) return disable_object(model, command);
-    if(is_equal(command_id, "erase")) return erase_object(model, command);
-    if(is_equal(command_id, "delete")) return erase_object(model, command);
-    if(is_equal(command_id, "remove")) return erase_object(model, command);
-
-    const auto& domain = get_current_domain(model);
-
-    if(is_equal(command_id, "list")) return list_object(domain, command);
-    if(is_equal(command_id, "protect")) return protect_object(domain, command);
-    if(is_equal(command_id, "save")) return save_object(domain, command);
-    if(is_equal(command_id, "set")) return set_property(domain, command);
-    if(is_equal(command_id, "suspend")) return suspend_object(domain, command);
-    if(is_equal(command_id, "use")) return use_object(domain, command);
-
-    if(is_equal(command_id, "amplitude")) return create_new_amplitude(domain, command);
-    if(is_equal(command_id, "converger")) return create_new_converger(domain, command);
-    if(is_equal(command_id, "criterion")) return create_new_criterion(domain, command);
-    if(is_equal(command_id, "element")) return create_new_element(domain, command);
-    if(is_equal(command_id, "expression")) return create_new_expression(domain, command);
-    if(is_equal(command_id, "import")) return create_new_external_module(domain, command);
-    if(is_equal(command_id, "initial")) return create_new_initial(domain, command);
-    if(is_equal(command_id, "integrator")) return create_new_integrator(domain, command);
-    if(is_equal(command_id, "interaction")) return create_new_interaction(domain, command);
-    if(is_equal(command_id, "mass")) return create_new_mass(domain, command);
-    if(is_equal(command_id, "material")) return create_new_material(domain, command);
-    if(is_equal(command_id, "modifier")) return create_new_modifier(domain, command);
-    if(is_equal(command_id, "node")) return create_new_node(domain, command);
-    if(is_equal(command_id, "orientation")) return create_new_orientation(domain, command);
-    if(is_equal(command_id, "section")) return create_new_section(domain, command);
-    if(is_equal(command_id, "solver")) return create_new_solver(domain, command);
-    if(is_equal(command_id, "step")) return create_new_step(domain, command);
-
-    // recorders
-    if(is_equal(command_id, "recorder")) return create_new_recorder(domain, command);
-    if(is_equal(command_id, "hdf5recorder")) return create_new_recorder(domain, command, true);
-    if(is_equal(command_id, "plainrecorder")) return create_new_recorder(domain, command, false);
-
-    // groups
-    auto group_handler = [&] {
-        command.seekg(0);
-        return create_new_group(domain, command);
-    };
-
-    if(is_equal(command_id, "group")) return create_new_group(domain, command);
-    if(is_equal(command_id, "customnodegroup")) return group_handler();
-    if(is_equal(command_id, "elementgroup")) return group_handler();
-    if(is_equal(command_id, "generate")) return group_handler();
-    if(is_equal(command_id, "generatebyplane")) return group_handler();
-    if(is_equal(command_id, "generatebypoint")) return group_handler();
-    if(is_equal(command_id, "generatebyrule")) return group_handler();
-    if(is_equal(command_id, "groupgroup")) return group_handler();
-    if(is_equal(command_id, "nodegroup")) return group_handler();
-
-    // loads
-    auto load_handler = [&] {
-        command.seekg(0);
-        return create_new_load(domain, command);
-    };
-
-    if(is_equal(command_id, "load")) return create_new_load(domain, command);
-    if(is_equal(command_id, "acceleration")) return load_handler();
-    if(is_equal(command_id, "bodyforce")) return load_handler();
-    if(is_equal(command_id, "cload")) return load_handler();
-    if(is_equal(command_id, "disp")) return load_handler();
-    if(is_equal(command_id, "displacement")) return load_handler();
-    if(is_equal(command_id, "dispload")) return load_handler();
-    if(is_equal(command_id, "groupbodyforce")) return load_handler();
-    if(is_equal(command_id, "groupcload")) return load_handler();
-    if(is_equal(command_id, "groupdisp")) return load_handler();
-    if(is_equal(command_id, "groupdisplacement")) return load_handler();
-    if(is_equal(command_id, "groupdispload")) return load_handler();
-    if(is_equal(command_id, "grouprefereceload")) return load_handler();
-    if(is_equal(command_id, "grouprefforce")) return load_handler();
-    if(is_equal(command_id, "grouprefload")) return load_handler();
-    if(is_equal(command_id, "lineudl2d")) return load_handler();
-    if(is_equal(command_id, "lineudl3d")) return load_handler();
-    if(is_equal(command_id, "refereceload")) return load_handler();
-    if(is_equal(command_id, "refforce")) return load_handler();
-    if(is_equal(command_id, "refload")) return load_handler();
-    if(is_equal(command_id, "supportacceleration")) return load_handler();
-    if(is_equal(command_id, "supportdisplacement")) return load_handler();
-    if(is_equal(command_id, "supportvelocity")) return load_handler();
-
-    // constraints
-    auto constraint_handler = [&] {
-        command.seekg(0);
-        return create_new_constraint(domain, command);
-    };
-
-    if(is_equal(command_id, "constraint")) return create_new_constraint(domain, command);
-    if(is_equal_any(command_id, "embed2d", "embed3d")) return constraint_handler();
-    if(is_equal_any(command_id, "finiterestitutionwall", "finiterestitutionwallpenalty")) return constraint_handler();
-    if(is_equal_any(command_id, "finiterigidwall", "finiterigidwallpenalty")) return constraint_handler();
-    if(is_equal(command_id, "finiterigidwallmultiplier")) return constraint_handler();
-    if(is_equal(command_id, "fix")) return constraint_handler();
-    if(is_equal(command_id, "fix2")) return constraint_handler();
-    if(is_equal(command_id, "fixedlength2d")) return constraint_handler();
-    if(is_equal(command_id, "fixedlength3d")) return constraint_handler();
-    if(is_equal(command_id, "groupmultiplierbc")) return constraint_handler();
-    if(is_equal(command_id, "grouppenaltybc")) return constraint_handler();
-    if(is_equal_any(command_id, "maxforce2d", "maxforce3d")) return constraint_handler();
-    if(is_equal_any(command_id, "maxgap2d", "maxgap3d")) return constraint_handler();
-    if(is_equal_any(command_id, "mingap2d", "mingap3d")) return constraint_handler();
-    if(is_equal(command_id, "mpc")) return constraint_handler();
-    if(is_equal(command_id, "multiplierbc")) return constraint_handler();
-    if(is_equal(command_id, "nodefacet")) return constraint_handler();
-    if(is_equal(command_id, "nodeline")) return constraint_handler();
-    if(is_equal_any(command_id, "moleculardynamics2d", "moleculardynamics3d", "particlecollision2d", "particlecollision3d")) return constraint_handler();
-    if(is_equal(command_id, "penaltybc")) return constraint_handler();
-    if(is_equal_any(command_id, "restitutionwall", "restitutionwallpenalty")) return constraint_handler();
-    if(is_equal_any(command_id, "rigidwall", "rigidwallpenalty")) return constraint_handler();
-    if(is_equal(command_id, "rigidwallmultiplier")) return constraint_handler();
-    if(is_equal_any(command_id, "sleeve2d", "sleeve3d")) return constraint_handler();
-
-    // testers
-    if(is_equal(command_id, "materialtest1d")) return test_material(domain, command, 1);
-    if(is_equal(command_id, "materialtest2d")) return test_material(domain, command, 3);
-    if(is_equal(command_id, "materialtest3d")) return test_material(domain, command, 6);
-    if(is_equal(command_id, "materialtestwithbase3d")) return test_material_with_base3d(domain, command);
-    if(is_equal(command_id, "materialtestbyload1d")) return test_material_by_load(domain, command, 1);
-    if(is_equal(command_id, "materialtestbyload2d")) return test_material_by_load(domain, command, 3);
-    if(is_equal(command_id, "materialtestbyload3d")) return test_material_by_load(domain, command, 6);
-    if(is_equal(command_id, "materialtestbyloadwithbase3d")) return test_material_by_load_with_base3d(domain, command);
-    if(is_equal(command_id, "materialtestbystrainhistory")) return test_material_by_strain_history(domain, command);
-    if(is_equal(command_id, "materialtestbystresshistory")) return test_material_by_stress_history(domain, command);
-
-    if(is_equal(command_id, "sectiontest1d")) return test_section(domain, command, 1);
-    if(is_equal(command_id, "sectiontest2d")) return test_section(domain, command, 2);
-    if(is_equal(command_id, "sectiontest3d")) return test_section(domain, command, 3);
-    if(is_equal(command_id, "sectiontestbydeformationhistory")) return test_section_by_deformation_history(domain, command);
-
-    if(is_equal(command_id, "qrcode")) return qrcode();
-
-    if(is_equal(command_id, "plot")) return vtk_parser(domain, command);
-
-    if(is_equal(command_id, "peek")) return print_info(domain, command);
-
-    if(is_equal(command_id, "command")) return print_command();
-
-    if(is_equal(command_id, "example")) return run_example();
-
-    if(is_equal(command_id, "precheck")) return model->precheck();
-
-    if(is_equal_any(command_id, "analyze", "analyse")) {
-        const auto options = get_remaining(command);
-        if(SUANPAN_WARNING_COUNT > 0 && !if_contain(options, "ignore_warning") && !if_contain(options, "ignore-warning")) {
-            suanpan_warning("There are {} warnings, please fix them first or use `ignore-warning` to ignore them.\n", SUANPAN_WARNING_COUNT);
-            return SUANPAN_SUCCESS;
-        }
-        if(SUANPAN_ERROR_COUNT > 0 && !if_contain(options, "ignore_error") && !if_contain(options, "ignore-error")) {
-            suanpan_warning("There are {} errors, please fix them first or use `ignore-error` to ignore them.\n", SUANPAN_ERROR_COUNT);
-            return SUANPAN_SUCCESS;
-        }
-        const auto code = model->analyze();
-        suanpan_info("\n");
-        return code;
-    }
-
-    if(is_equal(command_id, "fullname")) {
-        suanpan_info("{}\n", SUANPAN_EXE.generic_string());
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "pwd")) {
-        if(command.eof())
-            suanpan_info("{}\n", fs::current_path().generic_string());
-        else if(std::string path; get_input(command, path)) {
-            std::error_code code;
-            fs::current_path(path, code);
-            if(0 != code.value())
-                suanpan_error("Fail to set path \"{}\"\n", code.category().message(code.value()));
-        }
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "sleep")) {
-        if(auto t = 1000ll; get_optional_input(command, t)) std::this_thread::sleep_for(std::chrono::milliseconds(t));
-        else
-            suanpan_error("A positive integer in milliseconds is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "benchmark")) return benchmark();
-
-    if(is_equal(command_id, "clear")) {
-        domain->wait();
-
-        auto flag = true;
-        for(auto& t_integrator : domain->get_integrator_pool())
-            if(nullptr != t_integrator->get_domain()) {
-                t_integrator->clear_status();
-                flag = false;
-            }
-
-        if(flag) domain->clear_status();
-
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "reset")) {
-        domain->wait();
-
-        auto flag = true;
-        for(auto& t_integrator : domain->get_integrator_pool())
-            if(nullptr != t_integrator->get_domain()) {
-                t_integrator->reset_status();
-                flag = false;
-            }
-
-        if(flag) domain->reset_status();
-
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "summary")) {
-        domain->summary();
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal_any(command_id, "terminal", "t")) {
-        execute_command(command);
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "upsampling")) {
-        perform_upsampling(command);
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "response_spectrum")) {
-        perform_response_spectrum(command);
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "sdof_response")) {
-        perform_sdof_response(command);
-        return SUANPAN_SUCCESS;
-    }
-
-    if(is_equal(command_id, "license")) {
+    void print_license() {
         suanpan_info(R"(                    GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
@@ -2277,137 +2046,392 @@ an absolute waiver of all civil liability in connection with the
 Program, unless a warranty or assumption of liability accompanies a
 copy of the Program in return for a fee.
 )");
+    }
+
+    struct cmd_context {
+        const shared_ptr<Bead>& model;
+        std::istringstream& command;
+        int result = SUANPAN_SUCCESS;
+
+        [[nodiscard]] const shared_ptr<DomainBase>& domain() const { return get_current_domain(model); }
+    };
+
+    // ReSharper disable once CppParameterMayBeConstPtrOrRef
+    void variable_handler(cmd_context& context) {
+        if(std::string name; get_input(context.command, name)) context.model->variable(name) = get_remaining(context.command);
+        else suanpan_error("A valid file name is required.\n");
+    }
+
+    void group_handler(cmd_context& context) {
+        context.command.seekg(0);
+        context.result = create_new_group(context.domain(), context.command);
+    }
+
+    void load_handler(cmd_context& context) {
+        context.command.seekg(0);
+        context.result = create_new_load(context.domain(), context.command);
+    }
+
+    void constraint_handler(cmd_context& context) {
+        context.command.seekg(0);
+        context.result = create_new_constraint(context.domain(), context.command);
+    }
+
+    void analyze_handler(cmd_context& context) {
+        const auto options = get_remaining(context.command);
+        if(const auto warning_count = suanpan::atomic_load(SUANPAN_WARNING_COUNT); warning_count > 0 && !if_contain(options, "ignore_warning") && !if_contain(options, "ignore-warning")) {
+            suanpan_warning("There are {} warnings, please fix them first or use `ignore-warning` to ignore them.\n", warning_count);
+            return;
+        }
+        if(const auto error_count = suanpan::atomic_load(SUANPAN_ERROR_COUNT); error_count > 0 && !if_contain(options, "ignore_error") && !if_contain(options, "ignore-error")) {
+            suanpan_warning("There are {} errors, please fix them first or use `ignore-error` to ignore them.\n", error_count);
+            return;
+        }
+        const auto code = context.model->analyze();
+        suanpan_info("\n");
+        context.result = code;
+    }
+
+    auto& command_registry() {
+        static const TokenRegistry<void (*)(cmd_context&)> registry{
+            {"exit", [](cmd_context& context) { context.result = SUANPAN_EXIT; }},
+            {"quit", [](cmd_context& context) { context.result = SUANPAN_EXIT; }},
+            {"overview", [](cmd_context&) { overview(); }},
+            {"file", [](cmd_context& context) {
+                 if(std::string file_name; get_input(context.command, file_name)) context.result = process_file(context.model, file_name.c_str());
+                 else suanpan_error("A valid file name is required.\n");
+             }},
+            {"var", variable_handler},
+            {"variable", variable_handler},
+            {"domain", [](cmd_context& context) { context.result = create_new_domain(context.model, context.command); }},
+            {"enable", [](cmd_context& context) { context.result = enable_object(context.model, context.command); }},
+            {"disable", [](cmd_context& context) { context.result = disable_object(context.model, context.command); }},
+            {"mute", [](cmd_context& context) { context.result = disable_object(context.model, context.command); }},
+            {"erase", [](cmd_context& context) { context.result = erase_object(context.model, context.command); }},
+            {"delete", [](cmd_context& context) { context.result = erase_object(context.model, context.command); }},
+            {"remove", [](cmd_context& context) { context.result = erase_object(context.model, context.command); }},
+
+            {"list", [](cmd_context& context) { context.result = list_object(context.domain(), context.command); }},
+            {"protect", [](cmd_context& context) { context.result = protect_object(context.domain(), context.command); }},
+            {"save", [](cmd_context& context) { context.result = save_object(context.domain(), context.command); }},
+            {"set", [](cmd_context& context) { context.result = set_property(context.domain(), context.command); }},
+            {"suspend", [](cmd_context& context) { context.result = suspend_object(context.domain(), context.command); }},
+            {"use", [](cmd_context& context) { context.result = use_object(context.domain(), context.command); }},
+
+            {"amplitude", [](cmd_context& context) { context.result = create_new_amplitude(context.domain(), context.command); }},
+            {"converger", [](cmd_context& context) { context.result = create_new_converger(context.domain(), context.command); }},
+            {"criterion", [](cmd_context& context) { context.result = create_new_criterion(context.domain(), context.command); }},
+            {"element", [](cmd_context& context) { context.result = create_new_element(context.domain(), context.command); }},
+            {"expression", [](cmd_context& context) { context.result = create_new_expression(context.domain(), context.command); }},
+            {"import", [](cmd_context& context) { context.result = create_new_external_module(context.domain(), context.command); }},
+            {"initial", [](cmd_context& context) { context.result = create_new_initial(context.domain(), context.command); }},
+            {"integrator", [](cmd_context& context) { context.result = create_new_integrator(context.domain(), context.command); }},
+            {"interaction", [](cmd_context& context) { context.result = create_new_interaction(context.domain(), context.command); }},
+            {"mass", [](cmd_context& context) { context.result = create_new_mass(context.domain(), context.command); }},
+            {"material", [](cmd_context& context) { context.result = create_new_material(context.domain(), context.command); }},
+            {"modifier", [](cmd_context& context) { context.result = create_new_modifier(context.domain(), context.command); }},
+            {"node", [](cmd_context& context) { context.result = create_new_node(context.domain(), context.command); }},
+            {"orientation", [](cmd_context& context) { context.result = create_new_orientation(context.domain(), context.command); }},
+            {"section", [](cmd_context& context) { context.result = create_new_section(context.domain(), context.command); }},
+            {"solver", [](cmd_context& context) { context.result = create_new_solver(context.domain(), context.command); }},
+            {"step", [](cmd_context& context) { context.result = create_new_step(context.domain(), context.command); }},
+
+            // recorders
+            {"recorder", [](cmd_context& context) { context.result = create_new_recorder(context.domain(), context.command); }},
+            {"hdf5recorder", [](cmd_context& context) { context.result = create_new_recorder(context.domain(), context.command, true); }},
+            {"plainrecorder", [](cmd_context& context) { context.result = create_new_recorder(context.domain(), context.command, false); }},
+
+            // groups
+            {"group", [](cmd_context& context) { context.result = create_new_group(context.domain(), context.command); }},
+            {"customnodegroup", group_handler},
+            {"elementgroup", group_handler},
+            {"generate", group_handler},
+            {"generatebyplane", group_handler},
+            {"generatebypoint", group_handler},
+            {"generatebyrule", group_handler},
+            {"groupgroup", group_handler},
+            {"nodegroup", group_handler},
+
+            // loads
+            {"load", [](cmd_context& context) { context.result = create_new_load(context.domain(), context.command); }},
+            {"acceleration", load_handler},
+            {"bodyforce", load_handler},
+            {"cload", load_handler},
+            {"disp", load_handler},
+            {"displacement", load_handler},
+            {"dispload", load_handler},
+            {"groupbodyforce", load_handler},
+            {"groupcload", load_handler},
+            {"groupdisp", load_handler},
+            {"groupdisplacement", load_handler},
+            {"groupdispload", load_handler},
+            {"grouprefereceload", load_handler},
+            {"grouprefforce", load_handler},
+            {"grouprefload", load_handler},
+            {"lineudl2d", load_handler},
+            {"lineudl3d", load_handler},
+            {"refereceload", load_handler},
+            {"refforce", load_handler},
+            {"refload", load_handler},
+            {"supportacceleration", load_handler},
+            {"supportdisplacement", load_handler},
+            {"supportvelocity", load_handler},
+
+            // constraints
+            {"constraint", [](cmd_context& context) { context.result = create_new_constraint(context.domain(), context.command); }},
+            {"embed2d", constraint_handler},
+            {"embed3d", constraint_handler},
+            {"finiterestitutionwall", constraint_handler},
+            {"finiterestitutionwallpenalty", constraint_handler},
+            {"finiterigidwall", constraint_handler},
+            {"finiterigidwallpenalty", constraint_handler},
+            {"finiterigidwallmultiplier", constraint_handler},
+            {"fix", constraint_handler},
+            {"fix2", constraint_handler},
+            {"fixedlength2d", constraint_handler},
+            {"fixedlength3d", constraint_handler},
+            {"groupmultiplierbc", constraint_handler},
+            {"grouppenaltybc", constraint_handler},
+            {"maxforce2d", constraint_handler},
+            {"maxforce3d", constraint_handler},
+            {"maxgap2d", constraint_handler},
+            {"maxgap3d", constraint_handler},
+            {"mingap2d", constraint_handler},
+            {"mingap3d", constraint_handler},
+            {"mpc", constraint_handler},
+            {"multiplierbc", constraint_handler},
+            {"nodefacet", constraint_handler},
+            {"nodeline", constraint_handler},
+            {"moleculardynamics2d", constraint_handler},
+            {"moleculardynamics3d", constraint_handler},
+            {"particlecollision2d", constraint_handler},
+            {"particlecollision3d", constraint_handler},
+            {"penaltybc", constraint_handler},
+            {"restitutionwall", constraint_handler},
+            {"restitutionwallpenalty", constraint_handler},
+            {"rigidwall", constraint_handler},
+            {"rigidwallpenalty", constraint_handler},
+            {"rigidwallmultiplier", constraint_handler},
+            {"sleeve2d", constraint_handler},
+            {"sleeve3d", constraint_handler},
+
+            // testers
+            {"materialtest1d", [](cmd_context& context) { context.result = test_material(context.domain(), context.command, 1); }},
+            {"materialtest2d", [](cmd_context& context) { context.result = test_material(context.domain(), context.command, 3); }},
+            {"materialtest3d", [](cmd_context& context) { context.result = test_material(context.domain(), context.command, 6); }},
+            {"materialtestwithbase3d", [](cmd_context& context) { context.result = test_material_with_base3d(context.domain(), context.command); }},
+            {"materialtestbyload1d", [](cmd_context& context) { context.result = test_material_by_load(context.domain(), context.command, 1); }},
+            {"materialtestbyload2d", [](cmd_context& context) { context.result = test_material_by_load(context.domain(), context.command, 3); }},
+            {"materialtestbyload3d", [](cmd_context& context) { context.result = test_material_by_load(context.domain(), context.command, 6); }},
+            {"materialtestbyloadwithbase3d", [](cmd_context& context) { context.result = test_material_by_load_with_base3d(context.domain(), context.command); }},
+            {"materialtestbystrainhistory", [](cmd_context& context) { context.result = test_material_by_strain_history(context.domain(), context.command); }},
+            {"materialtestbystresshistory", [](cmd_context& context) { context.result = test_material_by_stress_history(context.domain(), context.command); }},
+
+            {"sectiontest1d", [](cmd_context& context) { context.result = test_section(context.domain(), context.command, 1); }},
+            {"sectiontest2d", [](cmd_context& context) { context.result = test_section(context.domain(), context.command, 2); }},
+            {"sectiontest3d", [](cmd_context& context) { context.result = test_section(context.domain(), context.command, 3); }},
+            {"sectiontestbydeformationhistory", [](cmd_context& context) { context.result = test_section_by_deformation_history(context.domain(), context.command); }},
+
+            {"qrcode", [](cmd_context& context) { context.result = qrcode(); }},
+            {"plot", [](cmd_context& context) { context.result = vtk_parser(context.domain(), context.command); }},
+            {"peek", [](cmd_context& context) { context.result = print_info(context.domain(), context.command); }},
+            {"command", [](cmd_context& context) { context.result = print_command(); }},
+            {"example", [](cmd_context& context) { context.result = run_example(); }},
+            {"precheck", [](cmd_context& context) { context.result = context.model->precheck(); }},
+            {"analyze", analyze_handler},
+            {"analyse", analyze_handler},
+
+            {"fullname", [](cmd_context&) { suanpan_info("{}\n", SUANPAN_EXE.generic_string()); }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"pwd", [](cmd_context& context) {
+                 if(context.command.eof()) suanpan_info("{}\n", std::filesystem::current_path().generic_string());
+                 else if(std::string path; get_input(context.command, path)) {
+                     std::error_code code;
+                     std::filesystem::current_path(path, code);
+                     if(0 != code.value()) suanpan_error("Fail to set path \"{}\"\n", code.category().message(code.value()));
+                 }
+             }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"sleep", [](cmd_context& context) {
+                 if(auto t = 1000ll; get_optional_input(context.command, t)) std::this_thread::sleep_for(std::chrono::milliseconds(t));
+                 else suanpan_error("A positive integer in milliseconds is required.\n");
+             }},
+            {"benchmark", [](cmd_context& context) { context.result = benchmark(); }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"clear", [](cmd_context& context) {
+                 const auto& domain = context.domain();
+                 domain->wait();
+
+                 auto flag = true;
+                 for(auto& t_integrator : domain->get_integrator_pool())
+                     if(nullptr != t_integrator->get_domain()) {
+                         t_integrator->clear_status();
+                         flag = false;
+                     }
+
+                 if(flag) domain->clear_status();
+             }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"reset", [](cmd_context& context) {
+                 const auto& domain = context.domain();
+                 domain->wait();
+
+                 auto flag = true;
+                 for(auto& t_integrator : domain->get_integrator_pool())
+                     if(nullptr != t_integrator->get_domain()) {
+                         t_integrator->reset_status();
+                         flag = false;
+                     }
+
+                 if(flag) domain->reset_status();
+             }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"summary", [](cmd_context& context) { context.domain()->summary(); }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"terminal", [](cmd_context& context) { execute_command(context.command); }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"t", [](cmd_context& context) { execute_command(context.command); }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"upsampling", [](cmd_context& context) { perform_upsampling(context.command); }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"response_spectrum", [](cmd_context& context) { perform_response_spectrum(context.command); }},
+            // ReSharper disable once CppParameterMayBeConstPtrOrRef
+            {"sdof_response", [](cmd_context& context) { perform_sdof_response(context.command); }},
+            {"license", [](cmd_context&) { print_license(); }},
+            {"version", [](cmd_context&) { print_version(); }},
+        };
+
+        return registry;
+    }
+
+    auto sanitize_command(std::string& line, const char delimiter) {
+        while(!line.empty() && delimiter == line.back()) line.pop_back();
+    }
+} // namespace
+
+namespace suanpan::cli {
+    int process_command(const shared_ptr<Bead>& model, const std::string_view command_str) {
+        if(nullptr == model) return SUANPAN_SUCCESS;
+
+        std::istringstream command{model->replace_variable(command_str)};
+
+        std::string command_id;
+        if(!get_input(command, command_id)) return SUANPAN_SUCCESS;
+
+        cmd_context context{model, command};
+
+        if(const auto handler = command_registry().fetch(command_id); nullptr != handler) {
+            handler(context);
+            return context.result;
+        }
+
+        suanpan_error("Command \"{}\" not found.\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    if(is_equal(command_id, "version")) print_version();
-    else
-        suanpan_error("Command \"{}\" not found.\n", command.str());
+    bool normalise_command(std::string& all_line, std::string& command_line) {
+        // if to parse and process immediately
+        auto process = true;
 
-    return SUANPAN_SUCCESS;
-}
-
-auto sanitize_command(std::string& line, const char delimiter) {
-    while(!line.empty() && delimiter == line.back()) line.pop_back();
-}
-
-bool normalise_command(std::string& all_line, std::string& command_line) {
-    // if to parse and process immediately
-    auto process = true;
-
-    // clear comment line
-    if(!command_line.empty() && '#' == command_line.front()) command_line.clear();
-    // remove inline comment
-    if(const auto if_comment = command_line.find('!'); std::string::npos != if_comment) command_line.erase(if_comment);
-    // remove all delimiters
-    for(auto& c : command_line)
-        if(',' == c || '\t' == c || '\r' == c || '\n' == c) c = ' ';
-    sanitize_command(command_line, ' ');
-    // it is a command spanning multiple lines
-    if(!command_line.empty() && '\\' == command_line.back()) {
-        sanitize_command(command_line, '\\');
-        process = false;
-    }
-    all_line.append(command_line);
-
-    if(process) sanitize_command(all_line, ' ');
-
-    return process && !all_line.empty();
-}
-
-int process_file(const shared_ptr<Bead>& model, const char* file_name) {
-    std::vector<std::string> file_list;
-    file_list.reserve(9);
-
-    std::string str_name(file_name);
-    file_list.emplace_back(str_name);
-    file_list.emplace_back(str_name + ".supan");
-    file_list.emplace_back(str_name + ".sp");
-
-    suanpan::to_lower(str_name);
-    file_list.emplace_back(str_name);
-    file_list.emplace_back(str_name + ".supan");
-    file_list.emplace_back(str_name + ".sp");
-
-    suanpan::to_upper(str_name);
-    file_list.emplace_back(str_name);
-    file_list.emplace_back(str_name + ".SUPAN");
-    file_list.emplace_back(str_name + ".SP");
-
-    ifstream input_file;
-
-    uintmax_t input_file_size{};
-
-    for(const auto& file : file_list) {
-        const auto file_path = fs::path(file);
-        if(fs::is_directory(file_path)) continue;
-        input_file.open(file_path);
-        if(input_file.is_open()) {
-            input_file_size = file_size(file_path);
-            break;
+        // clear comment line
+        if(!command_line.empty() && '#' == command_line.front()) command_line.clear();
+        // remove inline comment
+        if(const auto if_comment = command_line.find('!'); std::string::npos != if_comment) command_line.erase(if_comment);
+        // remove all delimiters
+        for(auto& c : command_line)
+            if(',' == c || '\t' == c || '\r' == c || '\n' == c) c = ' ';
+        sanitize_command(command_line, ' ');
+        // it is a command spanning multiple lines
+        if(!command_line.empty() && '\\' == command_line.back()) {
+            sanitize_command(command_line, '\\');
+            process = false;
         }
+        all_line.append(command_line);
+
+        if(process) sanitize_command(all_line, ' ');
+
+        return process && !all_line.empty();
     }
 
-    if(!input_file.is_open()) {
-        suanpan_error("Cannot open the input file \"{}\".\n", fs::path(file_name).generic_string());
-        return SUANPAN_EXIT;
-    }
+    int process_file(const shared_ptr<Bead>& model, const char* file_name) {
+        std::vector<std::string> file_list;
+        file_list.reserve(9);
 
-    if(!compatible_version(input_file)) {
-        suanpan_error("The input file \"{}\" requires an incompatible version.\n", fs::path(file_name).generic_string());
-        return SUANPAN_EXIT;
-    }
+        std::string str_name(file_name);
+        file_list.emplace_back(str_name);
+        file_list.emplace_back(str_name + ".supan");
+        file_list.emplace_back(str_name + ".sp");
 
-    const auto history_path = get_history_path();
-    ofstream output_file(history_path, !exists(history_path) || file_size(history_path) > 16777216 ? std::ios_base::out : (std::ios_base::app | std::ios_base::out));
+        suanpan::to_lower(str_name);
+        file_list.emplace_back(str_name);
+        file_list.emplace_back(str_name + ".supan");
+        file_list.emplace_back(str_name + ".sp");
 
-    const auto record_command = output_file.is_open() && input_file_size <= 102400;
+        suanpan::to_upper(str_name);
+        file_list.emplace_back(str_name);
+        file_list.emplace_back(str_name + ".SUPAN");
+        file_list.emplace_back(str_name + ".SP");
 
-    if(record_command) output_file << "### start processing --> " << file_name << '\n';
+        ifstream input_file;
 
-    std::string all_line, command_line;
-    while(getline(input_file, command_line)) {
-        if(!normalise_command(all_line, command_line)) continue;
-        // now process the command
-        if(record_command) output_file << all_line << '\n';
-        if(process_command(model, all_line) == SUANPAN_EXIT) {
-            if(record_command) output_file << "### finish processing --> " << file_name << '\n';
+        for(const auto& file : file_list) {
+            const auto file_path = std::filesystem::path(file);
+            if(std::filesystem::is_directory(file_path)) continue;
+            input_file.open(file_path);
+            if(input_file.is_open()) break;
+        }
+
+        if(!input_file.is_open()) {
+            suanpan_error("Cannot open the input file \"{}\".\n", std::filesystem::path(file_name).generic_string());
             return SUANPAN_EXIT;
         }
-        all_line.clear();
+
+        if(!compatible_version(input_file)) {
+            suanpan_error("The input file \"{}\" requires an incompatible version.\n", std::filesystem::path(file_name).generic_string());
+            return SUANPAN_EXIT;
+        }
+
+        std::string all_line, command_line;
+        while(getline(input_file, command_line)) {
+            if(!normalise_command(all_line, command_line)) continue;
+            // now process the command
+            linenoise::AddHistory(all_line.c_str());
+            if(process_command(model, all_line) == SUANPAN_EXIT) return SUANPAN_EXIT;
+            all_line.clear();
+        }
+
+        return SUANPAN_SUCCESS;
     }
 
-    if(record_command) output_file << "### finish processing --> " << file_name << '\n';
-    return SUANPAN_SUCCESS;
-}
-
-int execute_command(std::istringstream& command) {
+    int execute_command(std::istringstream& command) {
 #ifdef SUANPAN_MSVC
-    std::wstringstream terminal_command;
-    terminal_command << command.str().substr(command.tellg()).c_str();
-    const auto code = _wsystem(terminal_command.str().c_str());
+        std::wstringstream terminal_command;
+        terminal_command << command.str().substr(command.tellg()).c_str();
+        const auto code = _wsystem(terminal_command.str().c_str());
 #else
-    std::stringstream terminal_command;
-    terminal_command << command.str().substr(command.tellg()).c_str();
-    const auto code = system(terminal_command.str().c_str());
+        std::stringstream terminal_command;
+        terminal_command << command.str().substr(command.tellg()).c_str();
+        const auto code = system(terminal_command.str().c_str());
 #endif
 
-    return code;
-}
+        return code;
+    }
 
 #ifdef SUANPAN_MSVC
 #pragma warning(disable : 4996)
 #endif
 
-fs::path get_history_path() {
+    std::filesystem::path get_history_path() {
 #ifdef SUANPAN_WIN
-    // ReSharper disable once CppDeprecatedEntity
-    auto history_path = fs::path(getenv("USERPROFILE")); // NOLINT(concurrency-mt-unsafe, clang-diagnostic-deprecated-declarations)
+        // ReSharper disable once CppDeprecatedEntity
+        auto history_path = std::filesystem::path(getenv("USERPROFILE")); // NOLINT(concurrency-mt-unsafe, clang-diagnostic-deprecated-declarations)
 #else
-    auto history_path = fs::path(getenv("HOME"));
+        auto history_path = std::filesystem::path(getenv("HOME"));
 #endif
 
-    history_path.append(".suanpan-history.sp");
+        history_path.append(".suanpan-history.sp");
 
-    return history_path;
-}
+        return history_path;
+    }
+} // namespace suanpan::cli

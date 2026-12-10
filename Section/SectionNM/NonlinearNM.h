@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NONLINEARNM_H
-#define NONLINEARNM_H
+#pragma once
 
 #include "SectionNM.h"
 
@@ -86,7 +85,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

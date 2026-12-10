@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef DAMPER02_H
-#define DAMPER02_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -67,7 +66,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

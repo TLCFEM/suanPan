@@ -20,14 +20,14 @@
 #include <Toolbox/tensor.h>
 
 const double NonlinearCamClay::sqrt_three_two = std::sqrt(1.5);
-const mat NonlinearCamClay::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat NonlinearCamClay::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 NonlinearCamClay::NonlinearCamClay(const unsigned T, const double E, const double V, const double B, const double M, const double P, const double R)
     : DataNonlinearCamClay{.elastic_modulus = std::fabs(E), .poissons_ratio = std::fabs(V), .square_beta = B * B, .m = std::fabs(M), .pt = std::fabs(P)}
     , Material3D(T, R) { access::rw(tolerance) = 1E-13; }
 
 int NonlinearCamClay::initialize(const shared_ptr<DomainBase>&) {
-    current_stiffness = trial_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    current_stiffness = trial_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(1);
 
@@ -47,9 +47,9 @@ int NonlinearCamClay::update_trial_status(const vec& t_strain) {
     auto& alpha = trial_history(0);
     const auto& current_alpha = current_history(0);
 
-    auto trial_s = tensor::dev(trial_stress);
-    const auto trial_q = sqrt_three_two * tensor::stress::norm(trial_s);
-    const auto p = tensor::mean<3>(trial_stress);
+    auto trial_s = suanpan::tensor::dev(trial_stress);
+    const auto trial_q = sqrt_three_two * suanpan::tensor::stress::norm(trial_s);
+    const auto p = suanpan::tensor::mean<3>(trial_stress);
 
     auto ini_f = 0., gamma = 0.;
 
@@ -96,18 +96,18 @@ int NonlinearCamClay::update_trial_status(const vec& t_strain) {
             mat::fixed<6, 2> left(fill::none);
 
             rel_error = 2. * bulk / square_b; // reuse variable
-            left.col(0) = rel_error * rel_p * tensor::unit_tensor2 + six_shear / denom * (trial_s *= square_m / denom);
-            left.col(1) = -rel_error * gamma * tensor::unit_tensor2;
+            left.col(0) = rel_error * rel_p * suanpan::tensor::unit_tensor2 + six_shear / denom * (trial_s *= square_m / denom);
+            left.col(1) = -rel_error * gamma * suanpan::tensor::unit_tensor2;
 
-            trial_stress = trial_s + trial_p * tensor::unit_tensor2;
+            trial_stress = trial_s + trial_p * suanpan::tensor::unit_tensor2;
 
             rel_error = six_shear / denom; // reuse variable
-            trial_stiffness -= 2. * shear * gamma * rel_error * unit_dev_tensor - join_rows(rel_error * trial_s, bulk * tensor::unit_tensor2) * solve(jacobian, left.t());
+            trial_stiffness -= 2. * shear * gamma * rel_error * unit_dev_tensor - join_rows(rel_error * trial_s, bulk * suanpan::tensor::unit_tensor2) * solve(jacobian, left.t());
 
             return SUANPAN_SUCCESS;
         }
 
-        gamma -= incre(0);
+        gamma = std::max(0., gamma - incre(0));
         alpha -= incre(1);
     }
 }

@@ -20,13 +20,10 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 #include <Domain/Node.h>
+#include <Toolbox/HDF5Wrapper.h>
+#include <filesystem>
 
-#ifdef SUANPAN_HDF5
-#include <hdf5.h>
-#include <hdf5_hl.h>
-#endif
-
-extern fs::path SUANPAN_OUTPUT;
+extern std::filesystem::path SUANPAN_OUTPUT;
 
 void EigenRecorder::record_impl(const shared_ptr<DomainBase>& D) {
     auto& W = D->get_factory();
@@ -49,33 +46,25 @@ void EigenRecorder::record_impl(const shared_ptr<DomainBase>& D) {
 EigenRecorder::EigenRecorder(const unsigned T, const bool H)
     : Recorder(T, {}, OutputType::NL, 1, H) {}
 
-void EigenRecorder::save() {
+void EigenRecorder::save(const shared_ptr<DomainBase>&) {
     if(eigen_value.is_empty()) return;
 
 #ifdef SUANPAN_HDF5
     std::ostringstream file_name;
-    if(comm_size > 1) file_name << 'P' << comm_rank << '-';
+    // ReSharper disable once CppIfCanBeReplacedByConstexprIf
+    // ReSharper disable once CppUnreachableCode
+    if(comm_size > 1 && 0 != comm_rank) return; // only the root writes
     file_name << "Eigenvalue.h5";
 
-    const auto file_id = H5Fcreate((SUANPAN_OUTPUT / file_name.str()).generic_string().c_str(), H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
+    suanpan::hdf5::File file(SUANPAN_OUTPUT / file_name.str(), suanpan::hdf5::File::Mode::Truncate);
 
-    hsize_t dimension[2]{eigen_value.n_elem, 1};
-    H5LTmake_dataset(file_id, "Eigenvalue", 2, dimension, H5T_NATIVE_DOUBLE, eigen_value.mem);
+    file.create_dataset("Eigenvalue", eigen_value.mem, {static_cast<hsize_t>(eigen_value.n_elem), 1});
 
     for(uword I{0}, J{1}; I < eigen_value.n_elem; ++I, ++J) {
-        const auto group_id = H5Gcreate(file_id, ("Eigenvalue " + std::to_string(J)).c_str(), H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+        auto group = file.create_group("Eigenvalue " + std::to_string(J));
 
-        for(const auto& [e_val, e_vec] : eigen_pool[I]) {
-            const auto dataset_name = "N" + std::to_string(e_val);
-            dimension[0] = e_vec.n_cols;
-            dimension[1] = e_vec.n_rows;
-            H5LTmake_dataset(group_id, dataset_name.c_str(), 2, dimension, H5T_NATIVE_DOUBLE, e_vec.mem);
-        }
-
-        H5Gclose(group_id);
+        for(const auto& [e_val, e_vec] : eigen_pool[I]) group.create_dataset('N' + std::to_string(e_val), e_vec.mem, {static_cast<hsize_t>(e_vec.n_cols), static_cast<hsize_t>(e_vec.n_rows)});
     }
-
-    H5Fclose(file_id);
 #endif
 }
 

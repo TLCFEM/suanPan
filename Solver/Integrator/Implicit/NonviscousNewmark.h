@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef NONVISCOUSNEWMARK_H
-#define NONVISCOUSNEWMARK_H
+#pragma once
 
 #include "UDNewmark.h"
 
@@ -47,7 +46,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

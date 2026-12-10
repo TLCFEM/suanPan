@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef CONCRETECM_H
-#define CONCRETECM_H
+#pragma once
 
 #include <Material/Material1D/Hysteresis/ComplexHysteresis.h>
 
@@ -76,7 +75,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

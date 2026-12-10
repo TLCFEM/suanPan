@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef PARTICLECOLLISION_H
-#define PARTICLECOLLISION_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -60,7 +59,5 @@ public:
     int process(const shared_ptr<DomainBase>&) override;
     int process_resistance(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

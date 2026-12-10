@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef TIMBERPD_H
-#define TIMBERPD_H
+#pragma once
 
 #include "BilinearOrthotropic.h"
 
@@ -66,7 +65,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

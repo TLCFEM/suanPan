@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef UNIVERSALOS_H
-#define UNIVERSALOS_H
+#pragma once
 
 #include <Material/Material3D/Wrapper/StressWrapper.h>
 
@@ -83,7 +82,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

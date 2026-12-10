@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef PATCH_H
-#define PATCH_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 #include <Element/SectionElement.h>
@@ -118,7 +117,5 @@ public:
         bool          // nonlinear geometry switch
     );
 };
-
-#endif
 
 //! @}

@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef CONSTRAINT_H
-#define CONSTRAINT_H
+#pragma once
 
 #include <Domain/ConditionalModifier.h>
 
@@ -66,7 +65,5 @@ public:
     void set_multiplier_size(unsigned);
     [[nodiscard]] unsigned get_multiplier_size() const;
 };
-
-#endif
 
 //! @}

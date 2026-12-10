@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CIRCLE2D_H
-#define CIRCLE2D_H
+#pragma once
 
 #include <Section/Section2D/Section2D.h>
 
@@ -51,7 +50,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

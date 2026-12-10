@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef VTKBASE_H
-#define VTKBASE_H
+#pragma once
 
 #ifdef SUANPAN_VTK
 #include <vtkCell.h>
@@ -65,7 +64,5 @@ public:
     virtual mat GetDeformation(double) { return {}; }
 #endif
 };
-
-#endif
 
 //! @}

@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef DAMPER01_H
-#define DAMPER01_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -75,7 +74,5 @@ public:
 
     int update_status() override;
 };
-
-#endif
 
 //! @}

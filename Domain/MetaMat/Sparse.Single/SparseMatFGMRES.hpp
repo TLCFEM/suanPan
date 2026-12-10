@@ -27,8 +27,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef SPARSEMATFGMRES_HPP
-#define SPARSEMATFGMRES_HPP
+
+#pragma once
 
 #include "../SparseMat.hpp"
 #include "../csr_form.hpp"
@@ -60,7 +60,5 @@ template<sp_d T> int SparseMatFGMRES<T>::direct_solve(Mat<T>& X, const Mat<T>& B
 
     return info.min();
 }
-
-#endif
 
 //! @}

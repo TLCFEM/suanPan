@@ -24,8 +24,7 @@
  * @{
  */
 
-#ifndef CONTAINER_H
-#define CONTAINER_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -41,8 +40,6 @@ namespace suanpan {
     template<typename T> using unordered_set = tbb::concurrent_unordered_set<T, std::hash<T>>;
     template<typename T, typename D> using map = tbb::concurrent_map<T, D, std::hash<T>>;
     template<typename T, typename D> using unordered_map = tbb::concurrent_unordered_map<T, D, std::hash<T>>;
-
-    template<typename T> using graph = vector<set<T>>;
 } // namespace suanpan
 #else
 #include <map>
@@ -56,8 +53,6 @@ namespace suanpan {
     template<typename T> using unordered_set = std::unordered_set<T>;
     template<typename T, typename D> using map = std::map<T, D>;
     template<typename T, typename D> using unordered_map = std::unordered_map<T, D>;
-
-    template<typename T> using graph = vector<set<T>>;
 } // namespace suanpan
 #endif
 
@@ -74,7 +69,5 @@ template<sp_i T> uvec to_uvec(const suanpan::unordered_set<T>& in) {
     for(const auto J : in) out(I++) = static_cast<uword>(J);
     return out;
 }
-
-#endif
 
 //! @}

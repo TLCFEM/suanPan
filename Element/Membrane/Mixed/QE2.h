@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef QE2_H
-#define QE2_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -95,7 +94,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

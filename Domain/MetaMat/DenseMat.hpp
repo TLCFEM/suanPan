@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef DENSEMAT_HPP
-#define DENSEMAT_HPP
+#pragma once
 
 #include "MetaMat.hpp"
 
@@ -96,11 +95,13 @@ public:
         if(nullptr == M) return;
         if(!M->triplet_mat.is_empty()) return this->scale_accu(scalar, M->triplet_mat);
         if(this->n_rows != M->n_rows || this->n_cols != M->n_cols || this->n_elem != M->n_elem) throw std::invalid_argument("size mismatch");
-        if(nullptr == M->memptr()) return;
+        const auto* const src = M->memptr();
+        if(nullptr == src) return;
+        auto* const dst = memptr();
         this->factored = false;
-        if(1. == scalar) arrayops::inplace_plus(memptr(), M->memptr(), static_cast<uword>(this->n_elem));
-        else if(-1. == scalar) arrayops::inplace_minus(memptr(), M->memptr(), static_cast<uword>(this->n_elem));
-        else suanpan::for_each(this->n_elem, [&](const auto I) { memptr()[I] += scalar * M->memptr()[I]; });
+        if(1. == scalar) arrayops::inplace_plus(dst, src, static_cast<uword>(this->n_elem));
+        else if(-1. == scalar) arrayops::inplace_minus(dst, src, static_cast<uword>(this->n_elem));
+        else suanpan::for_each(this->n_elem, [&](const auto I) { dst[I] += scalar * src[I]; });
     }
 
     void scale_accu(const T scalar, const triplet_form<T, std::uint64_t>& M) override {
@@ -128,7 +129,5 @@ public:
 #endif
     }
 };
-
-#endif
 
 //! @}

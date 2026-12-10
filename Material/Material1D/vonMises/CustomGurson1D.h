@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CUSTOMGURSON1D_H
-#define CUSTOMGURSON1D_H
+#pragma once
 
 #include "NonlinearGurson1D.h"
 
@@ -61,7 +60,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

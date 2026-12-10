@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef PARTICLE_H
-#define PARTICLE_H
+#pragma once
 
 #include <Element/Element.h>
 #ifdef SUANPAN_VTK
@@ -153,7 +152,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

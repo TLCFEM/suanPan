@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef ISECTION3D_H
-#define ISECTION3D_H
+#pragma once
 
 #include <Section/Section3D/Section3D.h>
 
@@ -65,7 +64,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

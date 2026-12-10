@@ -1,0 +1,78 @@
+jobs:
+  compare-benchmarks:
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
+      - env:
+          STATIC_HOST: ${{ secrets.STATIC_HOST }}
+          STATIC_KEY: ${{ secrets.STATIC_KEY }}
+        name: Compare benchmark results
+        continue-on-error: true
+        run: |
+          umask 077
+          trap 'rm -f key.pem' EXIT
+          printf '%s\n' "$STATIC_KEY" > key.pem
+          REMOTE_DIR='~/Documents/fleet/hub/suanpan-results'
+          CURRENT=$(git rev-parse HEAD)
+          scp -i key.pem -o StrictHostKeyChecking=no "$STATIC_HOST:$REMOTE_DIR/Results-$CURRENT.tar.gz" results-current.tar.gz
+
+          # Results are published for the checked out commit, which is a synthetic merge
+          # commit on pull requests. Its parents are not useful, so a feature branch is
+          # compared against the commits of the target branch instead. On dev and master
+          # the actual parent commits are used, and any other branch falls back to the
+          # default branch.
+          if [ "${{ github.event_name }}" == "pull_request" ]; then
+            SEARCH_ROOT="origin/${{ github.base_ref }}"
+          elif [ "${{ github.ref }}" == "refs/heads/dev" ] || [ "${{ github.ref }}" == "refs/heads/master" ]; then
+            SEARCH_ROOT="$CURRENT"
+          else
+            SEARCH_ROOT="origin/${{ github.event.repository.default_branch }}"
+          fi
+
+          if ! git rev-parse --verify --quiet "$SEARCH_ROOT" > /dev/null; then
+            echo "Cannot resolve $SEARCH_ROOT, make sure the full history is fetched."
+            exit 0
+          fi
+
+          # Trace the first parent chain back until a commit with a published archive is
+          # found. This is not bounded by the checkout depth, which may be too shallow to
+          # reach the latest commit that produced results.
+          PARENT=''
+          while IFS= read -r SHA; do
+            if [ "$SHA" == "$CURRENT" ]; then
+              continue
+            fi
+            rm -f results-parent.tar.gz
+            if scp -i key.pem -o StrictHostKeyChecking=no "$STATIC_HOST:$REMOTE_DIR/Results-$SHA.tar.gz" results-parent.tar.gz; then
+              PARENT=$SHA
+              break
+            fi
+          done < <(git rev-list --first-parent "$SEARCH_ROOT")
+
+          if [ -z "$PARENT" ]; then
+            echo "No published benchmark results found for any ancestor of $SEARCH_ROOT."
+            exit 0
+          fi
+
+          echo "Comparing $CURRENT against $PARENT."
+          python3 ./Script/compare.py results-current.tar.gz results-parent.tar.gz
+    timeout-minutes: 30
+name: 'Benchmark: Compare'
+'on':
+  workflow_call:
+    secrets:
+      STATIC_HOST:
+        required: true
+      STATIC_KEY:
+        required: true
+  workflow_dispatch: null
+permissions:
+  contents: read

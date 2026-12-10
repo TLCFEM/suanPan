@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef VISCOSITY01_H
-#define VISCOSITY01_H
+#pragma once
 
 #include "NonlinearViscosity.h"
 
@@ -49,7 +48,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

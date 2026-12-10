@@ -91,14 +91,12 @@
  * @{
  */
 
-#ifndef CONDITIONALMODIFIER_H
-#define CONDITIONALMODIFIER_H
+#pragma once
 
 #include <Domain/DomainBase.h>
 #include <Domain/Node.h>
 #include <Load/Amplitude/Amplitude.h>
 #include <Toolbox/ResourceHolder.h>
-#include <set>
 
 class ConditionalModifier : public UniqueTag {
     const unsigned amplitude_tag;
@@ -179,6 +177,7 @@ public:
      * The nodes connected by elements are also found and returned.
      */
     [[nodiscard]] std::set<uword> get_involving_nodes(const shared_ptr<DomainBase>&) const;
+    [[nodiscard]] std::set<uword> get_involving_dofs(const shared_ptr<DomainBase>&) const;
 
     [[nodiscard]] const uvec& get_node_dof() const;
 
@@ -224,7 +223,5 @@ public:
 };
 
 std::vector<Node::DOF> parse_dof(std::string_view);
-
-#endif
 
 //! @}

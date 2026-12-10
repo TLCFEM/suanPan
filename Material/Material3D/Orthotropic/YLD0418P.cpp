@@ -21,9 +21,7 @@
 #include <Toolbox/tensor.h>
 
 const double YLD0418P::root_two_third = std::sqrt(2. / 3.);
-const span YLD0418P::sb{1, 6};
-const span YLD0418P::sc{7, 12};
-const mat YLD0418P::unit_dev_tensor = tensor::unit_deviatoric_tensor4v2();
+const mat YLD0418P::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4v2();
 
 YLD0418P::yield_t YLD0418P::compute_yield_surface(const vec3& psa, const mat33& pva, const vec3& psb, const mat33& pvb) const {
     auto f{0.};
@@ -54,8 +52,8 @@ YLD0418P::yield_t YLD0418P::compute_yield_surface(const vec3& psa, const mat33& 
     pfpbb *= factor;
     pfpab *= factor;
 
-    const mat66 proj_a = transform::stress::eigen_to_tensor_base(pva).t() * C1;
-    const mat66 proj_b = transform::stress::eigen_to_tensor_base(pvb).t() * C2;
+    const mat66 proj_a = suanpan::transform::stress::eigen_to_tensor_base(pva).t() * C1;
+    const mat66 proj_b = suanpan::transform::stress::eigen_to_tensor_base(pvb).t() * C2;
 
     const auto trans_a = proj_a.head_rows(3); // 3x6
     const auto trans_b = proj_b.head_rows(3); // 3x6
@@ -119,7 +117,7 @@ int YLD0418P::initialize(const shared_ptr<DomainBase>& D) {
         return SUANPAN_FAIL;
     }
 
-    initial_stiffness = 1u == modulus.n_elem && 1u == ratio.n_elem ? tensor::isotropic_stiffness(modulus(0), ratio(0)) : tensor::orthotropic_stiffness(modulus, ratio);
+    initial_stiffness = 1u == modulus.n_elem && 1u == ratio.n_elem ? suanpan::tensor::isotropic_stiffness(modulus(0), ratio(0)) : suanpan::tensor::orthotropic_stiffness(modulus, ratio);
 
     dev_ini_stiffness = unit_dev_tensor * (trial_stiffness = current_stiffness = initial_stiffness);
 
@@ -131,7 +129,7 @@ int YLD0418P::initialize(const shared_ptr<DomainBase>& D) {
 unique_ptr<Material> YLD0418P::unique_copy() { return std::make_unique<YLD0418P>(*this); }
 
 int YLD0418P::update_trial_status(const vec& t_strain) {
-    if(tensor::strain::norm(incre_strain = (trial_strain = t_strain) - current_strain) <= datum::eps) return SUANPAN_SUCCESS;
+    if(suanpan::tensor::strain::norm(incre_strain = (trial_strain = t_strain) - current_strain) <= datum::eps) return SUANPAN_SUCCESS;
 
     return kin.active ? with_kinematic() : without_kinematic();
 }
@@ -146,7 +144,7 @@ int YLD0418P::with_kinematic() {
 
     const auto kin_rb = root_two_third * kin.rate * kin.bound;
 
-    const vec6 trial_dev_s = tensor::dev(trial_stress = (trial_stiffness = initial_stiffness) * (trial_strain - plastic_strain));
+    const vec6 trial_dev_s = suanpan::tensor::dev(trial_stress = (trial_stiffness = initial_stiffness) * (trial_strain - plastic_strain));
 
     auto gamma{0.}, ref_error{0.};
     auto dev_s = trial_dev_s;
@@ -166,13 +164,13 @@ int YLD0418P::with_kinematic() {
         vec3 psa, psb;  // 3 eigenvalues
         mat33 pva, pvb; // 3x3 eigenvectors
         // !!! using strain version due to additional shear factors combined into transformation matrices
-        if(!eig_sym(psa, pva, tensor::strain::to_tensor(C1 * shifted), "std")) return SUANPAN_FAIL;
+        if(!eig_sym(psa, pva, suanpan::tensor::strain::to_tensor(C1 * shifted), "std")) return SUANPAN_FAIL;
         // !!! using strain version due to additional shear factors combined into transformation matrices
-        if(!eig_sym(psb, pvb, tensor::strain::to_tensor(C2 * shifted), "std")) return SUANPAN_FAIL;
+        if(!eig_sym(psb, pvb, suanpan::tensor::strain::to_tensor(C2 * shifted), "std")) return SUANPAN_FAIL;
 
         auto [f, pfps, pfpss] = compute_yield_surface(psa, pva, psb, pvb);
-        const vec6 n = tensor::dev(pfps); // associated plastic flow direction
-        const auto norm_n = root_two_third * tensor::strain::norm(n);
+        const vec6 n = suanpan::tensor::dev(pfps); // associated plastic flow direction
+        const auto norm_n = root_two_third * suanpan::tensor::strain::norm(n);
         const vec6 u = root_two_third / norm_n * n;
         const auto [k, dk] = compute_hardening(ep = current_ep + gamma * norm_n);
 
@@ -181,8 +179,8 @@ int YLD0418P::with_kinematic() {
         if(1u == counter && residual(sa) < 0.) return SUANPAN_SUCCESS;
 
         const auto pk = -4. * exponent * std::pow(k, exponent - 1.) * dk;
-        const vec6 en = initial_stiffness * n;
-        const rowvec6 scaled_u = (u % tensor::strain::norm_weight).t();
+        const vec6 en = dev_ini_stiffness * n;
+        const rowvec6 scaled_u = (u % suanpan::tensor::strain::norm_weight).t();
 
         residual(sb) = dev_s + en * gamma - trial_dev_s;
         residual(sc) = current_back + gamma * kin_rb * u - (1. + gamma * kin.rate) * back;
@@ -205,7 +203,7 @@ int YLD0418P::with_kinematic() {
         if(error < tolerance * ref_error || ((error < tolerance || suanpan::inf_norm(residual) < tolerance) && counter > 5u)) {
             plastic_strain += n * gamma;
 
-            trial_stress -= en * gamma;
+            trial_stress -= initial_stiffness * n * gamma;
 
             mat::fixed<13, 6> right(fill::zeros);
             right.rows(sb) = dev_ini_stiffness;
@@ -227,7 +225,7 @@ int YLD0418P::without_kinematic() {
     auto& ep = trial_history(0);
     vec plastic_strain(&trial_history(1), 6, false, true);
 
-    const vec6 trial_dev_s = tensor::dev(trial_stress = (trial_stiffness = initial_stiffness) * (trial_strain - plastic_strain));
+    const vec6 trial_dev_s = suanpan::tensor::dev(trial_stress = (trial_stiffness = initial_stiffness) * (trial_strain - plastic_strain));
 
     auto gamma{0.}, ref_error{0.};
     auto dev_s = trial_dev_s;
@@ -245,13 +243,13 @@ int YLD0418P::without_kinematic() {
         vec3 psa, psb;  // 3 eigenvalues
         mat33 pva, pvb; // 3x3 eigenvectors
         // !!! using strain version due to additional shear factors combined into transformation matrices
-        if(!eig_sym(psa, pva, tensor::strain::to_tensor(C1 * dev_s), "std")) return SUANPAN_FAIL;
+        if(!eig_sym(psa, pva, suanpan::tensor::strain::to_tensor(C1 * dev_s), "std")) return SUANPAN_FAIL;
         // !!! using strain version due to additional shear factors combined into transformation matrices
-        if(!eig_sym(psb, pvb, tensor::strain::to_tensor(C2 * dev_s), "std")) return SUANPAN_FAIL;
+        if(!eig_sym(psb, pvb, suanpan::tensor::strain::to_tensor(C2 * dev_s), "std")) return SUANPAN_FAIL;
 
         auto [f, pfps, pfpss] = compute_yield_surface(psa, pva, psb, pvb);
-        const vec6 n = tensor::dev(pfps); // associated plastic flow direction
-        const auto norm_n = root_two_third * tensor::strain::norm(n);
+        const vec6 n = suanpan::tensor::dev(pfps); // associated plastic flow direction
+        const auto norm_n = root_two_third * suanpan::tensor::strain::norm(n);
         const auto [k, dk] = compute_hardening(ep = current_ep + gamma * norm_n);
 
         residual(sa) = f - 4. * std::pow(k, exponent);
@@ -259,12 +257,12 @@ int YLD0418P::without_kinematic() {
         if(1u == counter && residual(sa) < 0.) return SUANPAN_SUCCESS;
 
         const auto pk = -4. * exponent * std::pow(k, exponent - 1.) * dk;
-        const vec6 en = initial_stiffness * n;
+        const vec6 en = dev_ini_stiffness * n;
 
         residual(sb) = dev_s + en * gamma - trial_dev_s;
 
         jacobian(sa, sa) = pk * norm_n;
-        jacobian(sa, sb) = pfps.t() + pk * two_third / norm_n * (n % tensor::strain::norm_weight).t() * (pfpss *= gamma);
+        jacobian(sa, sb) = pfps.t() + pk * two_third / norm_n * (n % suanpan::tensor::strain::norm_weight).t() * (pfpss *= gamma);
         jacobian(sb, sa) = en;
         jacobian(sb, sb) = eye(6, 6) + dev_ini_stiffness * pfpss;
 
@@ -276,7 +274,7 @@ int YLD0418P::without_kinematic() {
         if(error < tolerance * ref_error || ((error < tolerance || suanpan::inf_norm(residual) < tolerance) && counter > 5u)) {
             plastic_strain += n * gamma;
 
-            trial_stress -= en * gamma;
+            trial_stress -= initial_stiffness * n * gamma;
 
             mat::fixed<7, 6> right(fill::zeros);
             right.rows(sb) = dev_ini_stiffness;

@@ -999,9 +999,6 @@
     <ClCompile Include="..\..\..\Toolbox\IntegrationPlan.cpp">
       <Filter>Toolbox</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\Toolbox\sort_rcm.cpp">
-      <Filter>Toolbox</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\..\Toolbox\utility.cpp">
       <Filter>Toolbox</Filter>
     </ClCompile>
@@ -1282,9 +1279,6 @@
     <ClCompile Include="..\..\..\Toolbox\argument.cpp">
       <Filter>Toolbox</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\Toolbox\arpack.cpp">
-      <Filter>Toolbox</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\..\Toolbox\command.cpp">
       <Filter>Toolbox</Filter>
     </ClCompile>
@@ -1534,13 +1528,43 @@
     <ClCompile Include="..\..\..\Material\Material3D\Nonlocal\NonlocalBilinearJ2.cpp">
       <Filter>Material\Material3D\Nonlocal</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\Toolbox\HDF5Wrapper.cpp">
+      <Filter>Toolbox</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\Recorder\ModalForceRecorder.cpp">
+      <Filter>Recorder</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\Recorder\ModalRecorder.cpp">
+      <Filter>Recorder</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\Toolbox\async_print.cpp">
+      <Filter>Toolbox</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\Toolbox\eigen_arpack.cpp">
+      <Filter>Toolbox</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\Toolbox\eigen_feast.cpp">
+      <Filter>Toolbox</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestAsyncPrint.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestCDPM2.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestColor.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestColoring.cpp">
+    <ClCompile Include="..\..\..\UnitTest\TestContainer.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestContainer.cpp">
+    <ClCompile Include="..\..\..\UnitTest\TestDafaliasManzari.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestDruckerPrager.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestDuncanSelig.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestEigen.cpp">
@@ -1549,7 +1573,22 @@
     <ClCompile Include="..\..\..\UnitTest\TestExpression.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestFGMRES.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestGPUBenchmark.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestGraph.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestHomotopy.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestIGA.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestIGAReference.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestIntegration.cpp">
@@ -1558,10 +1597,10 @@
     <ClCompile Include="..\..\..\UnitTest\TestMatrix.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestMode.cpp">
+    <ClCompile Include="..\..\..\UnitTest\TestMetaMatAll.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\UnitTest\TestNURBS.cpp">
+    <ClCompile Include="..\..\..\UnitTest\TestMode.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestQuaternion.cpp">
@@ -1574,6 +1613,9 @@
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestShape.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestSimpleSand.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestSolver.cpp">
@@ -2403,13 +2445,10 @@
     <ClInclude Include="..\..\..\Toolbox\IntegrationPlan.h">
       <Filter>Toolbox</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\Toolbox\graph.hpp">
+      <Filter>Toolbox</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\Toolbox\Quaternion.hpp">
-      <Filter>Toolbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\..\Toolbox\sort_color.hpp">
-      <Filter>Toolbox</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\..\Toolbox\sort_rcm.h">
       <Filter>Toolbox</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\Toolbox\utility.h">
@@ -2713,9 +2752,6 @@
     <ClInclude Include="..\..\..\Toolbox\argument.h">
       <Filter>Toolbox</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\Toolbox\arpack.h">
-      <Filter>Toolbox</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\..\Toolbox\command.h">
       <Filter>Toolbox</Filter>
     </ClInclude>
@@ -2976,6 +3012,24 @@
     </ClInclude>
     <ClInclude Include="..\..\..\Material\Material3D\Nonlocal\NonlocalBilinearJ2.h">
       <Filter>Material\Material3D\Nonlocal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\Toolbox\HDF5Wrapper.h">
+      <Filter>Toolbox</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\Recorder\ModalForceRecorder.h">
+      <Filter>Recorder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\Recorder\ModalRecorder.h">
+      <Filter>Recorder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\Toolbox\async_print.h">
+      <Filter>Toolbox</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\Toolbox\eigen_arpack.h">
+      <Filter>Toolbox</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\Toolbox\eigen_feast.h">
+      <Filter>Toolbox</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

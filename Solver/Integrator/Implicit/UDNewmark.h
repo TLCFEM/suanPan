@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef UDNEWMARK_H
-#define UDNEWMARK_H
+#pragma once
 
 #include "Newmark.h"
 
@@ -92,7 +91,5 @@ public:
     void commit_status() override;
     void clear_status() override;
 };
-
-#endif
 
 //! @}

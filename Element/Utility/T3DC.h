@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef T3DC_H
-#define T3DC_H
+#pragma once
 
 #include <Element/Utility/T3DL.h>
 
@@ -44,7 +43,5 @@ public:
 
     [[nodiscard]] mat to_global_geometry_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

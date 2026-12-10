@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef NONLINEARDRUCKERPRAGER_H
-#define NONLINEARDRUCKERPRAGER_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/utility.h>
@@ -80,7 +79,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

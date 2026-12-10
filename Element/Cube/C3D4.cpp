@@ -19,7 +19,6 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material3D/Material3D.h>
-#include <Recorder/OutputType.h>
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
@@ -98,7 +97,7 @@ int C3D4::update_status() {
             BN(5, L) = pn_pxyz(2, I) * gradient(2, 0) + pn_pxyz(0, I) * gradient(2, 2);
         }
 
-        if(c_material->update_trial_status(tensor::strain::to_voigt(tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(c_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
         auto& t_stress = c_material->get_trial_stress();
 
@@ -106,7 +105,7 @@ int C3D4::update_status() {
         trial_resistance = volume * BN.t() * t_stress;
 
         trial_geometry.zeros(c_size, c_size);
-        const auto sigma = tensor::stress::to_tensor(t_stress);
+        const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
 
         for(unsigned I{0}, K{0}, M{1}, N{2}; I < c_node; ++I, K += c_dof, M += c_dof, N += c_dof) {
             const vec t_vec = sigma * pn_pxyz.col(I);

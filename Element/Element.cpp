@@ -21,7 +21,6 @@
 #include <Domain/Group/Group.h>
 #include <Material/Material.h>
 #include <Section/Section.h>
-#include <Toolbox/utility.h>
 
 void ConstantMass(DataElement* E) {
     E->update_mass = false;
@@ -287,12 +286,14 @@ bool Element::is_nlgeom() const { return nlgeom; }
 
 Element::Type Element::type() const { return Type::FEM; }
 
-void Element::update_dof_encoding() {
+void Element::update_dof_encoding(const bool update_mapping) {
     auto idx = 0u;
     for(const auto& t_ptr : node_ptr) {
         auto& node_dof = t_ptr.lock()->get_reordered_dof();
         for(auto i = 0u; i < num_dof; ++i) dof_encoding(idx++) = node_dof(i);
     }
+
+    if(!update_mapping) return;
 
     dof_mapping.clear();
     dof_mapping.reserve(num_size);

@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Toolbox/Quaternion.hpp>
 
+using suanpan::math::Quaternion;
+
 void Rotation3D::form_transformation(mat&& R) {
     const auto &R1 = R(0, 0), &R2 = R(0, 1), &R3 = R(0, 2);
     const auto &R4 = R(1, 0), &R5 = R(1, 1), &R6 = R(1, 2);
@@ -66,7 +68,7 @@ void Rotation3D::form_transformation(mat&& R) {
 Rotation3D::Rotation3D(const unsigned T, const unsigned MT, const double I, const double J, const double K)
     : Material3D(T, 0.)
     , mat_tag(MT) {
-    const auto N = sqrt(I * I + J * J + K * K);
+    const auto N = std::hypot(I, J, K);
     const auto S = sin(.5 * N) / N;
     const auto C = cos(.5 * N);
 

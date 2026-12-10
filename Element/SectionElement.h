@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SECTIONELEMENT_H
-#define SECTIONELEMENT_H
+#pragma once
 
 #include <Element/Element.h>
 
@@ -121,7 +120,5 @@ public:
         std::vector<Node::DOF>&& = {Node::DOF::U1, Node::DOF::U2, Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2, Node::DOF::UR3, Node::DOF::WARP} // dof identifier
     );
 };
-
-#endif
 
 //! @}

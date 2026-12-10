@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef EIGENRECORDER_H
-#define EIGENRECORDER_H
+#pragma once
 
 #include <Recorder/Recorder.h>
 
@@ -40,11 +39,9 @@ class EigenRecorder final : public Recorder {
 public:
     explicit EigenRecorder(unsigned = 0, bool = true);
 
-    void save() override;
+    void save(const shared_ptr<DomainBase>&) override;
 
     void print() override;
 };
-
-#endif
 
 //! @}

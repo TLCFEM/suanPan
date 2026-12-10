@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef MOLECULARDYNAMICS_H
-#define MOLECULARDYNAMICS_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -185,7 +184,5 @@ class MolecularDynamics3D final : public MolecularDynamics<3u, false> {
 public:
     using MolecularDynamics::MolecularDynamics;
 };
-
-#endif
 
 //! @}

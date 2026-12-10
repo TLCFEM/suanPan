@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SECTIONEXAMPLE_H
-#define SECTIONEXAMPLE_H
+#pragma once
 
 #include <Section/Section.h>
 
@@ -53,8 +52,6 @@ public:
     void print() override;
 };
 
-SUANPAN_EXPORT void new_sectionexample(unique_ptr<Section>&, std::istringstream&);
-
-#endif
+SUANPAN_EXPORT void new_sectionexample(unique_ptr<Section>&, std::istringstream&, unsigned);
 
 //! @}

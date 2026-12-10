@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef LINEARHARDENINGNM_H
-#define LINEARHARDENINGNM_H
+#pragma once
 
 #include "NonlinearNM.h"
 
@@ -62,7 +61,5 @@ public:
         vec&&
     );
 };
-
-#endif
 
 //! @}

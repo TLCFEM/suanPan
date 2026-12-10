@@ -31,8 +31,8 @@
 // ReSharper disable CppCStyleCast
 // ReSharper disable CppClangTidyBugproneBranchClone
 // ReSharper disable CppClangTidyClangDiagnosticMissingFieldInitializers
-#ifndef SPARSEMATMAGMA_HPP
-#define SPARSEMATMAGMA_HPP
+
+#pragma once
 
 #include "../SparseMat.hpp"
 
@@ -97,111 +97,111 @@ namespace suanpan::detail::magma {
 
         std::string token;
         // ReSharper disable StringLiteralTypo
-        while(get_input(command, token)) {
-            if(is_equal(token, "--mscale")) {
-                if(std::string scale; get_input(command, scale)) {
-                    if(is_equal(scale, "NOSCALE")) opts.scaling = Magma_NOSCALE;
-                    else if(is_equal(scale, "UNITDIAG")) opts.scaling = Magma_UNITDIAG;
-                    else if(is_equal(scale, "UNITROW")) opts.scaling = Magma_UNITROW;
-                    else if(is_equal(scale, "UNITCOL")) opts.scaling = Magma_UNITCOL;
-                    else if(is_equal(scale, "UNITDIAGCOL")) opts.scaling = Magma_UNITDIAGCOL;
-                    else if(is_equal(scale, "UNITROWCOL")) opts.scaling = Magma_UNITROWCOL;
+        while(suanpan::get_input(command, token)) {
+            if(suanpan::is_equal(token, "--mscale")) {
+                if(std::string scale; suanpan::get_input(command, scale)) {
+                    if(suanpan::is_equal(scale, "NOSCALE")) opts.scaling = Magma_NOSCALE;
+                    else if(suanpan::is_equal(scale, "UNITDIAG")) opts.scaling = Magma_UNITDIAG;
+                    else if(suanpan::is_equal(scale, "UNITROW")) opts.scaling = Magma_UNITROW;
+                    else if(suanpan::is_equal(scale, "UNITCOL")) opts.scaling = Magma_UNITCOL;
+                    else if(suanpan::is_equal(scale, "UNITDIAGCOL")) opts.scaling = Magma_UNITDIAGCOL;
+                    else if(suanpan::is_equal(scale, "UNITROWCOL")) opts.scaling = Magma_UNITROWCOL;
                 }
             }
-            else if(is_equal(token, "--solver")) {
-                if(std::string solver; get_input(command, solver)) {
-                    if(is_equal(solver, "CG")) opts.solver_par.solver = Magma_PCGMERGE;
-                    else if(is_equal(solver, "PCG")) opts.solver_par.solver = Magma_PCGMERGE;
-                    else if(is_equal(solver, "BICG")) opts.solver_par.solver = Magma_PBICG;
-                    else if(is_equal(solver, "PBICG")) opts.solver_par.solver = Magma_PBICG;
-                    else if(is_equal(solver, "BICGSTAB")) opts.solver_par.solver = Magma_PBICGSTABMERGE;
-                    else if(is_equal(solver, "PBICGSTAB")) opts.solver_par.solver = Magma_PBICGSTABMERGE;
-                    else if(is_equal(solver, "QMR")) opts.solver_par.solver = Magma_PQMRMERGE;
-                    else if(is_equal(solver, "PQMR")) opts.solver_par.solver = Magma_PQMRMERGE;
-                    else if(is_equal(solver, "TFQMR")) opts.solver_par.solver = Magma_PTFQMRMERGE;
-                    else if(is_equal(solver, "PTFQMR")) opts.solver_par.solver = Magma_PTFQMRMERGE;
-                    else if(is_equal(solver, "GMRES")) opts.solver_par.solver = Magma_PGMRES;
-                    else if(is_equal(solver, "PGMRES")) opts.solver_par.solver = Magma_PGMRES;
-                    else if(is_equal(solver, "LOBPCG")) opts.solver_par.solver = Magma_LOBPCG;
-                    else if(is_equal(solver, "LSQR")) opts.solver_par.solver = Magma_LSQR;
-                    else if(is_equal(solver, "JACOBI")) opts.solver_par.solver = Magma_JACOBI;
-                    else if(is_equal(solver, "BA")) opts.solver_par.solver = Magma_BAITER;
-                    else if(is_equal(solver, "BAO")) opts.solver_par.solver = Magma_BAITERO;
-                    else if(is_equal(solver, "IDR")) opts.solver_par.solver = Magma_PIDRMERGE;
-                    else if(is_equal(solver, "PIDR")) opts.solver_par.solver = Magma_PIDRMERGE;
-                    else if(is_equal(solver, "CGS")) opts.solver_par.solver = Magma_PCGSMERGE;
-                    else if(is_equal(solver, "PCGS")) opts.solver_par.solver = Magma_PCGSMERGE;
-                    else if(is_equal(solver, "BOMBARDMENT")) opts.solver_par.solver = Magma_BOMBARDMERGE;
-                    else if(is_equal(solver, "ITERREF")) opts.solver_par.solver = Magma_ITERREF;
-                    else if(is_equal(solver, "PARDISO")) opts.solver_par.solver = Magma_PARDISO;
+            else if(suanpan::is_equal(token, "--solver")) {
+                if(std::string solver; suanpan::get_input(command, solver)) {
+                    if(suanpan::is_equal(solver, "CG")) opts.solver_par.solver = Magma_PCGMERGE;
+                    else if(suanpan::is_equal(solver, "PCG")) opts.solver_par.solver = Magma_PCGMERGE;
+                    else if(suanpan::is_equal(solver, "BICG")) opts.solver_par.solver = Magma_PBICG;
+                    else if(suanpan::is_equal(solver, "PBICG")) opts.solver_par.solver = Magma_PBICG;
+                    else if(suanpan::is_equal(solver, "BICGSTAB")) opts.solver_par.solver = Magma_PBICGSTABMERGE;
+                    else if(suanpan::is_equal(solver, "PBICGSTAB")) opts.solver_par.solver = Magma_PBICGSTABMERGE;
+                    else if(suanpan::is_equal(solver, "QMR")) opts.solver_par.solver = Magma_PQMRMERGE;
+                    else if(suanpan::is_equal(solver, "PQMR")) opts.solver_par.solver = Magma_PQMRMERGE;
+                    else if(suanpan::is_equal(solver, "TFQMR")) opts.solver_par.solver = Magma_PTFQMRMERGE;
+                    else if(suanpan::is_equal(solver, "PTFQMR")) opts.solver_par.solver = Magma_PTFQMRMERGE;
+                    else if(suanpan::is_equal(solver, "GMRES")) opts.solver_par.solver = Magma_PGMRES;
+                    else if(suanpan::is_equal(solver, "PGMRES")) opts.solver_par.solver = Magma_PGMRES;
+                    else if(suanpan::is_equal(solver, "LOBPCG")) opts.solver_par.solver = Magma_LOBPCG;
+                    else if(suanpan::is_equal(solver, "LSQR")) opts.solver_par.solver = Magma_LSQR;
+                    else if(suanpan::is_equal(solver, "JACOBI")) opts.solver_par.solver = Magma_JACOBI;
+                    else if(suanpan::is_equal(solver, "BA")) opts.solver_par.solver = Magma_BAITER;
+                    else if(suanpan::is_equal(solver, "BAO")) opts.solver_par.solver = Magma_BAITERO;
+                    else if(suanpan::is_equal(solver, "IDR")) opts.solver_par.solver = Magma_PIDRMERGE;
+                    else if(suanpan::is_equal(solver, "PIDR")) opts.solver_par.solver = Magma_PIDRMERGE;
+                    else if(suanpan::is_equal(solver, "CGS")) opts.solver_par.solver = Magma_PCGSMERGE;
+                    else if(suanpan::is_equal(solver, "PCGS")) opts.solver_par.solver = Magma_PCGSMERGE;
+                    else if(suanpan::is_equal(solver, "BOMBARDMENT")) opts.solver_par.solver = Magma_BOMBARDMERGE;
+                    else if(suanpan::is_equal(solver, "ITERREF")) opts.solver_par.solver = Magma_ITERREF;
+                    else if(suanpan::is_equal(solver, "PARDISO")) opts.solver_par.solver = Magma_PARDISO;
                 }
             }
-            else if(is_equal(token, "--precond")) {
-                if(std::string solver; get_input(command, solver)) {
-                    if(is_equal(solver, "CG")) opts.precond_par.solver = Magma_CGMERGE;
-                    else if(is_equal(solver, "PCG")) opts.precond_par.solver = Magma_PCG;
-                    else if(is_equal(solver, "BICGSTAB")) opts.precond_par.solver = Magma_BICGSTABMERGE;
-                    else if(is_equal(solver, "QMR")) opts.precond_par.solver = Magma_QMRMERGE;
-                    else if(is_equal(solver, "TFQMR")) opts.precond_par.solver = Magma_TFQMRMERGE;
-                    else if(is_equal(solver, "PTFQMR")) opts.precond_par.solver = Magma_PTFQMRMERGE;
-                    else if(is_equal(solver, "GMRES")) opts.precond_par.solver = Magma_GMRES;
-                    else if(is_equal(solver, "PGMRES")) opts.precond_par.solver = Magma_PGMRES;
-                    else if(is_equal(solver, "LOBPCG")) opts.precond_par.solver = Magma_LOBPCG;
-                    else if(is_equal(solver, "JACOBI")) opts.precond_par.solver = Magma_JACOBI;
-                    else if(is_equal(solver, "BA")) opts.precond_par.solver = Magma_BAITER;
-                    else if(is_equal(solver, "BAO")) opts.precond_par.solver = Magma_BAITERO;
-                    else if(is_equal(solver, "IDR")) opts.precond_par.solver = Magma_IDRMERGE;
-                    else if(is_equal(solver, "PIDR")) opts.precond_par.solver = Magma_PIDRMERGE;
-                    else if(is_equal(solver, "CGS")) opts.precond_par.solver = Magma_CGSMERGE;
-                    else if(is_equal(solver, "PCGS")) opts.precond_par.solver = Magma_PCGSMERGE;
-                    else if(is_equal(solver, "BOMBARDMENT")) opts.precond_par.solver = Magma_BOMBARD;
-                    else if(is_equal(solver, "ITERREF")) opts.precond_par.solver = Magma_ITERREF;
-                    else if(is_equal_any(solver, "ILU", "IC")) opts.precond_par.solver = Magma_ILU;
-                    else if(is_equal_any(solver, "ILUT", "ICT")) opts.precond_par.solver = Magma_ILUT;
-                    else if(is_equal_any(solver, "PARILU", "AIC")) opts.precond_par.solver = Magma_PARILU;
-                    else if(is_equal(solver, "PARIC")) opts.precond_par.solver = Magma_PARILU;
-                    else if(is_equal(solver, "PARICT")) opts.precond_par.solver = Magma_PARICT;
-                    else if(is_equal(solver, "PARILUT")) opts.precond_par.solver = Magma_PARILUT;
-                    else if(is_equal(solver, "CUSTOMIC")) opts.precond_par.solver = Magma_CUSTOMIC;
-                    else if(is_equal(solver, "CUSTOMILU")) opts.precond_par.solver = Magma_CUSTOMILU;
-                    else if(is_equal(solver, "ISAI")) opts.precond_par.solver = Magma_ISAI;
-                    else if(is_equal(solver, "NONE")) opts.precond_par.solver = Magma_NONE;
+            else if(suanpan::is_equal(token, "--precond")) {
+                if(std::string solver; suanpan::get_input(command, solver)) {
+                    if(suanpan::is_equal(solver, "CG")) opts.precond_par.solver = Magma_CGMERGE;
+                    else if(suanpan::is_equal(solver, "PCG")) opts.precond_par.solver = Magma_PCG;
+                    else if(suanpan::is_equal(solver, "BICGSTAB")) opts.precond_par.solver = Magma_BICGSTABMERGE;
+                    else if(suanpan::is_equal(solver, "QMR")) opts.precond_par.solver = Magma_QMRMERGE;
+                    else if(suanpan::is_equal(solver, "TFQMR")) opts.precond_par.solver = Magma_TFQMRMERGE;
+                    else if(suanpan::is_equal(solver, "PTFQMR")) opts.precond_par.solver = Magma_PTFQMRMERGE;
+                    else if(suanpan::is_equal(solver, "GMRES")) opts.precond_par.solver = Magma_GMRES;
+                    else if(suanpan::is_equal(solver, "PGMRES")) opts.precond_par.solver = Magma_PGMRES;
+                    else if(suanpan::is_equal(solver, "LOBPCG")) opts.precond_par.solver = Magma_LOBPCG;
+                    else if(suanpan::is_equal(solver, "JACOBI")) opts.precond_par.solver = Magma_JACOBI;
+                    else if(suanpan::is_equal(solver, "BA")) opts.precond_par.solver = Magma_BAITER;
+                    else if(suanpan::is_equal(solver, "BAO")) opts.precond_par.solver = Magma_BAITERO;
+                    else if(suanpan::is_equal(solver, "IDR")) opts.precond_par.solver = Magma_IDRMERGE;
+                    else if(suanpan::is_equal(solver, "PIDR")) opts.precond_par.solver = Magma_PIDRMERGE;
+                    else if(suanpan::is_equal(solver, "CGS")) opts.precond_par.solver = Magma_CGSMERGE;
+                    else if(suanpan::is_equal(solver, "PCGS")) opts.precond_par.solver = Magma_PCGSMERGE;
+                    else if(suanpan::is_equal(solver, "BOMBARDMENT")) opts.precond_par.solver = Magma_BOMBARD;
+                    else if(suanpan::is_equal(solver, "ITERREF")) opts.precond_par.solver = Magma_ITERREF;
+                    else if(suanpan::is_equal_any(solver, "ILU", "IC")) opts.precond_par.solver = Magma_ILU;
+                    else if(suanpan::is_equal_any(solver, "ILUT", "ICT")) opts.precond_par.solver = Magma_ILUT;
+                    else if(suanpan::is_equal_any(solver, "PARILU", "AIC")) opts.precond_par.solver = Magma_PARILU;
+                    else if(suanpan::is_equal(solver, "PARIC")) opts.precond_par.solver = Magma_PARILU;
+                    else if(suanpan::is_equal(solver, "PARICT")) opts.precond_par.solver = Magma_PARICT;
+                    else if(suanpan::is_equal(solver, "PARILUT")) opts.precond_par.solver = Magma_PARILUT;
+                    else if(suanpan::is_equal(solver, "CUSTOMIC")) opts.precond_par.solver = Magma_CUSTOMIC;
+                    else if(suanpan::is_equal(solver, "CUSTOMILU")) opts.precond_par.solver = Magma_CUSTOMILU;
+                    else if(suanpan::is_equal(solver, "ISAI")) opts.precond_par.solver = Magma_ISAI;
+                    else if(suanpan::is_equal(solver, "NONE")) opts.precond_par.solver = Magma_NONE;
                 }
             }
-            else if(is_equal(token, "--trisolver")) {
-                if(std::string solver; get_input(command, solver)) {
-                    if(is_equal(solver, "CG")) opts.precond_par.trisolver = Magma_CGMERGE;
-                    else if(is_equal(solver, "BICGSTAB")) opts.precond_par.trisolver = Magma_BICGSTABMERGE;
-                    else if(is_equal(solver, "QMR")) opts.precond_par.trisolver = Magma_QMRMERGE;
-                    else if(is_equal(solver, "TFQMR")) opts.precond_par.trisolver = Magma_TFQMRMERGE;
-                    else if(is_equal(solver, "GMRES")) opts.precond_par.trisolver = Magma_GMRES;
-                    else if(is_equal(solver, "JACOBI")) opts.precond_par.trisolver = Magma_JACOBI;
-                    else if(is_equal(solver, "VBJACOBI")) opts.precond_par.trisolver = Magma_VBJACOBI;
-                    else if(is_equal(solver, "BA")) opts.precond_par.trisolver = Magma_BAITER;
-                    else if(is_equal(solver, "BAO")) opts.precond_par.trisolver = Magma_BAITERO;
-                    else if(is_equal(solver, "IDR")) opts.precond_par.trisolver = Magma_IDRMERGE;
-                    else if(is_equal(solver, "CGS")) opts.precond_par.trisolver = Magma_CGSMERGE;
-                    else if(is_equal(solver, "CUSOLVE")) opts.precond_par.trisolver = Magma_CUSOLVE;
-                    else if(is_equal(solver, "SYNCFREESOLVE")) opts.precond_par.trisolver = Magma_SYNCFREESOLVE;
-                    else if(is_equal(solver, "ISAI")) opts.precond_par.trisolver = Magma_ISAI;
-                    else if(is_equal(solver, "NONE")) opts.precond_par.trisolver = Magma_NONE;
+            else if(suanpan::is_equal(token, "--trisolver")) {
+                if(std::string solver; suanpan::get_input(command, solver)) {
+                    if(suanpan::is_equal(solver, "CG")) opts.precond_par.trisolver = Magma_CGMERGE;
+                    else if(suanpan::is_equal(solver, "BICGSTAB")) opts.precond_par.trisolver = Magma_BICGSTABMERGE;
+                    else if(suanpan::is_equal(solver, "QMR")) opts.precond_par.trisolver = Magma_QMRMERGE;
+                    else if(suanpan::is_equal(solver, "TFQMR")) opts.precond_par.trisolver = Magma_TFQMRMERGE;
+                    else if(suanpan::is_equal(solver, "GMRES")) opts.precond_par.trisolver = Magma_GMRES;
+                    else if(suanpan::is_equal(solver, "JACOBI")) opts.precond_par.trisolver = Magma_JACOBI;
+                    else if(suanpan::is_equal(solver, "VBJACOBI")) opts.precond_par.trisolver = Magma_VBJACOBI;
+                    else if(suanpan::is_equal(solver, "BA")) opts.precond_par.trisolver = Magma_BAITER;
+                    else if(suanpan::is_equal(solver, "BAO")) opts.precond_par.trisolver = Magma_BAITERO;
+                    else if(suanpan::is_equal(solver, "IDR")) opts.precond_par.trisolver = Magma_IDRMERGE;
+                    else if(suanpan::is_equal(solver, "CGS")) opts.precond_par.trisolver = Magma_CGSMERGE;
+                    else if(suanpan::is_equal(solver, "CUSOLVE")) opts.precond_par.trisolver = Magma_CUSOLVE;
+                    else if(suanpan::is_equal(solver, "SYNCFREESOLVE")) opts.precond_par.trisolver = Magma_SYNCFREESOLVE;
+                    else if(suanpan::is_equal(solver, "ISAI")) opts.precond_par.trisolver = Magma_ISAI;
+                    else if(suanpan::is_equal(solver, "NONE")) opts.precond_par.trisolver = Magma_NONE;
                 }
             }
-            else if(is_equal(token, "--basic")) basic = 1;
-            else if(is_equal(token, "--blocksize")) get_input(command, opts.blocksize);
-            else if(is_equal(token, "--alignment")) get_input(command, opts.alignment);
-            else if(is_equal(token, "--restart")) get_input(command, opts.solver_par.restart);
-            else if(is_equal(token, "--atol")) get_input(command, opts.solver_par.atol);
-            else if(is_equal(token, "--rtol")) get_input(command, opts.solver_par.rtol);
-            else if(is_equal(token, "--maxiter")) get_input(command, opts.solver_par.maxiter);
-            else if(is_equal(token, "--verbose")) get_input(command, opts.solver_par.verbose);
-            else if(is_equal(token, "--prestart")) get_input(command, opts.precond_par.restart);
-            else if(is_equal(token, "--patol")) get_input(command, opts.precond_par.atol);
-            else if(is_equal(token, "--prtol")) get_input(command, opts.precond_par.rtol);
-            else if(is_equal(token, "--piters")) get_input(command, opts.precond_par.maxiter);
-            else if(is_equal(token, "--ppattern")) get_input(command, opts.precond_par.pattern);
-            else if(is_equal(token, "--psweeps")) get_input(command, opts.precond_par.sweeps);
-            else if(is_equal(token, "--plevels")) get_input(command, opts.precond_par.levels);
+            else if(suanpan::is_equal(token, "--basic")) basic = 1;
+            else if(suanpan::is_equal(token, "--blocksize")) suanpan::get_input(command, opts.blocksize);
+            else if(suanpan::is_equal(token, "--alignment")) suanpan::get_input(command, opts.alignment);
+            else if(suanpan::is_equal(token, "--restart")) suanpan::get_input(command, opts.solver_par.restart);
+            else if(suanpan::is_equal(token, "--atol")) suanpan::get_input(command, opts.solver_par.atol);
+            else if(suanpan::is_equal(token, "--rtol")) suanpan::get_input(command, opts.solver_par.rtol);
+            else if(suanpan::is_equal(token, "--maxiter")) suanpan::get_input(command, opts.solver_par.maxiter);
+            else if(suanpan::is_equal(token, "--verbose")) suanpan::get_input(command, opts.solver_par.verbose);
+            else if(suanpan::is_equal(token, "--prestart")) suanpan::get_input(command, opts.precond_par.restart);
+            else if(suanpan::is_equal(token, "--patol")) suanpan::get_input(command, opts.precond_par.atol);
+            else if(suanpan::is_equal(token, "--prtol")) suanpan::get_input(command, opts.precond_par.rtol);
+            else if(suanpan::is_equal(token, "--piters")) suanpan::get_input(command, opts.precond_par.maxiter);
+            else if(suanpan::is_equal(token, "--ppattern")) suanpan::get_input(command, opts.precond_par.pattern);
+            else if(suanpan::is_equal(token, "--psweeps")) suanpan::get_input(command, opts.precond_par.sweeps);
+            else if(suanpan::is_equal(token, "--plevels")) suanpan::get_input(command, opts.precond_par.levels);
         }
         // ReSharper restore StringLiteralTypo
 
@@ -282,6 +282,7 @@ namespace suanpan::detail::magma {
 
 template<sp_d T> class SparseMatMAGMA final : public SparseMat<T> {
     using magma_s = suanpan::detail::magma::pack<T>;
+
     using opt_t = typename magma_s::opt_type;
     using mat_t = typename magma_s::mat_type;
 
@@ -300,6 +301,9 @@ template<sp_d T> class SparseMatMAGMA final : public SparseMat<T> {
     opt_t opts{};
 
     magma_queue_t queue{};
+
+    bool precond_ready{false};
+    std::string applied_option{};
 
 protected:
     int direct_solve(Mat<T>& out_mat, const Mat<T>& in_mat) override { return this->direct_solve(out_mat, Mat<T>(in_mat)); }
@@ -351,6 +355,7 @@ template<sp_d T> int SparseMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
 
     if(!this->factored) {
         this->factored = true;
+        precond_ready = false;
         csr_mat = csr_form<T, magma_index_t>(this->triplet_mat, SparseBase::ZERO);
         magma_s::csrset(csr_mat.n_rows, csr_mat.n_cols, csr_mat.row_mem(), csr_mat.col_mem(), csr_mat.val_mem(), &A_host, queue);
         magma_s::mtransfer(A_host, &A_device, Magma_CPU, Magma_DEV, queue);
@@ -361,7 +366,12 @@ template<sp_d T> int SparseMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
     magma_s::vset(b_rows, b_cols, (T*)B.memptr(), &b_host, queue);
     magma_s::mtransfer(b_host, &b_device, Magma_CPU, Magma_DEV, queue);
 
-    magma_s::precondsetup(A_device, b_device, &opts.solver_par, &opts.precond_par, queue);
+    // the preconditioner only depends on the matrix and the solver options
+    if(!precond_ready || applied_option != this->setting.option) {
+        magma_s::precondsetup(A_device, b_device, &opts.solver_par, &opts.precond_par, queue);
+        applied_option = this->setting.option;
+        precond_ready = true;
+    }
 
     magma_s::vinit(&x_device, Magma_DEV, b_rows, b_cols, T(0), queue);
 
@@ -374,7 +384,5 @@ template<sp_d T> int SparseMatMAGMA<T>::direct_solve(Mat<T>& X, Mat<T>&& B) {
 
     return SUANPAN_SUCCESS;
 }
-
-#endif
 
 //! @}

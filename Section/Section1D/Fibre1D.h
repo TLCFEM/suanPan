@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef FIBRE1D_H
-#define FIBRE1D_H
+#pragma once
 
 #include <Section/Fibre.h>
 
@@ -37,7 +36,5 @@ public:
 
     unique_ptr<Section> unique_copy() override;
 };
-
-#endif
 
 //! @}

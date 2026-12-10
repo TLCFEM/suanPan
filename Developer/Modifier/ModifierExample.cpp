@@ -19,20 +19,14 @@
 
 #include <Toolbox/utility.h>
 
-SUANPAN_EXPORT void new_modifierexample(unique_ptr<Modifier>& return_obj, std::istringstream& command) {
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return;
-    }
-
+SUANPAN_EXPORT void new_modifierexample(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
     double a, b;
-    if(!get_input(command, a, b)) {
+    if(!suanpan::get_input(command, a, b)) {
         suanpan_debug("Two valid numbers are required.\n");
         return;
     }
 
-    return_obj = std::make_unique<ModifierExample>(tag, a, b, get_remaining<uword>(command));
+    return_obj = std::make_unique<ModifierExample>(tag, a, b, suanpan::get_remaining<uword>(command));
 }
 
 ModifierExample::ModifierExample(const unsigned T, const double A, const double B, uvec&& ET)

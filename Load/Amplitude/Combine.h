@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef COMBINE_H
-#define COMBINE_H
+#pragma once
 
 #include <Load/Amplitude/Amplitude.h>
 #include <Toolbox/ResourceHolder.h>
@@ -48,7 +47,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

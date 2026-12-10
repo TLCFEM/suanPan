@@ -23,65 +23,83 @@ if ! command -v wget &>/dev/null; then
   exit 1
 fi
 
-RUNNER_IMAGE_NAME="$1"
+fetch_archive() {
+  local OUTPUT_FILE="$1"
+  local SOURCE_URL="$2"
 
-if [[ "$RUNNER_IMAGE_NAME" == *"xlarge"* ]]; then
-  TOKEN="mac-arm"
+  wget -q -O "$OUTPUT_FILE" "$SOURCE_URL"
+}
+
+# Download and unpack one prebuild archive, then let the installer copy the
+# files it needs into the repository. The extraction directory is removed
+# afterwards.
+install_prebuild() {
+  local ARCHIVE_NAME="$1"
+  local INSTALL_FUNC="$2"
+  local EXTRACT_DIR
+
+  EXTRACT_DIR="$(mktemp -d)"
+  fetch_archive "$EXTRACT_DIR/archive.tar.gz" "$PREBUILD_BASE_URL/$ARCHIVE_NAME.tar.gz"
+  tar -xzf "$EXTRACT_DIR/archive.tar.gz" -C "$EXTRACT_DIR"
+  "$INSTALL_FUNC" "$EXTRACT_DIR"
+  rm -rf "$EXTRACT_DIR"
+}
+
+install_hdf5() {
+  local EXTRACT_DIR="$1"
+
+  find "$EXTRACT_DIR/lib" -name "*.a" -exec cp {} "$LIB_DIR" \;
+
+  rm -rf "${HDF5_INCLUDE_DIR:?}/*" "$HDF5_INCLUDE_DIR-$PLATFORM/*"
+
+  find "$EXTRACT_DIR/include" -name "*.h" -exec cp {} "$HDF5_INCLUDE_DIR" \;
+}
+
+install_tbb() {
+  local EXTRACT_DIR="$1"
+
+  rm -rf "$LIB_DIR/libtbb*"
+  rm -rf "${TBB_INCLUDE_DIR:?}/"*
+  find "$EXTRACT_DIR/tbb-install/lib" -name "*.dylib" -exec cp -P {} "$LIB_DIR" \;
+  cp -a "$EXTRACT_DIR/tbb-install/include/." "$TBB_INCLUDE_DIR"
+}
+
+install_openblas() {
+  local EXTRACT_DIR="$1"
+
+  rm -rf "$LIB_DIR/libopenblas*"
+  find "$EXTRACT_DIR" -name "*.dylib" -exec cp -P {} "$LIB_DIR" \;
+}
+
+install_vtk() {
+  local EXTRACT_DIR="$1"
+
+  mkdir -p "$VTK_INSTALL_DIR"
+  rm -f "$EXTRACT_DIR/archive.tar.gz"
+  cp -a "$EXTRACT_DIR/." "$VTK_INSTALL_DIR"
+}
+
+RUNNER_IMAGE="$1"
+
+if [[ "$RUNNER_IMAGE" == *"xlarge"* ]]; then
+  PLATFORM="mac-arm"
 else
-  TOKEN="mac"
+  PLATFORM="mac"
 fi
 
-TARBALL_URL="https://github.com/TLCFEM/prebuilds/releases/download/latest/HDF5-2.2.0-$RUNNER_IMAGE_NAME.tar.gz"
-TMP_DIR="$(mktemp -d)"
+SCRIPT_DIR="$(dirname "$0")"
+PREBUILD_BASE_URL="https://github.com/TLCFEM/prebuilds/releases/download/latest"
+LIB_DIR="$SCRIPT_DIR/../Libs/$PLATFORM"
+HDF5_INCLUDE_DIR="$SCRIPT_DIR/../Include/hdf"
+TBB_INCLUDE_DIR="$SCRIPT_DIR/../Include/tbb"
+VTK_INSTALL_DIR="$SCRIPT_DIR/../VTK"
 
-wget -q -O "$TMP_DIR/archive.tar.gz" "$TARBALL_URL"
-tar -xzf "$TMP_DIR/archive.tar.gz" -C "$TMP_DIR"
+rm -rf "$LIB_DIR"
+mkdir -p "$LIB_DIR"
 
-TARGET_DIR="$(dirname "$0")/../Libs/$TOKEN"
+install_prebuild "HDF5-2.2.0-$RUNNER_IMAGE" install_hdf5
+install_prebuild "tbb-v2023.2.0-$RUNNER_IMAGE" install_tbb
+install_prebuild "OpenBLAS-0.3.34-$RUNNER_IMAGE" install_openblas
+install_prebuild "VTK-9.7.2-$RUNNER_IMAGE" install_vtk
 
-rm -rf "$TARGET_DIR"
-mkdir -p "$TARGET_DIR"
-
-find "$TMP_DIR/lib" -name "*.a" -exec cp {} "$TARGET_DIR" \;
-
-INCLUDE_DIR="$(dirname "$0")/../Include/hdf"
-
-rm -rf "${INCLUDE_DIR:?}/*" "$INCLUDE_DIR-$TOKEN/*"
-
-find "$TMP_DIR/include" -name "*.h" -exec cp {} "$INCLUDE_DIR" \;
-
-rm -rf "$TMP_DIR"
-
-TARBALL_URL="https://github.com/TLCFEM/prebuilds/releases/download/latest/tbb-v2023.2.0-$RUNNER_IMAGE_NAME.tar.gz"
-TMP_DIR="$(mktemp -d)"
-
-wget -q -O "$TMP_DIR/archive.tar.gz" "$TARBALL_URL"
-tar -xzf "$TMP_DIR/archive.tar.gz" -C "$TMP_DIR"
-
-rm -rf "$TARGET_DIR/libtbb*"
-rm -rf "$(dirname "$0")/../Include/tbb/*"
-find "$TMP_DIR/tbb-install/lib" -name "*.dylib" -exec cp -P {} "$TARGET_DIR" \;
-cp -a "$TMP_DIR/tbb-install/include/." "$(dirname "$0")/../Include/tbb"
-
-rm -rf "$TMP_DIR"
-
-TARBALL_URL="https://github.com/TLCFEM/prebuilds/releases/download/latest/OpenBLAS-0.3.34-$RUNNER_IMAGE_NAME.tar.gz"
-TMP_DIR="$(mktemp -d)"
-
-wget -q -O "$TMP_DIR/archive.tar.gz" "$TARBALL_URL"
-tar -xzf "$TMP_DIR/archive.tar.gz" -C "$TMP_DIR"
-
-rm -rf "$TARGET_DIR/libopenblas*"
-find "$TMP_DIR" -name "*.dylib" -exec cp -P {} "$TARGET_DIR" \;
-# cp "$TMP_DIR/libopenblas.a" "$TARGET_DIR"
-
-rm -rf "$TMP_DIR"
-
-TARBALL_URL="https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.1-$RUNNER_IMAGE_NAME.tar.gz"
-TMP_DIR="$(mktemp -d)"
-
-wget -q -O "$TMP_DIR/archive.tar.gz" "$TARBALL_URL"
-mkdir -p "$(dirname "$0")/../VTK"
-tar -xzf "$TMP_DIR/archive.tar.gz" -C "$(dirname "$0")/../VTK"
-
-rm -rf "$TMP_DIR"
+echo "Dependencies for $RUNNER_IMAGE have been downloaded and extracted to $LIB_DIR."

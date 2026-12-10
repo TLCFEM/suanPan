@@ -33,8 +33,7 @@
  * @{
  */
 
-#ifndef B3DC_H
-#define B3DC_H
+#pragma once
 
 #include "B3DL.h"
 
@@ -94,7 +93,5 @@ public:
     [[nodiscard]] mat to_global_geometry_mat(const mat&) const override;
     [[nodiscard]] mat to_global_stiffness_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

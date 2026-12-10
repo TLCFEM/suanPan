@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef EMBEDDED_H
-#define EMBEDDED_H
+#pragma once
 
 #include <Domain/DomainBase.h>
 #include <Element/Element.h>
@@ -114,7 +113,5 @@ public:
     int commit_status() override { return SUANPAN_SUCCESS; }
     int reset_status() override { return SUANPAN_SUCCESS; }
 };
-
-#endif
 
 //! @}

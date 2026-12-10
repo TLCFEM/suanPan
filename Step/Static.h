@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef STATIC_H
-#define STATIC_H
+#pragma once
 
 #include <Step/Step.h>
 
@@ -44,7 +43,5 @@ public:
 
     int analyze() override;
 };
-
-#endif
 
 //! @}

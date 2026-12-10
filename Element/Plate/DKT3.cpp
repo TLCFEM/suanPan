@@ -21,7 +21,6 @@
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <Toolbox/utility.h>
 
 DKT3::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)
@@ -69,9 +68,9 @@ field<mat> DKT3::form_transform(const mat& C) {
     const auto DX4 = X2 - X1, DX5 = X3 - X2, DX6 = X1 - X3;
     const auto DY4 = Y2 - Y1, DY5 = Y3 - Y2, DY6 = Y1 - Y3;
 
-    const auto L4 = sqrt(DX4 * DX4 + DY4 * DY4);
-    const auto L5 = sqrt(DX5 * DX5 + DY5 * DY5);
-    const auto L6 = sqrt(DX6 * DX6 + DY6 * DY6);
+    const auto L4 = std::hypot(DX4, DY4);
+    const auto L5 = std::hypot(DX5, DY5);
+    const auto L6 = std::hypot(DX6, DY6);
 
     const auto C4 = DY4 / L4, C5 = DY5 / L5, C6 = DY6 / L6;
     const auto S4 = -DX4 / L4, S5 = -DX5 / L5, S6 = -DX6 / L6;
@@ -141,7 +140,7 @@ int DKT3::initialize(const shared_ptr<DomainBase>& D) {
 
         auto& strain_mat = c_pt.strain_mat;
 
-        const mat pn_pxy = shape::triangle(c_pt.coor, 1) * inv_coor;
+        const mat pn_pxy = suanpan::shape::triangle(c_pt.coor, 1) * inv_coor;
         strain_mat.row(0) = pn_pxy.row(0) * BX;
         strain_mat.row(1) = pn_pxy.row(1) * BY;
         strain_mat.row(2) = pn_pxy.row(0) * BY + pn_pxy.row(1) * BX;

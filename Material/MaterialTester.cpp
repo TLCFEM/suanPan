@@ -20,7 +20,10 @@
 #include <Domain/DomainBase.h>
 #include <Material/Material.h>
 #include <Toolbox/misc.h>
-#include <Toolbox/utility.h>
+
+using suanpan::get_input;
+using suanpan::io::save_gnuplot;
+using suanpan::io::save_result;
 
 namespace {
     bool initialise_material(const shared_ptr<DomainBase>& domain, const unique_ptr<Material>& obj, const uword size) {
@@ -287,180 +290,182 @@ namespace {
     }
 } // namespace
 
-int test_material(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned size) {
-    unsigned material_tag;
-    if(!get_input(command, material_tag)) {
-        suanpan_error("A valid material tag is required.\n");
+namespace suanpan::tester {
+    int test_material(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned size) {
+        unsigned material_tag;
+        if(!get_input(command, material_tag)) {
+            suanpan_error("A valid material tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        vec incre(size);
+        if(!get_input(command, incre)) {
+            suanpan_error("A valid step size is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        std::vector<unsigned> load_step;
+        int step;
+        while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
+
+        if(!domain->find_material(material_tag)) return SUANPAN_SUCCESS;
+
+        const auto material = domain->get_material(material_tag)->unique_copy();
+
+        if(!initialise_material(domain, material, size)) return SUANPAN_SUCCESS;
+
+        save_result(material_tester(material, load_step, incre));
+
+        if(1 == size) save_gnuplot();
+
         return SUANPAN_SUCCESS;
     }
 
-    vec incre(size);
-    if(!get_input(command, incre)) {
-        suanpan_error("A valid step size is required.\n");
+    int test_material_with_base3d(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned material_tag;
+        if(!get_input(command, material_tag)) {
+            suanpan_error("A valid material tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        vec base(6);
+        if(!get_input(command, base)) {
+            suanpan_error("A valid step size is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        vec incre(6);
+        if(!get_input(command, incre)) {
+            suanpan_error("A valid step size is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        std::vector<unsigned> load_step;
+        int step;
+        while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
+
+        if(!domain->find_material(material_tag)) return SUANPAN_SUCCESS;
+
+        const auto material = domain->get_material(material_tag)->unique_copy();
+
+        if(!initialise_material(domain, material, incre.n_elem)) return SUANPAN_SUCCESS;
+
+        save_result(material_tester(material, load_step, incre, base));
+
         return SUANPAN_SUCCESS;
     }
 
-    std::vector<unsigned> load_step;
-    int step;
-    while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
+    int test_material_by_load(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned size) {
+        unsigned material_tag;
+        if(!get_input(command, material_tag)) {
+            suanpan_error("A valid material tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    if(!domain->find_material(material_tag)) return SUANPAN_SUCCESS;
+        vec incre(size);
+        if(!get_input(command, incre)) {
+            suanpan_error("A valid step size is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    const auto material = domain->get_material(material_tag)->unique_copy();
+        std::vector<unsigned> load_step;
+        int step;
+        while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
 
-    if(!initialise_material(domain, material, size)) return SUANPAN_SUCCESS;
+        if(!domain->find_material(material_tag)) return SUANPAN_SUCCESS;
 
-    save_result(material_tester(material, load_step, incre));
+        const auto material = domain->get_material(material_tag)->unique_copy();
 
-    if(1 == size) save_gnuplot();
+        if(!initialise_material(domain, material, size)) return SUANPAN_SUCCESS;
 
-    return SUANPAN_SUCCESS;
-}
+        save_result(material_tester_by_load(material, load_step, {incre}));
 
-int test_material_with_base3d(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned material_tag;
-    if(!get_input(command, material_tag)) {
-        suanpan_error("A valid material tag is required.\n");
+        if(1 == size) save_gnuplot();
+
         return SUANPAN_SUCCESS;
     }
 
-    vec base(6);
-    if(!get_input(command, base)) {
-        suanpan_error("A valid step size is required.\n");
+    int test_material_by_load_with_base3d(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned material_tag;
+        if(!get_input(command, material_tag)) {
+            suanpan_error("A valid material tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        vec base(6);
+        if(!get_input(command, base)) {
+            suanpan_error("A valid step size is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        vec incre(6);
+        if(!get_input(command, incre)) {
+            suanpan_error("A valid step size is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        std::vector<unsigned> load_step;
+        int step;
+        while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
+
+        if(!domain->find_material(material_tag)) return SUANPAN_SUCCESS;
+
+        const auto material = domain->get_material(material_tag)->unique_copy();
+
+        if(!initialise_material(domain, material, incre.n_elem)) return SUANPAN_SUCCESS;
+
+        save_result(material_tester_by_load(material, load_step, incre, base));
+
         return SUANPAN_SUCCESS;
     }
 
-    vec incre(6);
-    if(!get_input(command, incre)) {
-        suanpan_error("A valid step size is required.\n");
+    int test_material_by_strain_history(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned material_tag;
+        if(!get_input(command, material_tag)) {
+            suanpan_error("A valid material tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        std::string history_file;
+        if(!get_input(command, history_file)) {
+            suanpan_error("A valid history file name is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        mat strain_history;
+        if(!strain_history.load(history_file, raw_ascii) || !domain->find_material(material_tag)) return SUANPAN_SUCCESS;
+
+        const auto material = domain->get_material(material_tag)->unique_copy();
+
+        if(!initialise_material(domain, material, strain_history.n_cols)) return SUANPAN_SUCCESS;
+
+        save_result(material_tester_by_strain_history(material, strain_history));
+
         return SUANPAN_SUCCESS;
     }
 
-    std::vector<unsigned> load_step;
-    int step;
-    while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
+    int test_material_by_stress_history(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned material_tag;
+        if(!get_input(command, material_tag)) {
+            suanpan_error("A valid material tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    if(!domain->find_material(material_tag)) return SUANPAN_SUCCESS;
+        std::string history_file;
+        if(!get_input(command, history_file)) {
+            suanpan_error("A valid history file name is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    const auto material = domain->get_material(material_tag)->unique_copy();
+        mat stress_history;
+        if(!stress_history.load(history_file, raw_ascii) || !domain->find_material(material_tag)) return SUANPAN_SUCCESS;
 
-    if(!initialise_material(domain, material, incre.n_elem)) return SUANPAN_SUCCESS;
+        const auto material = domain->get_material(material_tag)->unique_copy();
 
-    save_result(material_tester(material, load_step, incre, base));
+        if(!initialise_material(domain, material, stress_history.n_cols)) return SUANPAN_SUCCESS;
 
-    return SUANPAN_SUCCESS;
-}
+        save_result(material_tester_by_stress_history(material, stress_history));
 
-int test_material_by_load(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned size) {
-    unsigned material_tag;
-    if(!get_input(command, material_tag)) {
-        suanpan_error("A valid material tag is required.\n");
         return SUANPAN_SUCCESS;
     }
-
-    vec incre(size);
-    if(!get_input(command, incre)) {
-        suanpan_error("A valid step size is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    std::vector<unsigned> load_step;
-    int step;
-    while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
-
-    if(!domain->find_material(material_tag)) return SUANPAN_SUCCESS;
-
-    const auto material = domain->get_material(material_tag)->unique_copy();
-
-    if(!initialise_material(domain, material, size)) return SUANPAN_SUCCESS;
-
-    save_result(material_tester_by_load(material, load_step, {incre}));
-
-    if(1 == size) save_gnuplot();
-
-    return SUANPAN_SUCCESS;
-}
-
-int test_material_by_load_with_base3d(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned material_tag;
-    if(!get_input(command, material_tag)) {
-        suanpan_error("A valid material tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    vec base(6);
-    if(!get_input(command, base)) {
-        suanpan_error("A valid step size is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    vec incre(6);
-    if(!get_input(command, incre)) {
-        suanpan_error("A valid step size is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    std::vector<unsigned> load_step;
-    int step;
-    while(get_input(command, step)) load_step.push_back(static_cast<unsigned>(std::abs(step)));
-
-    if(!domain->find_material(material_tag)) return SUANPAN_SUCCESS;
-
-    const auto material = domain->get_material(material_tag)->unique_copy();
-
-    if(!initialise_material(domain, material, incre.n_elem)) return SUANPAN_SUCCESS;
-
-    save_result(material_tester_by_load(material, load_step, incre, base));
-
-    return SUANPAN_SUCCESS;
-}
-
-int test_material_by_strain_history(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned material_tag;
-    if(!get_input(command, material_tag)) {
-        suanpan_error("A valid material tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    std::string history_file;
-    if(!get_input(command, history_file)) {
-        suanpan_error("A valid history file name is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    mat strain_history;
-    if(!strain_history.load(history_file, raw_ascii) || !domain->find_material(material_tag)) return SUANPAN_SUCCESS;
-
-    const auto material = domain->get_material(material_tag)->unique_copy();
-
-    if(!initialise_material(domain, material, strain_history.n_cols)) return SUANPAN_SUCCESS;
-
-    save_result(material_tester_by_strain_history(material, strain_history));
-
-    return SUANPAN_SUCCESS;
-}
-
-int test_material_by_stress_history(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned material_tag;
-    if(!get_input(command, material_tag)) {
-        suanpan_error("A valid material tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    std::string history_file;
-    if(!get_input(command, history_file)) {
-        suanpan_error("A valid history file name is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    mat stress_history;
-    if(!stress_history.load(history_file, raw_ascii) || !domain->find_material(material_tag)) return SUANPAN_SUCCESS;
-
-    const auto material = domain->get_material(material_tag)->unique_copy();
-
-    if(!initialise_material(domain, material, stress_history.n_cols)) return SUANPAN_SUCCESS;
-
-    save_result(material_tester_by_stress_history(material, stress_history));
-
-    return SUANPAN_SUCCESS;
-}
+} // namespace suanpan::tester

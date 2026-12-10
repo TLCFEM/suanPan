@@ -48,11 +48,11 @@ void B3DOSC::update_transformation() {
     trial_rotation = trial_disp.rows(sb);
 
     // nodal frame
-    trial_n.head_cols(3) = transform::rodrigues(incre_ri) * trial_n.head_cols(3);
-    trial_n.tail_cols(3) = transform::rodrigues(incre_rj) * trial_n.tail_cols(3);
+    trial_n.head_cols(3) = suanpan::transform::rodrigues(incre_ri) * trial_n.head_cols(3);
+    trial_n.tail_cols(3) = suanpan::transform::rodrigues(incre_rj) * trial_n.tail_cols(3);
 
     // reference frame
-    trial_ref = transform::rodrigues((.5 * (incre_ri + incre_rj)).eval()) * trial_ref;
+    trial_ref = suanpan::transform::rodrigues((.5 * (incre_ri + incre_rj)).eval()) * trial_ref;
 
     // basic deformed frame
     update_e(trial_cord);
@@ -64,7 +64,7 @@ void B3DOSC::update_transformation() {
 
     const auto a = compute_a();
     const auto lr1 = compute_l(a, r(1)), lr2 = compute_l(a, r(2));
-    for(auto I = 0u; I < 6u; ++I) sn(I) = transform::skew_symm(trial_n.col(I));
+    for(auto I = 0u; I < 6u; ++I) sn(I) = suanpan::transform::skew_symm(trial_n.col(I));
 
     const mat na = trial_n.t() * a;
 

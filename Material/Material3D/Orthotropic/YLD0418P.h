@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef YLD0418P_H
-#define YLD0418P_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/Expression.h>
@@ -54,9 +53,9 @@ struct DataYLD0418P {
 class YLD0418P final : protected DataYLD0418P, public Material3D {
     static constexpr double two_third = 2. / 3.;
     static const double root_two_third;
-    static constexpr unsigned max_iteration = 20u;
+    static constexpr unsigned max_iteration = 30u;
     static constexpr uword sa{0};
-    static const span sb, sc;
+    static constexpr span sb{1, 6}, sc{7, 12};
     static const mat unit_dev_tensor;
 
     const unsigned hardening_tag;
@@ -101,7 +100,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

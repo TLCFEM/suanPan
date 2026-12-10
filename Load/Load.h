@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef LOAD_H
-#define LOAD_H
+#pragma once
 
 #include <Domain/ConditionalModifier.h>
 
@@ -63,7 +62,5 @@ public:
 };
 
 void set_load_multiplier(double);
-
-#endif
 
 //! @}

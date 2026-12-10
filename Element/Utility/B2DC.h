@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef B2DC_H
-#define B2DC_H
+#pragma once
 
 #include "B2DL.h"
 
@@ -46,7 +45,5 @@ public:
     [[nodiscard]] vec to_local_vec(const vec&) const override;
     [[nodiscard]] mat to_global_geometry_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

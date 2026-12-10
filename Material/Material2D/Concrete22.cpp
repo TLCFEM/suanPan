@@ -61,10 +61,10 @@ int Concrete22::update_trial_status(const vec& t_strain) {
 
     if(max_t_strain < get(Parameter::CRACKSTRAIN) && max_c_strain > get(Parameter::PEAKSTRAIN)) {
         if_rotating = true;
-        principal_angle = transform::strain::angle(trial_strain);
+        principal_angle = suanpan::transform::strain::angle(trial_strain);
     }
 
-    const auto trans = transform::strain::trans(principal_angle);
+    const auto trans = suanpan::transform::strain::trans(principal_angle);
 
     const vec principal_strain = trans * trial_strain;
     const auto& strain_11 = principal_strain(0);

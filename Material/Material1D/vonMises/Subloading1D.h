@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SUBLOADING1D_H
-#define SUBLOADING1D_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 #include <Material/Material3D/vonMises/SubloadingUtil.h>
@@ -64,7 +63,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

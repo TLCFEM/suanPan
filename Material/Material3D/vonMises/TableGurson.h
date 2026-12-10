@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef TABLEGURSON_H
-#define TABLEGURSON_H
+#pragma once
 
 #include "NonlinearGurson.h"
 
@@ -52,7 +51,5 @@ public:
 
     unique_ptr<Material> unique_copy() override;
 };
-
-#endif
 
 //! @}

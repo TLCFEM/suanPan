@@ -17,8 +17,6 @@
 
 #include "TableCDP.h"
 
-#include <ranges>
-
 pod2 TableCDP::interpolate(const double kappa, const mat& table) {
     const auto indices = std::views::iota(uword{0}, table.n_rows);
 

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef BILINEARORTHOTROPIC_H
-#define BILINEARORTHOTROPIC_H
+#pragma once
 
 #include "NonlinearOrthotropic.h"
 
@@ -61,7 +60,5 @@ public:
 
     unique_ptr<Material> unique_copy() override { return std::make_unique<BilinearTsaiWu>(*this); }
 };
-
-#endif
 
 //! @}

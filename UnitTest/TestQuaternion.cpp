@@ -4,7 +4,9 @@
 
 #include <Toolbox/Quaternion.hpp>
 
-TEST_CASE("Quaternion Basic Function", "[Utility.Quaternion]") {
+using namespace suanpan::math;
+
+TEST_CASE("Quaternion Arithmetic", "[Utility][Utility.Quaternion]") {
     const Quaternion A(2., 3., 4., 5.);
     const Quaternion B(1., -2., 6., 3.);
 
@@ -33,37 +35,37 @@ TEST_CASE("Quaternion Basic Function", "[Utility.Quaternion]") {
     REQUIRE(norm(C * D - D) == Approx(0.));
 }
 
-TEST_CASE("Quaternion Conversion To Rotation Matrix", "[Utility.Quaternion]") {
+TEST_CASE("Quaternion To Rotation Matrix", "[Utility][Utility.Quaternion]") {
     for(auto I = 0; I < 100; ++I) {
         Quaternion A(2., vec(4. * randu(3)));
 
         A.normalise();
 
-        REQUIRE(A == transform::to_quaternion(A.to_mat()));
+        REQUIRE(A == suanpan::transform::to_quaternion(A.to_mat()));
     }
 }
 
-TEST_CASE("Quaternion Conversion To Rotation Vector", "[Utility.Quaternion]") {
+TEST_CASE("Quaternion To Rotation Vector", "[Utility][Utility.Quaternion]") {
     for(auto I = 0; I < 100; ++I) {
         Quaternion A(as_scalar(randn(1)), vec(randu(3)));
 
         A.normalise();
 
-        REQUIRE(A == transform::to_quaternion(A.to_pseudo()));
+        REQUIRE(A == suanpan::transform::to_quaternion(A.to_pseudo()));
     }
 }
 
-TEST_CASE("Rodrigues Rotation", "[Utility.Rodrigues]") {
+TEST_CASE("Quaternion Rotation Vector Round-trip", "[Utility][Utility.Quaternion]") {
     for(auto I = 0; I < 100; ++I) {
-        const auto A = transform::to_quaternion(vec(3, fill::randn));
+        const auto A = suanpan::transform::to_quaternion(vec(3, fill::randn));
 
-        const auto B = transform::to_quaternion(transform::to_pseudo(A.to_mat()));
+        const auto B = suanpan::transform::to_quaternion(suanpan::transform::to_pseudo(A.to_mat()));
 
         REQUIRE(norm((B.inv() * A).to_pseudo()) < 1E-10);
     }
 }
 
-TEST_CASE("Quaternion Subtraction", "[Utility.Quaternion]") {
+TEST_CASE("Quaternion Subtraction", "[Utility][Utility.Quaternion]") {
     const Quaternion A(2., 3., 4., 5.);
     const Quaternion B(1., 2., 3., 4.);
 
@@ -77,7 +79,7 @@ TEST_CASE("Quaternion Subtraction", "[Utility.Quaternion]") {
     REQUIRE(Approx(0.) == D.norm());
 }
 
-TEST_CASE("Quaternion Division", "[Utility.Quaternion]") {
+TEST_CASE("Quaternion Division", "[Utility][Utility.Quaternion]") {
     const Quaternion A(2., 3., 4., 5.);
     const Quaternion B(1., -2., 6., 3.);
 
@@ -95,7 +97,7 @@ TEST_CASE("Quaternion Division", "[Utility.Quaternion]") {
     REQUIRE(norm(E.imag()) == Approx(0.).margin(1E-12));
 }
 
-TEST_CASE("Quaternion Conjugate And Norm", "[Utility.Quaternion]") {
+TEST_CASE("Quaternion Conjugate And Norm", "[Utility][Utility.Quaternion]") {
     const Quaternion A(1., 2., 3., 4.);
 
     const auto c = A.conj();
@@ -110,7 +112,7 @@ TEST_CASE("Quaternion Conjugate And Norm", "[Utility.Quaternion]") {
     REQUIRE(Approx(1. + 4. + 9. + 16.) == A.norm());
 }
 
-TEST_CASE("Quaternion Compound Assignment", "[Utility.Quaternion]") {
+TEST_CASE("Quaternion Compound Assignment", "[Utility][Utility.Quaternion]") {
     Quaternion A(1., 2., 3., 4.);
     const Quaternion B(5., 6., 7., 8.);
 
@@ -129,7 +131,7 @@ TEST_CASE("Quaternion Compound Assignment", "[Utility.Quaternion]") {
     REQUIRE(Approx(2.).margin(1E-12) == A.imag()(0));
 }
 
-TEST_CASE("Quaternion Unary Minus And Rotating Vector", "[Utility.Quaternion]") {
+TEST_CASE("Quaternion Unary Minus And Vector Rotation", "[Utility][Utility.Quaternion]") {
     const Quaternion A(1., 2., 3., 4.);
     const auto neg = -A;
     REQUIRE(Approx(-1.) == neg.real());

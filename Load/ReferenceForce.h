@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef REFERENCEFORCE_H
-#define REFERENCEFORCE_H
+#pragma once
 
 #include "Load.h"
 
@@ -58,7 +57,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

@@ -26,17 +26,17 @@
  * @{
  */
 
-#ifndef SPARSEMATMPILIS_HPP
-#define SPARSEMATMPILIS_HPP
+#pragma once
 
 #include "../SparseMat.hpp"
+#include "../csr_form.hpp"
 
 #include <ezp/ezp/lis.hpp>
 
 template<sp_d T> class SparseMatClusterLIS final : public SparseMat<T> {
     ezp::lis solver{};
 
-    csr_form<LIS_SCALAR, LIS_INT> csr_mat{};
+    csr_form<LIS_SCALAR, ezp::int_t> csr_mat{};
 
     int solve_full(Mat<T>&);
 
@@ -62,7 +62,7 @@ template<sp_d T> int SparseMatClusterLIS<T>::solve_full(Mat<T>& X) {
     else {
         this->factored = true;
 
-        csr_mat = csr_form<LIS_SCALAR, LIS_INT>(this->triplet_mat, SparseBase::ZERO, false);
+        csr_mat = csr_form<LIS_SCALAR, ezp::int_t>(this->triplet_mat, SparseBase::ZERO, false);
 
         info = solver.solve({csr_mat.n_rows, csr_mat.n_elem, csr_mat.row_mem(), csr_mat.col_mem(), csr_mat.val_mem()}, {X.n_rows, X.n_cols, X.memptr()});
     }
@@ -73,7 +73,5 @@ template<sp_d T> int SparseMatClusterLIS<T>::solve_full(Mat<T>& X) {
     return info;
 }
 #pragma GCC diagnostic pop
-
-#endif
 
 //! @}

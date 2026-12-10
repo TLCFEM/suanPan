@@ -26,24 +26,22 @@
  * @{
  */
 
-#ifndef HDF_H
-#define HDF_H
+#pragma once
 
 #ifdef SUANPAN_HDF5
 
 #include <Database/Database.h>
+#include <Toolbox/HDF5Wrapper.h>
 
 class HDF final : public Database {
-    hid_t file_id;
+    suanpan::hdf5::File file;
 
 public:
     explicit HDF(const char*);
-    ~HDF() override;
+    ~HDF() override = default;
 
     int save() override;
 };
-
-#endif
 
 #endif
 

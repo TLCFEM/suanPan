@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SECTION1D_H
-#define SECTION1D_H
+#pragma once
 
 #include <Material/Material.h>
 #include <Section/Section.h>
@@ -50,7 +49,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

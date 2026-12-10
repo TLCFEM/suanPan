@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef BOX3D_H
-#define BOX3D_H
+#pragma once
 
 #include <Section/Section3D/Section3D.h>
 
@@ -61,7 +60,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SPARSEMAT_HPP
-#define SPARSEMAT_HPP
+#pragma once
 
 #include "MetaMat.hpp"
 
@@ -121,7 +120,5 @@ public:
 
     void csr_condense() override { this->triplet_mat.csr_condense(); }
 };
-
-#endif
 
 //! @}

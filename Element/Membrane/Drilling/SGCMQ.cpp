@@ -19,10 +19,8 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material2D/Material2D.h>
-#include <Recorder/OutputType.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <Toolbox/utility.h>
 
 const mat SGCMQ::mapping = [] {
     mat t_mapping(4, 4);
@@ -50,7 +48,7 @@ vec SGCMQ::form_diff_coor(const mat& ele_coor) const {
 
     if(objective_length > 0.)
         for(unsigned I{0}, J{4}; I < 4u; ++I, ++J) {
-            const auto s = objective_length / std::sqrt(diff_coor(I) * diff_coor(I) + diff_coor(J) * diff_coor(J));
+            const auto s = objective_length / std::hypot(diff_coor(I), diff_coor(J));
             diff_coor(I) *= s;
             diff_coor(J) *= s;
         }
@@ -155,7 +153,8 @@ void SGCMQ::form_body_force(const mat& diff_coor) {
         const mat n_drilling = I.factor * form_drilling_n(I.coor, diff_coor);
         for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
             for(uword K{0}; K < uword{2}; ++K) body_force(L + K, K) += n_translation(J);
-            body_force(L + 2, 2) += n_drilling(J);
+            body_force(L + 2, 0) += n_drilling(0, L + 2);
+            body_force(L + 2, 1) += n_drilling(1, L + 2);
         }
     }
 }
@@ -175,7 +174,7 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(2);
 
-    access::rw(characteristic_length) = sqrt(area::shoelace(ele_coor));
+    access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
     // clang-format off
     const IntegrationPlan plan(2, scheme == 'I' ? 2 : 3, scheme == 'I' ? IntegrationPlan::Type::IRONS : scheme == 'L' ? IntegrationPlan::Type::LOBATTO : IntegrationPlan::Type::GAUSS);
     // clang-format on
@@ -197,7 +196,7 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
         const mat jacob = pn * ele_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), det(jacob) * plan(I, 2) * thickness, mat_proto->unique_copy());
 
-        const auto poly_stress = shape::stress12(iso_mapping * form_stress_mode(X, Y));
+        const auto poly_stress = suanpan::shape::stress12(iso_mapping * form_stress_mode(X, Y));
         c_pt.poly_strain = solve(mat_stiff, poly_stress);
 
         N += c_pt.factor * poly_stress.t() * form_displacement_dn(solve(jacob, pn), solve(jacob, form_drilling_dn(c_pt.coor, diff_coor)));
@@ -250,7 +249,7 @@ int SGCMQ::reset_status() {
     return code;
 }
 
-mat SGCMQ::compute_shape_function(const mat& coordinate, const unsigned order) const { return shape::quad(coordinate, order, m_node); }
+mat SGCMQ::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> SGCMQ::record(const OutputType P) const {
     std::vector<vec> data;
@@ -290,17 +289,17 @@ mat SGCMQ::GetData(const OutputType P) {
         mat A(3u * static_cast<unsigned>(int_pt.size()), 12);
         for(unsigned I{0}, J{0}; I < static_cast<unsigned>(int_pt.size()); ++I, J += 3u) {
             B.rows(J, J + 2u) = int_pt[I].m_material->get_current_stress();
-            A.rows(J, J + 2u) = shape::stress12(int_pt[I].coor);
+            A.rows(J, J + 2u) = suanpan::shape::stress12(int_pt[I].coor);
         }
         mat X;
         if(!solve(X, A, B)) return {};
 
         mat t_stress(6, m_node, fill::zeros);
 
-        t_stress(uvec{0, 1, 3}, uvec{0}) = shape::stress12(-1., -1.) * X;
-        t_stress(uvec{0, 1, 3}, uvec{1}) = shape::stress12(1., -1.) * X;
-        t_stress(uvec{0, 1, 3}, uvec{2}) = shape::stress12(1., 1.) * X;
-        t_stress(uvec{0, 1, 3}, uvec{3}) = shape::stress12(-1., 1.) * X;
+        t_stress(uvec{0, 1, 3}, uvec{0}) = suanpan::shape::stress12(-1., -1.) * X;
+        t_stress(uvec{0, 1, 3}, uvec{1}) = suanpan::shape::stress12(1., -1.) * X;
+        t_stress(uvec{0, 1, 3}, uvec{2}) = suanpan::shape::stress12(1., 1.) * X;
+        t_stress(uvec{0, 1, 3}, uvec{3}) = suanpan::shape::stress12(-1., 1.) * X;
 
         return t_stress;
     }
@@ -310,15 +309,15 @@ mat SGCMQ::GetData(const OutputType P) {
 
     for(uword I{0}; I < int_pt.size(); ++I) {
         if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = interpolation::quadratic(int_pt[I].coor);
+        A.row(I) = suanpan::interpolation::quadratic(int_pt[I].coor);
     }
 
     mat data(4, 9);
 
-    data.row(0) = interpolation::quadratic(-1., -1.);
-    data.row(1) = interpolation::quadratic(1., -1.);
-    data.row(2) = interpolation::quadratic(1., 1.);
-    data.row(3) = interpolation::quadratic(-1., 1.);
+    data.row(0) = suanpan::interpolation::quadratic(-1., -1.);
+    data.row(1) = suanpan::interpolation::quadratic(1., -1.);
+    data.row(2) = suanpan::interpolation::quadratic(1., 1.);
+    data.row(3) = suanpan::interpolation::quadratic(-1., 1.);
 
     return (data * solve(A, B.t())).t();
 }

@@ -1,0 +1,87 @@
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+jobs:
+  scan-codeql:
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - if: matrix.language == 'go'
+        name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          cache: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql-config.yml
+          languages: ${{ matrix.language }}
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build-mode: none
+            language: actions
+          - build-mode: none
+            language: c-cpp
+          - build-mode: autobuild
+            language: go
+          - build-mode: none
+            language: python
+    timeout-minutes: 120
+name: 'Quality: CodeQL'
+'on':
+  pull_request:
+    branches:
+      - dev
+      - master
+    paths:
+      - '**/*.c'
+      - '**/*.cc'
+      - '**/*.cpp'
+      - '**/*.cxx'
+      - '**/*.go'
+      - '**/*.h'
+      - '**/*.hh'
+      - '**/*.hpp'
+      - '**/*.hxx'
+      - '**/*.py'
+      - '**/go.mod'
+      - '**/go.sum'
+      - .github/workflows/**
+  push:
+    branches:
+      - dev
+      - master
+    paths:
+      - '**/*.c'
+      - '**/*.cc'
+      - '**/*.cpp'
+      - '**/*.cxx'
+      - '**/*.go'
+      - '**/*.h'
+      - '**/*.hh'
+      - '**/*.hpp'
+      - '**/*.hxx'
+      - '**/*.py'
+      - '**/go.mod'
+      - '**/go.sum'
+      - .github/workflows/**
+  schedule:
+    - cron: 45 10 * * 2
+  workflow_dispatch: null
+permissions:
+  contents: read

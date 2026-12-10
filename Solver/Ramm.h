@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef RAMM_H
-#define RAMM_H
+#pragma once
 
 #include <Solver/Solver.h>
 
@@ -42,7 +41,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

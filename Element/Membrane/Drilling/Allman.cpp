@@ -20,7 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/shape.h>
-#include <Toolbox/utility.h>
 
 Allman::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M)
     : coor(std::move(C))
@@ -102,7 +101,7 @@ int Allman::initialize(const shared_ptr<DomainBase>& D) {
     for(uword I{0}; I < 3; ++I) {
         auto& c_pt = int_pt.emplace_back(vec{ele_coor(I + 3, 1), ele_coor(I + 3, 2)}, area * thickness / 3., mat_proto->unique_copy());
 
-        const mat pn_pxy = shape::triangle(c_pt.coor, 1) * inv_coor;
+        const mat pn_pxy = suanpan::shape::triangle(c_pt.coor, 1) * inv_coor;
         c_pt.strain_mat.row(0) = pn_pxy.row(0) * BMX;
         c_pt.strain_mat.row(1) = pn_pxy.row(1) * BMY;
         c_pt.strain_mat.row(2) = pn_pxy.row(0) * BMY + pn_pxy.row(1) * BMX;
@@ -114,7 +113,7 @@ int Allman::initialize(const shared_ptr<DomainBase>& D) {
     if(const auto t_density = mat_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
         for(const auto& I : int_pt) {
-            const rowvec n_int = shape::triangle(I.coor, 0) * inv_coor;
+            const rowvec n_int = suanpan::shape::triangle(I.coor, 0) * inv_coor;
             const auto t_factor = t_density * I.weight;
             for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
                 for(auto K = J, P = L; K < m_node; ++K, P += m_dof) initial_mass(L, P) += t_factor * n_int(J) * n_int(K);

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef ELEMENTEXAMPLE_H
-#define ELEMENTEXAMPLE_H
+#pragma once
 
 #include <Element/Element.h>
 
@@ -53,7 +52,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

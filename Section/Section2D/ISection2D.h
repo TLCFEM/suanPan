@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef ISECTION2D_H
-#define ISECTION2D_H
+#pragma once
 
 #include <Section/Section2D/Section2D.h>
 
@@ -65,7 +64,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CIRCULARHOLLOW3D_H
-#define CIRCULARHOLLOW3D_H
+#pragma once
 
 #include <Section/Section3D/Section3D.h>
 
@@ -59,7 +58,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

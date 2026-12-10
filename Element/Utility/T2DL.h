@@ -26,13 +26,12 @@
  * @{
  */
 
-#ifndef T2DL_H
-#define T2DL_H
+#pragma once
 
 #include <Element/Utility/Orientation.h>
 
 class T2DL : public Orientation {
-    static const span IS, JS;
+    static constexpr span IS{0, 1}, JS{2, 3};
 
 protected:
     void update_transformation() override;
@@ -49,7 +48,5 @@ public:
     [[nodiscard]] mat to_global_mass_mat(const mat&) const override;
     [[nodiscard]] mat to_global_stiffness_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

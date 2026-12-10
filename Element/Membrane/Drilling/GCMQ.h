@@ -31,8 +31,7 @@
  * @{
  */
 
-#ifndef GCMQ_H
-#define GCMQ_H
+#pragma once
 
 #include "SGCMQ.h"
 
@@ -78,7 +77,5 @@ public:
     mat GetData(OutputType) override;
 #endif
 };
-
-#endif
 
 //! @}

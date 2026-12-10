@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef MULTILINEAROO_H
-#define MULTILINEAROO_H
+#pragma once
 
 #include <Material/Material1D/Hysteresis/OriginOriented.h>
 
@@ -48,7 +47,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

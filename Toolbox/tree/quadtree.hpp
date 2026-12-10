@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef QUADTREE_HPP
-#define QUADTREE_HPP
+#pragma once
 
 #include "common.hpp"
 
@@ -123,7 +122,5 @@ public:
         return result;
     }
 };
-
-#endif
 
 //! @}

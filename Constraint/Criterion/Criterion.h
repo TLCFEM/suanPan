@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef CRITERION_H
-#define CRITERION_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -52,7 +51,5 @@ public:
 
     virtual int process(const shared_ptr<DomainBase>&) = 0;
 };
-
-#endif
 
 //! @}

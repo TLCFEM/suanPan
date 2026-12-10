@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef MATERIAL1D_H
-#define MATERIAL1D_H
+#pragma once
 
 #include <Material/Material.h>
 
@@ -46,7 +45,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

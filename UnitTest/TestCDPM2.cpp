@@ -25,13 +25,13 @@
  * @{
  */
 
-#include "CatchHeader.h"
+#include "MaterialTest.h"
 
 #include <Material/Material3D/Concrete/CDPM2.h>
 #include <Recorder/OutputType.h>
 #include <Toolbox/tensor.h>
 
-namespace {
+namespace suanpan::test::cdpm2 {
     constexpr auto kp_index = 0u;
     constexpr auto kdt_index = 10u;
     constexpr auto kdc_index = 11u;
@@ -79,12 +79,12 @@ namespace {
     // Independent evaluation of the yield function (18) of Grassl et al. (2013).
     double yield_value(const vec& stress, const double kp) {
         const DataCDPM2 data;
-        const auto deviator = tensor::dev(stress);
-        const auto s = tensor::stress::norm(deviator);
-        const auto p = tensor::mean<3>(stress);
+        const auto deviator = suanpan::tensor::dev(stress);
+        const auto s = suanpan::tensor::stress::norm(deviator);
+        const auto p = suanpan::tensor::mean<3>(stress);
 
         auto lode = 2.;
-        if(s > datum::eps) lode = 2. * std::cos(std::acos(tensor::stress::lode(deviator)) / 3.);
+        if(s > datum::eps) lode = 2. * std::cos(std::acos(suanpan::tensor::stress::lode(deviator)) / 3.);
 
         const auto square_lode = lode * lode;
         const auto square_term = data.ra * square_lode;
@@ -103,7 +103,7 @@ namespace {
     std::pair<vec, vec> tensile_compressive_split(const vec& stress) {
         vec principal_stress;
         mat principal_direction;
-        if(!eig_sym(principal_stress, principal_direction, tensor::stress::to_tensor(stress), "std")) throw std::runtime_error("eig_sym() failed");
+        if(!eig_sym(principal_stress, principal_direction, suanpan::tensor::stress::to_tensor(stress), "std")) throw std::runtime_error("eig_sym() failed");
 
         mat tensile(3, 3, fill::zeros);
         mat compressive(3, 3, fill::zeros);
@@ -114,7 +114,7 @@ namespace {
             else compressive += principal_stress(I) * dyad;
         }
 
-        return {tensor::stress::to_voigt(tensile), tensor::stress::to_voigt(compressive)};
+        return {suanpan::tensor::stress::to_voigt(tensile), suanpan::tensor::stress::to_voigt(compressive)};
     }
 
     void require_damage_law(const CDPM2& material) {
@@ -162,42 +162,11 @@ namespace {
         REQUIRE(norm(nominal_stress - expected) <= 1E-9 * std::max(1., norm(expected)));
     }
 
-    void require_consistent_tangent(const std::vector<vec>& preload, const vec& increment, const CDPM2::DamageType damage_type = CDPM2::DamageType::NODAMAGE, const double relative_tolerance = 1E-3) {
-        const auto make_loaded = [&] {
-            auto material = make_cdpm2(damage_type);
-            for(const auto& preload_increment : preload) {
-                REQUIRE(SUANPAN_SUCCESS == material->update_incre_status(preload_increment));
-                material->commit_status();
-            }
-            return material;
-        };
+} // namespace suanpan::test::cdpm2
 
-        auto material = make_loaded();
-        const vec target = material->get_current_strain() + increment;
+TEST_CASE("CDPM2 Elastic Response", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
 
-        REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(target));
-
-        const mat tangent = material->get_trial_stiffness();
-        const vec stress = material->get_trial_stress();
-
-        mat numerical(6, 6, fill::none);
-
-        for(auto I = 0u; I < 6u; ++I) {
-            const auto delta = 1E-8 * std::max(1., std::fabs(target(I)));
-            auto perturbed = target;
-            perturbed(I) += delta;
-
-            auto other = make_loaded();
-            REQUIRE(SUANPAN_SUCCESS == other->update_trial_status(perturbed));
-
-            numerical.col(I) = (other->get_trial_stress() - stress) / delta;
-        }
-
-        REQUIRE(norm(tangent - numerical) <= relative_tolerance * norm(numerical));
-    }
-} // namespace
-
-TEST_CASE("CDPM2 Elastic Response", "[Material.CDPM2]") {
     const auto material = make_cdpm2();
 
     const vec strain{1E-6, -2E-6, 3E-7, 1E-7, -2E-7, 3E-7};
@@ -210,7 +179,9 @@ TEST_CASE("CDPM2 Elastic Response", "[Material.CDPM2]") {
     require_effective_stress(*material, CDPM2::DamageType::NODAMAGE);
 }
 
-TEST_CASE("CDPM2 Hydrostatic Elastic Response", "[Material.CDPM2]") {
+TEST_CASE("CDPM2 Hydrostatic Elastic Response", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
+
     // a purely volumetric state has no unique deviatoric direction and must not generate NaNs
     const vec strain{-2E-6, -2E-6, -2E-6, 0., 0., 0.};
 
@@ -223,7 +194,9 @@ TEST_CASE("CDPM2 Hydrostatic Elastic Response", "[Material.CDPM2]") {
     REQUIRE(norm(material->get_trial_stiffness() - material->get_initial_stiffness()) <= 1E-10 * norm(material->get_initial_stiffness()));
 }
 
-TEST_CASE("CDPM2 Hydrostatic Plastic Response", "[Material.CDPM2]") {
+TEST_CASE("CDPM2 Hydrostatic Plastic Response", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
+
     const auto material = make_cdpm2(CDPM2::DamageType::ANISOTROPIC);
 
     for(auto I = 0u; I < 50u; ++I) {
@@ -234,24 +207,58 @@ TEST_CASE("CDPM2 Hydrostatic Plastic Response", "[Material.CDPM2]") {
     }
 }
 
-TEST_CASE("CDPM2 Consistent Tangent", "[Material.CDPM2]") {
-    SECTION("Uniaxial Compression") { require_consistent_tangent({}, vec{0., 0., -1E-2, 0., 0., 0.}); }
-    SECTION("Uniaxial Tension") { require_consistent_tangent({}, vec{5E-4, 0., 0., 0., 0., 0.}); }
-    SECTION("Shear") { require_consistent_tangent({}, vec{0., 0., 0., 0., 0., -1E-2}); }
-    SECTION("Compression And Shear") { require_consistent_tangent({}, vec{-2E-3, -1E-3, -2E-3, 0., 1E-3, 0.}); }
-    SECTION("Plastic With Isotropic Damage") { require_consistent_tangent({}, vec{0., 0., -1E-2, 0., 0., 0.}, CDPM2::DamageType::ISOTROPIC); }
-    SECTION("Plastic With Anisotropic Damage") { require_consistent_tangent({}, vec{0., 0., -1E-2, 0., 0., 0.}, CDPM2::DamageType::ANISOTROPIC); }
+TEST_CASE("CDPM2 Consistent Tangent", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
+    using suanpan::test::require_consistent_tangent;
+
+    constexpr auto tolerance = 1E-3;
+
+    SECTION("Uniaxial Compression") {
+        require_consistent_tangent([] { return make_cdpm2(); }, vec{0., 0., -1E-2, 0., 0., 0.}, tolerance);
+    }
+    SECTION("Uniaxial Tension") {
+        require_consistent_tangent([] { return make_cdpm2(); }, vec{5E-4, 0., 0., 0., 0., 0.}, tolerance);
+    }
+    SECTION("Shear") {
+        require_consistent_tangent([] { return make_cdpm2(); }, vec{0., 0., 0., 0., 0., -1E-2}, tolerance);
+    }
+    SECTION("Compression And Shear") {
+        require_consistent_tangent([] { return make_cdpm2(); }, vec{-2E-3, -1E-3, -2E-3, 0., 1E-3, 0.}, tolerance);
+    }
+    SECTION("Plastic With Isotropic Damage") {
+        require_consistent_tangent([] { return make_cdpm2(CDPM2::DamageType::ISOTROPIC); }, vec{0., 0., -1E-2, 0., 0., 0.}, tolerance);
+    }
+    SECTION("Plastic With Anisotropic Damage") {
+        require_consistent_tangent([] { return make_cdpm2(CDPM2::DamageType::ANISOTROPIC); }, vec{0., 0., -1E-2, 0., 0., 0.}, tolerance);
+    }
 }
 
-TEST_CASE("CDPM2 Consistent Tangent After Damage", "[Material.CDPM2]") {
+TEST_CASE("CDPM2 Consistent Tangent After Damage", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
+    using suanpan::test::require_consistent_tangent;
+
     const std::vector<vec> preload(40u, vec{1E-5, 0., 0., 0., 0., 0.});
+    const auto make_loaded = [&preload](const CDPM2::DamageType damage_type) {
+        return [&preload, damage_type] {
+            auto material = make_cdpm2(damage_type);
+            for(const auto& step : preload) {
+                REQUIRE(SUANPAN_SUCCESS == material->update_incre_status(step));
+                material->commit_status();
+            }
+            return material;
+        };
+    };
 
-    SECTION("Unloading With Isotropic Damage") { require_consistent_tangent(preload, vec{-5E-5, 0., 0., 0., 0., 0.}, CDPM2::DamageType::ISOTROPIC); }
-    SECTION("Unloading With Anisotropic Damage") { require_consistent_tangent(preload, vec{-5E-5, 0., 0., 0., 0., 0.}, CDPM2::DamageType::ANISOTROPIC); }
-    SECTION("Reloading With Anisotropic Damage") { require_consistent_tangent(preload, vec{6E-5, 0., 0., 0., 0., 0.}, CDPM2::DamageType::ANISOTROPIC); }
+    constexpr auto tolerance = 1E-3;
+
+    SECTION("Unloading With Isotropic Damage") { require_consistent_tangent(make_loaded(CDPM2::DamageType::ISOTROPIC), vec{-5E-5, 0., 0., 0., 0., 0.}, tolerance); }
+    SECTION("Unloading With Anisotropic Damage") { require_consistent_tangent(make_loaded(CDPM2::DamageType::ANISOTROPIC), vec{-5E-5, 0., 0., 0., 0., 0.}, tolerance); }
+    SECTION("Reloading With Anisotropic Damage") { require_consistent_tangent(make_loaded(CDPM2::DamageType::ANISOTROPIC), vec{6E-5, 0., 0., 0., 0., 0.}, tolerance); }
 }
 
-TEST_CASE("CDPM2 Damage Evolution", "[Material.CDPM2]") {
+TEST_CASE("CDPM2 Damage Evolution", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
+
     const auto check = [](const vec& increment, const bool tensile, const unsigned steps) {
         auto material = make_cdpm2(CDPM2::DamageType::ANISOTROPIC);
 
@@ -292,7 +299,9 @@ TEST_CASE("CDPM2 Damage Evolution", "[Material.CDPM2]") {
     SECTION("Monotonic Compression") { check(vec{9E-5, 9E-5, -3E-4, 0., 0., 0.}, false, 300u); }
 }
 
-TEST_CASE("CDPM2 Return Mapping Satisfies Yield Condition", "[Material.CDPM2]") {
+TEST_CASE("CDPM2 Return Mapping Satisfies Yield Condition", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
+
     const auto check = [](const vec& increment) {
         const auto material = make_cdpm2();
 
@@ -324,7 +333,9 @@ TEST_CASE("CDPM2 Return Mapping Satisfies Yield Condition", "[Material.CDPM2]") 
     SECTION("Uniaxial Tension") { check(vec{1E-5, 0., 0., 0., 0., 0.}); }
 }
 
-TEST_CASE("CDPM2 Zero Increment", "[Material.CDPM2]") {
+TEST_CASE("CDPM2 Zero Increment", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
+
     const auto material = make_cdpm2(CDPM2::DamageType::ANISOTROPIC);
 
     for(auto I = 0u; I < 20u; ++I) {
@@ -332,12 +343,12 @@ TEST_CASE("CDPM2 Zero Increment", "[Material.CDPM2]") {
         material->commit_status();
     }
 
-    REQUIRE(SUANPAN_SUCCESS == material->update_trial_status(material->get_current_strain()));
-    REQUIRE(norm(material->get_trial_stress() - material->get_current_stress()) <= 1E-10);
-    REQUIRE(norm(material->get_trial_stiffness() - material->get_current_stiffness()) <= 1E-10);
+    suanpan::test::require_zero_increment(material);
 }
 
-TEST_CASE("CDPM2 Fully Damaged State", "[Material.CDPM2]") {
+TEST_CASE("CDPM2 Fully Damaged State", "[Material][Material.CDPM2]") {
+    using namespace suanpan::test::cdpm2;
+
     const auto material = make_cdpm2(CDPM2::DamageType::ANISOTROPIC);
 
     const vec incre{0., 0., 1E-3, 0., 0., 0.};

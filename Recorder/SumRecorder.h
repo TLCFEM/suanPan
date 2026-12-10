@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SUMRECORDER_H
-#define SUMRECORDER_H
+#pragma once
 
 #include <Recorder/Recorder.h>
 
@@ -50,7 +49,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

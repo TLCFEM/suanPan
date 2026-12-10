@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef EXPDP_H
-#define EXPDP_H
+#pragma once
 
 #include "NonlinearDruckerPrager.h"
 
@@ -60,7 +59,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

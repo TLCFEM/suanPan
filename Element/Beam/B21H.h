@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef B21H_H
-#define B21H_H
+#pragma once
 
 #include <Element/SectionElement.h>
 #include <Element/Utility/B2DC.h>
@@ -80,7 +79,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

@@ -19,10 +19,8 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material.h>
-#include <Recorder/OutputType.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <Toolbox/utility.h>
 
 S4::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)
@@ -72,8 +70,8 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
 
     // reduced integration for the Kirchhoff constraint
     vec t_vec(2, fill::zeros);
-    const auto n = shape::quad(t_vec, 0);
-    auto pn = shape::quad(t_vec, 1);
+    const auto n = suanpan::shape::quad(t_vec, 0);
+    auto pn = suanpan::shape::quad(t_vec, 1);
     mat jacob = pn * ele_coor, pn_pxy = solve(jacob, pn);
     mat penalty_mat(2, 3u * s_node, fill::zeros);
     for(unsigned I{0}, J{0}; I < 4; ++I, J += 3) {
@@ -96,7 +94,7 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < m_plan.n_rows; ++I) {
         auto& m_ip = int_pt.emplace_back(vec{m_plan(I, 0), m_plan(I, 1)});
 
-        pn = shape::quad(m_ip.coor, 1);
+        pn = suanpan::shape::quad(m_ip.coor, 1);
         jacob = pn * ele_coor;
         pn_pxy = solve(jacob, pn);
         const auto det_jacob = det(jacob);

@@ -25,10 +25,11 @@
  * @{
  */
 
-#ifndef STORAGE_H
-#define STORAGE_H
+#pragma once
 
-#include <Toolbox/container.h>
+#include <suanPan.h>
+#include <unordered_map>
+#include <unordered_set>
 
 class Amplitude;
 class Expression;
@@ -98,11 +99,11 @@ template<typename T> class Storage : public std::enable_shared_from_this<Storage
 
     const shared_ptr<T> empty = nullptr;
 
-    using const_iterator = typename suanpan::unordered_map<unsigned, shared_ptr<T>>::const_iterator;
-    using iterator = typename suanpan::unordered_map<unsigned, shared_ptr<T>>::iterator;
+    using const_iterator = std::unordered_map<unsigned, shared_ptr<T>>::const_iterator;
+    using iterator = std::unordered_map<unsigned, shared_ptr<T>>::iterator;
 
-    suanpan::unordered_set<unsigned> bait;                /**< data storage */
-    suanpan::unordered_map<unsigned, shared_ptr<T>> pond; /**< data storage */
+    std::unordered_set<unsigned> bait;                /**< data storage */
+    std::unordered_map<unsigned, shared_ptr<T>> pond; /**< data storage */
 
 public:
     using object_type = T;
@@ -138,13 +139,13 @@ public:
     [[nodiscard]] size_t size() const;
 };
 
-template<typename T> typename Storage<T>::const_iterator Storage<T>::cbegin() const { return pond.cbegin(); }
+template<typename T> Storage<T>::const_iterator Storage<T>::cbegin() const { return pond.cbegin(); }
 
-template<typename T> typename Storage<T>::const_iterator Storage<T>::cend() const { return pond.cend(); }
+template<typename T> Storage<T>::const_iterator Storage<T>::cend() const { return pond.cend(); }
 
-template<typename T> typename Storage<T>::iterator Storage<T>::begin() { return pond.begin(); }
+template<typename T> Storage<T>::iterator Storage<T>::begin() { return pond.begin(); }
 
-template<typename T> typename Storage<T>::iterator Storage<T>::end() { return pond.end(); }
+template<typename T> Storage<T>::iterator Storage<T>::end() { return pond.end(); }
 
 template<typename T> bool Storage<T>::insert(const shared_ptr<T>& I) {
     auto flag = pond.insert({I->get_tag(), I}).second;
@@ -161,20 +162,14 @@ template<typename T> const std::vector<shared_ptr<T>>& Storage<T>::get() const {
 
 template<typename T> bool Storage<T>::find(const unsigned L) const { return pond.contains(L); }
 
-template<typename T> bool Storage<T>::erase(const unsigned L) {
-#ifdef SUANPAN_MT
-    return pond.unsafe_erase(L) == 1;
-#else
-    return pond.erase(L) == 1;
-#endif
-}
+template<typename T> bool Storage<T>::erase(const unsigned L) { return pond.erase(L) == 1; }
 
 template<typename T> void Storage<T>::enable(const unsigned L) {
-    if(find(L)) pond[L]->enable();
+    if(const auto& obj = at(L); obj) obj->enable();
 }
 
 template<typename T> void Storage<T>::disable(const unsigned L) {
-    if(find(L)) pond[L]->disable();
+    if(const auto& obj = at(L); obj) obj->disable();
 }
 
 template<typename T> void Storage<T>::update() {
@@ -201,13 +196,13 @@ template<typename T> void Storage<T>::clear() {
 
 template<typename T> size_t Storage<T>::size() const { return pond.size(); }
 
-template<typename T> typename Storage<T>::const_iterator cbegin(const Storage<T>& S) { return S.cbegin(); }
+template<typename T> Storage<T>::const_iterator cbegin(const Storage<T>& S) { return S.cbegin(); }
 
-template<typename T> typename Storage<T>::const_iterator cend(const Storage<T>& S) { return S.cend(); }
+template<typename T> Storage<T>::const_iterator cend(const Storage<T>& S) { return S.cend(); }
 
-template<typename T> typename Storage<T>::iterator begin(Storage<T>& S) { return S.begin(); }
+template<typename T> Storage<T>::iterator begin(Storage<T>& S) { return S.begin(); }
 
-template<typename T> typename Storage<T>::iterator end(Storage<T>& S) { return S.end(); }
+template<typename T> Storage<T>::iterator end(Storage<T>& S) { return S.end(); }
 
 template<typename T> using dual = std::pair<unsigned, shared_ptr<T>>;
 
@@ -231,7 +226,5 @@ using OrientationStorage = Storage<Orientation>;
 using RecorderStorage = Storage<Recorder>;
 using SectionStorage = Storage<Section>;
 using SolverStorage = Storage<Solver>;
-
-#endif
 
 //! @}

@@ -2,7 +2,9 @@
 
 #include <Toolbox/homotopy.hpp>
 
-TEST_CASE("Arctan", "[Utility.Homotopy]") {
+using namespace suanpan::math;
+
+TEST_CASE("Arctangent System", "[Utility][Utility.Homotopy]") {
     const auto arctan_system = [](const vec& x) {
         return std::pair{vec{std::atan(x(0))}, mat{1. / (1. + x(0) * x(0))}};
     };
@@ -22,7 +24,7 @@ TEST_CASE("Arctan", "[Utility.Homotopy]") {
     REQUIRE_THAT(x(0), Catch::Matchers::WithinAbs(0., 1e-9));
 }
 
-TEST_CASE("Quadratic System", "[Utility.Homotopy]") {
+TEST_CASE("Quadratic System", "[Utility][Utility.Homotopy]") {
     // solve x^2 - 4 = 0 returning Jacobian 2x
     const auto system = [](const vec& x) {
         return std::pair{vec{x(0) * x(0) - 4.}, mat{2. * x(0)}};
@@ -40,7 +42,7 @@ TEST_CASE("Quadratic System", "[Utility.Homotopy]") {
     REQUIRE_THAT(x(0), Catch::Matchers::WithinAbs(2., 1e-8));
 }
 
-TEST_CASE("Linear System Multi Variable", "[Utility.Homotopy]") {
+TEST_CASE("Multivariable Linear System", "[Utility][Utility.Homotopy]") {
     // 2-variable decoupled linear system:
     //   2 x0 = 2
     //   2 x1 = 4  => solution x0=1, x1=2

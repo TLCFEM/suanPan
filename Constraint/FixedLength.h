@@ -23,8 +23,7 @@
  * @{
  */
 
-#ifndef FIXEDLENGTH_H
-#define FIXEDLENGTH_H
+#pragma once
 
 #include "Constraint.h"
 
@@ -218,7 +217,5 @@ public:
         FixedLength<DIM>::reset_status();
     }
 };
-
-#endif
 
 //! @}

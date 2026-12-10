@@ -34,8 +34,8 @@ int LinearDamage::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 void LinearDamage::compute_damage() {
-    const auto dev_strain = tensor::dev(trial_strain);
-    const auto eqv_strain = root_two_third * tensor::strain::norm(dev_strain);
+    const auto dev_strain = suanpan::tensor::dev(trial_strain);
+    const auto eqv_strain = root_two_third * suanpan::tensor::strain::norm(dev_strain);
 
     const auto compute_damage_factor = [&](const double t_strain) {
         if(t_strain <= s_strain) return vec{1., 0.};
@@ -54,7 +54,7 @@ void LinearDamage::compute_damage() {
 
         trial_stiffness *= d;
 
-        trial_stiffness += trial_stress * (tensor::strain::norm_weight % dev_strain).t() * dd / eqv_strain / 1.5;
+        trial_stiffness += trial_stress * (suanpan::tensor::strain::norm_weight % dev_strain).t() * dd / eqv_strain / 1.5;
 
         trial_stress *= d;
     }

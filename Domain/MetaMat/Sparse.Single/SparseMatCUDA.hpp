@@ -31,8 +31,8 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef SPARSEMATCUDA_HPP
-#define SPARSEMATCUDA_HPP
+
+#pragma once
 
 #include "../SparseMat.hpp"
 #include "../csr_form.hpp"
@@ -46,6 +46,7 @@ template<sp_d T> class SparseMatCUDA final : public SparseMat<T> {
     cusparseMatDescr_t descr = nullptr;
 
     cuda_ptr d_val_idx{}, d_col_idx{}, d_row_ptr{};
+    cuda_ptr d_b{}, d_x{};
 
     void init_config() {
         cusolverSpCreate(&handle);
@@ -54,7 +55,7 @@ template<sp_d T> class SparseMatCUDA final : public SparseMat<T> {
         cusparseCreateMatDescr(&descr);
         cusparseSetMatType(descr, CUSPARSE_MATRIX_TYPE_GENERAL);
         cusparseSetMatIndexBase(descr, CUSPARSE_INDEX_BASE_ZERO);
-        d_row_ptr = cuda_ptr(sizeof(int), static_cast<int>(this->n_rows) + 1);
+        d_row_ptr = cuda_ptr(sizeof(int), static_cast<size_t>(this->n_rows) + 1);
         this->factored = false;
     }
 
@@ -65,8 +66,8 @@ template<sp_d T> class SparseMatCUDA final : public SparseMat<T> {
     }
 
     template<sp_d ET> void device_alloc(csr_form<ET, int>&& csr_mat) {
-        d_val_idx = cuda_ptr(sizeof(ET), csr_mat.n_elem);
-        d_col_idx = cuda_ptr(sizeof(int), csr_mat.n_elem);
+        d_val_idx = cuda_ptr(sizeof(ET), static_cast<size_t>(csr_mat.n_elem));
+        d_col_idx = cuda_ptr(sizeof(int), static_cast<size_t>(csr_mat.n_elem));
 
         d_val_idx.copy_from(csr_mat.val_mem(), stream);
         d_col_idx.copy_from(csr_mat.col_mem(), stream);
@@ -104,7 +105,8 @@ template<sp_d T> int SparseMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) 
 
     const size_t unit_size = single_precision ? sizeof(float) : sizeof(double);
 
-    const cuda_ptr d_b{unit_size, static_cast<int>(B.n_elem)}, d_x{unit_size, static_cast<int>(B.n_elem)};
+    if(d_b.unit != unit_size || d_b.size != B.n_elem) d_b = cuda_ptr(unit_size, B.n_elem);
+    if(d_x.unit != unit_size || d_x.size != B.n_elem) d_x = cuda_ptr(unit_size, B.n_elem);
 
     int singularity;
     Col<int> code(B.n_cols);
@@ -112,7 +114,7 @@ template<sp_d T> int SparseMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) 
     if constexpr(std::is_same_v<T, float>) {
         d_b.copy_from(B.memptr(), stream);
 
-        for(uword I{0}, J{0}; I < B.n_elem; I += B.n_rows, ++J) code[J] = cusolverSpScsrlsvqr(handle, static_cast<int>(this->n_rows), d_val_idx.size, descr, d_val_idx.get<float>(), d_row_ptr.get(), d_col_idx.get(), d_b.get<float>(I), std::numeric_limits<float>::epsilon(), 3, d_x.get<float>(I), &singularity);
+        for(uword I{0}, J{0}; I < B.n_elem; I += B.n_rows, ++J) code[J] = cusolverSpScsrlsvqr(handle, static_cast<int>(this->n_rows), static_cast<int>(d_val_idx.size), descr, d_val_idx.get<float>(), d_row_ptr.get(), d_col_idx.get(), d_b.get<float>(I), std::numeric_limits<float>::epsilon(), 3, d_x.get<float>(I), &singularity);
 
         if(0 == code.max()) {
             X.set_size(arma::size(B));
@@ -122,38 +124,27 @@ template<sp_d T> int SparseMatCUDA<T>::direct_solve(Mat<T>& X, const Mat<T>& B) 
     else if(Precision::FULL == this->setting.precision) {
         d_b.copy_from(B.memptr(), stream);
 
-        for(uword I{0}, J{0}; I < B.n_elem; I += B.n_rows, ++J) code[J] = cusolverSpDcsrlsvqr(handle, static_cast<int>(this->n_rows), d_val_idx.size, descr, d_val_idx.get<double>(), d_row_ptr.get(), d_col_idx.get(), d_b.get<double>(I), std::numeric_limits<double>::epsilon(), 3, d_x.get<double>(I), &singularity);
+        for(uword I{0}, J{0}; I < B.n_elem; I += B.n_rows, ++J) code[J] = cusolverSpDcsrlsvqr(handle, static_cast<int>(this->n_rows), static_cast<int>(d_val_idx.size), descr, d_val_idx.get<double>(), d_row_ptr.get(), d_col_idx.get(), d_b.get<double>(I), std::numeric_limits<double>::epsilon(), 3, d_x.get<double>(I), &singularity);
 
         if(0 == code.max()) {
             X.set_size(arma::size(B));
             d_x.copy_to(X.memptr(), stream);
         }
     }
-    else {
-        X = arma::zeros(arma::size(B));
-
-        mat full_residual = B;
-
-        std::uint8_t counter{0};
-        while(counter++ < this->setting.iterative_refinement) {
-            const auto multiplier = norm(full_residual);
-            if(multiplier < this->setting.tolerance) break;
-            suanpan_debug("Mixed precision algorithm multiplier: {:.5E}.\n", multiplier);
-
-            auto residual = conv_to<fmat>::from(full_residual / multiplier);
+    else
+        this->mixed_trs(X, Mat<T>(B), [&](fmat& residual) {
             d_b.copy_from(residual.memptr(), stream);
 
-            for(uword I{0}, J{0}; I < B.n_elem; I += B.n_rows, ++J) code[J] = cusolverSpScsrlsvqr(handle, static_cast<int>(this->n_rows), d_val_idx.size, descr, d_val_idx.get<float>(), d_row_ptr.get(), d_col_idx.get(), d_b.get<float>(I), std::numeric_limits<float>::epsilon(), 3, d_x.get<float>(I), &singularity);
-            if(0 != code.max()) break;
+            for(uword I{0}, J{0}; I < B.n_elem; I += B.n_rows, ++J) code[J] = cusolverSpScsrlsvqr(handle, static_cast<int>(this->n_rows), static_cast<int>(d_val_idx.size), descr, d_val_idx.get<float>(), d_row_ptr.get(), d_col_idx.get(), d_b.get<float>(I), std::numeric_limits<float>::epsilon(), 3, d_x.get<float>(I), &singularity);
+
+            if(0 != code.max()) return SUANPAN_FAIL;
 
             d_x.copy_to(residual.memptr(), stream);
-            full_residual = B - this->operator*(X += multiplier * conv_to<mat>::from(residual));
-        }
-    }
+
+            return SUANPAN_SUCCESS;
+        });
 
     return 0 == code.max() ? SUANPAN_SUCCESS : SUANPAN_FAIL;
 }
-
-#endif
 
 //! @}

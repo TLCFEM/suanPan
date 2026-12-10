@@ -25,29 +25,55 @@
  * @{
  */
 
-#ifndef UTILITY_H
-#define UTILITY_H
+#pragma once
 
 #include <concepts>
+#include <functional>
 #include <set>
 #include <suanPan.h>
 #ifdef __cpp_lib_execution
 #include <execution>
 #endif
+#ifdef SUANPAN_MT
+#include <oneapi/tbb/parallel_invoke.h>
+#endif
 
 namespace suanpan {
     template<typename T> constexpr const T& middle(const std::vector<T>& container) { return container[container.size() / 2]; }
 
+    /**
+     * @brief Invoke a number of callables, in parallel when multi-threading is enabled.
+     *
+     * This mirrors the interface of \p tbb::parallel_invoke. Without \p SUANPAN_MT the
+     * callables are invoked sequentially in pack order. All callables must be independent
+     * as they may run concurrently.
+     *
+     * In distributed builds the callables are always invoked sequentially. They may issue
+     * MPI collectives, which have to be called in the same order on every rank; concurrent
+     * calls from several threads cannot guarantee that order even with MPI_THREAD_MULTIPLE.
+     */
+    template<typename... F> void parallel_invoke(F&&... func) {
+        static_assert(sizeof...(F) >= 2, "parallel_invoke requires at least two callables");
+#if defined(SUANPAN_MT) && !defined(SUANPAN_DISTRIBUTED)
+        tbb::parallel_invoke(std::forward<F>(func)...);
+#else
+        (std::invoke(std::forward<F>(func)), ...);
+#endif
+    }
+
     template<sp_i IT, std::invocable<IT> F> void for_each(const IT start, const IT end, F&& FN) {
 #ifdef SUANPAN_MT
-        static tbb::affinity_partitioner ap;
-        tbb::parallel_for(start, end, std::forward<F>(FN), ap);
+        tbb::parallel_for(start, end, std::forward<F>(FN));
 #else
         for(IT I = start; I < end; ++I) FN(I);
 #endif
     }
 
-    template<sp_i IT, std::invocable<IT> F> void for_each(const IT end, F&& FN) { return for_each(IT{0}, end, std::forward<F>(FN)); }
+    template<auto PARALLEL_THRESHOLD = 0, sp_i IT, std::invocable<IT> F> void for_each(const IT end, F&& FN) {
+        if(std::cmp_less(end, PARALLEL_THRESHOLD))
+            for(IT I = 0; I < end; ++I) FN(I);
+        else for_each(IT{0}, end, std::forward<F>(FN));
+    }
 
     template<typename T> constexpr T max_element(T start, T end) {
         return std::max_element(
@@ -59,7 +85,7 @@ namespace suanpan {
     }
 
     template<typename T> [[maybe_unused]] const std::vector<T>& unique(std::vector<T>& container) {
-        std::sort(container.begin(), container.end());
+        suanpan_sort(container.begin(), container.end());
         container.erase(std::unique(container.begin(), container.end()), container.end());
         container.shrink_to_fit();
         return container;
@@ -124,92 +150,94 @@ namespace suanpan {
     std::string to_lower(const std::string&);
     std::string to_upper(std::string&&);
     std::string to_lower(std::string&&);
+    std::string to_upper(std::string_view);
+    std::string to_lower(std::string_view);
 
     namespace expression {
-        std::vector<std::pair<std::string, unsigned>> split(std::string_view variable_string);
+        std::vector<std::pair<std::string, unsigned>> split(std::string_view);
     } // namespace expression
+
+    template<typename T> bool get_input(std::istringstream& stream, T& output) { return static_cast<bool>(stream >> output); }
+
+    template<typename T> bool get_input(std::istringstream& stream, Col<T>& output) {
+        for(auto& item : output)
+            if(!get_input(stream, item)) return false;
+        return true;
+    }
+
+    template<typename T, typename... U> bool get_input(std::istringstream& stream, T& output, U&... rest) { return get_input(stream, output) && get_input(stream, rest...); }
+
+    template<typename... Ts> bool get_input(std::istringstream& stream, std::tuple<Ts...>& output) {
+        return std::apply([&](auto&... items) { return get_input(stream, items...); }, output);
+    }
+
+    template<typename T> auto get_remaining(std::istringstream& stream) {
+        std::vector<T> output;
+        T value;
+        while(get_input(stream, value)) output.emplace_back(value);
+        return output;
+    }
+
+    template<typename T> auto get_remaining_as_set(std::istringstream& stream) {
+        std::set<T> output;
+        T value;
+        while(get_input(stream, value)) output.insert(value);
+        return output;
+    }
+
+    template<typename T1, typename T2, typename... Ts> auto get_remaining(std::istringstream& stream) {
+        std::tuple<std::vector<T1>, std::vector<T2>, std::vector<Ts>...> output;
+        std::tuple<T1, T2, Ts...> temp;
+        while(get_input(stream, temp)) std::apply([&](auto&... containers) { std::apply([&](auto&&... items) { ((containers.emplace_back(items)), ...); }, temp); }, output);
+        return output;
+    }
+
+    template<typename... Ts> auto get_remaining_as_tuple(std::istringstream& stream) {
+        std::vector<std::tuple<Ts...>> output;
+        std::tuple<Ts...> temp;
+        while(get_input(stream, temp)) output.emplace_back(temp);
+        return output;
+    }
+
+    template<typename T> T get_input(std::istringstream& stream) {
+        T output{};
+        stream >> output;
+        return output;
+    }
+
+    std::istringstream& ignore_whitespace(std::istringstream&);
+
+    template<typename T> bool get_optional_input(std::istringstream& stream, T& output) { return stream.eof() || get_input(stream, output); }
+
+    template<typename T> bool get_optional_input(std::istringstream& stream, Col<T>& output) {
+        for(auto& item : output)
+            if(!stream.eof() && !get_input(stream, item)) return false;
+        return true;
+    }
+
+    template<typename T, typename... U> bool get_optional_input(std::istringstream& stream, T& output, U&... rest) { return stream.eof() || (get_input(stream, output) && get_optional_input(stream, rest...)); }
+
+    std::string get_remaining(std::istringstream&);
+
+    bool is_equal(char, char);
+    bool is_equal(int, char);
+    bool is_equal(std::string_view, std::string_view);
+
+    template<typename... S> bool is_equal_any(std::string_view a, S... rest) { return (is_equal(a, rest) || ...); }
+
+    template<typename... S> bool is_equal_any(int a, S... rest) { return (is_equal(a, rest) || ...); }
+
+    bool if_startswith(std::string_view, std::string_view);
+
+    bool if_contain(const std::string&, const char*);
+    bool if_contain(const std::string&, const std::string&);
+
+    bool is_true(std::string_view);
+    bool is_false(std::string_view);
+
+    bool is_integer(const std::string&);
+
+    double perturb(double, double = 1E-5);
 } // namespace suanpan
-
-template<typename T> bool get_input(std::istringstream& stream, T& output) { return static_cast<bool>(stream >> output); }
-
-template<typename T> bool get_input(std::istringstream& stream, Col<T>& output) {
-    for(auto& item : output)
-        if(!get_input(stream, item)) return false;
-    return true;
-}
-
-template<typename T, typename... U> bool get_input(std::istringstream& stream, T& output, U&... rest) { return get_input(stream, output) && get_input(stream, rest...); }
-
-template<typename... Ts> bool get_input(std::istringstream& stream, std::tuple<Ts...>& output) {
-    return std::apply([&](auto&... items) { return get_input(stream, items...); }, output);
-}
-
-template<typename T> auto get_remaining(std::istringstream& stream) {
-    std::vector<T> output;
-    T value;
-    while(get_input(stream, value)) output.emplace_back(value);
-    return output;
-}
-
-template<typename T> auto get_remaining_as_set(std::istringstream& stream) {
-    std::set<T> output;
-    T value;
-    while(get_input(stream, value)) output.insert(value);
-    return output;
-}
-
-template<typename T1, typename T2, typename... Ts> auto get_remaining(std::istringstream& stream) {
-    std::tuple<std::vector<T1>, std::vector<T2>, std::vector<Ts>...> output;
-    std::tuple<T1, T2, Ts...> temp;
-    while(get_input(stream, temp)) std::apply([&](auto&... containers) { std::apply([&](auto&&... items) { ((containers.emplace_back(items)), ...); }, temp); }, output);
-    return output;
-}
-
-template<typename... Ts> auto get_remaining_as_tuple(std::istringstream& stream) {
-    std::vector<std::tuple<Ts...>> output;
-    std::tuple<Ts...> temp;
-    while(get_input(stream, temp)) output.emplace_back(temp);
-    return output;
-}
-
-template<typename T> T get_input(std::istringstream& stream) {
-    T output{};
-    stream >> output;
-    return output;
-}
-
-std::istringstream& ignore_whitespace(std::istringstream&);
-
-template<typename T> bool get_optional_input(std::istringstream& stream, T& output) { return stream.eof() || get_input(stream, output); }
-
-template<typename T> bool get_optional_input(std::istringstream& stream, Col<T>& output) {
-    for(auto& item : output)
-        if(!stream.eof() && !get_input(stream, item)) return false;
-    return true;
-}
-
-template<typename T, typename... U> bool get_optional_input(std::istringstream& stream, T& output, U&... rest) { return stream.eof() || (get_input(stream, output) && get_optional_input(stream, rest...)); }
-
-std::string get_remaining(std::istringstream&);
-
-bool is_equal(char, char);
-bool is_equal(int, char);
-bool is_equal(std::string_view, std::string_view);
-
-template<typename... S> bool is_equal_any(std::string_view a, S... rest) { return (is_equal(a, rest) || ...); }
-
-bool if_startswith(std::string_view, std::string_view);
-
-bool if_contain(const std::string&, const char*);
-bool if_contain(const std::string&, const std::string&);
-
-bool is_true(std::string_view);
-bool is_false(std::string_view);
-
-bool is_integer(const std::string&);
-
-double perturb(double, double = 1E-5);
-
-#endif
 
 //! @}

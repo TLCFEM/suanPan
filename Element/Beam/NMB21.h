@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NMB21_H
-#define NMB21_H
+#pragma once
 
 #include <Element/SectionElement.h>
 #include <Element/Utility/Orientation.h>
@@ -68,7 +67,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

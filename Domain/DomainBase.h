@@ -32,11 +32,11 @@
  * @{
  */
 
-#ifndef DOMAINBASE_H
-#define DOMAINBASE_H
+#pragma once
 
 #include <Domain/Tag.h>
 #include <Toolbox/container.h>
+#include <Toolbox/graph.hpp>
 #include <future>
 
 template<sp_d T> class Factory;
@@ -97,8 +97,9 @@ class DomainBase : public UniqueTag {
 public:
     enum class ColorMethod : std::uint8_t {
         OFF,
-        WP,
-        MIS
+        MIS,
+        JP,
+        WP = MIS // Welsh--Powell is the MIS coloring.
     };
 
     enum class ModalAttribute : std::uint8_t {
@@ -649,7 +650,5 @@ template<> inline bool DomainBase::find<Section>(const unsigned T) { return find
 template<> inline bool DomainBase::find<Solver>(const unsigned T) { return find_solver(T); }
 
 template<> inline bool DomainBase::find<Step>(const unsigned T) { return find_step(T); }
-
-#endif
 
 //! @}

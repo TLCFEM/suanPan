@@ -17,47 +17,82 @@
 
 #include "RecorderParser.h"
 
-#include <Domain/DomainBase.h>
+#include <Domain/ConditionalModifier.h>
 #include <Recorder/Recorder>
-#include <Toolbox/utility.h>
+#include <Toolbox/TokenRegistry.h>
 
-static int process_recorder_command(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned tag, const bool use_hdf5) {
-    std::string object_type;
-    if(!get_input(command, object_type)) {
-        suanpan_error("A valid object type is required.\n");
-        return SUANPAN_SUCCESS;
+using suanpan::get_input;
+using suanpan::get_remaining;
+using suanpan::if_startswith;
+using suanpan::is_equal;
+using suanpan::is_equal_any;
+
+namespace {
+    struct RecorderArguments {
+        OutputType variable_token{OutputType::NL};
+        unsigned interval{1u};
+    };
+
+    template<bool with_variable = true> bool get_recorder_arguments(std::istringstream& command, RecorderArguments& arguments) {
+        if constexpr(with_variable) {
+            std::string variable_type;
+            if(!get_input(command, variable_type)) {
+                suanpan_error("A valid recorder type is required.\n");
+                return false;
+            }
+            arguments.variable_token = to_token(std::move(variable_type));
+        }
+
+        while(true)
+            if(const auto peek_value = command.peek(); is_equal_any(peek_value, ' ', '\t')) command.ignore();
+            else break;
+
+        if(is_equal_any(command.peek(), 'e', 'i')) {
+            [[maybe_unused]] const auto tmp_string = get_input<std::string>(command);
+            if(!get_input(command, arguments.interval)) return false;
+        }
+
+        return true;
     }
 
-    if(is_equal(object_type, "Eigen")) {
-        if(!domain->insert(std::make_shared<EigenRecorder>(tag, use_hdf5)))
-            suanpan_error("Fail to create new eigen recorder.\n");
-        return SUANPAN_SUCCESS;
+    void new_eigen_recorder(unique_ptr<Recorder>& return_obj, std::istringstream&, const unsigned tag, const bool use_hdf5) {
+        return_obj = std::make_unique<EigenRecorder>(tag, use_hdf5);
     }
 
-    std::string variable_type;
-    if(!is_equal(object_type, "Amplitude") && !get_input(command, variable_type)) {
-        suanpan_error("A valid recorder type is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-    const auto variable_token = to_token(std::move(variable_type));
+    void new_modal_recorder(unique_ptr<Recorder>& return_obj, std::istringstream& command, const unsigned tag, const bool use_hdf5) {
+        std::vector<Node::DOF> dof_pool;
+        for(const auto& token : get_remaining<std::string>(command)) {
+            const auto dof = parse_dof(token);
+            if(dof.empty()) {
+                suanpan_error("A valid dof identifier is required.\n");
+                return;
+            }
+            dof_pool.insert(dof_pool.end(), dof.cbegin(), dof.cend());
+        }
 
-    while(true)
-        if(const auto peek_value = command.peek(); is_equal(peek_value, '\t') || is_equal(peek_value, ' ')) command.ignore();
-        else break;
+        if(dof_pool.empty()) {
+            suanpan_error("At least one dof identifier is required.\n");
+            return;
+        }
 
-    auto interval = 1u;
-    if(is_equal(command.peek(), 'e') || is_equal(command.peek(), 'i')) {
-        std::string tmp_string;
-        get_input(command, tmp_string);
-        if(!get_input(command, interval)) return SUANPAN_SUCCESS;
+        return_obj = std::make_unique<ModalRecorder>(tag, std::move(dof_pool), use_hdf5);
     }
 
-    if(is_equal(object_type, "Frame")) {
-        if(!domain->insert(std::make_shared<FrameRecorder>(tag, variable_token, interval)))
-            suanpan_error("Fail to create new frame recorder.\n");
-        return SUANPAN_SUCCESS;
+    void new_modal_force_recorder(unique_ptr<Recorder>& return_obj, std::istringstream&, const unsigned tag, const bool use_hdf5) {
+        return_obj = std::make_unique<ModalForceRecorder>(tag, use_hdf5);
     }
-    if(is_equal(object_type, "Visualisation")) {
+
+    void new_frame_recorder(unique_ptr<Recorder>& return_obj, std::istringstream& command, const unsigned tag, const bool) {
+        RecorderArguments arguments;
+        if(!get_recorder_arguments(command, arguments)) return;
+
+        return_obj = std::make_unique<FrameRecorder>(tag, arguments.variable_token, arguments.interval);
+    }
+
+    void new_visualisation_recorder(unique_ptr<Recorder>& return_obj, std::istringstream& command, const unsigned tag, const bool) {
+        RecorderArguments arguments;
+        if(!get_recorder_arguments(command, arguments)) return;
+
         std::string para;
         auto width = 6u;
         auto scale = 1.;
@@ -68,62 +103,93 @@ static int process_recorder_command(const shared_ptr<DomainBase>& domain, std::i
             else if(is_equal(para, "Scale")) {
                 if(!get_input(command, scale)) suanpan_error("A valid scale is required, using unity.\n");
             }
-        if(!domain->insert(std::make_shared<VisualisationRecorder>(tag, variable_token, interval, width, scale)))
-            suanpan_error("Fail to create new visualisation recorder.\n");
+
+        return_obj = std::make_unique<VisualisationRecorder>(tag, arguments.variable_token, arguments.interval, width, scale);
 #ifndef SUANPAN_VTK
         suanpan_warning("Visualisation recorders have no effect as the required VTK support is not available.\n");
 #endif
+    }
+
+    template<typename T> void new_tag_recorder(unique_ptr<Recorder>& return_obj, std::istringstream& command, const unsigned tag, const bool use_hdf5) {
+        RecorderArguments arguments;
+        if(!get_recorder_arguments(command, arguments)) return;
+
+        return_obj = std::make_unique<T>(tag, uvec(get_remaining<uword>(command)), arguments.variable_token, arguments.interval, use_hdf5);
+    }
+
+    void new_amplitude_recorder(unique_ptr<Recorder>& return_obj, std::istringstream& command, const unsigned tag, const bool use_hdf5) {
+        RecorderArguments arguments;
+        if(!get_recorder_arguments<false>(command, arguments)) return;
+
+        return_obj = std::make_unique<AmplitudeRecorder>(tag, uvec(get_remaining<uword>(command)), OutputType::AMP, arguments.interval, use_hdf5);
+    }
+
+    void new_global_recorder(unique_ptr<Recorder>& return_obj, std::istringstream& command, const unsigned tag, const bool use_hdf5) {
+        RecorderArguments arguments;
+        if(!get_recorder_arguments(command, arguments)) return;
+
+        if(OutputType::K == arguments.variable_token) return_obj = std::make_unique<GlobalStiffnessRecorder>(tag, arguments.interval, use_hdf5);
+        else if(OutputType::M == arguments.variable_token) return_obj = std::make_unique<GlobalMassRecorder>(tag, arguments.interval, use_hdf5);
+        else return_obj = std::make_unique<GlobalRecorder>(tag, arguments.variable_token, arguments.interval, use_hdf5);
+    }
+
+    int dispatch_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command, const unsigned tag, const bool use_hdf5) {
+        std::string object_type;
+        if(!get_input(command, object_type)) {
+            suanpan_error("A valid object type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Recorder> new_recorder = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Recorder>&, std::istringstream&, unsigned, bool)> registry{
+            {"Eigen", new_eigen_recorder},
+            {"Modal", new_modal_recorder},
+            {"ModalForce", new_modal_force_recorder},
+            {"Frame", new_frame_recorder},
+            {"Visualisation", new_visualisation_recorder},
+            {"Node", new_tag_recorder<NodeRecorder>},
+            {"GroupNode", new_tag_recorder<GroupNodeRecorder>},
+            {"Sum", new_tag_recorder<SumRecorder>},
+            {"GroupSum", new_tag_recorder<GroupSumRecorder>},
+            {"Element", new_tag_recorder<ElementRecorder>},
+            {"GroupElement", new_tag_recorder<GroupElementRecorder>},
+            {"Amplitude", new_amplitude_recorder},
+            {"Global", new_global_recorder},
+        };
+
+        if(const auto factory = registry.fetch(object_type); nullptr != factory) factory(new_recorder, command, tag, use_hdf5);
+
+        if(nullptr == new_recorder || !domain->insert(std::move(new_recorder))) suanpan_error("Fail to create new recorder via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
+} // namespace
 
-    if(const auto object_tag = get_remaining<uword>(command); is_equal(object_type, "Node") && !domain->insert(std::make_shared<NodeRecorder>(tag, uvec(object_tag), variable_token, interval, use_hdf5)))
-        suanpan_error("Fail to create new node recorder.\n");
-    else if(is_equal(object_type, "GroupNode") && !domain->insert(std::make_shared<GroupNodeRecorder>(tag, uvec(object_tag), variable_token, interval, use_hdf5)))
-        suanpan_error("Fail to create new group node recorder.\n");
-    else if(is_equal(object_type, "Sum") && !domain->insert(std::make_shared<SumRecorder>(tag, uvec(object_tag), variable_token, interval, use_hdf5)))
-        suanpan_error("Fail to create new summation recorder.\n");
-    else if(is_equal(object_type, "GroupSum") && !domain->insert(std::make_shared<GroupSumRecorder>(tag, uvec(object_tag), variable_token, interval, use_hdf5)))
-        suanpan_error("Fail to create new group summation recorder.\n");
-    else if(is_equal(object_type, "Element") && !domain->insert(std::make_shared<ElementRecorder>(tag, uvec(object_tag), variable_token, interval, use_hdf5)))
-        suanpan_error("Fail to create new element recorder.\n");
-    else if(is_equal(object_type, "GroupElement") && !domain->insert(std::make_shared<GroupElementRecorder>(tag, uvec(object_tag), variable_token, interval, use_hdf5)))
-        suanpan_error("Fail to create new group element recorder.\n");
-    else if(is_equal(object_type, "Amplitude") && !domain->insert(std::make_shared<AmplitudeRecorder>(tag, uvec(object_tag), OutputType::AMP, interval, use_hdf5)))
-        suanpan_error("Fail to create new amplitude recorder.\n");
-    else if(is_equal(object_type, "Global")) {
-        bool flag;
-        if(OutputType::K == variable_token) flag = domain->insert(std::make_shared<GlobalStiffnessRecorder>(tag, interval, use_hdf5));
-        else if(OutputType::M == variable_token) flag = domain->insert(std::make_shared<GlobalMassRecorder>(tag, interval, use_hdf5));
-        else flag = domain->insert(std::make_shared<GlobalRecorder>(tag, variable_token, interval, use_hdf5));
-        if(!flag)
-            suanpan_error("Fail to create new global recorder.\n");
+namespace suanpan::parser {
+    int create_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        std::string file_type;
+        if(!get_input(command, file_type)) {
+            suanpan_error("A valid object type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        return dispatch_new_recorder(domain, command, tag, if_startswith(file_type, "hdf"));
     }
 
-    return SUANPAN_SUCCESS;
-}
+    int create_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command, const bool use_hdf5) {
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-int create_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
+        return dispatch_new_recorder(domain, command, tag, use_hdf5);
     }
-
-    std::string file_type;
-    if(!get_input(command, file_type)) {
-        suanpan_error("A valid object type is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    return process_recorder_command(domain, command, tag, if_startswith(file_type, "hdf"));
-}
-
-int create_new_recorder(const shared_ptr<DomainBase>& domain, std::istringstream& command, const bool use_hdf5) {
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    return process_recorder_command(domain, command, tag, use_hdf5);
-}
+} // namespace suanpan::parser

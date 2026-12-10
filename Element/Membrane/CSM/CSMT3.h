@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CSMT3_H
-#define CSMT3_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 #include <Material/CoupleMaterial.h>
@@ -74,7 +73,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

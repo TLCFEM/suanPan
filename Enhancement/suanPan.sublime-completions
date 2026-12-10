@@ -829,6 +829,30 @@
       "contents": "element EB21 ${1:(1)} ${2:(2)} ${3:(3)} ${4:(4)} ${5:(5)} ${6:(6)} ${7:[7]}\n# (1) int, unique element tag\n# (2) int, node i\n# (3) int, node j\n# (4) double, area\n# (5) double, moment of inertia\n# (6) int, material tag\n# [7] bool string, nonlinear geometry switch, default: false"
     },
     {
+      "trigger": "EU2D",
+      "details": "EU 2D section with designation",
+      "kind": "type",
+      "contents": "section EU2D ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity, default: 0.0\n"
+    },
+    {
+      "trigger": "EU2DA",
+      "details": "EU 2D section with adjusted designation",
+      "kind": "type",
+      "contents": "section EU2DA ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity, default: 0.0\n"
+    },
+    {
+      "trigger": "EU3D",
+      "details": "EU 3D section with designation",
+      "kind": "type",
+      "contents": "section EU3D ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity_y]} ${7:[eccentricity_z]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity of y axis, default: 0.0\n# [7] double, eccentricity of z axis, default: 0.0\n"
+    },
+    {
+      "trigger": "EU3DA",
+      "details": "EU 3D section with adjusted designation",
+      "kind": "type",
+      "contents": "section EU3DA ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity_y]} ${7:[eccentricity_z]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity of y axis, default: 0.0\n# [7] double, eccentricity of z axis, default: 0.0\n"
+    },
+    {
       "trigger": "Elastic1D",
       "details": "uniaxial elastic material",
       "kind": "type",
@@ -1597,6 +1621,30 @@
       "contents": "element NMB31 ${1:(1)} ${2:(2)} ${3:(3)} ${4:(4)} ${5:(5)} ${6:[6]}\n# (1) int, unique element tag\n# (2) int, node i\n# (3) int, node j\n# (4) int, section tag\n# (5) int, orientation tag\n# [6] bool string, nonlinear geometry switch, default: false"
     },
     {
+      "trigger": "NZ2D",
+      "details": "NZ 2D section with designation",
+      "kind": "type",
+      "contents": "section NZ2D ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity, default: 0.0\n"
+    },
+    {
+      "trigger": "NZ2DA",
+      "details": "NZ 2D section with adjusted designation",
+      "kind": "type",
+      "contents": "section NZ2DA ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity, default: 0.0\n"
+    },
+    {
+      "trigger": "NZ3D",
+      "details": "NZ 3D section with designation",
+      "kind": "type",
+      "contents": "section NZ3D ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity_y]} ${7:[eccentricity_z]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity of y axis, default: 0.0\n# [7] double, eccentricity of z axis, default: 0.0\n"
+    },
+    {
+      "trigger": "NZ3DA",
+      "details": "NZ 3D section with adjusted designation",
+      "kind": "type",
+      "contents": "section NZ3DA ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity_y]} ${7:[eccentricity_z]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity of y axis, default: 0.0\n# [7] double, eccentricity of z axis, default: 0.0\n"
+    },
+    {
       "trigger": "NZStrongMotion",
       "details": "strong motion amplitude",
       "kind": "type",
@@ -2203,6 +2251,54 @@
       "contents": "integrator UDDNewmark ${1:(1)} ${2:(2)} ${3:(3)} (${4:(4)} ${5:(5)} ${6:(6)} ${7:(7)}...)\n# (1) int, unique tag\n# (2) double, alpha, typical: 0.25\n# (3) double, beta, typical: 0.5\n# (4) double, real part of m\n# (5) double, imaginary part of m\n# (6) double, real part of s\n# (7) double, imaginary part of s"
     },
     {
+      "trigger": "US2D",
+      "details": "US 2D section with designation",
+      "kind": "type",
+      "contents": "section US2D ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity, default: 0.0\n"
+    },
+    {
+      "trigger": "US2DA",
+      "details": "US 2D section with adjusted designation",
+      "kind": "type",
+      "contents": "section US2DA ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity, default: 0.0\n"
+    },
+    {
+      "trigger": "US2DAC",
+      "details": "US 2D section with adjusted designation (recentered)",
+      "kind": "type",
+      "contents": "section US2DAC ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n"
+    },
+    {
+      "trigger": "US2DC",
+      "details": "US 2D section with designation (recentered)",
+      "kind": "type",
+      "contents": "section US2DC ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n"
+    },
+    {
+      "trigger": "US3D",
+      "details": "US 3D section with designation",
+      "kind": "type",
+      "contents": "section US3D ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity_y]} ${7:[eccentricity_z]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity of y axis, default: 0.0\n# [7] double, eccentricity of z axis, default: 0.0\n"
+    },
+    {
+      "trigger": "US3DA",
+      "details": "US 3D section with adjusted designation",
+      "kind": "type",
+      "contents": "section US3DA ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]} ${6:[eccentricity_y]} ${7:[eccentricity_z]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n# [6] double, eccentricity of y axis, default: 0.0\n# [7] double, eccentricity of z axis, default: 0.0\n"
+    },
+    {
+      "trigger": "US3DAC",
+      "details": "US 3D section with adjusted designation (recentered)",
+      "kind": "type",
+      "contents": "section US3DAC ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n"
+    },
+    {
+      "trigger": "US3DC",
+      "details": "US 3D section with designation (recentered)",
+      "kind": "type",
+      "contents": "section US3DC ${1:(designation)} ${2:(tag)} ${3:(material)} ${4:[scale]} ${5:[int_pt]}\n# (1) string, designation\n# (2) int, unique tag\n# (3) int, material tag\n# [4] double, scale, default: 1.0\n# [5] int, number of integration points, default: 6\n"
+    },
+    {
       "trigger": "Uniaxial",
       "details": "uniaxial wrapper",
       "kind": "type",
@@ -2296,7 +2392,7 @@
       "trigger": "color_model",
       "details": "set coloring algorithm",
       "kind": "keyword",
-      "contents": "set color_model ${1:(1)}\n# (1) string, color algorithm, one of WP, MIS, and false"
+      "contents": "set color_model ${1:(1)}\n# (1) string, color algorithm, one of WP, MIS, JP, and false"
     },
     {
       "trigger": "command",
@@ -2531,6 +2627,18 @@
       "details": "set minimum step size",
       "kind": "keyword",
       "contents": "set min_step_size ${1:(1)}\n# (1) double, step size"
+    },
+    {
+      "trigger": "modal",
+      "details": "recorder of modal properties",
+      "kind": "keyword",
+      "contents": "recorder ${1:(1)} hdf5 Modal ${2:(2...)}\n# (1) int, unique recorder tag\n# (2...) string, DoF identifiers that define the influence directions"
+    },
+    {
+      "trigger": "modalforce",
+      "details": "recorder of modal elastic forces",
+      "kind": "keyword",
+      "contents": "recorder ${1:(1)} hdf5 ModalForce\n# (1) int, unique recorder tag"
     },
     {
       "trigger": "node",

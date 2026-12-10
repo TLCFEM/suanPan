@@ -131,6 +131,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <functional>
 #include <iostream>
@@ -825,7 +826,9 @@ inline int raw_mode_ifd = STDIN_FILENO;
 inline int raw_mode_ofd = STDOUT_FILENO;
 inline bool atexit_registered = false;
 inline size_t history_max_len = kHistoryDefaultMaxLen;
-inline std::vector<std::string> history;
+/* A deque keeps both ends cheap: trimming the oldest entries is O(1) per
+ * entry instead of the O(size) shift std::vector::erase() would perform. */
+inline std::deque<std::string> history;
 
 /* Multi-line composition (cpp-linenoise extension). ENTER submits the
  * line; the conventions below insert a newline into the buffer instead.
@@ -1235,23 +1238,27 @@ inline void beep() {
 
 /* ============================== History =================================== */
 
-/* Add a new entry to the history. Returns true if the line was added. */
+/* Add a new entry to the history. The source is copied first because it may
+ * point into the history itself. With a deque, discarding the oldest entry
+ * when the limit is reached is O(1). Returns true if the line was added. */
 inline bool history_add(const char *line) {
     if (history_max_len == 0) return false;
 
-    /* Don't add duplicated lines. */
-    if (!history.empty() && history.back() == line) return false;
+    std::string entry{line};
 
-    /* If we reached the max length, remove the older line. */
-    if (history.size() == history_max_len) history.erase(history.begin());
-    history.emplace_back(line);
+    /* Don't add duplicated lines. */
+    if (!history.empty() && history.back() == entry) return false;
+
+    history.push_back(std::move(entry));
+
+    if (history.size() > history_max_len) history.pop_front();
+
     return true;
 }
 
 inline bool history_set_max_len(size_t len) {
     if (len < 1) return false;
-    if (history.size() > len)
-        history.erase(history.begin(), history.end() - len);
+    while (history.size() > len) history.pop_front();
     history_max_len = len;
     return true;
 }
@@ -1305,6 +1312,8 @@ inline bool history_load(const char *filename) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         /* Rebuild embedded newlines that were saved as CR. */
         std::replace(line.begin(), line.end(), '\r', '\n');
+        /* history_add() enforces the maximum length; with a deque, trimming
+         * is O(1), so memory stays bounded even for a long file. */
         history_add(line.c_str());
     }
     return true;
@@ -2967,7 +2976,7 @@ inline bool SaveHistory(const char *path) { return detail::history_save(path); }
 /* Load the history from the specified file. */
 inline bool LoadHistory(const char *path) { return detail::history_load(path); }
 
-inline const std::vector<std::string> &GetHistory() { return detail::history; }
+inline const std::deque<std::string> &GetHistory() { return detail::history; }
 
 /* Clear the screen. */
 inline void ClearScreen() { detail::clear_screen(); }

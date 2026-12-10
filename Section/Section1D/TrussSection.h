@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef TRUSSSECTION_H
-#define TRUSSSECTION_H
+#pragma once
 
 #include <Section/Section1D/Section1D.h>
 
@@ -43,7 +42,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

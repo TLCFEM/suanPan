@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef DAFALIASMANZARI_H
-#define DAFALIASMANZARI_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 
@@ -52,14 +51,14 @@ struct DataDafaliasManzari {
 };
 
 class DafaliasManzari final : protected DataDafaliasManzari, public Material3D {
-    static constexpr unsigned max_iteration = 20u;
+    static constexpr unsigned max_iteration = 40u;
     static const mat unit_dev_tensor;
 
     const double pr = (2. + 2. * poissons_ratio) / (3. - 6. * poissons_ratio);
     const double gi = gr * shear_modulus * std::fabs(pc);
 
     static constexpr uword sa = 0, si = 0, sj = 1;
-    static const span sb, sk, sl, sm;
+    static constexpr span sb{1, 6}, sk{2, 7}, sl{8, 13}, sm{14, 19};
 
 public:
     DafaliasManzari(
@@ -94,7 +93,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -20,9 +20,6 @@
 #include <Element/Element.h>
 #include <Toolbox/tensor.h>
 
-const span T2DL::IS(0, 1);
-const span T2DL::JS(2, 3);
-
 unique_ptr<Orientation> T2DL::unique_copy() { return std::make_unique<T2DL>(*this); }
 
 void T2DL::update_transformation() {
@@ -36,7 +33,7 @@ void T2DL::update_transformation() {
 
     length = norm(x_axis);
     direction_cosine = x_axis / length;
-    inclination = transform::atan2(direction_cosine);
+    inclination = suanpan::transform::atan2(direction_cosine);
 }
 
 Orientation::Type T2DL::type() const { return Type::T2D; }

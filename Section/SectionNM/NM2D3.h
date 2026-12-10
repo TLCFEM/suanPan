@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NM2D3_H
-#define NM2D3_H
+#pragma once
 
 #include "SurfaceNM2D.h"
 #include "VAFNM.h"
@@ -57,7 +56,5 @@ public:
 
     unique_ptr<Section> unique_copy() override;
 };
-
-#endif
 
 //! @}

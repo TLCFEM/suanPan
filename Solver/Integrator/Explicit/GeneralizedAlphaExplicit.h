@@ -29,8 +29,7 @@
  * @{
  */
 
-#ifndef GENERALIZEDALPHAEXPLICIT_H
-#define GENERALIZEDALPHAEXPLICIT_H
+#pragma once
 
 #include "../Integrator.h"
 
@@ -64,7 +63,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

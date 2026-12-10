@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SHELLBASE_H
-#define SHELLBASE_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -57,7 +56,5 @@ protected:
 public:
     using MaterialElement2D::MaterialElement2D;
 };
-
-#endif
 
 //! @}

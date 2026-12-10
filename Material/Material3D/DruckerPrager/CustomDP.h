@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CUSTOMDP_H
-#define CUSTOMDP_H
+#pragma once
 
 #include "NonlinearDruckerPrager.h"
 
@@ -60,7 +59,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

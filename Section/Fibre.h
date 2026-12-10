@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef FIBRE_H
-#define FIBRE_H
+#pragma once
 
 #include <Section/Section.h>
 #include <Toolbox/ResourceHolder.h>
@@ -52,7 +51,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

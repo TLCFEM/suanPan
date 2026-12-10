@@ -32,8 +32,7 @@
  * @{
  */
 
-#ifndef LEENEWMARKITERATIVE_H
-#define LEENEWMARKITERATIVE_H
+#pragma once
 
 #include "../Newmark.h"
 
@@ -100,7 +99,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

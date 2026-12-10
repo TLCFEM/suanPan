@@ -33,7 +33,10 @@ EnergyEvolution::EnergyEvolution(const unsigned T, const unsigned IL, const unsi
     , get_energy(nullptr) {}
 
 int EnergyEvolution::initialize(const shared_ptr<DomainBase>& D) {
-    std::tie(index, map) = D->get_element_connectivity(true);
+    auto [element_map, element_register] = D->get_element_connectivity(true);
+
+    index = std::move(element_map);
+    map = std::move(element_register);
 
     energy.zeros(static_cast<uword>(map.size()));
 
@@ -46,23 +49,25 @@ int EnergyEvolution::process(const shared_ptr<DomainBase>& D) {
     if(20 == balanced_iteration) return SUANPAN_EXIT;
 
     vec current_energy(static_cast<uword>(map.size()));
-
-    Col<int> state(static_cast<uword>(map.size()));
+    vec state(static_cast<uword>(map.size()));
 
     suanpan::for_each(current_energy.n_elem, [&](const uword I) {
         if(!D->find<Element>(index[I])) {
             current_energy(I) = 0.;
-            state(I) = -1; // not defined
+            state(I) = -1.; // not defined
         }
-        else if(const auto& t_element = D->get<Element>(index[I]); !t_element->is_active()) {
+        else if(auto& t_element = D->get<Element>(index[I]); !t_element->is_local || !t_element->is_active()) {
             current_energy(I) = 0.;
-            state(I) = 0; // disabled
+            state(I) = 0.; // owned by another rank or disabled
         }
         else {
             current_energy(I) = get_energy(t_element.get()) / t_element->get_characteristic_length();
-            state(I) = 1; // enabled
+            state(I) = 1.; // enabled
         }
     });
+
+    allreduce(current_energy);
+    allreduce(state);
 
     const auto sum_energy = accu(current_energy);
 
@@ -76,8 +81,9 @@ int EnergyEvolution::process(const shared_ptr<DomainBase>& D) {
         current_energy *= weight - 1.;
 
         suanpan::for_each(current_energy.n_elem, [&](const uword I) {
-            for(const auto J : map[I]) current_energy(I) += previous_energy(J);
-            current_energy(I) /= static_cast<double>(map[I].size()) + weight - 1.;
+            const auto neighbours = map[I];
+            for(const auto J : neighbours) current_energy(I) += previous_energy(J);
+            current_energy(I) /= static_cast<double>(neighbours.size()) + weight - 1.;
         });
     }
 

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef ISOTROPICDAMAGE_H
-#define ISOTROPICDAMAGE_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/ResourceHolder.h>
@@ -55,7 +54,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

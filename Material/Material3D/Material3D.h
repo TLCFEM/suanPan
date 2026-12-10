@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef MATERIAL3D_H
-#define MATERIAL3D_H
+#pragma once
 
 #include <Material/Material.h>
 
@@ -59,7 +58,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

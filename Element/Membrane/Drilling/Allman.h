@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef ALLMAN_H
-#define ALLMAN_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -78,7 +77,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

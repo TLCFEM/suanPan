@@ -1,8 +1,9 @@
 #include "CatchHeader.h"
 
+#include <Toolbox/TokenRegistry.h>
 #include <Toolbox/container.h>
 
-TEST_CASE("Set to uvec", "[Utility.Container]") {
+TEST_CASE("Ordered Set To Vector", "[Utility][Utility.Container]") {
     const suanpan::set<int> s{3, 1, 2};
     const auto v = to_uvec(s);
     REQUIRE(3 == v.n_elem);
@@ -11,7 +12,7 @@ TEST_CASE("Set to uvec", "[Utility.Container]") {
     REQUIRE(3 == v(2));
 }
 
-TEST_CASE("Unordered Set to uvec", "[Utility.Container]") {
+TEST_CASE("Unordered Set To Vector", "[Utility][Utility.Container]") {
     const suanpan::unordered_set<int> s{5, 3, 8};
     const auto v = to_uvec(s);
     REQUIRE(3 == v.n_elem);
@@ -22,7 +23,17 @@ TEST_CASE("Unordered Set to uvec", "[Utility.Container]") {
     REQUIRE(8 == vals(2));
 }
 
-TEST_CASE("Container Aliases", "[Utility.Container]") {
+TEST_CASE("Token Registry Lookup", "[Utility][Utility.Container]") {
+    const TokenRegistry<int> registry{{"One", 1}, {"Two", 2}};
+    REQUIRE(1 == registry.fetch("One"));
+    REQUIRE(1 == registry.fetch("one"));
+    REQUIRE(1 == registry.fetch("ONE"));
+    REQUIRE(2 == registry.fetch("tWo"));
+    REQUIRE(0 == registry.fetch("Three"));
+    REQUIRE(2 == registry.size());
+}
+
+TEST_CASE("Container Aliases", "[Utility][Utility.Container]") {
     suanpan::vector<int> v{1, 2, 3};
     REQUIRE(3 == v.size());
     v.emplace_back(4);
@@ -40,9 +51,4 @@ TEST_CASE("Container Aliases", "[Utility.Container]") {
 
     suanpan::unordered_set<int> us{1, 2, 3};
     REQUIRE(3 == us.size());
-
-    suanpan::graph<int> g(3);
-    g[0].insert(1);
-    g[1].insert(0);
-    REQUIRE(1 == g[0].size());
 }

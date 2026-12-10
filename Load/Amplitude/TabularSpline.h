@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef TABULARSPLINE_H
-#define TABULARSPLINE_H
+#pragma once
 
 #include "Tabular.h"
 
@@ -45,7 +44,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

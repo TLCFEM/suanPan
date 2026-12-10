@@ -21,18 +21,14 @@
 
 #include <Toolbox/tensor.h>
 
-const span DafaliasManzari::sb(1, 6);
-const span DafaliasManzari::sk(2, 7);
-const span DafaliasManzari::sl(8, 13);
-const span DafaliasManzari::sm(14, 19);
-const mat DafaliasManzari::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat DafaliasManzari::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 DafaliasManzari::DafaliasManzari(const unsigned T, const double G0, const double NU, const double AC, const double LC, const double E0, const double XI, const double M, const double H0, const double H1, const double CH, const double NB, const double A, const double ND, const double ZM, const double CZ, const double PC, const double GR, const double R)
     : DataDafaliasManzari{.shear_modulus = std::fabs(G0), .poissons_ratio = std::fabs(NU), .ac = std::fabs(AC), .lc = std::fabs(LC), .e0 = std::fabs(E0), .xi = std::fabs(XI), .m = std::fabs(M), .h0 = std::fabs(H0), .h1 = std::fabs(H1), .ch = std::fabs(CH), .nb = std::fabs(NB), .a = A, .nd = std::fabs(ND), .zm = std::fabs(ZM), .cz = std::fabs(CZ), .pc = -std::fabs(PC), .gr = std::fabs(GR)}
     , Material3D(T, R) {}
 
 int DafaliasManzari::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(gi * (2. + 2. * poissons_ratio), poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(gi * (2. + 2. * poissons_ratio), poissons_ratio);
 
     initialize_history(18);
 
@@ -48,21 +44,34 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
 
     if(norm(incre_strain) <= datum::eps) return SUANPAN_SUCCESS;
 
-    const auto current_p = tensor::mean<3>(current_stress);
-    const auto current_s = tensor::dev(current_stress);
-    const auto incre_ev = tensor::trace<3>(incre_strain);
+    const auto current_p = suanpan::tensor::mean<3>(current_stress);
+    const auto current_s = suanpan::tensor::dev(current_stress);
+    const auto incre_ev = suanpan::tensor::trace<3>(incre_strain);
     const vec incre_ed = unit_dev_tensor * incre_strain;
+
+    const auto dede = 1. + e0;
+    const auto void_ratio = e0 + dede * suanpan::tensor::trace<3>(trial_strain);
+    const auto v_term_a = std::pow(2.97 - void_ratio, 2.) / (1. + void_ratio);
+    const auto v_term_b = (void_ratio * (void_ratio + 2.) - 14.7609) * std::pow(1. + void_ratio, -2.) * dede;
 
     // assume no plasticity
     // compute trial stress
 
-    auto p = current_p + pr * gi * incre_ev;
-    vec s = current_s + 2. * gi * incre_ed;
+    // use the closed-form solution
+    const auto c_modulus = shear_modulus * v_term_a * std::sqrt(std::fabs(pc));
+    const auto old_q = std::max(0., -current_p);
+    const auto beta = -pr * incre_ev;
 
-    const auto dede = 1. + e0;
-    const auto void_ratio = e0 + dede * tensor::trace<3>(trial_strain);
-    const auto v_term_a = std::pow(2.97 - void_ratio, 2.) / (1. + void_ratio);
-    const auto v_term_b = (void_ratio * (void_ratio + 2.) - 14.7609) * std::pow(1. + void_ratio, -2.) * dede;
+    double q = old_q + beta * gi;
+    if(c_modulus > datum::eps && q > std::pow(gi / c_modulus, 2.)) {
+        const auto alpha = beta * c_modulus;
+        q = .25 * std::pow(alpha + std::sqrt(alpha * alpha + 4. * old_q), 2.);
+    }
+
+    q = std::max(0., q);
+
+    auto p = -q;
+    vec s = current_s + 2. * std::max(gi, c_modulus * std::sqrt(q)) * incre_ed;
 
     double g, pgpe, pgpp;
 
@@ -70,10 +79,9 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
     mat jacobian(7, 7, fill::eye);
 
     auto counter = 0u;
-    auto ref_error = 1.;
 
     while(true) {
-        if(max_iteration == ++counter) {
+        if(++counter > max_iteration) {
             suanpan_error("Cannot converge within {} iterations.\n", max_iteration);
             return SUANPAN_FAIL;
         }
@@ -99,13 +107,20 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
 
         if(!solve(incre, jacobian, residual)) return SUANPAN_FAIL;
 
-        const auto error = suanpan::inf_norm(residual);
-        if(1u == counter) ref_error = error;
+        const auto error = suanpan::inf_norm(incre);
+        const auto error_scale = 1. + std::max(std::fabs(p), suanpan::inf_norm(s));
         suanpan_debug("Local elastic iteration error: {:.5E}.\n", error);
-        if(error < tolerance * ref_error || ((error < tolerance || suanpan::inf_norm(residual) < tolerance) && counter > 5u)) break;
+        if(error < tolerance * error_scale || (counter > 5u && suanpan::inf_norm(residual) < tolerance * error_scale)) break;
 
         p -= incre(sa);
         s -= incre(sb);
+    }
+
+    if(p > -std::fabs(pc) * tolerance) {
+        trial_stress = s + p * suanpan::tensor::unit_tensor2;
+        trial_stiffness = initial_stiffness;
+
+        return SUANPAN_SUCCESS;
     }
 
     // check if yield
@@ -113,15 +128,15 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
     const vec current_alpha(&current_history(0), 6);
 
     vec eta = s + p * current_alpha;
-    auto norm_eta = tensor::stress::norm(eta);
+    auto norm_eta = suanpan::tensor::stress::norm(eta);
 
     if(norm_eta + m * p < 0.) {
-        trial_stress = s + p * tensor::unit_tensor2;
+        trial_stress = s + p * suanpan::tensor::unit_tensor2;
 
         mat::fixed<7, 6> left(fill::none), right(fill::none);
 
-        left.row(sa) = pr * (incre_ev * pgpe + g) * tensor::unit_tensor2.t();
-        left.rows(sb) = 2. * pgpe * incre_ed * tensor::unit_tensor2.t() + 2. * g * unit_dev_tensor;
+        left.row(sa) = pr * (incre_ev * pgpe + g) * suanpan::tensor::unit_tensor2.t();
+        left.rows(sb) = 2. * pgpe * incre_ed * suanpan::tensor::unit_tensor2.t() + 2. * g * unit_dev_tensor;
 
         if(!solve(right, jacobian, left)) return SUANPAN_FAIL;
 
@@ -134,6 +149,23 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
     }
 
     // yield function violated
+
+    // the elastic trial response is kept
+    const auto trial_p = p;
+    const vec trial_s = s;
+
+    const auto cap_tension = [&] {
+        if(trial_p <= -1E-2 * std::fabs(pc)) return false;
+
+        trial_history = current_history;
+        trial_stress = trial_s + trial_p * suanpan::tensor::unit_tensor2;
+        trial_stiffness = initial_stiffness;
+
+        return true;
+    };
+
+    // lower bound on the (negative) pressure, also used to regularise the state parameter
+    const auto p_reg = std::min(-datum::eps, gr * gr * pc);
 
     const vec current_z(&current_history(6), 6);
 
@@ -156,11 +188,28 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
     double pabpe, d, pdpe, h, phpe;
     auto update_ini_alpha = false;
 
+    // backtracking line search on the local residual
+    double relax{1.}, pre_norm{0.}, pre_gamma{gamma}, pre_p{p};
+    vec pre_s, pre_alpha, pre_z;
+
+    const auto progress = [&](const double scale) {
+        gamma -= scale * incre(si);
+        p -= scale * incre(sj);
+        s -= scale * incre(sk);
+        alpha -= scale * incre(sl);
+        z -= scale * incre(sm);
+    };
+
     while(true) {
-        if(max_iteration == ++counter) {
+        if(++counter > max_iteration) {
+            if(cap_tension()) return SUANPAN_SUCCESS;
+
             suanpan_error("Cannot converge within {} iterations.\n", max_iteration);
             return SUANPAN_FAIL;
         }
+
+        const auto bounding_p = p > p_reg;
+        const auto p_bounded = std::min(p, p_reg);
 
         // shear modulus
 
@@ -178,9 +227,9 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
 
         // state parameter
 
-        tmp_term = lc * std::pow(std::max(datum::eps, p / pc), xi);
+        tmp_term = lc * std::pow(p_bounded / pc, xi);
         const auto psi = void_ratio - e0 + tmp_term;
-        const auto ppsipp = xi * tmp_term / p;
+        const auto ppsipp = bounding_p ? 0. : xi * tmp_term / p_bounded;
 
         // surface
 
@@ -199,11 +248,11 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
         // yield function
 
         eta = s + p * alpha;
-        norm_eta = tensor::stress::norm(eta);
+        norm_eta = suanpan::tensor::stress::norm(eta);
 
         n = eta / norm_eta;
-        const vec unit_n = n % tensor::stress::norm_weight;
-        const vec unit_alpha = alpha % tensor::stress::norm_weight;
+        const vec unit_n = n % suanpan::tensor::stress::norm_weight;
+        const vec unit_alpha = alpha % suanpan::tensor::stress::norm_weight;
         const auto alpha_n = dot(n, unit_alpha);
         aabmn = alpha - abm * n;
 
@@ -212,7 +261,7 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
 
         // dilatancy
 
-        const vec unit_z = z % tensor::stress::norm_weight;
+        const vec unit_z = z % suanpan::tensor::stress::norm_weight;
         const auto zn = dot(n, unit_z);
 
         d = a * (adm - alpha_n);
@@ -240,25 +289,25 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
 
         // hardening
 
-        tmp_term = shear_modulus * h0 * std::sqrt(std::max(datum::eps, pc / p));
+        tmp_term = shear_modulus * h0 * std::sqrt(pc / p_bounded);
         const auto b0 = tmp_term * (1. - ch * void_ratio);
         const auto pb0pe = -ch * tmp_term * dede;
-        const auto pb0pp = -.5 * b0 / p;
+        const auto pb0pp = bounding_p ? 0. : -.5 * b0 / p_bounded;
 
         update_ini_alpha = false;
-        vec diff_alpha = (ini_alpha - alpha) % tensor::stress::norm_weight;
+        vec diff_alpha = (ini_alpha - alpha) % suanpan::tensor::stress::norm_weight;
         tmp_term = std::exp(h1 * dot(diff_alpha, n));
 
         if(tmp_term > 1.) {
             update_ini_alpha = true;
-            diff_alpha = (current_alpha - alpha) % tensor::stress::norm_weight;
+            diff_alpha = (current_alpha - alpha) % suanpan::tensor::stress::norm_weight;
             tmp_term = std::exp(h1 * dot(diff_alpha, n));
         }
 
         h = tmp_term * b0;
 
         phpe = tmp_term * pb0pe;
-        const auto phpp = tmp_term * pb0pp;
+        const auto phpp = h * h1 * dot(diff_alpha, np) + tmp_term * pb0pp;
         const rowvec phps = h * h1 * diff_alpha.t() * ns;
         const rowvec phpa = p * phps - h * h1 * unit_n.t();
 
@@ -316,33 +365,57 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
             jacobian(sm, sl).zeros();
         }
 
-        if(!solve(incre, jacobian, residual)) return SUANPAN_FAIL;
+        // if the previous step did not reduce the residual, restore the state and halve the step
+        if(1u < counter && suanpan::inf_norm(residual) > pre_norm) {
+            if(relax < 1E-4) {
+                if(cap_tension()) return SUANPAN_SUCCESS;
 
-        const auto error = suanpan::inf_norm(residual);
-        if(1u == counter) ref_error = error;
+                suanpan_error("Backtracking line search failed.\n");
+                return SUANPAN_FAIL;
+            }
+
+            gamma = pre_gamma;
+            p = pre_p;
+            s = pre_s;
+            alpha = pre_alpha;
+            z = pre_z;
+
+            progress(relax *= .5);
+
+            continue;
+        }
+
+        if(!solve(incre, jacobian, residual, solve_opts::equilibrate)) return SUANPAN_FAIL;
+
+        const auto error = suanpan::inf_norm(incre);
+        const auto error_scale = 1. + std::max(std::fabs(p), suanpan::inf_norm(s));
         suanpan_debug("Local plastic iteration error: {:.5E}.\n", error);
-        if(error < tolerance * ref_error || ((error < tolerance || suanpan::inf_norm(residual) < tolerance) && counter > 5u)) break;
+        pre_norm = suanpan::inf_norm(residual);
+        if(error < tolerance * error_scale || (counter > 5u && pre_norm < tolerance * error_scale)) break;
 
-        gamma -= incre(si);
-        p -= incre(sj);
-        s -= incre(sk);
-        alpha -= incre(sl);
-        z -= incre(sm);
+        // save the current state as the line search reference
+        pre_gamma = gamma;
+        pre_p = p;
+        pre_s = s;
+        pre_alpha = alpha;
+        pre_z = z;
+
+        progress(relax = 1.);
     }
 
-    trial_stress = s + p * tensor::unit_tensor2;
+    trial_stress = s + p * suanpan::tensor::unit_tensor2;
 
     mat::fixed<20, 6> left(fill::none), right(fill::none);
 
     left.row(si).zeros();
-    left.row(sj) = pr * (pgpe * (incre_ev - gamma * d) + g - g * gamma * pdpe) * tensor::unit_tensor2.t();
-    left.rows(sk) = 2. * g * unit_dev_tensor + 2. * pgpe * (incre_ed - gamma * n) * tensor::unit_tensor2.t();
-    left.rows(sl) = (gamma * h * n * pabpe - gamma * aabmn * phpe) * tensor::unit_tensor2.t();
+    left.row(sj) = pr * (pgpe * (incre_ev - gamma * d) + g - g * gamma * pdpe) * suanpan::tensor::unit_tensor2.t();
+    left.rows(sk) = 2. * g * unit_dev_tensor + 2. * pgpe * (incre_ed - gamma * n) * suanpan::tensor::unit_tensor2.t();
+    left.rows(sl) = (gamma * h * n * pabpe - gamma * aabmn * phpe) * suanpan::tensor::unit_tensor2.t();
 
-    if(d > 0.) left.rows(sm) = -cz * gamma * pdpe * zz * tensor::unit_tensor2.t();
+    if(d > 0.) left.rows(sm) = -cz * gamma * pdpe * zz * suanpan::tensor::unit_tensor2.t();
     else left.rows(sm).zeros();
 
-    if(!solve(right, jacobian, left)) return SUANPAN_FAIL;
+    if(!solve(right, jacobian, left, solve_opts::equilibrate)) return SUANPAN_FAIL;
 
     trial_stiffness = right.rows(sk);
     trial_stiffness.row(0) += right.row(sj);
@@ -354,6 +427,4 @@ int DafaliasManzari::update_trial_status(const vec& t_strain) {
     return SUANPAN_SUCCESS;
 }
 
-void DafaliasManzari::print() {
-    suanpan_info("A Dafalias-Manzari sand model. doi:10.1061/(ASCE)0733-9399(2004)130:6(622)\n");
-}
+void DafaliasManzari::print() { suanpan_info("A Dafalias-Manzari sand model. doi:10.1061/(ASCE)0733-9399(2004)130:6(622)\n"); }

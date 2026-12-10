@@ -1,0 +1,89 @@
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+jobs:
+  build-base-image:
+    needs: guard
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build ${{ matrix.arch }} image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Script/${{ matrix.arch }}/Rocky.Pre.Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          provenance: false
+          push: true
+          tags: tlcfem/suanpan-env:${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    timeout-minutes: 3000
+  build-cuda-image:
+    needs: guard
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build CUDA image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Script/amd64/Rocky.Pre.CUDA.Dockerfile
+          push: true
+          tags: tlcfem/suanpan-env:cuda
+    timeout-minutes: 3000
+  guard:
+    uses: ./.github/workflows/guard.yml
+  publish-base-image:
+    needs: build-base-image
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+      - env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        name: Publish multi-arch image
+        run: |
+          docker buildx imagetools create -t tlcfem/suanpan-env:latest tlcfem/suanpan-env:amd64 tlcfem/suanpan-env:arm64
+          JWT=$(curl -fsS -H "Content-Type: application/json" -X POST --data "$(jq -cn --arg username "$DOCKERHUB_USERNAME" --arg password "$DOCKERHUB_TOKEN" '{username: $username, password: $password}')" https://hub.docker.com/v2/users/login/ | jq -er .token)
+          curl -fsS -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan-env/tags/amd64/
+          curl -fsS -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan-env/tags/arm64/
+    timeout-minutes: 30
+name: 'Docker: Base'
+'on':
+  schedule:
+    - cron: 30 5 1 * *
+  workflow_dispatch: null
+permissions:
+  contents: read

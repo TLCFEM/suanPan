@@ -17,11 +17,12 @@
 
 #include "ConditionalModifier.h"
 
-#include <Domain/Node.h>
 #include <Element/Element.h>
 #include <Load/Amplitude/Ramp.h>
 #include <Step/Step.h>
-#include <ranges>
+
+using suanpan::is_equal;
+using suanpan::is_equal_any;
 
 bool ConditionalModifier::validate_node(const shared_ptr<DomainBase>& D) const {
     const auto not_valid = [&](const shared_ptr<Node>& node) { return !node || !node->is_active() || !node->validate_dof(dof_order); };
@@ -113,6 +114,18 @@ std::set<uword> ConditionalModifier::get_involving_nodes(const shared_ptr<Domain
             // the nodes will be checked anyway and if any is invalid the element will be disabled
             auto& nodes = element->get_node_encoding();
             pool.insert(nodes.cbegin(), nodes.cend());
+        }
+
+    return pool;
+}
+
+std::set<uword> ConditionalModifier::get_involving_dofs(const shared_ptr<DomainBase>& D) const {
+    std::set<uword> pool;
+
+    for(const auto tag : get_involving_nodes(D))
+        if(auto& node = D->get<Node>(tag); nullptr != node && node->is_active()) {
+            auto& dofs = node->get_reordered_dof();
+            pool.insert(dofs.cbegin(), dofs.cend());
         }
 
     return pool;

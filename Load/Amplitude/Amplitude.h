@@ -49,8 +49,7 @@
  * @{
  */
 
-#ifndef AMPLITUDE_H
-#define AMPLITUDE_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -76,7 +75,5 @@ public:
 
     void set_start_time(double);
 };
-
-#endif
 
 //! @}

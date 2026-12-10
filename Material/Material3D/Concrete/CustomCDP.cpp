@@ -18,7 +18,6 @@
 #include "CustomCDP.h"
 
 #include <Domain/DomainBase.h>
-#include <Toolbox/utility.h>
 
 pod6 CustomCDP::compute_tension_backbone(const double kappa) const {
     pod6 response;

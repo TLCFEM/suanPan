@@ -64,7 +64,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
-      <AdditionalOptions>/bigobj /utf-8 /we4244 /we4267 /we4305 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/bigobj /utf-8 /we4244 /we4267 /we4305 /wd4702 %(AdditionalOptions)</AdditionalOptions>
       <DisableSpecificWarnings>4068;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
@@ -88,7 +88,7 @@
       <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
-      <AdditionalOptions>/bigobj /utf-8 /we4244 /we4267 /we4305 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/bigobj /utf-8 /we4244 /we4267 /we4305 /wd4702 %(AdditionalOptions)</AdditionalOptions>
       <DisableSpecificWarnings>4068;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
     </ClCompile>
     <Link>
@@ -435,6 +435,8 @@
     <ClCompile Include="..\..\..\Recorder\ElementRecorder.cpp" />
     <ClCompile Include="..\..\..\Recorder\FrameRecorder.cpp" />
     <ClCompile Include="..\..\..\Recorder\GlobalRecorder.cpp" />
+    <ClCompile Include="..\..\..\Recorder\ModalForceRecorder.cpp" />
+    <ClCompile Include="..\..\..\Recorder\ModalRecorder.cpp" />
     <ClCompile Include="..\..\..\Recorder\NodeRecorder.cpp" />
     <ClCompile Include="..\..\..\Recorder\OutputType.cpp" />
     <ClCompile Include="..\..\..\Recorder\Recorder.cpp" />
@@ -526,30 +528,42 @@
     <ClCompile Include="..\..\..\Step\StepParser.cpp" />
     <ClCompile Include="..\..\..\suanPan.cpp" />
     <ClCompile Include="..\..\..\Toolbox\argument.cpp" />
-    <ClCompile Include="..\..\..\Toolbox\arpack.cpp" />
+    <ClCompile Include="..\..\..\Toolbox\async_print.cpp" />
     <ClCompile Include="..\..\..\Toolbox\command.cpp" />
+    <ClCompile Include="..\..\..\Toolbox\eigen_arpack.cpp" />
+    <ClCompile Include="..\..\..\Toolbox\eigen_feast.cpp" />
     <ClCompile Include="..\..\..\Toolbox\Expression.cpp" />
     <ClCompile Include="..\..\..\Toolbox\ExpressionParser.cpp" />
+    <ClCompile Include="..\..\..\Toolbox\HDF5Wrapper.cpp" />
     <ClCompile Include="..\..\..\Toolbox\IntegrationPlan.cpp" />
     <ClCompile Include="..\..\..\Toolbox\misc.cpp" />
     <ClCompile Include="..\..\..\Toolbox\resampling.cpp" />
-    <ClCompile Include="..\..\..\Toolbox\sort_rcm.cpp" />
     <ClCompile Include="..\..\..\Toolbox\tensor.cpp" />
     <ClCompile Include="..\..\..\Toolbox\utility.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestAsyncPrint.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestCDPM2.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestColor.cpp" />
-    <ClCompile Include="..\..\..\UnitTest\TestColoring.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestContainer.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestDafaliasManzari.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestDruckerPrager.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestDuncanSelig.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestEigen.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestExpression.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestFGMRES.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestGPUBenchmark.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestGraph.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestHomotopy.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestIGA.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestIGAReference.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestIntegration.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestMatrix.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestMetaMatAll.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestMode.cpp" />
-    <ClCompile Include="..\..\..\UnitTest\TestNURBS.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestQuaternion.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestRootFinding.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestSampling.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestShape.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestSimpleSand.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestSolver.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestSorting.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestString.cpp" />
@@ -909,6 +923,8 @@
     <ClInclude Include="..\..\..\Recorder\ElementRecorder.h" />
     <ClInclude Include="..\..\..\Recorder\FrameRecorder.h" />
     <ClInclude Include="..\..\..\Recorder\GlobalRecorder.h" />
+    <ClInclude Include="..\..\..\Recorder\ModalForceRecorder.h" />
+    <ClInclude Include="..\..\..\Recorder\ModalRecorder.h" />
     <ClInclude Include="..\..\..\Recorder\NodeRecorder.h" />
     <ClInclude Include="..\..\..\Recorder\OutputType.h" />
     <ClInclude Include="..\..\..\Recorder\Recorder.h" />
@@ -1000,13 +1016,17 @@
     <ClInclude Include="..\..\..\Step\StepParser.h" />
     <ClInclude Include="..\..\..\suanPan.h" />
     <ClInclude Include="..\..\..\Toolbox\argument.h" />
-    <ClInclude Include="..\..\..\Toolbox\arpack.h" />
+    <ClInclude Include="..\..\..\Toolbox\async_print.h" />
     <ClInclude Include="..\..\..\Toolbox\command.h" />
     <ClInclude Include="..\..\..\Toolbox\container.h" />
+    <ClInclude Include="..\..\..\Toolbox\eigen_arpack.h" />
+    <ClInclude Include="..\..\..\Toolbox\eigen_feast.h" />
     <ClInclude Include="..\..\..\Toolbox\Expression.h" />
     <ClInclude Include="..\..\..\Toolbox\ExpressionParser.h" />
+    <ClInclude Include="..\..\..\Toolbox\HDF5Wrapper.h" />
     <ClInclude Include="..\..\..\Toolbox\LBFGS.hpp" />
     <ClInclude Include="..\..\..\Toolbox\IntegrationPlan.h" />
+    <ClInclude Include="..\..\..\Toolbox\graph.hpp" />
     <ClInclude Include="..\..\..\Toolbox\misc.h" />
     <ClInclude Include="..\..\..\Toolbox\Quaternion.hpp" />
     <ClInclude Include="..\..\..\Toolbox\resampling.h" />
@@ -1014,8 +1034,6 @@
     <ClInclude Include="..\..\..\Toolbox\response_spectrum.h" />
     <ClInclude Include="..\..\..\Toolbox\ridders.hpp" />
     <ClInclude Include="..\..\..\Toolbox\shape.h" />
-    <ClInclude Include="..\..\..\Toolbox\sort_color.hpp" />
-    <ClInclude Include="..\..\..\Toolbox\sort_rcm.h" />
     <ClInclude Include="..\..\..\Toolbox\tensor.h" />
     <ClInclude Include="..\..\..\Toolbox\thread_pool.hpp" />
     <ClInclude Include="..\..\..\Toolbox\utility.h" />

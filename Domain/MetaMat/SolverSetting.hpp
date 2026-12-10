@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SOLVERSETTING_HPP
-#define SOLVERSETTING_HPP
+#pragma once
 
 #include <Toolbox/utility.h>
 
@@ -37,29 +36,37 @@ enum class Precision : std::uint8_t {
 };
 
 template<sp_d data_t> struct SolverSetting {
+    // A versatile default for general FEM systems: the matrix may be asymmetric and ill-conditioned.
+    // Flexible GMRES handles non-symmetric operators and varying preconditioners. ILUT keeps the fill
+    // level bounded while its row-relative dropping criterion copes with badly scaled systems.
+    // LIS's `-scale` option is deliberately not used: LIS builds the preconditioner before applying
+    // that scaling, so combining it with ILU/ILUT produces an inconsistent preconditioner. The pivot
+    // tolerance prevents breakdown on nearly singular rows.
+    inline static constexpr auto default_lis_option = "-i fgmres -p ilut -iluc_drop 1e-3 -iluc_rate 3 -ilu_pivot_tol 1e-12";
+
     std::string option{};
     data_t tolerance = std::is_same_v<data_t, float> ? 1E-7f : 1E-14;
     std::uint8_t iterative_refinement = 5;
     Precision precision = Precision::FULL;
 
-    auto set_option(std::istringstream& command) { option = get_remaining(command); }
+    auto set_option(std::istringstream& command) { option = suanpan::get_remaining(command); }
     auto set_lis_option(std::istringstream& command) {
         static constexpr auto max_length = 1024;
 
-        const auto sub_command = get_remaining(command);
+        const auto sub_command = suanpan::get_remaining(command);
 
-        if(sub_command.empty()) {
-            option = "-i fgmres -p ilu";
+        if(std::ranges::none_of(sub_command, [](const char c) { return !std::isspace(c); })) {
+            option = default_lis_option;
             return;
         }
-        if(std::ranges::any_of(sub_command, [](const char c) { return !std::isspace(c); })) option = sub_command;
+
+        option = sub_command;
+
         if(option.length() < max_length) return;
 
         const auto pos = option.find_last_of(" \t\n\r", max_length);
         option.resize(pos == std::string::npos ? max_length : pos);
     }
 };
-
-#endif
 
 //! @}

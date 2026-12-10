@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef NONLINEARMISES1D_H
-#define NONLINEARMISES1D_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 
@@ -53,7 +52,5 @@ public:
 
     int update_trial_status(const vec&) override;
 };
-
-#endif
 
 //! @}

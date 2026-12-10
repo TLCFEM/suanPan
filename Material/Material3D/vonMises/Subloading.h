@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SUBLOADING_H
-#define SUBLOADING_H
+#pragma once
 
 #include "SubloadingUtil.h"
 
@@ -63,7 +62,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -19,19 +19,23 @@
 // ReSharper disable IdentifierTypo
 #include "ElementParser.h"
 
-#include <Domain/DomainBase.h>
 #include <Domain/ExternalModule.h>
 #include <Element/Element>
-#include <Toolbox/utility.h>
+#include <Toolbox/TokenRegistry.h>
+
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::ignore_whitespace;
+using suanpan::is_equal;
+using suanpan::is_true;
 
 namespace {
-    void new_allman(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
+    //
+    // elements
+    //
 
+    void new_allman(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
         if(!get_input(command, node_tag)) {
             suanpan_error("Three valid nodes are required.\n");
@@ -53,13 +57,7 @@ namespace {
         return_obj = std::make_unique<Allman>(tag, std::move(node_tag), material_tag, thickness);
     }
 
-    void new_b21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned which) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned which> void new_b21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -88,13 +86,7 @@ namespace {
         else return_obj = std::make_unique<B21E>(tag, which, std::move(node_tag), section_id, int_pt, is_true(nonlinear));
     }
 
-    void new_b21h(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_b21h(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -122,13 +114,7 @@ namespace {
         return_obj = std::make_unique<B21H>(tag, std::move(node_tag), section_id, elastic_length, is_true(nonlinear));
     }
 
-    void new_b31(unique_ptr<Element>& return_obj, std::istringstream& command, const bool if_os) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool if_os> void new_b31(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -163,13 +149,7 @@ namespace {
         else return_obj = std::make_unique<B31>(tag, std::move(node_tag), section_id, orientation_id, int_pt, is_true(nonlinear));
     }
 
-    void new_nmb21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned which) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned which> void new_nmb21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -192,13 +172,7 @@ namespace {
         else return_obj = std::make_unique<NMB21E>(tag, which, std::move(node_tag), section_id, is_true(nonlinear));
     }
 
-    void new_nmb31(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_nmb31(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -226,13 +200,7 @@ namespace {
         return_obj = std::make_unique<NMB31>(tag, std::move(node_tag), section_id, orientation_id, is_true(nonlinear));
     }
 
-    void new_c3d20(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_c3d20(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(20);
         if(!get_input(command, node_tag)) {
             suanpan_error("Twenty valid nodes are required.\n");
@@ -260,13 +228,7 @@ namespace {
         return_obj = std::make_unique<C3D20>(tag, std::move(node_tag), material_tag, is_true(reduced_scheme), is_true(nonlinear));
     }
 
-    void new_c3d4(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_c3d4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -288,13 +250,7 @@ namespace {
         return_obj = std::make_unique<C3D4>(tag, std::move(node_tag), material_tag, is_true(nonlinear));
     }
 
-    void new_c3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const bool force_reduced) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool force_reduced> void new_c3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Eight valid nodes are required.\n");
@@ -332,13 +288,7 @@ namespace {
         return_obj = std::make_unique<C3D8>(tag, std::move(node_tag), material_tag, penalty, suanpan::to_upper(reduced_scheme[0]), is_true(nonlinear));
     }
 
-    void new_c3d8i(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_c3d8i(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Eight valid nodes are required.\n");
@@ -354,13 +304,7 @@ namespace {
         return_obj = std::make_unique<C3D8I>(tag, std::move(node_tag), material_tag);
     }
 
-    void new_cax3(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cax3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
         if(!get_input(command, node_tag)) {
             suanpan_error("Three valid nodes are required.\n");
@@ -382,13 +326,7 @@ namespace {
         return_obj = std::make_unique<CAX3>(tag, std::move(node_tag), material_tag, is_true(nonlinear));
     }
 
-    void new_cax4(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cax4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -404,13 +342,7 @@ namespace {
         return_obj = std::make_unique<CAX4>(tag, std::move(node_tag), material_tag, false);
     }
 
-    void new_cax8(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cax8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Eight valid nodes are required.\n");
@@ -426,13 +358,7 @@ namespace {
         return_obj = std::make_unique<CAX8>(tag, std::move(node_tag), material_tag, false);
     }
 
-    void new_contact2d(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_contact2d(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned master_tag, slave_tag;
         if(!get_input(command, master_tag)) {
             suanpan_error("A valid master group tag is required.\n");
@@ -452,13 +378,7 @@ namespace {
         return_obj = std::make_unique<Contact2D>(tag, master_tag, slave_tag, alpha);
     }
 
-    void new_contact3d(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_contact3d(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned master_tag, slave_tag;
         if(!get_input(command, master_tag)) {
             suanpan_error("A valid master group tag is required.\n");
@@ -478,13 +398,7 @@ namespace {
         return_obj = std::make_unique<Contact3D>(tag, master_tag, slave_tag, alpha);
     }
 
-    void new_cp3(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cp3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
         if(!get_input(command, node_tag)) {
             suanpan_error("Three valid nodes are required.\n");
@@ -512,13 +426,7 @@ namespace {
         return_obj = std::make_unique<CP3>(tag, std::move(node_tag), material_tag, thickness, is_true(nonlinear));
     }
 
-    void new_cp4(unique_ptr<Element>& return_obj, std::istringstream& command, const bool force_reduced) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool force_reduced> void new_cp4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -562,13 +470,7 @@ namespace {
         return_obj = std::make_unique<CP4>(tag, std::move(node_tag), material_tag, thickness, penalty, is_true(reduced_scheme), is_true(nonlinear));
     }
 
-    void new_cp4i(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cp4i(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -590,13 +492,7 @@ namespace {
         return_obj = std::make_unique<CP4I>(tag, std::move(node_tag), material_tag, thickness);
     }
 
-    void new_cp5(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cp5(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(5);
         if(!get_input(command, node_tag)) {
             suanpan_error("Five valid nodes are required.\n");
@@ -624,13 +520,7 @@ namespace {
         return_obj = std::make_unique<CP5>(tag, std::move(node_tag), material_tag, thickness, is_true(nonlinear));
     }
 
-    void new_cp6(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cp6(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(6);
         if(!get_input(command, node_tag)) {
             suanpan_error("Six valid nodes are required.\n");
@@ -658,13 +548,7 @@ namespace {
         return_obj = std::make_unique<CP6>(tag, std::move(node_tag), material_tag, thickness, is_true(nonlinear));
     }
 
-    void new_cp7(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cp7(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(7);
         if(!get_input(command, node_tag)) {
             suanpan_error("Five valid nodes are required.\n");
@@ -692,13 +576,7 @@ namespace {
         return_obj = std::make_unique<CP7>(tag, std::move(node_tag), material_tag, thickness, is_true(nonlinear));
     }
 
-    void new_cp8(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cp8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Eight valid nodes are required.\n");
@@ -732,13 +610,7 @@ namespace {
         return_obj = std::make_unique<CP8>(tag, std::move(node_tag), material_tag, thickness, is_true(reduced_scheme), is_true(nonlinear));
     }
 
-    void new_cpe8(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cpe8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Eight valid nodes are required.\n");
@@ -766,13 +638,7 @@ namespace {
         return_obj = std::make_unique<CP8>(tag, std::move(node_tag), material_tag, 1., is_true(reduced_scheme), is_true(nonlinear));
     }
 
-    void new_cpe8r(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cpe8r(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Eight valid nodes are required.\n");
@@ -794,13 +660,7 @@ namespace {
         return_obj = std::make_unique<CP8>(tag, std::move(node_tag), material_tag, 1., true, is_true(nonlinear));
     }
 
-    void new_cinp4(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cinp4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -822,13 +682,7 @@ namespace {
         return_obj = std::make_unique<CINP4>(tag, std::move(node_tag), material_tag, thickness);
     }
 
-    void new_cin3d8(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_cin3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Eight valid nodes are required.\n");
@@ -844,13 +698,7 @@ namespace {
         return_obj = std::make_unique<CIN3D8>(tag, std::move(node_tag), material_tag);
     }
 
-    void new_csmt3(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_csmt3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
         if(!get_input(command, node_tag)) {
             suanpan_error("Three valid nodes are required.\n");
@@ -878,13 +726,7 @@ namespace {
         return_obj = std::make_unique<CSMT3>(tag, std::move(node_tag), material_tag, thickness, length);
     }
 
-    void new_csmt6(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_csmt6(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(6);
         if(!get_input(command, node_tag)) {
             suanpan_error("Six valid nodes are required.\n");
@@ -912,13 +754,7 @@ namespace {
         return_obj = std::make_unique<CSMT6>(tag, std::move(node_tag), material_tag, thickness, length);
     }
 
-    void new_csmq(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned size) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned size> void new_csmq(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(size);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -950,13 +786,7 @@ namespace {
         else if(8 == size) return_obj = std::make_unique<CSMQ8>(tag, std::move(node_tag), material_tag, thickness, length);
     }
 
-    void new_damper01(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned dimension) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned dimension> void new_damper01(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -972,13 +802,7 @@ namespace {
         return_obj = std::make_unique<Damper01>(tag, std::move(node_tag), damper_tag, dimension);
     }
 
-    void new_damper02(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned dimension) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned dimension> void new_damper02(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1018,13 +842,7 @@ namespace {
         return_obj = std::make_unique<Damper02>(tag, std::move(node_tag), damper_tag, spring_tag, is_true(use_matrix), proceed, beta, dimension);
     }
 
-    void new_damper05(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned dimension) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned dimension> void new_damper05(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1040,13 +858,7 @@ namespace {
         return_obj = std::make_unique<Damper05>(tag, std::move(node_tag), damper_tag, dimension);
     }
 
-    template<bool monolithic> void new_dc3d4(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool monolithic> void new_dc3d4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1074,13 +886,7 @@ namespace {
         return_obj = std::make_unique<DC3D4>(tag, std::move(node_tag), material_tag, length, rate, monolithic);
     }
 
-    template<bool monolithic> void new_dc3d8(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool monolithic> void new_dc3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1108,13 +914,7 @@ namespace {
         return_obj = std::make_unique<DC3D8>(tag, std::move(node_tag), material_tag, length, rate, monolithic);
     }
 
-    void new_nonlocalc3d8(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_nonlocalc3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1130,13 +930,7 @@ namespace {
         return_obj = std::make_unique<NonlocalC3D8>(tag, std::move(node_tag), material_tag);
     }
 
-    template<bool monolithic> void new_dcp3(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool monolithic> void new_dcp3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
         if(!get_input(command, node_tag)) {
             suanpan_error("Three valid nodes are required.\n");
@@ -1170,13 +964,7 @@ namespace {
         return_obj = std::make_unique<DCP3>(tag, std::move(node_tag), material_tag, length, rate, thickness, monolithic);
     }
 
-    template<bool monolithic> void new_dcp4(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool monolithic> void new_dcp4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1210,13 +998,7 @@ namespace {
         return_obj = std::make_unique<DCP4>(tag, std::move(node_tag), material_tag, length, rate, thickness, monolithic);
     }
 
-    void new_nonlocalcp4(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_nonlocalcp4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1238,13 +1020,7 @@ namespace {
         return_obj = std::make_unique<NonlocalCP4>(tag, std::move(node_tag), material_tag, thickness);
     }
 
-    void new_dkt3(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_dkt3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
         if(!get_input(command, node_tag)) {
             suanpan_error("Three valid nodes are required.\n");
@@ -1272,13 +1048,7 @@ namespace {
         return_obj = std::make_unique<DKT3>(tag, std::move(node_tag), material_tag, thickness, num_ip);
     }
 
-    void new_dkt4(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_dkt4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1306,13 +1076,7 @@ namespace {
         return_obj = std::make_unique<DKT4>(tag, std::move(node_tag), material_tag, thickness, num_ip);
     }
 
-    void new_dkts3(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_dkts3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
         if(!get_input(command, node_tag)) {
             suanpan_error("Three valid nodes are required.\n");
@@ -1346,13 +1110,7 @@ namespace {
         return_obj = std::make_unique<DKTS3>(tag, std::move(node_tag), material_tag, thickness, num_ip, is_true(nlgeom));
     }
 
-    template<unsigned dof> void new_embedded(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned dof> void new_embedded(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned element_tag;
         if(!get_input(command, element_tag)) {
             suanpan_error("A valid element tag is required.\n");
@@ -1374,13 +1132,7 @@ namespace {
         return_obj = std::make_unique<Embedded<dof>>(tag, element_tag, node_tag, alpha);
     }
 
-    void new_eb21(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_eb21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1414,13 +1166,7 @@ namespace {
         return_obj = std::make_unique<EB21>(tag, std::move(node_tag), area, moment_inertia, material_tag, is_true(nonlinear));
     }
 
-    void new_eb31os(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_eb31os(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1448,13 +1194,7 @@ namespace {
         return_obj = std::make_unique<EB31OS>(tag, std::move(node_tag), std::move(property), orientation, is_true(nonlinear));
     }
 
-    void new_f21(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_f21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1482,13 +1222,7 @@ namespace {
         return_obj = std::make_unique<F21>(tag, std::move(node_tag), section_id, int_pt, is_true(nonlinear));
     }
 
-    void new_f21h(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_f21h(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1516,13 +1250,7 @@ namespace {
         return_obj = std::make_unique<F21H>(tag, std::move(node_tag), section_id, elastic_length, is_true(nonlinear));
     }
 
-    void new_f31(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_f31(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1556,13 +1284,7 @@ namespace {
         return_obj = std::make_unique<F31>(tag, std::move(node_tag), section_id, orientation_id, int_pt, is_true(nonlinear));
     }
 
-    void new_gcmq(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_gcmq(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1588,13 +1310,7 @@ namespace {
         return_obj = std::make_unique<GCMQ>(tag, std::move(node_tag), material_tag, thickness, -1., suanpan::to_upper(int_scheme[0]));
     }
 
-    template<bool simplified> void new_gcmq(unique_ptr<Element>& return_obj, std::istringstream& command, const char int_type) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool simplified, char int_type> void new_gcmq(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1621,13 +1337,7 @@ namespace {
         else return_obj = std::make_unique<GCMQ>(tag, std::move(node_tag), material_tag, thickness, objective_length, int_type);
     }
 
-    void new_sgcms(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_sgcms(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1655,13 +1365,7 @@ namespace {
         return_obj = std::make_unique<SGCMS>(tag, std::move(node_tag), material_tag, thickness, is_true(nlgeom));
     }
 
-    void new_gq12(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_gq12(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1683,13 +1387,7 @@ namespace {
         return_obj = std::make_unique<GQ12>(tag, std::move(node_tag), material_tag, thickness);
     }
 
-    void new_joint(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_joint(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1699,13 +1397,7 @@ namespace {
         return_obj = std::make_unique<Joint>(tag, std::move(node_tag), get_remaining<uword>(command));
     }
 
-    void new_mass(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned which) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned which> void new_mass(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned node;
         if(!get_input(command, node)) {
             suanpan_error("A valid node tag is required.\n");
@@ -1733,13 +1425,7 @@ namespace {
         else return_obj = std::make_unique<Mass3D>(tag, node, magnitude, uvec(dof_tag));
     }
 
-    void new_masspoint(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned which) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned which> void new_masspoint(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned node;
         if(!get_input(command, node)) {
             suanpan_error("A valid node tag is required.\n");
@@ -1767,13 +1453,7 @@ namespace {
         }
     }
 
-    void new_mindlin(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_mindlin(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1801,13 +1481,7 @@ namespace {
         return_obj = std::make_unique<Mindlin>(tag, std::move(node_tag), material_tag, thickness, num_ip);
     }
 
-    void new_mvlem(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_mvlem(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -1831,13 +1505,7 @@ namespace {
         return_obj = std::make_unique<MVLEM>(tag, std::move(node_tag), B, H, R, CT, ST, shear_tag, c_height);
     }
 
-    void new_pcpedc(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned node) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned node> void new_pcpedc(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(node);
         if(!get_input(command, node_tag)) {
             suanpan_error("{} valid nodes are required.\n", node);
@@ -1865,13 +1533,7 @@ namespace {
         else if(8 == node) return_obj = std::make_unique<PCPE8DC>(tag, std::move(node_tag), solid_tag, fluid_tag, alpha, n, k);
     }
 
-    void new_pcpeuc(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned node) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned node> void new_pcpeuc(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(node);
         if(!get_input(command, node_tag)) {
             suanpan_error("{} valid nodes are required.\n", node);
@@ -1899,13 +1561,7 @@ namespace {
         else if(8 == node) return_obj = std::make_unique<PCPE8UC>(tag, std::move(node_tag), solid_tag, fluid_tag, alpha, n);
     }
 
-    void new_ps(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_ps(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1927,13 +1583,7 @@ namespace {
         return_obj = std::make_unique<PS>(tag, std::move(node_tag), material_tag, thickness);
     }
 
-    void new_qe2(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_qe2(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1955,13 +1605,7 @@ namespace {
         return_obj = std::make_unique<QE2>(tag, std::move(node_tag), material_tag, thickness);
     }
 
-    void new_s4(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_s4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
         if(!get_input(command, node_tag)) {
             suanpan_error("Four valid nodes are required.\n");
@@ -1989,13 +1633,7 @@ namespace {
         return_obj = std::make_unique<S4>(tag, std::move(node_tag), material_tag, thickness, is_true(nlgeom));
     }
 
-    template<typename T> void new_singlesection(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<typename T> void new_singlesection(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned node;
         if(!get_input(command, node)) {
             suanpan_error("A valid node tag is required.\n");
@@ -2011,13 +1649,7 @@ namespace {
         return_obj = std::make_unique<T>(tag, node, section_tag);
     }
 
-    template<unsigned DIM> void new_sphericalparticle(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned DIM> void new_sphericalparticle(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned node;
         if(!get_input(command, node)) {
             suanpan_error("A valid node tag is required.\n");
@@ -2043,13 +1675,7 @@ namespace {
                 return_obj = std::make_unique<InertialSphericalParticle3D>(tag, node, pool[0], pool[1], pool[2], pool[3], pool[4], pool[5]);
         }
     }
-    void new_spring01(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_spring01(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -2065,13 +1691,7 @@ namespace {
         return_obj = std::make_unique<Spring01>(tag, std::move(node_tag), material_tag);
     }
 
-    void new_spring02(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_spring02(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -2087,13 +1707,7 @@ namespace {
         return_obj = std::make_unique<Spring02>(tag, std::move(node_tag), material_tag);
     }
 
-    void new_t2d2(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_t2d2(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -2138,13 +1752,7 @@ namespace {
         return_obj = std::make_unique<T2D2>(tag, std::move(node_tag), material_tag, area, is_true(nonlinear), is_true(update_area), is_true(log_strain), rigidity);
     }
 
-    void new_t2d2s(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_t2d2s(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -2172,13 +1780,7 @@ namespace {
         return_obj = std::make_unique<T2D2S>(tag, std::move(node_tag), section_tag, is_true(nonlinear), is_true(log_strain));
     }
 
-    void new_t3d2(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_t3d2(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -2217,13 +1819,7 @@ namespace {
         return_obj = std::make_unique<T3D2>(tag, std::move(node_tag), material_tag, area, is_true(nonlinear), is_true(update_area), is_true(log_strain));
     }
 
-    void new_t3d2s(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_t3d2s(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
         if(!get_input(command, node_tag)) {
             suanpan_error("Two valid nodes are required.\n");
@@ -2251,13 +1847,7 @@ namespace {
         return_obj = std::make_unique<T3D2S>(tag, std::move(node_tag), section_tag, is_true(nonlinear), is_true(log_strain));
     }
 
-    void new_tie(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_tie(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         double magnitude, penalty;
         if(!get_input(command, magnitude) || !get_input(command, penalty)) {
             suanpan_error("A valid magnitude is required.\n");
@@ -2269,13 +1859,7 @@ namespace {
         return_obj = std::make_unique<Tie>(tag, node_tag, dof_tag, weight_tag, magnitude, penalty);
     }
 
-    void new_translationconnector(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned S) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned S> void new_translationconnector(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec nodes(3);
         if(!get_input(command, nodes)) {
             suanpan_error("Three valid nodes are required.\n");
@@ -2292,13 +1876,7 @@ namespace {
         else return_obj = std::make_unique<TranslationConnector3D>(tag, std::move(nodes), penalty);
     }
 
-    void new_patchquad(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_patchquad(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         std::vector<uword> node_tag;
         std::vector<double> knot_x, knot_y;
         auto material_tag = -1;
@@ -2355,13 +1933,7 @@ namespace {
         return_obj = std::make_unique<PatchQuad>(tag, std::move(knot_x), std::move(knot_y), std::move(node_tag), static_cast<unsigned>(material_tag), thickness);
     }
 
-    void new_patchcube(unique_ptr<Element>& return_obj, std::istringstream& command) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    void new_patchcube(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         std::vector<uword> node_tag;
         std::vector<double> knot_x, knot_y, knot_z;
         auto material_tag = -1;
@@ -2414,323 +1986,341 @@ namespace {
 
         return_obj = std::make_unique<PatchCube>(tag, std::move(knot_x), std::move(knot_y), std::move(knot_z), std::move(node_tag), static_cast<unsigned>(material_tag));
     }
-} // namespace
 
-int create_new_mass(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unsigned node;
-    if(!get_input(command, node)) {
-        suanpan_error("A valid node tag is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    double magnitude;
-    if(!get_input(command, magnitude)) {
-        suanpan_error("A valid magnitude is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    const auto dof_tag = get_remaining<uword>(command);
-
-    if(*std::ranges::max_element(dof_tag) > 6) {
-        suanpan_error("At most six dofs are supported.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    domain->insert(std::make_shared<Mass3D>(tag, node, magnitude, uvec(dof_tag)));
-
-    return SUANPAN_SUCCESS;
-}
-
-int create_new_modifier(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string modifier_type;
-    if(!get_input(command, modifier_type)) {
-        suanpan_error("A valid modifier type is required.\n");
-        return SUANPAN_SUCCESS;
-    }
-
-    unique_ptr<Modifier> new_modifier = nullptr;
-
-    if(is_equal(modifier_type, "LumpedSimple")) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return SUANPAN_SUCCESS;
+    void new_global_mass(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
+        unsigned node;
+        if(!get_input(command, node)) {
+            suanpan_error("A valid node tag is required.\n");
+            return;
         }
 
-        new_modifier = std::make_unique<LumpedSimple>(tag, get_remaining<uword>(command));
-    }
-    else if(is_equal(modifier_type, "LumpedScale")) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return SUANPAN_SUCCESS;
+        double magnitude;
+        if(!get_input(command, magnitude)) {
+            suanpan_error("A valid magnitude is required.\n");
+            return;
         }
 
-        new_modifier = std::make_unique<LumpedScale>(tag, get_remaining<uword>(command));
-    }
-    else if(is_equal(modifier_type, "Rayleigh")) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return SUANPAN_SUCCESS;
+        const auto dof_tag = get_remaining<uword>(command);
+
+        if(dof_tag.empty()) {
+            suanpan_error("At least one dof is required.\n");
+            return;
         }
 
+        if(*std::ranges::max_element(dof_tag) > 6) {
+            suanpan_error("At most six dofs are supported.\n");
+            return;
+        }
+
+        return_obj = std::make_unique<Mass3D>(tag, node, magnitude, uvec(dof_tag));
+    }
+
+    //
+    // modifiers
+    //
+
+    void new_lumped_simple(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
+        return_obj = std::make_unique<LumpedSimple>(tag, get_remaining<uword>(command));
+    }
+
+    void new_lumped_scale(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
+        return_obj = std::make_unique<LumpedScale>(tag, get_remaining<uword>(command));
+    }
+
+    void new_rayleigh_modifier(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
         double a, b, c, d;
         if(!get_input(command, a, b, c, d)) {
             suanpan_error("A valid value is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
 
-        new_modifier = std::make_unique<Rayleigh>(tag, a, b, c, d, get_remaining<uword>(command));
+        return_obj = std::make_unique<Rayleigh>(tag, a, b, c, d, get_remaining<uword>(command));
     }
-    else if(is_equal(modifier_type, "ElementalLee")) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return SUANPAN_SUCCESS;
-        }
 
+    void new_elemental_lee(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
         double damping_ratio = .02;
         if(!command.eof() && !get_input(command, damping_ratio)) {
             suanpan_error("A valid damping ratio is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
 
-        new_modifier = std::make_unique<ElementalLee>(tag, damping_ratio, get_remaining<uword>(command));
+        return_obj = std::make_unique<ElementalLee>(tag, damping_ratio, get_remaining<uword>(command));
     }
-    else if(is_equal(modifier_type, "LinearViscosity")) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return SUANPAN_SUCCESS;
-        }
 
+    void new_linear_viscosity(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
         double mu;
         if(!get_input(command, mu)) {
             suanpan_error("A valid value is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
 
-        new_modifier = std::make_unique<LinearViscosity>(tag, mu, get_remaining<uword>(command));
+        return_obj = std::make_unique<LinearViscosity>(tag, mu, get_remaining<uword>(command));
     }
-    else if(is_equal(modifier_type, "ElementalModal")) {
-        unsigned tag;
-        if(!get_input(command, tag)) {
-            suanpan_error("A valid tag is required.\n");
-            return SUANPAN_SUCCESS;
-        }
 
+    void new_elemental_modal(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
         double a, b;
         if(!get_input(command, a, b)) {
             suanpan_error("A valid value is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
 
-        new_modifier = std::make_unique<ElementalModal>(tag, a, b, get_remaining<uword>(command));
+        return_obj = std::make_unique<ElementalModal>(tag, a, b, get_remaining<uword>(command));
     }
-    else if(is_equal_any(modifier_type, "ElementalNonviscous", "ElementalNonviscousGroup")) {
-        unsigned tag, ele_tag;
-        if(!get_input(command, tag, ele_tag)) {
+
+    template<bool group> void new_elemental_nonviscous(unique_ptr<Modifier>& return_obj, std::istringstream& command, const unsigned tag) {
+        unsigned ele_tag;
+        if(!get_input(command, ele_tag)) {
             suanpan_error("A valid tag is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
 
         const auto [m_r, m_i, s_r, s_i] = get_remaining<double, double, double, double>(command);
 
-        auto m_imag = vec{m_i}, s_imag = vec{s_i};
+        const vec m_imag{m_i}, s_imag{s_i};
         if(accu(m_imag) + accu(s_imag) > 1E-10) {
             suanpan_error("Parameters should be conjugate pairs.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
 
         auto m = cx_vec{vec{m_r}, m_imag}, s = cx_vec{vec{s_r}, s_imag};
 
         if(const auto sum = accu(m % exp(-1E8 * s)); sum.real() * sum.real() + sum.imag() * sum.imag() > 1E-10) {
             suanpan_error("The provided kernel does not converge to zero.\n");
+            return;
+        }
+
+        if constexpr(group) return_obj = std::make_unique<ElementalNonviscousGroup>(tag, std::move(m), std::move(s), ele_tag);
+        else return_obj = std::make_unique<ElementalNonviscous>(tag, std::move(m), std::move(s), uvec{ele_tag});
+    }
+
+    //
+    // orientations
+    //
+
+    template<typename T> void new_orientation_object(unique_ptr<Orientation>& return_obj, std::istringstream& command, const unsigned tag) {
+        vec xyz(3);
+        if(!get_input(command, xyz)) {
+            suanpan_error("A valid vector is required.\n");
+            return;
+        }
+
+        return_obj = std::make_unique<T>(tag, std::move(xyz));
+    }
+} // namespace
+
+namespace suanpan::parser {
+    int create_new_element(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string element_id;
+        if(!get_input(command, element_id)) {
+            suanpan_error("A valid element type is required.\n");
             return SUANPAN_SUCCESS;
         }
 
-        if(is_equal(modifier_type, "ElementalNonviscous")) new_modifier = std::make_unique<ElementalNonviscous>(tag, std::move(m), std::move(s), uvec{ele_tag});
-        else new_modifier = std::make_unique<ElementalNonviscousGroup>(tag, std::move(m), std::move(s), ele_tag);
-    }
-    else {
-        // check if the library is already loaded
-        auto code = false;
-        for(const auto& I : domain->get_external_module_pool())
-            if(is_equal(I->library_name, modifier_type) || I->locate_cpp_module(modifier_type)) {
-                code = true;
-                break;
-            }
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-        // not loaded then try load it
-        if(!code && domain->insert(std::make_shared<ExternalModule>(modifier_type))) code = true;
+        unique_ptr<Element> new_element = nullptr;
 
-        // if loaded find corresponding function
-        if(code)
-            for(const auto& I : domain->get_external_module_pool()) {
-                if(I->locate_cpp_module(modifier_type)) I->new_object(new_modifier, command);
-                if(new_modifier != nullptr) break;
-            }
-    }
+        static const TokenRegistry<void (*)(unique_ptr<Element>&, std::istringstream&, unsigned)> registry{
+            {"Allman", new_allman},
+            {"B21", new_b21<0>},
+            {"B21EH", new_b21<2>},
+            {"B21EL", new_b21<1>},
+            {"B21H", new_b21h},
+            {"B31", new_b31<false>},
+            {"B31OS", new_b31<true>},
+            {"C3D4", new_c3d4},
+            {"C3D8", new_c3d8<false>},
+            {"C3D8I", new_c3d8i},
+            {"C3D8R", new_c3d8<true>},
+            {"C3D20", new_c3d20},
+            {"CAX3", new_cax3},
+            {"CAX4", new_cax4},
+            {"CAX8", new_cax8},
+            {"CIN3D8", new_cin3d8},
+            {"CINP4", new_cinp4},
+            {"Contact2D", new_contact2d},
+            {"Contact3D", new_contact3d},
+            {"CP3", new_cp3},
+            {"CP4", new_cp4<false>},
+            {"CP4I", new_cp4i},
+            {"CP4R", new_cp4<true>},
+            {"CP5", new_cp5},
+            {"CP6", new_cp6},
+            {"CP7", new_cp7},
+            {"CP8", new_cp8},
+            {"CPE8", new_cpe8},
+            {"CPE8R", new_cpe8r},
+            {"CPS8", new_cp8},
+            {"CSMQ4", new_csmq<4>},
+            {"CSMQ5", new_csmq<5>},
+            {"CSMQ6", new_csmq<6>},
+            {"CSMQ7", new_csmq<7>},
+            {"CSMQ8", new_csmq<8>},
+            {"CSMT3", new_csmt3},
+            {"CSMT6", new_csmt6},
+            {"Damper01", new_damper01<2>},
+            {"Damper02", new_damper02<2>},
+            {"Damper03", new_damper01<3>},
+            {"Damper04", new_damper02<3>},
+            {"Damper05", new_damper05<2>},
+            {"Damper06", new_damper05<3>},
+            {"DC3D4", new_dc3d4<false>},
+            {"DC3D4M", new_dc3d4<true>},
+            {"DC3D8", new_dc3d8<false>},
+            {"DC3D8M", new_dc3d8<true>},
+            {"DCP3", new_dcp3<false>},
+            {"DCP3M", new_dcp3<true>},
+            {"DCP4", new_dcp4<false>},
+            {"DCP4M", new_dcp4<true>},
+            {"DKT3", new_dkt3},
+            {"DKT4", new_dkt4},
+            {"DKTS3", new_dkts3},
+            {"EB21", new_eb21},
+            {"EB31OS", new_eb31os},
+            {"Embedded2D", new_embedded<2u>},
+            {"Embedded3D", new_embedded<3u>},
+            {"F21", new_f21},
+            {"F21H", new_f21h},
+            {"F31", new_f31},
+            {"GCMQ", new_gcmq},
+            {"GCMQG", new_gcmq<false, 'G'>},
+            {"GCMQI", new_gcmq<false, 'I'>},
+            {"GCMQL", new_gcmq<false, 'L'>},
+            {"GQ12", new_gq12},
+            {"Joint", new_joint},
+            {"Mass", new_mass<3>},
+            {"Mass2D", new_mass<2>},
+            {"Mass3D", new_mass<3>},
+            {"MassPoint2D", new_masspoint<2>},
+            {"MassPoint3D", new_masspoint<3>},
+            {"Mindlin", new_mindlin},
+            {"MVLEM", new_mvlem},
+            {"NMB21", new_nmb21<0>},
+            {"NMB21EH", new_nmb21<2>},
+            {"NMB21EL", new_nmb21<1>},
+            {"NMB31", new_nmb31},
+            {"NonlocalC3D8", new_nonlocalc3d8},
+            {"NonlocalCP4", new_nonlocalcp4},
+            {"PatchCube", new_patchcube},
+            {"PatchQuad", new_patchquad},
+            {"PCPE4DC", new_pcpedc<4>},
+            {"PCPE4UC", new_pcpeuc<4>},
+            {"PCPE8DC", new_pcpedc<8>},
+            {"PCPE8UC", new_pcpeuc<8>},
+            {"PS", new_ps},
+            {"QE2", new_qe2},
+            {"S4", new_s4},
+            {"SGCMQG", new_gcmq<true, 'G'>},
+            {"SGCMQI", new_gcmq<true, 'I'>},
+            {"SGCMQL", new_gcmq<true, 'L'>},
+            {"SGCMS", new_sgcms},
+            {"SingleSection2D", new_singlesection<SingleSection2D>},
+            {"SingleSection3D", new_singlesection<SingleSection3D>},
+            {"SphericalParticle2D", new_sphericalparticle<2u>},
+            {"SphericalParticle3D", new_sphericalparticle<3u>},
+            {"Spring01", new_spring01},
+            {"Spring02", new_spring02},
+            {"T2D2", new_t2d2},
+            {"T2D2S", new_t2d2s},
+            {"T3D2", new_t3d2},
+            {"T3D2S", new_t3d2s},
+            {"Tie", new_tie},
+            {"TranslationConnector2D", new_translationconnector<2u>},
+            {"TranslationConnector3D", new_translationconnector<3u>},
+        };
 
-    if(nullptr == new_modifier || !domain->insert(std::move(new_modifier)))
-        suanpan_error("Fail to create new modifier via \"{}\".\n", command.str());
+        if(const auto factory = registry.fetch(element_id); nullptr != factory) factory(new_element, command, tag);
+        else suanpan::external::object(new_element, domain, element_id, command, tag);
 
-    return SUANPAN_SUCCESS;
-}
+        if(nullptr == new_element || !domain->insert(std::move(new_element)))
+            suanpan_error("Fail to create new element via \"{}\".\n", command.str());
 
-int create_new_orientation(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string file_type;
-    if(!get_input(command, file_type)) {
-        suanpan_error("A valid type is required.\n");
         return SUANPAN_SUCCESS;
     }
 
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid tag is required.\n");
+    int create_new_mass(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Element> new_mass = nullptr;
+
+        new_global_mass(new_mass, command, tag);
+
+        if(nullptr == new_mass || !domain->insert(std::move(new_mass)))
+            suanpan_error("Fail to create new mass via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    vec xyz(3);
-    if(!get_input(command, xyz)) {
-        suanpan_error("A valid vector is required.\n");
+    int create_new_modifier(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string modifier_type;
+        if(!get_input(command, modifier_type)) {
+            suanpan_error("A valid modifier type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
+
+        unique_ptr<Modifier> new_modifier = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Modifier>&, std::istringstream&, unsigned)> registry{
+            {"LumpedSimple", new_lumped_simple},
+            {"LumpedScale", new_lumped_scale},
+            {"Rayleigh", new_rayleigh_modifier},
+            {"ElementalLee", new_elemental_lee},
+            {"LinearViscosity", new_linear_viscosity},
+            {"ElementalModal", new_elemental_modal},
+            {"ElementalNonviscous", new_elemental_nonviscous<false>},
+            {"ElementalNonviscousGroup", new_elemental_nonviscous<true>},
+        };
+
+        if(const auto factory = registry.fetch(modifier_type); nullptr != factory) factory(new_modifier, command, tag);
+        else suanpan::external::object(new_modifier, domain, modifier_type, command, tag);
+
+        if(nullptr == new_modifier || !domain->insert(std::move(new_modifier)))
+            suanpan_error("Fail to create new modifier via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    if(is_equal(file_type, "B3DL")) domain->insert(std::make_shared<B3DL>(tag, std::move(xyz)));
-    else if(is_equal(file_type, "B3DC")) domain->insert(std::make_shared<B3DC>(tag, std::move(xyz)));
-    else if(is_equal(file_type, "B3DOSL")) domain->insert(std::make_shared<B3DOSL>(tag, std::move(xyz)));
-    else if(is_equal(file_type, "B3DOSC")) domain->insert(std::make_shared<B3DOSC>(tag, std::move(xyz)));
+    int create_new_orientation(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string file_type;
+        if(!get_input(command, file_type)) {
+            suanpan_error("A valid type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    return SUANPAN_SUCCESS;
-}
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-int create_new_element(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string element_id;
-    if(!get_input(command, element_id)) {
-        suanpan_error("A valid element type is required.\n");
+        unique_ptr<Orientation> new_orientation = nullptr;
+
+        static const TokenRegistry<void (*)(unique_ptr<Orientation>&, std::istringstream&, unsigned)> registry{
+            {"B3DL", new_orientation_object<B3DL>},
+            {"B3DC", new_orientation_object<B3DC>},
+            {"B3DOSL", new_orientation_object<B3DOSL>},
+            {"B3DOSC", new_orientation_object<B3DOSC>},
+        };
+
+        if(const auto factory = registry.fetch(file_type); nullptr != factory) factory(new_orientation, command, tag);
+
+        if(nullptr == new_orientation || !domain->insert(std::move(new_orientation)))
+            suanpan_error("Fail to create new orientation via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
-
-    unique_ptr<Element> new_element = nullptr;
-
-    if(is_equal(element_id, "Allman")) new_allman(new_element, command);
-    else if(is_equal(element_id, "B21")) new_b21(new_element, command, 0);
-    else if(is_equal(element_id, "B21EH")) new_b21(new_element, command, 2);
-    else if(is_equal(element_id, "B21EL")) new_b21(new_element, command, 1);
-    else if(is_equal(element_id, "B21H")) new_b21h(new_element, command);
-    else if(is_equal(element_id, "B31")) new_b31(new_element, command, false);
-    else if(is_equal(element_id, "B31OS")) new_b31(new_element, command, true);
-    else if(is_equal(element_id, "C3D4")) new_c3d4(new_element, command);
-    else if(is_equal(element_id, "C3D8")) new_c3d8(new_element, command, false);
-    else if(is_equal(element_id, "C3D8I")) new_c3d8i(new_element, command);
-    else if(is_equal(element_id, "C3D8R")) new_c3d8(new_element, command, true);
-    else if(is_equal(element_id, "C3D20")) new_c3d20(new_element, command);
-    else if(is_equal(element_id, "CAX3")) new_cax3(new_element, command);
-    else if(is_equal(element_id, "CAX4")) new_cax4(new_element, command);
-    else if(is_equal(element_id, "CAX8")) new_cax8(new_element, command);
-    else if(is_equal(element_id, "CIN3D8")) new_cin3d8(new_element, command);
-    else if(is_equal(element_id, "CINP4")) new_cinp4(new_element, command);
-    else if(is_equal(element_id, "Contact2D")) new_contact2d(new_element, command);
-    else if(is_equal(element_id, "Contact3D")) new_contact3d(new_element, command);
-    else if(is_equal(element_id, "CP3")) new_cp3(new_element, command);
-    else if(is_equal(element_id, "CP4")) new_cp4(new_element, command, false);
-    else if(is_equal(element_id, "CP4I")) new_cp4i(new_element, command);
-    else if(is_equal(element_id, "CP4R")) new_cp4(new_element, command, true);
-    else if(is_equal(element_id, "CP5")) new_cp5(new_element, command);
-    else if(is_equal(element_id, "CP6")) new_cp6(new_element, command);
-    else if(is_equal(element_id, "CP7")) new_cp7(new_element, command);
-    else if(is_equal(element_id, "CP8")) new_cp8(new_element, command);
-    else if(is_equal(element_id, "CPE8")) new_cpe8(new_element, command);
-    else if(is_equal(element_id, "CPE8R")) new_cpe8r(new_element, command);
-    else if(is_equal(element_id, "CPS8")) new_cp8(new_element, command);
-    else if(is_equal(element_id, "CSMQ4")) new_csmq(new_element, command, 4);
-    else if(is_equal(element_id, "CSMQ5")) new_csmq(new_element, command, 5);
-    else if(is_equal(element_id, "CSMQ6")) new_csmq(new_element, command, 6);
-    else if(is_equal(element_id, "CSMQ7")) new_csmq(new_element, command, 7);
-    else if(is_equal(element_id, "CSMQ8")) new_csmq(new_element, command, 8);
-    else if(is_equal(element_id, "CSMT3")) new_csmt3(new_element, command);
-    else if(is_equal(element_id, "CSMT6")) new_csmt6(new_element, command);
-    else if(is_equal(element_id, "Damper01")) new_damper01(new_element, command, 2);
-    else if(is_equal(element_id, "Damper02")) new_damper02(new_element, command, 2);
-    else if(is_equal(element_id, "Damper03")) new_damper01(new_element, command, 3);
-    else if(is_equal(element_id, "Damper04")) new_damper02(new_element, command, 3);
-    else if(is_equal(element_id, "Damper05")) new_damper05(new_element, command, 2);
-    else if(is_equal(element_id, "Damper06")) new_damper05(new_element, command, 3);
-    else if(is_equal(element_id, "DC3D4")) new_dc3d4<false>(new_element, command);
-    else if(is_equal(element_id, "DC3D4M")) new_dc3d4<true>(new_element, command);
-    else if(is_equal(element_id, "DC3D8")) new_dc3d8<false>(new_element, command);
-    else if(is_equal(element_id, "DC3D8M")) new_dc3d8<true>(new_element, command);
-    else if(is_equal(element_id, "DCP3")) new_dcp3<false>(new_element, command);
-    else if(is_equal(element_id, "DCP3M")) new_dcp3<true>(new_element, command);
-    else if(is_equal(element_id, "DCP4")) new_dcp4<false>(new_element, command);
-    else if(is_equal(element_id, "DCP4M")) new_dcp4<true>(new_element, command);
-    else if(is_equal(element_id, "DKT3")) new_dkt3(new_element, command);
-    else if(is_equal(element_id, "DKT4")) new_dkt4(new_element, command);
-    else if(is_equal(element_id, "DKTS3")) new_dkts3(new_element, command);
-    else if(is_equal(element_id, "EB21")) new_eb21(new_element, command);
-    else if(is_equal(element_id, "EB31OS")) new_eb31os(new_element, command);
-    else if(is_equal(element_id, "Embedded2D")) new_embedded<2u>(new_element, command);
-    else if(is_equal(element_id, "Embedded3D")) new_embedded<3u>(new_element, command);
-    else if(is_equal(element_id, "F21")) new_f21(new_element, command);
-    else if(is_equal(element_id, "F21H")) new_f21h(new_element, command);
-    else if(is_equal(element_id, "F31")) new_f31(new_element, command);
-    else if(is_equal(element_id, "GCMQ")) new_gcmq(new_element, command);
-    else if(is_equal(element_id, "GCMQG")) new_gcmq<false>(new_element, command, 'G');
-    else if(is_equal(element_id, "GCMQI")) new_gcmq<false>(new_element, command, 'I');
-    else if(is_equal(element_id, "GCMQL")) new_gcmq<false>(new_element, command, 'L');
-    else if(is_equal(element_id, "GQ12")) new_gq12(new_element, command);
-    else if(is_equal(element_id, "Joint")) new_joint(new_element, command);
-    else if(is_equal(element_id, "Mass")) new_mass(new_element, command, 3);
-    else if(is_equal(element_id, "Mass2D")) new_mass(new_element, command, 2);
-    else if(is_equal(element_id, "Mass3D")) new_mass(new_element, command, 3);
-    else if(is_equal(element_id, "MassPoint2D")) new_masspoint(new_element, command, 2);
-    else if(is_equal(element_id, "MassPoint3D")) new_masspoint(new_element, command, 3);
-    else if(is_equal(element_id, "Mindlin")) new_mindlin(new_element, command);
-    else if(is_equal(element_id, "MVLEM")) new_mvlem(new_element, command);
-    else if(is_equal(element_id, "NMB21")) new_nmb21(new_element, command, 0);
-    else if(is_equal(element_id, "NMB21EH")) new_nmb21(new_element, command, 2);
-    else if(is_equal(element_id, "NMB21EL")) new_nmb21(new_element, command, 1);
-    else if(is_equal(element_id, "NMB31")) new_nmb31(new_element, command);
-    else if(is_equal(element_id, "NonlocalC3D8")) new_nonlocalc3d8(new_element, command);
-    else if(is_equal(element_id, "NonlocalCP4")) new_nonlocalcp4(new_element, command);
-    else if(is_equal(element_id, "PatchCube")) new_patchcube(new_element, command);
-    else if(is_equal(element_id, "PatchQuad")) new_patchquad(new_element, command);
-    else if(is_equal(element_id, "PCPE4DC")) new_pcpedc(new_element, command, 4);
-    else if(is_equal(element_id, "PCPE4UC")) new_pcpeuc(new_element, command, 4);
-    else if(is_equal(element_id, "PCPE8DC")) new_pcpedc(new_element, command, 8);
-    else if(is_equal(element_id, "PCPE8UC")) new_pcpeuc(new_element, command, 8);
-    else if(is_equal(element_id, "PS")) new_ps(new_element, command);
-    else if(is_equal(element_id, "QE2")) new_qe2(new_element, command);
-    else if(is_equal(element_id, "S4")) new_s4(new_element, command);
-    else if(is_equal(element_id, "SGCMQG")) new_gcmq<true>(new_element, command, 'G');
-    else if(is_equal(element_id, "SGCMQI")) new_gcmq<true>(new_element, command, 'I');
-    else if(is_equal(element_id, "SGCMQL")) new_gcmq<true>(new_element, command, 'L');
-    else if(is_equal(element_id, "SGCMS")) new_sgcms(new_element, command);
-    else if(is_equal(element_id, "SingleSection2D")) new_singlesection<SingleSection2D>(new_element, command);
-    else if(is_equal(element_id, "SingleSection3D")) new_singlesection<SingleSection3D>(new_element, command);
-    else if(is_equal(element_id, "SphericalParticle2D")) new_sphericalparticle<2u>(new_element, command);
-    else if(is_equal(element_id, "SphericalParticle3D")) new_sphericalparticle<3u>(new_element, command);
-    else if(is_equal(element_id, "Spring01")) new_spring01(new_element, command);
-    else if(is_equal(element_id, "Spring02")) new_spring02(new_element, command);
-    else if(is_equal(element_id, "T2D2")) new_t2d2(new_element, command);
-    else if(is_equal(element_id, "T2D2S")) new_t2d2s(new_element, command);
-    else if(is_equal(element_id, "T3D2")) new_t3d2(new_element, command);
-    else if(is_equal(element_id, "T3D2S")) new_t3d2s(new_element, command);
-    else if(is_equal(element_id, "Tie")) new_tie(new_element, command);
-    else if(is_equal(element_id, "TranslationConnector2D")) new_translationconnector(new_element, command, 2u);
-    else if(is_equal(element_id, "TranslationConnector3D")) new_translationconnector(new_element, command, 3u);
-    else external_module::object(new_element, domain, element_id, command);
-
-    if(nullptr == new_element || !domain->insert(std::move(new_element)))
-        suanpan_error("Fail to create new element via \"{}\".\n", command.str());
-
-    return 0;
-}
+} // namespace suanpan::parser

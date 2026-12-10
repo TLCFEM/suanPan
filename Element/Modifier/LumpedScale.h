@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef LUMPEDSCALE_H
-#define LUMPEDSCALE_H
+#pragma once
 
 #include <Element/Modifier/Modifier.h>
 
@@ -36,7 +35,5 @@ public:
 
     int update_status() override;
 };
-
-#endif
 
 //! @}

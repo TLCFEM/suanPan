@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef CONTACT3D_H
-#define CONTACT3D_H
+#pragma once
 
 #include <Element/Element.h>
 #include <array>
@@ -77,7 +76,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

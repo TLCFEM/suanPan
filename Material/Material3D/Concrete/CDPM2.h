@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef CDPM2_H
-#define CDPM2_H
+#pragma once
 
 #include <Material/Material3D/Material3D.h>
 
@@ -125,7 +124,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

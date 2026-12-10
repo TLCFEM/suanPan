@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NM2D2_H
-#define NM2D2_H
+#pragma once
 
 #include "LinearHardeningNM.h"
 #include "SurfaceNM2D.h"
@@ -54,7 +53,5 @@ public:
 
     unique_ptr<Section> unique_copy() override;
 };
-
-#endif
 
 //! @}

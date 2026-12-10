@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CIRCLE1D_H
-#define CIRCLE1D_H
+#pragma once
 
 #include <Section/Section1D/Section1D.h>
 
@@ -45,7 +44,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

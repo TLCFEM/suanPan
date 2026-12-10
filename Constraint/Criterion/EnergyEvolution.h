@@ -28,11 +28,10 @@
  * @{
  */
 
-#ifndef ENERGYEVOLUTION_H
-#define ENERGYEVOLUTION_H
+#pragma once
 
 #include <Constraint/Criterion/Criterion.h>
-#include <Toolbox/container.h>
+#include <Toolbox/graph.hpp>
 
 class Element;
 
@@ -75,7 +74,5 @@ public:
 
     int process(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

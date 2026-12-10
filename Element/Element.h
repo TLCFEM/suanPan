@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef ELEMENT_H
-#define ELEMENT_H
+#pragma once
 
 #include <Element/Distributed.h>
 #include <Element/ElementBase.h>
@@ -210,7 +209,7 @@ public:
 
     [[nodiscard]] Type type() const override;
 
-    void update_dof_encoding() override;
+    void update_dof_encoding(bool) override;
 
     [[nodiscard]] bool if_update_mass() const override;
     [[nodiscard]] bool if_update_viscous() const override;
@@ -313,7 +312,5 @@ public:
 
     [[nodiscard]] mat compute_shape_function(const mat&, unsigned) const override;
 };
-
-#endif
 
 //! @}

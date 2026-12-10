@@ -19,7 +19,6 @@
 
 #include <Converger/AbsIncreDisp.h>
 #include <Domain/Domain.h>
-#include <Domain/Factory.hpp>
 #include <Solver/Integrator/Integrator.h>
 #include <Solver/Ramm.h>
 
@@ -27,11 +26,6 @@ ArcLength::ArcLength(const unsigned T)
     : Step(T, 0.) {}
 
 int ArcLength::initialize() {
-#ifdef SUANPAN_DISTRIBUTED
-    suanpan_error("Arc-length analysis currently does not support distributed computation.\n");
-    return SUANPAN_FAIL;
-#endif
-
     const auto t_domain = database.lock();
 
     // converger
@@ -53,7 +47,21 @@ int ArcLength::initialize() {
 
     configure_storage_scheme();
 
-    factory->set_solver_type(sparse_mat ? SolverType::SUPERLU : SolverType::LAPACK);
+    // Ramm needs the sign of the determinant, use solvers that provide it
+#ifdef SUANPAN_DISTRIBUTED
+#ifdef SUANPAN_MUMPS
+    if(sparse_mat) factory->set_solver_type(SolverType::MUMPS);
+#else
+    if(sparse_mat) factory->set_solver_type(SolverType::PARDISO);
+#endif
+    // the distributed dense matrices are handled by ScaLAPACK, which reports the sign
+    else factory->set_solver_type(SolverType::LAPACK);
+#else
+    // both LAPACK and the banded SPIKE solvers report the determinant sign
+    if(sparse_mat) factory->set_solver_type(SolverType::SUPERLU);
+    else if(band_mat && (SolverType::SPIKE == system_solver || SolverType::CUDA == system_solver)) factory->set_solver_type(system_solver);
+    else factory->set_solver_type(SolverType::LAPACK);
+#endif
 
     factory->set_analysis_type(AnalysisType::STATICS);
 

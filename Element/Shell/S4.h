@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef S4_H
-#define S4_H
+#pragma once
 
 #include <Element/Shell/ShellBase.h>
 
@@ -87,7 +86,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

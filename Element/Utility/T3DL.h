@@ -26,14 +26,13 @@
  * @{
  */
 
-#ifndef T3DL_H
-#define T3DL_H
+#pragma once
 
 #include <Element/Utility/Orientation.h>
 
 class T3DL : public Orientation {
 protected:
-    static const span IS, JS;
+    static constexpr span IS{0, 2}, JS{3, 5};
 
     void update_transformation() override;
 
@@ -49,7 +48,5 @@ public:
     [[nodiscard]] mat to_global_mass_mat(const mat&) const override;
     [[nodiscard]] mat to_global_stiffness_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

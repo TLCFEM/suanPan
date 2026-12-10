@@ -1,10 +1,27 @@
 # Changelog
 
-## known issues
+## version 4.4
 
-1. Arc-length analysis is limited on both SMP and DMP, mainly due to the lack of determinant computation.
+1. (**breaking**) pass the object tag as an additional argument to C++ external module creation functions and update module signatures accordingly
+2. add `ModalRecorder` for modal properties and `ModalForceRecorder` for nodal and elemental modal elastic forces [#395](https://github.com/TLCFEM/suanPan/pull/395) [#396](https://github.com/TLCFEM/suanPan/pull/396)
+3. merge distributed `HDF5` recorder outputs into a single file and remove per-rank files after successful combination [#397](https://github.com/TLCFEM/suanPan/pull/397)
+4. improve convergence and robustness of `DafaliasManzari` and `SimpleSand` models with backtracking line search, tension handling and pressure regularization [#400](https://github.com/TLCFEM/suanPan/pull/400) [#401](https://github.com/TLCFEM/suanPan/pull/401) [#402](https://github.com/TLCFEM/suanPan/pull/402) [#403](https://github.com/TLCFEM/suanPan/pull/403) [#404](https://github.com/TLCFEM/suanPan/pull/404)
+5. fix non-deviatoric plastic correction in `YLD0418P` return mapping [#399](https://github.com/TLCFEM/suanPan/pull/399)
+6. fix the body force matrix formulation in `SGCMQ` and improve the stability of `DuncanSelig` local iteration, regularizing moduli beyond failure [#412](https://github.com/TLCFEM/suanPan/pull/412)
+7. stabilize return mapping by limiting the hardening increment in `CDPM2`, guarding the plastic multiplier in `NonlinearCamClay`, and fixing the rank-deficient tension-cap tangent
+8. implement a GPU-based `SPIKE` solver, add determinant computation and sign support for `SPIKE` matrices, and make auto-tuning thread-safe and deterministic [#416](https://github.com/TLCFEM/suanPan/pull/416) [#417](https://github.com/TLCFEM/suanPan/pull/417)
+9. add `FEAST` and `PFEAST` eigensolver interfaces with wrappers, plus wrappers for `ARPACK`, `FEAST` and `PARPACK` eigenvalue solvers [#414](https://github.com/TLCFEM/suanPan/pull/414)
+10. enhance the oneMKL `FGMRES` wrapper [#415](https://github.com/TLCFEM/suanPan/pull/415)
+11. add adjusted steel section registries `US2DA`, `US3DA`, `US2DAC`, `US3DAC`, `EU2DA`, `EU3DA`, `NZ2DA` and `NZ3DA`, with dimensions optimized against tabulated `AISC`, `EN 10365` and NZ properties, as well as `UB`, `UC` and `UBP` section registries
+12. update `Armadillo` to version `15.8.0`, `VTK` to `9.7.2` and `magic_enum` to `0.10.0`, add the `GSPIKE` dependency, and update the `CUDA` base image
+13. fix `FullMatCUDA` precision and `MAGMA` band matrix handling [#423](https://github.com/TLCFEM/suanPan/pull/423)
+14. add `AOCL` support on Linux [#424](https://github.com/TLCFEM/suanPan/pull/424)
+15. add determinant sign support to distributed `MetaMat` classes and enable arc-length analysis for distributed builds
+16. improve the default `LIS` solver configuration to use `FGMRES` with `ILUT` preconditioning
+17. add 64-bit indexing support for `FEAST` and MPI builds, and fix distributed recording to process only local elements and reduce global quantities across ranks [#440](https://github.com/TLCFEM/suanPan/pull/440)
+18. fix `NZStrongMotion` to handle unloaded data gracefully
 
-## version 4.2.1
+## version 4.3
 
 1. fix the tangent stiffness matrix formulation in GCMQ element [#389](https://github.com/TLCFEM/suanPan/pull/389)
 2. bump up various dependencies

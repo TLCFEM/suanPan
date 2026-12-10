@@ -28,7 +28,7 @@ NonlocalIsotropicElastic3D::NonlocalIsotropicElastic3D(const unsigned T, const d
     , energy_type(ET) {}
 
 int NonlocalIsotropicElastic3D::initialize(const shared_ptr<DomainBase>&) {
-    initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio, nonlocal_size());
+    initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio, nonlocal_size());
     const auto [s, ds] = compute_scale(0.);
     initial_stiffness(DD, DD).fill(-s * s);
     trial_stiffness = current_stiffness = initial_stiffness;
@@ -56,8 +56,8 @@ int NonlocalIsotropicElastic3D::update_trial_status(const vec& t_strain) {
 
         vec principal_stress;    // 3
         mat principal_direction; // 3x3
-        if(!eig_sym(principal_stress, principal_direction, tensor::stress::to_tensor(target_stress), "std")) return SUANPAN_FAIL;
-        const auto [tension_projector, tension_derivative] = transform::stress::eigen_to_tensile_derivative(principal_stress, principal_direction);
+        if(!eig_sym(principal_stress, principal_direction, suanpan::tensor::stress::to_tensor(target_stress), "std")) return SUANPAN_FAIL;
+        const auto [tension_projector, tension_derivative] = suanpan::transform::stress::eigen_to_tensile_derivative(principal_stress, principal_direction);
 
         target_stress = tension_projector * target_stress;
         target_der = solve(initial_stiffness(UD, UD), target_stress).t() * tension_derivative;

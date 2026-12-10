@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SGCMS_H
-#define SGCMS_H
+#pragma once
 
 #include <Element/Shell/ShellBase.h>
 
@@ -92,7 +91,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

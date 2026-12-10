@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef SINE_H
-#define SINE_H
+#pragma once
 
 #include <Load/Amplitude/Amplitude.h>
 
@@ -45,7 +44,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

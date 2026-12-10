@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CELL3DOS_H
-#define CELL3DOS_H
+#pragma once
 
 #include <Section/SectionOS/SectionOS3D.h>
 
@@ -52,7 +51,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

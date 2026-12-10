@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef LINEUDL_H
-#define LINEUDL_H
+#pragma once
 
 #include "Load.h"
 
@@ -79,7 +78,5 @@ public:
         unsigned                  // amplitude tag
     );
 };
-
-#endif
 
 //! @}

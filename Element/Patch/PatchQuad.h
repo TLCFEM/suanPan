@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef PATCHQUAD_H
-#define PATCHQUAD_H
+#pragma once
 
 #include <Element/Patch/Patch.h>
 
@@ -74,7 +73,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

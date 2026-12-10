@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef TABULAR_H
-#define TABULAR_H
+#pragma once
 
 #include <Load/Amplitude/Amplitude.h>
 
@@ -49,7 +48,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SECTION_H
-#define SECTION_H
+#pragma once
 
 #include <Domain/Tag.h>
 
@@ -143,7 +142,5 @@ public:
 namespace suanpan {
     unique_ptr<Section> unique_copy(const shared_ptr<Section>&);
 } // namespace suanpan
-
-#endif
 
 //! @}

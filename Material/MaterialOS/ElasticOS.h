@@ -31,8 +31,7 @@
  * @{
  */
 
-#ifndef ELASTICOS_H
-#define ELASTICOS_H
+#pragma once
 
 #include <Material/MaterialOS/MaterialOS.h>
 
@@ -64,7 +63,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

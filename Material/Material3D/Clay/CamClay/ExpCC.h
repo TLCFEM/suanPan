@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef EXPCC_H
-#define EXPCC_H
+#pragma once
 
 #include "NonlinearCamClay.h"
 
@@ -61,7 +60,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

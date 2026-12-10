@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef NONLOCALCP4_H
-#define NONLOCALCP4_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -79,7 +78,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

@@ -21,16 +21,20 @@
 
 #include <Domain/ExternalModule.h>
 #include <Load/Load>
+#include <Toolbox/TokenRegistry.h>
 #include <Toolbox/resampling.h>
 
+using suanpan::get_input;
+using suanpan::get_optional_input;
+using suanpan::get_remaining;
+using suanpan::resampling::upsampling;
+
 namespace {
-    void new_acceleration(unique_ptr<Load>& return_obj, std::istringstream& command) {
-        unsigned load_id;
-        if(!get_input(command, load_id)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
+    //
+    // loads
+    //
 
+    void new_acceleration(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned amplitude_id;
         if(!get_input(command, amplitude_id)) {
             suanpan_error("A valid amplitude tag is required.\n");
@@ -55,16 +59,10 @@ namespace {
             return;
         }
 
-        return_obj = std::make_unique<NodalAcceleration>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        return_obj = std::make_unique<NodalAcceleration>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
     }
 
-    void new_bodyforce(unique_ptr<Load>& return_obj, std::istringstream& command, const bool flag) {
-        unsigned load_id;
-        if(!get_input(command, load_id)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool flag> void new_bodyforce(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned amplitude_id;
         if(!get_input(command, amplitude_id)) {
             suanpan_error("A valid amplitude tag is required.\n");
@@ -89,17 +87,11 @@ namespace {
             return;
         }
 
-        if(flag) return_obj = std::make_unique<GroupBodyForce>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
-        else return_obj = std::make_unique<BodyForce>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        if constexpr(flag) return_obj = std::make_unique<GroupBodyForce>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        else return_obj = std::make_unique<BodyForce>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
     }
 
-    void new_cload(unique_ptr<Load>& return_obj, std::istringstream& command, const bool flag) {
-        unsigned load_id;
-        if(!get_input(command, load_id)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool flag> void new_cload(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned amplitude_id;
         if(!get_input(command, amplitude_id)) {
             suanpan_error("A valid amplitude tag is required.\n");
@@ -124,17 +116,11 @@ namespace {
             return;
         }
 
-        if(flag) return_obj = std::make_unique<GroupNodalForce>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
-        else return_obj = std::make_unique<NodalForce>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        if constexpr(flag) return_obj = std::make_unique<GroupNodalForce>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        else return_obj = std::make_unique<NodalForce>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
     }
 
-    void new_refload(unique_ptr<Load>& return_obj, std::istringstream& command, const bool flag) {
-        unsigned load_id;
-        if(!get_input(command, load_id)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool flag> void new_refload(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned tag) {
         if(unsigned amplitude_id; !get_input(command, amplitude_id)) {
             suanpan_error("A valid amplitude tag is required.\n");
             return;
@@ -158,17 +144,11 @@ namespace {
             return;
         }
 
-        if(flag) return_obj = std::make_unique<GroupReferenceForce>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool));
-        else return_obj = std::make_unique<ReferenceForce>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool));
+        if constexpr(flag) return_obj = std::make_unique<GroupReferenceForce>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool));
+        else return_obj = std::make_unique<ReferenceForce>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool));
     }
 
-    void new_lineudl(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned dimension) {
-        unsigned load_id;
-        if(!get_input(command, load_id)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned dimension> void new_lineudl(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned amplitude_id;
         if(!get_input(command, amplitude_id)) {
             suanpan_error("A valid amplitude tag is required.\n");
@@ -193,17 +173,11 @@ namespace {
             return;
         }
 
-        if(2 == dimension) return_obj = std::make_unique<LineUDL2D>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
-        else return_obj = std::make_unique<LineUDL3D>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        if constexpr(2u == dimension) return_obj = std::make_unique<LineUDL2D>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        else return_obj = std::make_unique<LineUDL3D>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
     }
 
-    void new_displacement(unique_ptr<Load>& return_obj, std::istringstream& command, const bool flag) {
-        unsigned load_id;
-        if(!get_input(command, load_id)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<bool flag> void new_displacement(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned amplitude_id;
         if(!get_input(command, amplitude_id)) {
             suanpan_error("A valid amplitude tag is required.\n");
@@ -228,17 +202,11 @@ namespace {
             return;
         }
 
-        if(flag) return_obj = std::make_unique<GroupNodalDisplacement>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
-        else return_obj = std::make_unique<NodalDisplacement>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        if constexpr(flag) return_obj = std::make_unique<GroupNodalDisplacement>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        else return_obj = std::make_unique<NodalDisplacement>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
     }
 
-    void new_supportmotion(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned flag) {
-        unsigned load_id;
-        if(!get_input(command, load_id)) {
-            suanpan_error("A valid tag is required.\n");
-            return;
-        }
-
+    template<unsigned flag> void new_supportmotion(unique_ptr<Load>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned amplitude_id;
         if(!get_input(command, amplitude_id)) {
             suanpan_error("A valid amplitude tag is required.\n");
@@ -263,152 +231,210 @@ namespace {
             return;
         }
 
-        if(0 == flag) return_obj = std::make_unique<SupportDisplacement>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
-        else if(1 == flag) return_obj = std::make_unique<SupportVelocity>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
-        else return_obj = std::make_unique<SupportAcceleration>(load_id, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
-    }
-} // namespace
-
-int create_new_amplitude(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string amplitude_type;
-    if(!get_input(command, amplitude_type)) {
-        suanpan_error("A valid amplitude type is required.\n");
-        return SUANPAN_SUCCESS;
+        if constexpr(0u == flag) return_obj = std::make_unique<SupportDisplacement>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        else if constexpr(1u == flag) return_obj = std::make_unique<SupportVelocity>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
+        else return_obj = std::make_unique<SupportAcceleration>(tag, magnitude, get_remaining<uword>(command), std::move(dof_pool), amplitude_id);
     }
 
-    unsigned tag;
-    if(!get_input(command, tag)) {
-        suanpan_error("A valid amplitude type is required.\n");
-        return SUANPAN_SUCCESS;
+    //
+    // amplitudes
+    //
+
+    template<typename T> void new_tag_amplitude(unique_ptr<Amplitude>& return_obj, std::istringstream&, const unsigned tag) {
+        return_obj = std::make_unique<T>(tag);
     }
 
-    if(is_equal(amplitude_type, "Constant")) domain->insert(std::make_shared<Constant>(tag));
-    else if(is_equal(amplitude_type, "Ramp")) domain->insert(std::make_shared<Ramp>(tag));
-    else if(is_equal(amplitude_type, "Tabular")) {
+    void new_tabular_amplitude(unique_ptr<Amplitude>& return_obj, std::istringstream& command, const unsigned tag) {
         std::string file_name;
         if(!get_input(command, file_name)) {
             suanpan_error("A valid file is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
 
-        if(command.eof()) domain->insert(std::make_shared<Tabular>(tag, std::move(file_name)));
-        else {
-            uword up_rate;
-            if(!get_input(command, up_rate)) {
-                suanpan_error("A valid upsampling ratio is required.\n");
-                return SUANPAN_SUCCESS;
-            }
-
-            std::string window_type = "Hamming";
-            if(!get_optional_input(command, window_type)) {
-                suanpan_error("A valid window type is required.\n");
-                return SUANPAN_SUCCESS;
-            }
-
-            uword window_size = 8u;
-            if(!get_optional_input(command, window_size)) {
-                suanpan_error("A valid window size is required.\n");
-                return SUANPAN_SUCCESS;
-            }
-
-            const auto result = upsampling(window_type, file_name, up_rate, window_size);
-
-            if(result.empty()) {
-                suanpan_error("Fail to perform upsampling.\n");
-                return SUANPAN_SUCCESS;
-            }
-
-            domain->insert(std::make_shared<Tabular>(tag, result.col(0), result.col(1)));
+        if(command.eof()) {
+            return_obj = std::make_unique<Tabular>(tag, std::move(file_name));
+            return;
         }
+
+        uword up_rate;
+        if(!get_input(command, up_rate)) {
+            suanpan_error("A valid upsampling ratio is required.\n");
+            return;
+        }
+
+        std::string window_type = "Hamming";
+        if(!get_optional_input(command, window_type)) {
+            suanpan_error("A valid window type is required.\n");
+            return;
+        }
+
+        uword window_size = 8u;
+        if(!get_optional_input(command, window_size)) {
+            suanpan_error("A valid window size is required.\n");
+            return;
+        }
+
+        const auto result = upsampling(window_type, file_name, up_rate, window_size);
+
+        if(result.empty()) {
+            suanpan_error("Fail to perform upsampling.\n");
+            return;
+        }
+
+        return_obj = std::make_unique<Tabular>(tag, result.col(0), result.col(1));
     }
-    else if(is_equal(amplitude_type, "TabularSpline")) {
+
+    void new_tabular_spline_amplitude(unique_ptr<Amplitude>& return_obj, std::istringstream& command, const unsigned tag) {
         std::string file_name;
         if(!get_input(command, file_name)) {
             suanpan_error("A valid file is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
-        domain->insert(std::make_shared<TabularSpline>(tag, std::move(file_name)));
+
+        return_obj = std::make_unique<TabularSpline>(tag, std::move(file_name));
     }
-    else if(is_equal(amplitude_type, "Decay")) {
+
+    void new_decay_amplitude(unique_ptr<Amplitude>& return_obj, std::istringstream& command, const unsigned tag) {
         double A, TD;
         if(!get_input(command, A, TD)) {
             suanpan_error("A valid value is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
-        domain->insert(std::make_shared<Decay>(tag, A, TD));
+
+        return_obj = std::make_unique<Decay>(tag, A, TD);
     }
-    else if(is_equal(amplitude_type, "Linear")) {
+
+    void new_linear_amplitude(unique_ptr<Amplitude>& return_obj, std::istringstream& command, const unsigned tag) {
         double A;
         if(!get_input(command, A)) {
             suanpan_error("A valid value is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
-        domain->insert(std::make_shared<Linear>(tag, A));
+
+        return_obj = std::make_unique<Linear>(tag, A);
     }
-    else if(is_equal(amplitude_type, "Combine")) {
-        domain->insert(std::make_shared<Combine>(tag, get_remaining<uword>(command)));
+
+    void new_combine_amplitude(unique_ptr<Amplitude>& return_obj, std::istringstream& command, const unsigned tag) {
+        return_obj = std::make_unique<Combine>(tag, get_remaining<uword>(command));
     }
-    else if(is_equal(amplitude_type, "Custom")) {
+
+    void new_custom_amplitude(unique_ptr<Amplitude>& return_obj, std::istringstream& command, const unsigned tag) {
         unsigned expression;
         if(!get_input(command, expression)) {
             suanpan_error("A valid expression tag is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
-        domain->insert(std::make_shared<CustomAmplitude>(tag, expression));
+
+        return_obj = std::make_unique<CustomAmplitude>(tag, expression);
     }
-    else if(is_equal_any(amplitude_type, "Modulated", "Sine", "Cosine")) {
+
+    template<typename T> void new_trigonometric_amplitude(unique_ptr<Amplitude>& return_obj, std::istringstream& command, const unsigned tag) {
         double W;
         if(!get_input(command, W)) {
             suanpan_error("A valid value is required.\n");
-            return SUANPAN_SUCCESS;
+            return;
         }
 
-        if(is_equal(amplitude_type, "Modulated")) domain->insert(std::make_shared<Modulated>(tag, W, get_remaining<double>(command)));
-        else if(is_equal(amplitude_type, "Sine")) domain->insert(std::make_shared<Sine>(tag, W, get_remaining<double>(command)));
-        else if(is_equal(amplitude_type, "Cosine")) domain->insert(std::make_shared<Cosine>(tag, W, get_remaining<double>(command)));
+        return_obj = std::make_unique<T>(tag, W, get_remaining<double>(command));
     }
-    else if(is_equal(amplitude_type, "NZStrongMotion")) {
+
+    void new_nz_strong_motion(unique_ptr<Amplitude>& return_obj, std::istringstream& command, const unsigned tag) {
         std::string name;
         if(!get_input(command, name)) {
             suanpan_error("A valid name is required.\n");
+            return;
+        }
+
+        return_obj = std::make_unique<NZStrongMotion>(tag, name.c_str());
+    }
+} // namespace
+
+namespace suanpan::parser {
+    int create_new_load(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string load_id;
+        if(!get_input(command, load_id)) {
+            suanpan_error("A valid load type is required.\n");
             return SUANPAN_SUCCESS;
         }
 
-        domain->insert(std::make_shared<NZStrongMotion>(tag, name.c_str()));
-    }
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    return SUANPAN_SUCCESS;
-}
+        unique_ptr<Load> new_load = nullptr;
 
-int create_new_load(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
-    std::string load_id;
-    if(!get_input(command, load_id)) {
-        suanpan_error("A valid load type is required.\n");
+        static const TokenRegistry<void (*)(unique_ptr<Load>&, std::istringstream&, unsigned)> registry{
+            {"Acceleration", new_acceleration},
+            {"BodyForce", new_bodyforce<false>},
+            {"Cload", new_cload<false>},
+            {"Disp", new_displacement<false>},
+            {"Displacement", new_displacement<false>},
+            {"DispLoad", new_displacement<false>},
+            {"GroupBodyForce", new_bodyforce<true>},
+            {"GroupCload", new_cload<true>},
+            {"GroupDisp", new_displacement<true>},
+            {"GroupDisplacement", new_displacement<true>},
+            {"GroupDispLoad", new_displacement<true>},
+            {"LineUDL2D", new_lineudl<2>},
+            {"LineUDL3D", new_lineudl<3>},
+            {"ReferenceLoad", new_refload<false>},
+            {"RefLoad", new_refload<false>},
+            {"RefForce", new_refload<false>},
+            {"GroupReferenceLoad", new_refload<true>},
+            {"GroupRefLoad", new_refload<true>},
+            {"GroupRefForce", new_refload<true>},
+            {"SupportAcceleration", new_supportmotion<2>},
+            {"SupportDisplacement", new_supportmotion<0>},
+            {"SupportVelocity", new_supportmotion<1>},
+        };
+
+        if(const auto factory = registry.fetch(load_id); nullptr != factory) factory(new_load, command, tag);
+        else suanpan::external::object(new_load, domain, load_id, command, tag);
+
+        if(new_load != nullptr) new_load->set_start_step(domain->get_current_step_tag());
+
+        if(new_load == nullptr || !domain->insert(std::move(new_load)))
+            suanpan_error("Fail to create new load via \"{}\".\n", command.str());
+
         return SUANPAN_SUCCESS;
     }
 
-    unique_ptr<Load> new_load = nullptr;
+    int create_new_amplitude(const shared_ptr<DomainBase>& domain, std::istringstream& command) {
+        std::string amplitude_type;
+        if(!get_input(command, amplitude_type)) {
+            suanpan_error("A valid amplitude type is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    if(is_equal(load_id, "Acceleration")) new_acceleration(new_load, command);
-    else if(is_equal(load_id, "BodyForce")) new_bodyforce(new_load, command, false);
-    else if(is_equal(load_id, "Cload")) new_cload(new_load, command, false);
-    else if(is_equal_any(load_id, "Disp", "Displacement", "DispLoad")) new_displacement(new_load, command, false);
-    else if(is_equal(load_id, "GroupBodyForce")) new_bodyforce(new_load, command, true);
-    else if(is_equal(load_id, "GroupCload")) new_cload(new_load, command, true);
-    else if(is_equal_any(load_id, "GroupDisp", "GroupDisplacement", "GroupDispLoad")) new_displacement(new_load, command, true);
-    else if(is_equal(load_id, "LineUDL2D")) new_lineudl(new_load, command, 2);
-    else if(is_equal(load_id, "LineUDL3D")) new_lineudl(new_load, command, 3);
-    else if(is_equal_any(load_id, "ReferenceLoad", "RefLoad", "RefForce")) new_refload(new_load, command, false);
-    else if(is_equal_any(load_id, "GroupReferenceLoad", "GroupRefLoad", "GroupRefForce")) new_refload(new_load, command, true);
-    else if(is_equal(load_id, "SupportAcceleration")) new_supportmotion(new_load, command, 2);
-    else if(is_equal(load_id, "SupportDisplacement")) new_supportmotion(new_load, command, 0);
-    else if(is_equal(load_id, "SupportVelocity")) new_supportmotion(new_load, command, 1);
-    else external_module::object(new_load, domain, load_id, command);
+        unsigned tag;
+        if(!get_input(command, tag)) {
+            suanpan_error("A valid tag is required.\n");
+            return SUANPAN_SUCCESS;
+        }
 
-    if(new_load != nullptr) new_load->set_start_step(domain->get_current_step_tag());
+        unique_ptr<Amplitude> new_amplitude = nullptr;
 
-    if(new_load == nullptr || !domain->insert(std::move(new_load)))
-        suanpan_error("Fail to create new load via \"{}\".\n", command.str());
+        static const TokenRegistry<void (*)(unique_ptr<Amplitude>&, std::istringstream&, unsigned)> registry{
+            {"Constant", new_tag_amplitude<Constant>},
+            {"Ramp", new_tag_amplitude<Ramp>},
+            {"Tabular", new_tabular_amplitude},
+            {"TabularSpline", new_tabular_spline_amplitude},
+            {"Decay", new_decay_amplitude},
+            {"Linear", new_linear_amplitude},
+            {"Combine", new_combine_amplitude},
+            {"Custom", new_custom_amplitude},
+            {"Modulated", new_trigonometric_amplitude<Modulated>},
+            {"Sine", new_trigonometric_amplitude<Sine>},
+            {"Cosine", new_trigonometric_amplitude<Cosine>},
+            {"NZStrongMotion", new_nz_strong_motion},
+        };
 
-    return SUANPAN_SUCCESS;
-}
+        if(const auto factory = registry.fetch(amplitude_type); nullptr != factory) factory(new_amplitude, command, tag);
+
+        if(nullptr == new_amplitude || !domain->insert(std::move(new_amplitude))) suanpan_error("Fail to create new amplitude via \"{}\".\n", command.str());
+
+        return SUANPAN_SUCCESS;
+    }
+} // namespace suanpan::parser

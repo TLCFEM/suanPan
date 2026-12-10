@@ -25,11 +25,9 @@
  * @{
  */
 
-#ifndef ELEMENTBASE_H
-#define ELEMENTBASE_H
+#pragma once
 
 #include <Domain/Node.h>
-#include <Domain/Tag.h>
 #include <Element/MappingDOF.h>
 #include <Element/Visualisation/vtkBase.h>
 #include <Recorder/OutputType.h>
@@ -84,7 +82,7 @@ public:
 
     [[nodiscard]] virtual Type type() const = 0;
 
-    virtual void update_dof_encoding() = 0;
+    virtual void update_dof_encoding(bool) = 0;
 
     [[nodiscard]] virtual bool if_update_mass() const = 0;
     [[nodiscard]] virtual bool if_update_viscous() const = 0;
@@ -189,7 +187,5 @@ public:
 
     [[nodiscard]] virtual mat compute_shape_function(const mat&, unsigned) const = 0;
 };
-
-#endif
 
 //! @}

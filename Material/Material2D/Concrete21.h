@@ -32,8 +32,7 @@
  * @{
  */
 
-#ifndef CONCRETE21_H
-#define CONCRETE21_H
+#pragma once
 
 #include <Material/Material1D/Concrete/ConcreteTsai.h>
 #include <Material/Material2D/Material2D.h>
@@ -72,7 +71,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

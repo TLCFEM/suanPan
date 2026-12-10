@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef AMPLITUDERECORDER_H
-#define AMPLITUDERECORDER_H
+#pragma once
 
 #include <Recorder/Recorder.h>
 
@@ -41,7 +40,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

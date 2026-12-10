@@ -25,16 +25,15 @@
  * @{
  */
 
-#ifndef SECTIONTESTER_H
-#define SECTIONTESTER_H
+#pragma once
 
 #include <memory>
 
 class DomainBase;
 
-int test_section(const std::shared_ptr<DomainBase>&, std::istringstream&, unsigned);
-int test_section_by_deformation_history(const std::shared_ptr<DomainBase>&, std::istringstream&);
-
-#endif
+namespace suanpan::tester {
+    int test_section(const std::shared_ptr<DomainBase>&, std::istringstream&, unsigned);
+    int test_section_by_deformation_history(const std::shared_ptr<DomainBase>&, std::istringstream&);
+} // namespace suanpan::tester
 
 //! @}

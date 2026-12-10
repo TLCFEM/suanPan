@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef BILINEARPO_H
-#define BILINEARPO_H
+#pragma once
 
 #include "PeakOriented.h"
 
@@ -65,7 +64,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

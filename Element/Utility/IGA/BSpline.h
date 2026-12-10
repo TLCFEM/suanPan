@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef BSPLINE_H
-#define BSPLINE_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -99,7 +98,5 @@ class BSplineCurve4D final : public BSpline {
 public:
     explicit BSplineCurve4D(vec, field<vec>&& = {});
 };
-
-#endif
 
 //! @}

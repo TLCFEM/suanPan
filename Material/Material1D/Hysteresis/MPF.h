@@ -30,8 +30,7 @@
  * @{
  */
 
-#ifndef MPF_H
-#define MPF_H
+#pragma once
 
 #include <Material/Material1D/Material1D.h>
 
@@ -72,7 +71,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

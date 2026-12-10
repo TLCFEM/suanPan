@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef DKTS3_H
-#define DKTS3_H
+#pragma once
 
 #include <Element/Shell/ShellBase.h>
 
@@ -90,7 +89,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

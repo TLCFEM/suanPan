@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef StressWrapper_H
-#define StressWrapper_H
+#pragma once
 
 #include <Material/Material.h>
 #include <Toolbox/ResourceHolder.h>
@@ -72,7 +71,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-#endif
 
 //! @}

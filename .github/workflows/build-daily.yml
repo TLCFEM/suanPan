@@ -1,0 +1,210 @@
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+env:
+  ARTIFACT: ''
+  SP_TIME: ''
+jobs:
+  build-linux-daily:
+    if: needs.check-latest-commit.outputs.cache-hit != 'true'
+    needs: check-latest-commit
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Restore ccache
+        uses: hendrikmuhs/ccache-action@v1
+        with:
+          install: binary
+          key: ${{ github.job }}-${{ runner.arch }}
+          max-size: 1G
+      - name: Configure and build
+        run: |
+          sudo apt-get install patchelf lcov
+          echo "SP_TIME=$(date +%y%m%d)" >> "$GITHUB_ENV"
+          cmake -S . -B build \
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_INSTALL_PREFIX=build/dist \
+          -DSP_ENABLE_ASAN=ON \
+          -DSP_ENABLE_CODECOV=OFF \
+          -DSP_ENABLE_AVX2=OFF
+          cmake --build build --target install --config RelWithDebInfo -j "$(nproc)"
+          ./Script/linux-patcher.sh ./build/dist/bin/suanPan
+      - name: Sign artifacts with Sigstore
+        uses: sigstore/gh-action-sigstore-python@v3.5.0
+        with:
+          inputs: build/dist/bin/*
+      - name: Package artifacts
+        run: |
+          file_name="suanPan-linux-relwithdebinfo-openblas-${SP_TIME}.tar.gz"
+          echo "ARTIFACT=$file_name" >> "$GITHUB_ENV"
+          tar czf "$file_name" -C build/dist .
+          export LD_LIBRARY_PATH=/home/runner/work/suanPan/suanPan/build/dist/lib
+          ./build/dist/bin/suanPan -v
+      - env:
+          STATIC_HOST: ${{ secrets.STATIC_HOST }}
+          STATIC_KEY: ${{ secrets.STATIC_KEY }}
+        name: Upload artifacts over SSH
+        run: |
+          umask 077
+          trap 'rm -f key.pem' EXIT
+          printf '%s\n' "$STATIC_KEY" > key.pem
+          scp -i key.pem -o StrictHostKeyChecking=no "$ARTIFACT" "$STATIC_HOST:~/Documents/fleet/hub/suanpan/linux/"
+    timeout-minutes: 120
+  build-macos-daily:
+    if: needs.check-latest-commit.outputs.cache-hit != 'true'
+    needs: check-latest-commit
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Restore ccache
+        uses: hendrikmuhs/ccache-action@v1
+        with:
+          install: binary
+          key: ${{ github.job }}-${{ matrix.os }}
+          max-size: 1G
+      - name: Configure and build
+        run: |
+          echo "SP_TIME=$(date +%y%m%d)" >> "$GITHUB_ENV"
+          brew install glfw glew libomp
+          ./Script/mac-dependency.sh ${{ matrix.os }}
+          export CC=gcc-15 && export CXX=g++-15 && export FC=gfortran-15
+          cmake -S . -B build \
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_PREFIX_PATH="$(brew --prefix gcc@15)" \
+          -DSP_ENABLE_AVX2=OFF \
+          -DCMAKE_INSTALL_PREFIX=build/dist
+          cmake --build build --target install --config RelWithDebInfo -j 3
+          ./Script/mac-patcher.sh build/dist
+      - name: Sign artifacts with Sigstore
+        uses: sigstore/gh-action-sigstore-python@v3.5.0
+        with:
+          inputs: build/dist/bin/*
+      - name: Package artifacts
+        run: |
+          file_name="suanPan-${{ matrix.os }}"
+          file_name="${file_name//xlarge/arm64}"
+          file_name="${file_name//large/amd64}"
+          file_name+="-relwithdebinfo-gcc-${SP_TIME}.tar.gz"
+          echo "ARTIFACT=$file_name" >> "$GITHUB_ENV"
+          tar czf "$file_name" -C build/dist .
+          ./build/dist/bin/suanPan -v
+      - env:
+          STATIC_HOST: ${{ secrets.STATIC_HOST }}
+          STATIC_KEY: ${{ secrets.STATIC_KEY }}
+        name: Upload artifacts over SSH
+        run: |
+          umask 077
+          trap 'rm -f key.pem' EXIT
+          printf '%s\n' "$STATIC_KEY" > key.pem
+          scp -i key.pem -o StrictHostKeyChecking=no "$ARTIFACT" "$STATIC_HOST:~/Documents/fleet/hub/suanpan/macos/"
+    strategy:
+      matrix:
+        os:
+          - macos-15-large
+          - macos-15-xlarge
+    timeout-minutes: 100
+  build-windows-gcc-daily:
+    if: needs.check-latest-commit.outputs.cache-hit != 'true'
+    needs: check-latest-commit
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: windows-2025
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Provide unzip
+        uses: ./.github/actions/provide-unzip
+      - name: Restore ccache
+        uses: hendrikmuhs/ccache-action@v1
+        with:
+          install: binary
+          key: ${{ github.job }}
+          max-size: 1G
+      - name: Install GCC
+        run: |
+          C:/msys64/usr/bin/wget.exe -q https://github.com/brechtsanders/winlibs_mingw/releases/download/15.3.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z
+          if ((Get-FileHash winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z -Algorithm SHA256).Hash -ne '7BD06101E7A472B41506B13F79B2C56E3369DA13A72165CBE8FD8A18B6E9D116') { throw 'WinLibs checksum mismatch' }
+          7z x winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z
+      - name: Configure and build
+        run: |
+          "SP_TIME=$(Get-Date -Format 'yyMMdd')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          cmake -G "MinGW Makefiles" -S . -B build `
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+          -DCMAKE_C_COMPILER=D:/a/suanPan/suanPan/mingw64/bin/gcc.exe `
+          -DCMAKE_CXX_COMPILER=D:/a/suanPan/suanPan/mingw64/bin/g++.exe `
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache `
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache `
+          -DCMAKE_Fortran_COMPILER=D:/a/suanPan/suanPan/mingw64/bin/gfortran.exe `
+          -DCMAKE_INSTALL_PREFIX=build/dist `
+          -DSP_ENABLE_AVX2=OFF
+          cmake --build build --target install --config RelWithDebInfo -j 4
+      - name: Set artifact name
+        run: |
+          echo "ARTIFACT=suanPan-win-gcc-relwithdebinfo-openblas-${{ env.SP_TIME }}.zip" >> "$GITHUB_ENV"
+          ./Script/win-patcher.sh build/dist/bin/suanPan.exe
+        shell: bash
+      - name: Sign artifacts with Sigstore
+        uses: sigstore/gh-action-sigstore-python@v3.5.0
+        with:
+          inputs: build/dist/bin/*.exe
+      - name: Run smoke test
+        run: |
+          cd build/dist/bin
+          7z a -tzip "../../../${{ env.ARTIFACT }}" ./*
+          ./suanPan.exe -v
+      - env:
+          STATIC_HOST: ${{ secrets.STATIC_HOST }}
+          STATIC_KEY: ${{ secrets.STATIC_KEY }}
+        name: Upload artifacts over SSH
+        run: |
+          umask 077
+          trap 'rm -f key.pem' EXIT
+          printf '%s\n' "$STATIC_KEY" > key.pem
+          scp -i key.pem -o StrictHostKeyChecking=no "${{ env.ARTIFACT }}" "$STATIC_HOST:~/Documents/fleet/hub/suanpan/windows/"
+        shell: bash
+    timeout-minutes: 100
+  check-latest-commit:
+    if: github.repository == 'TLCFEM/suanPan'
+    outputs:
+      cache-hit: ${{ steps.cache.outputs.cache-hit }}
+    runs-on: ubuntu-slim
+    steps:
+      - id: commit
+        name: Resolve latest commit
+        run: |
+          head=$(git ls-remote https://github.com/TLCFEM/suanPan.git HEAD | awk '{print $1}')
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$head" > .commit
+      - id: cache
+        name: Cache latest commit
+        uses: actions/cache@v6
+        with:
+          key: commit-${{ steps.commit.outputs.head }}
+          path: .commit
+    timeout-minutes: 10
+name: 'Build: Daily'
+'on':
+  schedule:
+    - cron: 0 5 * * *
+  workflow_dispatch: null
+permissions:
+  contents: read

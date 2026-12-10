@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef CUSTOMAMPLITUDE_H
-#define CUSTOMAMPLITUDE_H
+#pragma once
 
 #include <Load/Amplitude/Amplitude.h>
 #include <Toolbox/Expression.h>
@@ -49,7 +48,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

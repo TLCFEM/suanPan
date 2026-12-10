@@ -25,7 +25,7 @@ AxisymmetricElastic::AxisymmetricElastic(const unsigned T, const double E, const
     , poissons_ratio(P) {}
 
 int AxisymmetricElastic::initialize(const shared_ptr<DomainBase>&) {
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio)(span(0, 3), span(0, 3));
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio)(span(0, 3), span(0, 3));
 
     return SUANPAN_SUCCESS;
 }

@@ -34,8 +34,7 @@
  * @{
  */
 
-#ifndef ABSERROR_H
-#define ABSERROR_H
+#pragma once
 
 #include "Converger.h"
 
@@ -47,7 +46,5 @@ public:
 
     bool is_converged(unsigned) override;
 };
-
-#endif
 
 //! @}

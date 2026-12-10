@@ -19,7 +19,9 @@
 
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
-#include <Toolbox/eig_solver.h>
+#include <Toolbox/eigen_solver.h>
+
+using suanpan::eigen::eig_solve;
 
 WilsonPenzienNewmark::WilsonPenzienNewmark(const unsigned T, vec&& DR, const double A, const double B)
     : Newmark(T, A, B)
@@ -145,10 +147,7 @@ void WilsonPenzienNewmark::assemble_resistance() {
     const auto D = get_domain();
     auto& W = D->get_factory();
 
-    D->assemble_resistance();
-    D->assemble_damping_force();    // consider independent viscous device
-    D->assemble_nonviscous_force(); // consider independent viscous device
-    D->assemble_inertial_force();
+    assemble_resistance_vectors();
 
     W->update_trial_damping_force_by(theta * (beta % (theta.t() * W->get_trial_velocity())));
 

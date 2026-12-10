@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef CSMQ_H
-#define CSMQ_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 #include <Material/CoupleMaterial.h>
@@ -131,7 +130,5 @@ public:
         double = -1. // length
     );
 };
-
-#endif
 
 //! @}

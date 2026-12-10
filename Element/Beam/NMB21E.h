@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef NMB21E_H
-#define NMB21E_H
+#pragma once
 
 #include "NMB21.h"
 
@@ -54,7 +53,5 @@ public:
     int clear_status() override;
     int reset_status() override;
 };
-
-#endif
 
 //! @}

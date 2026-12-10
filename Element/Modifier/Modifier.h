@@ -25,10 +25,8 @@
  * @{
  */
 
-#ifndef MODIFIER_H
-#define MODIFIER_H
+#pragma once
 
-#include <Domain/Tag.h>
 #include <Element/Element.h>
 
 class DomainBase;
@@ -60,7 +58,5 @@ public:
 
     bool if_apply(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

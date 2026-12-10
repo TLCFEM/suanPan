@@ -33,8 +33,7 @@
  * @{
  */
 
-#ifndef B3DOSC_H
-#define B3DOSC_H
+#pragma once
 
 #include "B3DC.h"
 
@@ -54,7 +53,5 @@ public:
     [[nodiscard]] vec to_local_vec(const vec&) const override;
     [[nodiscard]] mat to_global_geometry_mat(const mat&) const override;
 };
-
-#endif
 
 //! @}

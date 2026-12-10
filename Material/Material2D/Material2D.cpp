@@ -35,11 +35,11 @@ std::vector<vec> Material2D::record(const OutputType P) const {
 
     if(plane_type == PlaneType::S) {
         if(P == OutputType::S) return {remap(current_stress)};
-        if(P == OutputType::SP) return {transform::stress::principal(current_stress)};
+        if(P == OutputType::SP) return {suanpan::transform::stress::principal(current_stress)};
     }
     else if(plane_type == PlaneType::E) {
         if(P == OutputType::E) return {remap(current_strain)};
-        if(P == OutputType::EP) return {transform::strain::principal(current_strain)};
+        if(P == OutputType::EP) return {suanpan::transform::strain::principal(current_strain)};
     }
 
     return {};

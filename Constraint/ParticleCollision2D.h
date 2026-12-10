@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef PARTICLECOLLISION2D_H
-#define PARTICLECOLLISION2D_H
+#pragma once
 
 #include "ParticleCollision.h"
 
@@ -54,7 +53,5 @@ protected:
 public:
     ParticleCollision2D(unsigned, double, double);
 };
-
-#endif
 
 //! @}

@@ -25,8 +25,7 @@
  * @{
  */
 
-#ifndef SUBSTEPPING_H
-#define SUBSTEPPING_H
+#pragma once
 
 #include <Material/Material.h>
 #include <Toolbox/ResourceHolder.h>
@@ -83,7 +82,5 @@ public:
 
     void print() override;
 };
-
-#endif
 
 //! @}

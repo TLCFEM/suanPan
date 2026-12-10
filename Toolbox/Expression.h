@@ -26,8 +26,7 @@
  * @{
  */
 
-#ifndef EXPRESSION_H
-#define EXPRESSION_H
+#pragma once
 
 #include <Domain/Tag.h>
 #include <exprtk/exprtk.hpp>
@@ -92,7 +91,5 @@ public:
 
     Mat<double> gradient(const Col<double>&) override { throw std::runtime_error("gradient is not implemented for vector expression"); }
 };
-
-#endif
 
 //! @}

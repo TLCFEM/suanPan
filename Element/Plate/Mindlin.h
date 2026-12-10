@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef MINDLIN_H
-#define MINDLIN_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 
@@ -84,7 +83,5 @@ public:
     mat GetDeformation(double) override;
 #endif
 };
-
-#endif
 
 //! @}

@@ -18,7 +18,6 @@
 #include "CustomOrthotropic.h"
 
 #include <Domain/DomainBase.h>
-#include <Toolbox/utility.h>
 
 double CustomOrthotropic::compute_k(const double p_strain) const { return k_expression->evaluate(p_strain).at(0); }
 

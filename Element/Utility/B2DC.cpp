@@ -30,7 +30,7 @@ void B2DC::update_transformation() {
 
     length = norm(x_axis);
     direction_cosine = x_axis / length;
-    inclination = transform::atan2(direction_cosine);
+    inclination = suanpan::transform::atan2(direction_cosine);
 
     if(original_position.is_empty()) original_position = {length, inclination};
 

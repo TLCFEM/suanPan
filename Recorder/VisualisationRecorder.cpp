@@ -18,8 +18,9 @@
 #include "VisualisationRecorder.h"
 
 #include <Domain/DomainBase.h>
+#include <filesystem>
 
-extern fs::path SUANPAN_OUTPUT;
+extern std::filesystem::path SUANPAN_OUTPUT;
 
 void VisualisationRecorder::record_impl([[maybe_unused]] const shared_ptr<DomainBase>& D) {
 #ifdef SUANPAN_VTK
@@ -47,7 +48,7 @@ void VisualisationRecorder::clear_status() {
     Recorder::clear_status();
 }
 
-void VisualisationRecorder::save() {}
+void VisualisationRecorder::save(const shared_ptr<DomainBase>&) {}
 
 void VisualisationRecorder::print() {
     suanpan_info("A visualisation recorder.\n");

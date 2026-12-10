@@ -3,10 +3,11 @@
 #include <Toolbox/tree/quadtree.hpp>
 #include <random>
 
-TEST_CASE("Quadtree Benchmark", "[Utility.Tree]") {
-    static constexpr auto size = 1000.;
-    static constexpr auto n = 30'000;
-    std::mt19937 gen(42);
+TEST_CASE("Quadtree Benchmark", "[.benchmark][Utility][Utility.Tree]") {
+    constexpr auto size = 1000.;
+    constexpr auto n = 30'000;
+    std::random_device rd;
+    std::mt19937 gen(rd());
     std::uniform_real_distribution dis(-size, size);
 
     using tree_t = QuadTree<double, 2>;

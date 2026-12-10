@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef NODALFORCE_H
-#define NODALFORCE_H
+#pragma once
 
 #include "Load.h"
 
@@ -60,7 +59,5 @@ public:
 
     int initialize(const shared_ptr<DomainBase>&) override;
 };
-
-#endif
 
 //! @}

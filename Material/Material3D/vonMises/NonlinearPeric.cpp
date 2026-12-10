@@ -22,7 +22,7 @@
 #include <Toolbox/tensor.h>
 
 const double NonlinearPeric::root_three_two = std::sqrt(1.5);
-const mat NonlinearPeric::unit_dev_tensor = tensor::unit_deviatoric_tensor4();
+const mat NonlinearPeric::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 NonlinearPeric::NonlinearPeric(const unsigned T, const double E, const double V, const double MU, const double EPS, const double R)
     : DataNonlinearPeric{.elastic_modulus = E, .poissons_ratio = V, .mu = MU, .epsilon = EPS}
@@ -31,7 +31,7 @@ NonlinearPeric::NonlinearPeric(const unsigned T, const double E, const double V,
 int NonlinearPeric::initialize(const shared_ptr<DomainBase>& D) {
     if(nullptr != D) incre_time = &D->get_factory()->modify_incre_time();
 
-    trial_stiffness = current_stiffness = initial_stiffness = tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
+    trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
 
     initialize_history(1);
 
@@ -46,8 +46,8 @@ int NonlinearPeric::update_trial_status(const vec& t_strain) {
     trial_history = current_history;
     auto& plastic_strain = trial_history(0);
 
-    const auto dev_stress = tensor::dev(trial_stress);
-    const auto eqv_stress = root_three_two * tensor::stress::norm(dev_stress);
+    const auto dev_stress = suanpan::tensor::dev(trial_stress);
+    const auto eqv_stress = root_three_two * suanpan::tensor::stress::norm(dev_stress);
 
     double k, dk;
 

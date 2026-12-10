@@ -28,13 +28,12 @@
  * @{
  */
 
-#ifndef TRANSLATIONCONNECTOR_H
-#define TRANSLATIONCONNECTOR_H
+#pragma once
 
 #include <Element/Element.h>
 
 class TranslationConnector : public Element {
-    static const unsigned c_node = 3;
+    static constexpr unsigned c_node = 3;
 
     const unsigned c_dof;
 
@@ -71,7 +70,5 @@ public:
     TranslationConnector3D(const unsigned T, uvec&& N, const double P)
         : TranslationConnector(T, std::move(N), 3u, P) {}
 };
-
-#endif
 
 //! @}

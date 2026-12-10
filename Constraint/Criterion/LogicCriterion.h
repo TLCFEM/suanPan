@@ -28,8 +28,7 @@
  * @{
  */
 
-#ifndef LOGICCRITERION_H
-#define LOGICCRITERION_H
+#pragma once
 
 #include "Criterion.h"
 
@@ -66,7 +65,5 @@ public:
 
     unique_ptr<Criterion> unique_copy() override;
 };
-
-#endif
 
 //! @}

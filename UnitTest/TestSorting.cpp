@@ -16,59 +16,99 @@
  ******************************************************************************/
 
 #include "CatchHeader.h"
+#include "GraphTest.h"
 
-#include <Toolbox/sort_rcm.h>
+namespace {
+    using suanpan::test::make_graph;
+    using suanpan::test::make_random_graph;
 
-TEST_CASE("RCM", "[Utility.Sorting]") {
-    constexpr auto N = 200;
+    unsigned bandwidth(const suanpan::graph<unsigned>& graph, const uvec& order) {
+        const uvec inverse = sort_index(order);
 
-    for(auto I = 0; I < 4; ++I) {
-        sp_mat B = sprandu(N, N, .01);
-        sp_mat A = B + B.t();
+        auto width = unsigned{0};
+        for(auto I = unsigned{0}; I < graph.size(); ++I)
+            for(const auto J : graph[I]) width = std::max(width, static_cast<unsigned>(std::max(inverse(I), inverse(J)) - std::min(inverse(I), inverse(J))));
 
-        auto C = mat(A);
+        return width;
+    }
 
-        BENCHMARK("RCM Dense") { return sort_rcm(C); };
+    void validate_permutation(const uvec& permutation, const unsigned N) {
+        REQUIRE(N == permutation.n_elem);
+        const uvec sorted = sort(permutation);
+        for(auto I = unsigned{0}; I < N; ++I) REQUIRE(I == sorted(I));
+    }
+} // namespace
 
-        triplet_form<double, uword> triplet_mat(N, N);
+TEST_CASE("RCM Produces A Valid Permutation", "[Utility][Utility.Sorting]") {
+    constexpr unsigned N = 100;
 
-        for(auto J = A.begin(); J != A.end(); ++J) triplet_mat.at(J.row(), J.col()) = *J;
+    std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
 
-        BENCHMARK("RCM Triplet") { return sort_rcm(triplet_mat); };
+    for(auto trial = 0; trial < 10; ++trial) validate_permutation(suanpan::rcm(make_random_graph(N, .02, engine)), N);
+}
 
-        csc_form<double, uword> csc_mat(triplet_mat);
+TEST_CASE("RCM Handles Empty And Isolated Graphs", "[Utility][Utility.Sorting]") {
+    const uvec empty = suanpan::rcm(suanpan::graph<unsigned>{});
+    REQUIRE(0 == empty.n_elem);
 
-        BENCHMARK("RCM CSC") { return sort_rcm(csc_mat); };
+    for(auto N = unsigned{1}; N < 6; ++N) {
+        const auto graph = make_graph(N, {});
+        validate_permutation(suanpan::rcm(graph), N);
+
+        const suanpan::graph<unsigned> isolated(N);
+        validate_permutation(suanpan::rcm(isolated), N);
     }
 }
 
-TEST_CASE("RCM Is A Valid Permutation", "[Utility.Sorting]") {
-    constexpr uword N = 100;
+TEST_CASE("RCM Restores Path Bandwidth", "[Utility][Utility.Sorting]") {
+    constexpr unsigned N = 200;
 
-    for(auto I = 0; I < 10; ++I) {
-        sp_mat B = sprandu(N, N, .02);
-        sp_mat A = B + B.t();
+    std::vector<unsigned> permutation(N);
+    for(auto I = 0u; I < N; ++I) permutation[I] = (I * 37U) % N;
 
-        auto R = sort_rcm(A);
+    std::vector<std::pair<unsigned, unsigned>> edges;
+    edges.reserve(N - 1);
+    for(auto I = unsigned{0}; I + 1 < N; ++I) edges.emplace_back(permutation[I], permutation[I + 1]);
 
-        REQUIRE(N == R.n_elem);
+    const auto graph = make_graph(N, edges);
+    const auto order = suanpan::rcm(graph);
 
-        // R must be a bijection of {0,...,N-1}: every value appears exactly once
-        uvec sorted = sort(R);
-        for(uword J = 0; J < N; ++J) REQUIRE(J == sorted(J));
-    }
+    validate_permutation(order, N);
+    REQUIRE(1 == bandwidth(graph, order));
 }
 
-TEST_CASE("RCM Of Dense Graph Is A Valid Permutation", "[Utility.Sorting]") {
-    // a fully connected small graph - only checks the permutation validity property
-    constexpr uword N = 30;
-    sp_mat A(N, N);
-    for(uword I = 0; I < N; ++I)
-        for(uword J = 0; J < N; ++J)
-            if(I != J) A(I, J) = 1.;
+TEST_CASE("RCM Handles Disconnected Graphs", "[Utility][Utility.Sorting]") {
+    constexpr unsigned N = 60;
 
-    const auto R = sort_rcm(A);
-    REQUIRE(N == R.n_elem);
-    uvec sorted = sort(R);
-    for(uword J = 0; J < N; ++J) REQUIRE(J == sorted(J));
+    std::vector<std::pair<unsigned, unsigned>> edges;
+    for(auto I = unsigned{0}; I + 1 < N; I += 2) edges.emplace_back(I, I + 1);
+
+    const auto graph = make_graph(N, edges);
+    const auto order = suanpan::rcm(graph);
+
+    validate_permutation(order, N);
+    REQUIRE(1 == bandwidth(graph, order));
+}
+
+TEST_CASE("RCM Of Complete Graph Produces A Valid Permutation", "[Utility][Utility.Sorting]") {
+    constexpr unsigned N = 30;
+
+    std::vector<std::pair<unsigned, unsigned>> edges;
+    for(auto I = unsigned{0}; I < N; ++I)
+        for(auto J = I + 1; J < N; ++J) edges.emplace_back(I, J);
+
+    const auto graph = make_graph(N, edges);
+    const auto order = suanpan::rcm(graph);
+
+    validate_permutation(order, N);
+    REQUIRE(N - 1 == bandwidth(graph, order));
+}
+
+TEST_CASE("RCM Benchmark", "[.benchmark][Utility][Utility.Sorting]") {
+    std::mt19937 engine{20261206}; // NOLINT(cert-msc51-cpp): reproducible test input
+
+    for(const auto N : {256u, 1024u}) {
+        const auto graph = make_random_graph(N, .01, engine);
+        BENCHMARK(std::string("RCM N=" + std::to_string(N)).c_str()) { return suanpan::rcm(graph); };
+    }
 }

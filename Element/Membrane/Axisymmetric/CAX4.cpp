@@ -62,8 +62,8 @@ int CAX4::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto n = shape::quad(t_vec, 0);
-        const auto pn = shape::quad(t_vec, 1);
+        const auto n = suanpan::shape::quad(t_vec, 0);
+        const auto pn = suanpan::shape::quad(t_vec, 1);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
         const auto gx = dot(vec{1., t_vec(0), t_vec(1), t_vec(0) * t_vec(1)}, isoparametric_mapping(ele_coor.col(0)));

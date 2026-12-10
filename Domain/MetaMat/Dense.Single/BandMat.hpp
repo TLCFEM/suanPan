@@ -27,15 +27,15 @@
  */
 
 // ReSharper disable CppCStyleCast
-#ifndef BANDMAT_HPP
-#define BANDMAT_HPP
+
+#pragma once
 
 #include "../DenseMat.hpp"
 
 template<sp_d T> class BandMat : public DenseMat<T> {
     static constexpr auto TRAN = 'N';
 
-    static T bin;
+    static thread_local T bin;
 
     const uword s_band;
 
@@ -101,7 +101,7 @@ public:
     }
 };
 
-template<sp_d T> T BandMat<T>::bin = T(0);
+template<sp_d T> thread_local T BandMat<T>::bin = T(0);
 
 template<sp_d T> Mat<T> BandMat<T>::operator*(const Mat<T>& X) const {
     Mat<T> Y(arma::size(X));
@@ -184,7 +184,5 @@ template<sp_d T> int BandMat<T>::solve_trs(Mat<T>& X, Mat<T>&& B) {
 
     return INFO;
 }
-
-#endif
 
 //! @}

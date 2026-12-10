@@ -34,8 +34,7 @@
  * @{
  */
 
-#ifndef ABSRESIDUAL_H
-#define ABSRESIDUAL_H
+#pragma once
 
 #include "Converger.h"
 
@@ -49,7 +48,5 @@ public:
 
     bool is_converged(unsigned) override;
 };
-
-#endif
 
 //! @}
