@@ -7,6 +7,9 @@ env:
 jobs:
   build-linux-stable:
     needs: guard
+    permissions:
+      contents: write
+      id-token: write
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -118,6 +121,9 @@ jobs:
     timeout-minutes: 60
   build-linux-stable-mpi:
     needs: guard
+    permissions:
+      contents: write
+      id-token: write
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -198,6 +204,9 @@ jobs:
     timeout-minutes: 60
   build-macos-stable:
     needs: guard
+    permissions:
+      contents: write
+      id-token: write
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -285,6 +294,10 @@ jobs:
     timeout-minutes: 100
   build-windows-gcc-stable:
     needs: guard
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
     runs-on: windows-2025
     steps:
       - name: Checkout repository
@@ -386,6 +399,10 @@ jobs:
     timeout-minutes: 120
   build-windows-msvc-stable:
     needs: guard
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
     runs-on: windows-2025
     steps:
       - name: Checkout repository
@@ -548,6 +565,8 @@ jobs:
       - build-macos-stable
       - build-windows-gcc-stable
       - build-windows-msvc-stable
+    permissions:
+      contents: write
     runs-on: ubuntu-slim
     steps:
       - name: Prepare scan
@@ -569,5 +588,4 @@ name: 'Build: Stable'
     branches:
       - master
 permissions:
-  contents: write
-  id-token: write
+  contents: read

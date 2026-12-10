@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 600
   publish-suanpan-image:
     needs: build-suanpan-image
+    permissions:
+      packages: write
     runs-on: ubuntu-24.04
     steps:
       - name: Log in to Docker Hub
@@ -72,4 +74,3 @@ name: 'Docker: Version'
         required: true
 permissions:
   contents: read
-  packages: write
