@@ -2214,6 +2214,8 @@ copy of the Program in return for a fee.
             {"rigidwallmultiplier", constraint_handler},
             {"sleeve2d", constraint_handler},
             {"sleeve3d", constraint_handler},
+            {"uniformdisp", constraint_handler},
+            {"uniformdisplacement", constraint_handler},
 
             // testers
             {"materialtest1d", [](cmd_context& context) { context.result = test_material(context.domain(), context.command, 1); }},

@@ -22,7 +22,7 @@ fix 1 1 1 2 3
 fix 2 2 1 2 3
 fix 3 1 4 5 6
 
-constraint UniformDisplacement 4 2 4 5 6
+uniformdisp 4 2 4 5 6
 
 cload 1 0 6 2 4
 
