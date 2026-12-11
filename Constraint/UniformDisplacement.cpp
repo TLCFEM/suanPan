@@ -31,7 +31,7 @@ int UniformDisplacement::initialize(const shared_ptr<DomainBase>& D) {
 
     if(target_dof.n_elem < 2) return SUANPAN_FAIL;
 
-    set_multiplier_size(target_dof.n_elem - 1);
+    set_multiplier_size(static_cast<unsigned>(target_dof.n_elem) - 1u);
 
     trial_lambda.zeros(lagrangian_size);
     current_lambda.zeros(lagrangian_size);
