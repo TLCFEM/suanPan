@@ -17,3 +17,4 @@
 #include "RestitutionWallPenalty.h"
 #include "RigidWallMultiplier.h"
 #include "RigidWallPenalty.h"
+#include "UniformDisplacement.h"
