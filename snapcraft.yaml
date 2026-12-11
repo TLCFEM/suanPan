@@ -13,9 +13,42 @@ summary: An Open Source, Parallel and Heterogeneous Finite Element Analysis Fram
 version: "4.4.1"
 website: https://suanpan.tlcfem.top
 description: |
-  [**suanPan**](https://github.com/TLCFEM/suanPan) is a finite element method (FEM) simulation platform for applications
-  in fields such as solid mechanics and civil/structural/seismic engineering. **suanPan** is written in modern high
-  quality C++ code and is targeted to provide an efficient, concise, flexible and reliable FEM simulation platform.
+  **suanPan** is an open source, parallel and heterogeneous finite element method (FEM)
+  simulation framework for solid mechanics and civil, structural and earthquake engineering.
+  Written in modern C++, it is designed to be efficient, concise, flexible and reliable.
+
+  This snap bundles Intel MKL for linear algebra and VTK for visualisation, and is
+  available for amd64 and arm64.
+
+  _Highlights_
+
+  - Fast, thread-safe and memory-safe
+  - Shared-memory (TBB), distributed-memory (MPI) and GPU (CUDA/MAGMA) parallelism in the framework
+  - Rich library of elements, materials, sections, constraints and time integrators
+  - Static, dynamic, arc-length, frequency, buckling and optimization analyses
+  - Highly expressive and easily extensible
+
+  _Quick start_
+
+  Open a terminal and run:
+
+    suanPan
+  Type `overview` for a quick introduction. Run a model file with:
+
+    suanPan -f model.supan
+  See all options with `suanPan -h`.
+
+  _Links_
+
+  * Documentation: https://tlcfem.github.io/suanPan-manual/latest/SUMMARY/
+  * Examples: https://github.com/TLCFEM/suanPan/tree/master/Example
+  * Source code: https://github.com/TLCFEM/suanPan
+  * Report an issue: https://github.com/TLCFEM/suanPan/issues
+
+  The `stable` channel follows the `master` branch; the `edge` channel follows `dev`.
+
+  suanPan is free software under GPL-3.0-or-later. If it contributes to your research,
+  please cite it: https://doi.org/10.5281/zenodo.1285221
 platforms:
   amd64:
     build-on: amd64
