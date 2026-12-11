@@ -42,7 +42,7 @@ int UniformDisplacement::initialize(const shared_ptr<DomainBase>& D) {
 int UniformDisplacement::process(const shared_ptr<DomainBase>& D) {
     auxiliary_stiffness.zeros(D->get_factory()->get_size(), lagrangian_size);
 
-    for(uword I{1}, J{0}; I < target_dof.n_elem; ++I) {
+    for(uword I{1}, J{0}; I < target_dof.n_elem; ++I, ++J) {
         auxiliary_stiffness(target_dof(0), J) = -1.;
         auxiliary_stiffness(target_dof(I), J) = 1.;
     }
