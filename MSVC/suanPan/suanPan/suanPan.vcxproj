@@ -125,6 +125,7 @@
     <ClCompile Include="..\..\..\Constraint\RestitutionWallPenalty.cpp" />
     <ClCompile Include="..\..\..\Constraint\RigidWallMultiplier.cpp" />
     <ClCompile Include="..\..\..\Constraint\RigidWallPenalty.cpp" />
+    <ClCompile Include="..\..\..\Constraint\UniformDisplacement.cpp" />
     <ClCompile Include="..\..\..\Converger\AbsDisp.cpp" />
     <ClCompile Include="..\..\..\Converger\AbsError.cpp" />
     <ClCompile Include="..\..\..\Converger\AbsIncreAcc.cpp" />
@@ -600,6 +601,7 @@
     <ClInclude Include="..\..\..\Constraint\RestitutionWallPenalty.h" />
     <ClInclude Include="..\..\..\Constraint\RigidWallMultiplier.h" />
     <ClInclude Include="..\..\..\Constraint\RigidWallPenalty.h" />
+    <ClInclude Include="..\..\..\Constraint\UniformDisplacement.h" />
     <ClInclude Include="..\..\..\Converger\AbsDisp.h" />
     <ClInclude Include="..\..\..\Converger\AbsError.h" />
     <ClInclude Include="..\..\..\Converger\AbsIncreAcc.h" />

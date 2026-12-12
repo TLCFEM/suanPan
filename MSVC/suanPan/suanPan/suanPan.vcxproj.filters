@@ -1642,6 +1642,9 @@
     <ClCompile Include="..\..\..\UnitTest\TestUtility.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\Constraint\UniformDisplacement.cpp">
+      <Filter>Constraint</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\Constraint\Criterion\Criterion.h">
@@ -3030,6 +3033,9 @@
     </ClInclude>
     <ClInclude Include="..\..\..\Toolbox\eigen_feast.h">
       <Filter>Toolbox</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\Constraint\UniformDisplacement.h">
+      <Filter>Constraint</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
