@@ -4,7 +4,7 @@ variables:
   DEBIAN_FRONTEND: noninteractive
   CCACHE_DIR: $CI_PROJECT_DIR/.ccache
   CCACHE_COMPRESS: "true"
-  CCACHE_MAXSIZE: 1G
+  CCACHE_MAXSIZE: 3G
 
 stages:
   - build
