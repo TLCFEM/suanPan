@@ -37,7 +37,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ runner.arch }}
-          max-size: 1G
+          max-size: 3G
       - name: Configure and build
         run: |
           sudo apt-get install patchelf lcov
@@ -90,7 +90,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.os }}
-          max-size: 1G
+          max-size: 3G
       - name: Configure and build
         run: |
           echo "SP_TIME=$(date +%y%m%d)" >> "$GITHUB_ENV"
@@ -153,7 +153,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}
-          max-size: 1G
+          max-size: 3G
       - name: Install GCC
         run: |
           C:/msys64/usr/bin/wget.exe -q https://github.com/brechtsanders/winlibs_mingw/releases/download/15.3.0posix-14.0.0-ucrt-r1/winlibs-x86_64-posix-seh-gcc-15.3.0-mingw-w64ucrt-14.0.0-r1.7z

@@ -36,7 +36,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.vtk }}-${{ matrix.avx }}-${{ matrix.mkl }}-${{ matrix.aocl }}
-          max-size: 1G
+          max-size: 3G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
@@ -150,7 +150,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.os }}
-          max-size: 1G
+          max-size: 3G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
@@ -233,7 +233,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.os }}-${{ matrix.vtk }}-${{ matrix.compiler }}
-          max-size: 1G
+          max-size: 3G
       - name: Prepare build environment
         run: |
           echo "SP_TIME=daily-$(date +%y%m%d)" >> "$GITHUB_ENV"
@@ -326,7 +326,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.avx }}-${{ matrix.vtk }}
-          max-size: 1G
+          max-size: 3G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
@@ -431,7 +431,7 @@ jobs:
         with:
           install: binary
           key: ${{ github.job }}-${{ matrix.avx }}-${{ matrix.mkl }}-${{ matrix.vtk }}
-          max-size: 2G
+          max-size: 3G
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
