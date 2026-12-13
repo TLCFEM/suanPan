@@ -206,6 +206,7 @@ namespace suanpan {
             constexpr std::size_t sample_limit = 4;
             const auto num_sample = std::min(sample_limit, level_size);
 
+            // ReSharper disable once CppTooWideScope
             std::vector<T> probe;
             for(std::size_t index{0}; index < num_sample; ++index) {
                 const auto candidate = frontier[(index + 1) * (level_size - 1) / (num_sample + 1)];
@@ -257,9 +258,7 @@ namespace suanpan {
 
         if(best_root == root) return permutation;
 
-        auto candidate = build(best_root);
-
-        if(detail::bandwidth(adjacency, sort_index(candidate)) < detail::bandwidth(adjacency, sort_index(permutation))) return candidate;
+        if(auto candidate = build(best_root); detail::bandwidth(adjacency, sort_index(candidate)) < detail::bandwidth(adjacency, sort_index(permutation))) return candidate;
 
         return permutation;
     }
