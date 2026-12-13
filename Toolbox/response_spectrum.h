@@ -48,12 +48,14 @@ namespace suanpan::dynamics {
 
         void compute_parameter(const T interval) {
             const auto exp_term = std::exp(-alpha * interval);
+            const auto sin_half = std::sin(.5 * beta * interval);
+            const auto one_minus_exp = -std::expm1(-alpha * interval);
 
             a = exp_term * std::sin(beta * interval) / beta;
             b = 2. * exp_term * std::cos(beta * interval);
             c = exp_term * exp_term;
 
-            gamma = (1. - b + c) / a / interval / omega / omega;
+            gamma = (one_minus_exp * one_minus_exp + 4. * exp_term * sin_half * sin_half) / a / interval / omega / omega;
         }
 
         std::tuple<Col<T>, Col<T>, Col<T>> populate_response(const T interval, const Col<T>& motion) {

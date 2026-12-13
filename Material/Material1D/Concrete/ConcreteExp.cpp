@@ -53,8 +53,9 @@ pod2 ConcreteExp::compute_compression_backbone(const double n_strain) const {
             return response;
         }
 
-        exp_term = std::exp(b_c * (n_strain - stress / elastic_modulus));
-        const auto residual = (1. + a_c - a_c * exp_term) * exp_term - stress / f_c;
+        const auto exp_arg = b_c * (n_strain - stress / elastic_modulus);
+        exp_term = std::exp(exp_arg);
+        const auto residual = exp_term * (1. - a_c * std::expm1(exp_arg)) - stress / f_c;
         jacobian = b_c / elastic_modulus * (2. * a_c * exp_term - 1. - a_c) * exp_term - 1. / f_c;
         const auto incre = residual / jacobian;
         const auto error = std::fabs(incre);
@@ -89,8 +90,9 @@ pod2 ConcreteExp::compute_tension_backbone(const double n_strain) const {
             return response;
         }
 
-        exp_term = std::exp(-b_t * (n_strain - stress / elastic_modulus));
-        const auto residual = (1. + a_t - a_t * exp_term) * exp_term - stress / f_t;
+        const auto exp_arg = -b_t * (n_strain - stress / elastic_modulus);
+        exp_term = std::exp(exp_arg);
+        const auto residual = exp_term * (1. - a_t * std::expm1(exp_arg)) - stress / f_t;
         jacobian = b_t / elastic_modulus * (1. + a_t - 2. * a_t * exp_term) * exp_term - 1. / f_t;
         const auto incre = residual / jacobian;
         const auto error = std::fabs(incre);

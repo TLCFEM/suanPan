@@ -55,7 +55,7 @@ int VAFCRP::update_trial_status(const vec& t_strain) {
 
     // const auto residual = root_three_two * suanpan::tensor::stress::norm(eta) - std::max(0., yield + hardening * p + saturated * (1. - exp(-m * p)));
 
-    if(root_three_two * suanpan::tensor::stress::norm(eta) < std::max(0., yield + hardening * p + saturated * (1. - exp(-m * p)))) return SUANPAN_SUCCESS;
+    if(root_three_two * suanpan::tensor::stress::norm(eta) < std::max(0., yield + hardening * p - saturated * std::expm1(-m * p))) return SUANPAN_SUCCESS;
 
     const auto incre_t = incre_time && *incre_time > 0. ? *incre_time : 1.;
 
@@ -71,11 +71,11 @@ int VAFCRP::update_trial_status(const vec& t_strain) {
             return SUANPAN_FAIL;
         }
 
-        const auto exp_term = saturated * exp(-m * p);
+        const auto exp_m1 = std::expm1(-m * p);
 
-        auto k = yield + saturated + hardening * p - exp_term;
+        auto k = yield + hardening * p - saturated * exp_m1;
         auto dk = 0.;
-        k < 0. ? k = 0. : dk = hardening + m * exp_term;
+        k < 0. ? k = 0. : dk = hardening + m * saturated * (1. + exp_m1);
 
         vec6 sum_a(fill::zeros);
         auto sum_b = 0.;

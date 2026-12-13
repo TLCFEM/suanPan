@@ -181,9 +181,10 @@ int Balloon1D::update_trial_status(const vec& t_strain) {
 
         auto km = 0., dkm = 0.;
         if(z > ref_zr) {
-            if(const auto k_exp = std::exp((z - ref_zr) / (z - 1.) / kr); std::isfinite(k_exp)) {
+            const auto k_arg = (z - ref_zr) / (z - 1.) / kr;
+            if(const auto k_exp = std::exp(k_arg); std::isfinite(k_exp)) {
                 dkm = k_exp / kr * (1. - ref_zr) * std::pow(z - 1., -2.);
-                km = 1. - k_exp;
+                km = -std::expm1(k_arg);
             }
             else km = 1.;
         }

@@ -169,8 +169,8 @@ pod2 ConcreteK4::compute_compression_backbone(const double k) const {
 
 pod2 ConcreteK4::compute_tension_damage(const double k) const {
     const auto e_t = f_t / objective_scale(hardening_t, zeta_t);
-    const auto factor = std::exp(-k / e_t);
-    return {1. - factor, factor / e_t};
+    const auto exp_m1 = std::expm1(-k / e_t);
+    return {-exp_m1, (1. + exp_m1) / e_t};
 }
 
 pod2 ConcreteK4::compute_compression_damage(double k) const {
@@ -179,8 +179,8 @@ pod2 ConcreteK4::compute_compression_damage(double k) const {
     k -= k_peak;
 
     const auto e_c = f_c / objective_scale(hardening_d, zeta_c);
-    const auto factor = std::exp(-k / e_c);
-    return {1. - factor, factor / e_c};
+    const auto exp_m1 = std::expm1(-k / e_c);
+    return {-exp_m1, (1. + exp_m1) / e_c};
 }
 
 ConcreteK4::ConcreteK4(const unsigned T, const double E, const double H, vec&& P, const double R, const bool FD, const bool FC, const bool OD)

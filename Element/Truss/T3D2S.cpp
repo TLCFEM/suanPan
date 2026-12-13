@@ -48,7 +48,7 @@ int T3D2S::update_status() {
 
         double d_strain;
 
-        if(t_section->update_trial_status(log_strain ? log((d_strain = new_length) / length) : new_length / (d_strain = length) - 1.) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(t_section->update_trial_status(log_strain ? std::log1p(((d_strain = new_length) - length) / length) : new_length / (d_strain = length) - 1.) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
         trial_stiffness = t_trans->to_global_stiffness_mat(t_section->get_trial_stiffness() / d_strain);
         trial_geometry = t_trans->to_global_geometry_mat(t_section->get_trial_resistance() / new_length);

@@ -19,12 +19,14 @@
 
 double ExpDP::compute_c(const double p_strain) const {
     const auto b_strain = -b * p_strain;
-    return cohesion * ((1. + a) * exp(b_strain) - a * exp(2. * b_strain));
+    const auto exp_term = std::exp(b_strain);
+    return cohesion * exp_term * (1. - a * std::expm1(b_strain));
 }
 
 double ExpDP::compute_dc(const double p_strain) const {
     const auto b_strain = -b * p_strain;
-    return cohesion * b * (2. * a * exp(2. * b_strain) - (1. + a) * exp(b_strain));
+    const auto exp_term = std::exp(b_strain);
+    return cohesion * b * exp_term * (a - 1. + 2. * a * std::expm1(b_strain));
 }
 
 ExpDP::ExpDP(const unsigned T, const double E, const double V, const double ETAY, const double ETAF, const double XI, const double CO, const double PA, const double PB, const double R)

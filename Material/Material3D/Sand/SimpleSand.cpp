@@ -121,7 +121,7 @@ int SimpleSand::update_trial_status(const vec& t_strain) {
         const auto soft = shifted > 0. ? 1. / (1. + std::exp(-shifted)) : std::exp(shifted) / (1. + std::exp(shifted));
         const auto p_bounded = p_reg - p_width * (std::max(shifted, 0.) + std::log1p(std::exp(-std::fabs(shifted))));
         const auto dlp = soft * lc / p_bounded;
-        const auto state = state_const + lc * std::log(p_bounded / pc);
+        const auto state = state_const + lc * std::log1p((p_bounded - pc) / pc);
         alpha_d = ac * std::exp(nd * state);
         alpha_b = ac * std::exp(-nb * state);
         const auto alpha_d_m = alpha_d - m;

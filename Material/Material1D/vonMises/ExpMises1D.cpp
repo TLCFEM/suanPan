@@ -17,7 +17,7 @@
 
 #include "ExpMises1D.h"
 
-double ExpMises1D::compute_k(const double p_strain) const { return yield_stress + a - a * std::exp(-b * p_strain) + c * elastic_modulus * p_strain; }
+double ExpMises1D::compute_k(const double p_strain) const { return yield_stress - a * std::expm1(-b * p_strain) + c * elastic_modulus * p_strain; }
 
 double ExpMises1D::compute_dk(const double p_strain) const { return a * b * std::exp(-b * p_strain) + c * elastic_modulus; }
 
