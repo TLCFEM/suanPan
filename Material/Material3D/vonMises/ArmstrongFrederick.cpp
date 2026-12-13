@@ -53,7 +53,7 @@ int ArmstrongFrederick::update_trial_status(const vec& t_strain) {
     auto eta = trial_s;
     for(unsigned I{0}; I < size; ++I) eta -= vec{&trial_history(1 + 6ull * I), 6, false, true};
 
-    auto yield_func = root_three_two * suanpan::tensor::stress::norm(eta) - std::max(0., yield + hardening * p + saturation * (1. - std::exp(-ms * p)));
+    auto yield_func = root_three_two * suanpan::tensor::stress::norm(eta) - std::max(0., yield + hardening * p - saturation * std::expm1(-ms * p));
 
     if(yield_func < 0.) return SUANPAN_SUCCESS;
 
@@ -69,11 +69,11 @@ int ArmstrongFrederick::update_trial_status(const vec& t_strain) {
             return SUANPAN_FAIL;
         }
 
-        const auto exp_term = saturation * std::exp(-ms * p);
+        const auto exp_m1 = std::expm1(-ms * p);
 
-        auto k = yield + saturation + hardening * p - exp_term;
+        auto k = yield + hardening * p - saturation * exp_m1;
         auto dk = 0.;
-        k < 0. ? k = 0. : dk = hardening + ms * exp_term;
+        k < 0. ? k = 0. : dk = hardening + ms * saturation * (1. + exp_m1);
 
         vec6 sum_a(fill::zeros);
         auto sum_b = 0.;

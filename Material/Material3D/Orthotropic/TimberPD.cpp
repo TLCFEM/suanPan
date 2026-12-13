@@ -99,7 +99,7 @@ double TimberPD::update_damage_c(const vec& sigma_c, mat66& stiffness_c) {
     return omega_c;
 }
 
-double TimberPD::compute_damage_t(const double r_t) const { return 1. - ini_r_t / r_t * (1. - b_t + b_t * std::exp(m_t * (ini_r_t - r_t))); }
+double TimberPD::compute_damage_t(const double r_t) const { return 1. - ini_r_t / r_t * (1. + b_t * std::expm1(m_t * (ini_r_t - r_t))); }
 
 double TimberPD::compute_damage_c(const double r_c) const { return b_c * std::pow(std::max(0., 1. - ini_r_c / r_c), m_c); }
 

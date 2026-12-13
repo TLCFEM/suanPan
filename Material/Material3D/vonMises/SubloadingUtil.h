@@ -35,9 +35,9 @@ struct SubloadingBound {
     const double initial, linear, saturation, rate;
 
     [[nodiscard]] std::pair<double, double> operator()(const double q, const bool check_positive) const {
-        const auto exp_term = saturation * std::exp(-rate * q);
-        const auto y = initial + saturation + linear * q - exp_term;
-        return y < 0. && check_positive ? std::make_pair(0., 0.) : std::make_pair(y, linear + rate * exp_term);
+        const auto exp_m1 = std::expm1(-rate * q);
+        const auto y = initial + linear * q - saturation * exp_m1;
+        return y < 0. && check_positive ? std::make_pair(0., 0.) : std::make_pair(y, linear + rate * saturation * (1. + exp_m1));
     }
 };
 
@@ -62,7 +62,7 @@ protected:
     static std::array<double, 2> yield_ratio(const double z) {
         if(z < z_bound) return {rate_bound, 0.};
 
-        return {-log(z), -1. / z};
+        return {-std::log1p(z - 1.), -1. / z};
     }
 };
 

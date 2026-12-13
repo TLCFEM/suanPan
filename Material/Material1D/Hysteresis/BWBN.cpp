@@ -67,7 +67,7 @@ int BWBN::update_trial_status(const vec& t_strain) {
         const auto petapz = eta_rate * pepz;
         const auto papz = -a_rate * pepz;
 
-        const auto za = (1. - std::exp(-p * e)) * zeta;
+        const auto za = -zeta * std::expm1(-p * e);
         const auto zb = (phi_i + phi_rate * e) * (lambda + za);
         const auto zm = std::pow(mu, -1. / n);
 

@@ -51,7 +51,7 @@ int T3D2::update_status() {
 
         double d_strain;
 
-        if(t_material->update_trial_status(log_strain ? log((d_strain = new_length) / length) : new_length / (d_strain = length) - 1.) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(t_material->update_trial_status(log_strain ? std::log1p(((d_strain = new_length) - length) / length) : new_length / (d_strain = length) - 1.) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
         const auto t_stiff = update_area ? -t_material->get_trial_stress().at(0) * (new_area *= length / new_length) / new_length : 0.;
 

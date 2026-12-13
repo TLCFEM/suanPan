@@ -51,7 +51,7 @@ int ArmstrongFrederick1D::update_trial_status(const vec& t_strain) {
     auto& r = trial_history(size + 2);
     auto& theta = trial_history(size + 3);
 
-    auto yield_func = std::fabs(trial_stress(0) - accu(trial_history.head(size))) - std::max(0., yield + hardening * q + saturation * (1. - std::exp(-ms * q)) - reduction * (1. - std::exp(-mr * r)));
+    auto yield_func = std::fabs(trial_stress(0) - accu(trial_history.head(size))) - std::max(0., yield + hardening * q - saturation * std::expm1(-ms * q) + reduction * std::expm1(-mr * r));
 
     if(yield_func < 0.) return SUANPAN_SUCCESS;
 
@@ -66,11 +66,11 @@ int ArmstrongFrederick1D::update_trial_status(const vec& t_strain) {
             return SUANPAN_FAIL;
         }
 
-        const auto s_term = saturation * std::exp(-ms * q);
-        const auto r_term = reduction * std::exp(-mr * r);
+        const auto s_m1 = std::expm1(-ms * q);
+        const auto r_m1 = std::expm1(-mr * r);
 
-        auto k = yield + saturation - reduction + hardening * q - s_term + r_term;
-        auto dk = hardening + ms * s_term - mr * r_term * dr;
+        auto k = yield + hardening * q - saturation * s_m1 + reduction * r_m1;
+        auto dk = hardening + ms * saturation * (1. + s_m1) - mr * reduction * (1. + r_m1) * dr;
         if(k < 0.) k = dk = 0.;
 
         auto sum_a = 0., sum_b = 0.;

@@ -48,7 +48,7 @@ int VAFCRP1D::update_trial_status(const vec& t_strain) {
     auto& p = trial_history(size);
     vec beta(&trial_history(0), size, false, true);
 
-    if(std::fabs(trial_stress(0) - accu(beta)) < std::max(0., yield + hardening * p + saturated * (1. - std::exp(-m * p)))) return SUANPAN_SUCCESS;
+    if(std::fabs(trial_stress(0) - accu(beta)) < std::max(0., yield + hardening * p - saturated * std::expm1(-m * p))) return SUANPAN_SUCCESS;
 
     const auto norm_mu = mu / (incre_time && *incre_time > 0. ? *incre_time : 1.);
 
@@ -61,10 +61,10 @@ int VAFCRP1D::update_trial_status(const vec& t_strain) {
             return SUANPAN_FAIL;
         }
 
-        const auto exp_term = saturated * std::exp(-m * p);
+        const auto exp_m1 = std::expm1(-m * p);
 
-        auto k = yield + saturated + hardening * p - exp_term;
-        auto dk = hardening + m * exp_term;
+        auto k = yield + hardening * p - saturated * exp_m1;
+        auto dk = hardening + m * saturated * (1. + exp_m1);
         if(k < 0.) k = dk = 0.;
 
         const vec bottom = 1. + b * gamma;

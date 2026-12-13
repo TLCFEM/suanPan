@@ -35,7 +35,7 @@ struct DataExpOrthotropic {
 };
 
 class ExpOrthotropic : protected DataExpOrthotropic, public NonlinearOrthotropic {
-    [[nodiscard]] double compute_k(const double p_strain) const override { return 1. + a - a * exp(-b * p_strain); }
+    [[nodiscard]] double compute_k(const double p_strain) const override { return 1. - a * std::expm1(-b * p_strain); }
 
     [[nodiscard]] double compute_dk(const double p_strain) const override { return a * b * exp(-b * p_strain); }
 

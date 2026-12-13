@@ -58,7 +58,7 @@ private:
 
     const EnergyType energy_type;
 
-    [[nodiscard]] std::pair<double, double> compute_scale(const double k) const { return {(diffusion_rate * std::log(1. + k) + 1.) / reference_length, diffusion_rate / reference_length / (1. + k)}; }
+    [[nodiscard]] std::pair<double, double> compute_scale(const double k) const { return {(diffusion_rate * std::log1p(k) + 1.) / reference_length, diffusion_rate / reference_length / (1. + k)}; }
 
 public:
     NonlocalIsotropicElastic3D(

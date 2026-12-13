@@ -19,12 +19,14 @@
 
 double ExpJ2::compute_k(const double p_strain) const {
     const auto b_strain = -b * p_strain;
-    return yield_stress * ((1. + a) * exp(b_strain) - a * exp(2. * b_strain));
+    const auto exp_term = std::exp(b_strain);
+    return yield_stress * exp_term * (1. - a * std::expm1(b_strain));
 }
 
 double ExpJ2::compute_dk(const double p_strain) const {
     const auto b_strain = -b * p_strain;
-    return yield_stress * b * (2. * a * exp(2. * b_strain) - (1. + a) * exp(b_strain));
+    const auto exp_term = std::exp(b_strain);
+    return yield_stress * b * exp_term * (a - 1. + 2. * a * std::expm1(b_strain));
 }
 
 double ExpJ2::compute_h(const double) const { return 0.; }
