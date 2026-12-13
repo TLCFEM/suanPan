@@ -178,11 +178,11 @@ int PM4Sand::update_trial_status(const vec& t_strain) {
         const auto gamma = state(13);
 
         const auto incre_ev = suanpan::tensor::trace<3>(eps);
-        const auto incre_ed = unit_dev_tensor * eps;
+        const vec incre_ed = unit_dev_tensor * eps;
 
         // the pressure and the stress ratio are evaluated at the regularised pressure
         const auto p_abs = smooth_max(-p, p_low, p_low);
-        const auto r = s / p_abs;
+        const vec r = s / p_abs;
         const auto m_cur = std::sqrt(1.5 * contract(r, r));
 
         const auto xi = compute_xi(p_abs, eps);
@@ -256,7 +256,7 @@ int PM4Sand::update_trial_status(const vec& t_strain) {
             const auto h = (13u == j ? 1E-9 : 1E-8) * std::max(1., std::abs(state(j)));
             plus(j) += h;
             minus(j) -= h;
-            jac.col(j) = (residual(plus, incre_strain) - residual(minus, incre_strain)) / (2. * h);
+            jac.col(j) = (residual(plus, incre_strain).head(size) - residual(minus, incre_strain).head(size)) / (2. * h);
             plus(j) = minus(j) = state(j);
         }
     };
@@ -285,6 +285,7 @@ int PM4Sand::update_trial_status(const vec& t_strain) {
     const auto solve_sub = [&](const uword size) {
         compute_jacobian(state, jac, size);
         const vec res = residual(state, incre_strain).head(size);
+        if(!jac.is_finite() || !res.is_finite()) return false;
         return solve(increment, jac, res, solve_opts::equilibrate);
     };
 
@@ -307,8 +308,10 @@ int PM4Sand::update_trial_status(const vec& t_strain) {
         mat jac_state, jac_strain;
         compute_jacobian(state, jac_state, size);
         compute_strain_jacobian(state, jac_strain, size);
+        if(!jac_state.is_finite() || !jac_strain.is_finite()) return false;
         mat sensitivity;
         if(!solve(sensitivity, jac_state, jac_strain, solve_opts::equilibrate)) return false;
+        if(!sensitivity.is_finite()) return false;
         trial_stiffness.zeros(6, 6);
         trial_stiffness.row(0) = -(sensitivity.row(0) + sensitivity.row(1));
         trial_stiffness.row(1) = -(sensitivity.row(0) + sensitivity.row(2));
@@ -331,7 +334,7 @@ int PM4Sand::update_trial_status(const vec& t_strain) {
     // start from the plastic strain that would close the yield gap elastically
     {
         const auto p_trial_abs = smooth_max(-state(0), p_low, p_low);
-        const auto r_trial = state.subvec(1, 6) / p_trial_abs;
+        const vec r_trial = state.subvec(1, 6) / p_trial_abs;
         const auto trial_shear = shear_modulus_at(p_trial_abs, std::sqrt(1.5 * contract(r_trial, r_trial)), m_cs);
         state(13) = std::max(0., yield_trial / (2. * trial_shear));
     }
@@ -348,11 +351,15 @@ int PM4Sand::update_trial_status(const vec& t_strain) {
         // Armijo backtracking keeps the Newton step from overshooting the back-stress
         auto relax = 1.;
         const auto reference = suanpan::inf_norm(residual(state, incre_strain));
+        if(!std::isfinite(reference)) return SUANPAN_FAIL;
         vec candidate = state - increment;
-        while(suanpan::inf_norm(residual(candidate, incre_strain)) > (1. - 1E-4 * relax) * reference && relax > 1E-4) {
+        auto candidate_norm = suanpan::inf_norm(residual(candidate, incre_strain));
+        while((!std::isfinite(candidate_norm) || candidate_norm > (1. - 1E-4 * relax) * reference) && relax > 1E-4) {
             relax *= .5;
             candidate = state - relax * increment;
+            candidate_norm = suanpan::inf_norm(residual(candidate, incre_strain));
         }
+        if(!std::isfinite(candidate_norm)) return SUANPAN_FAIL;
         state = candidate;
 
         if(relax * suanpan::inf_norm(increment) < 1E-10 * (p_atm + std::abs(state(0)) + stress_norm(state.subvec(1, 6)))) break;
@@ -394,7 +401,7 @@ int PM4Sand::update_trial_status(const vec& t_strain) {
 
         if(dilatancy_distance < 0. && gamma > 0.) {
             const auto plastic_volumetric = gamma * dilatancy_coefficient * (-dilatancy_distance);
-            const auto dz = fabric_rate * plastic_volumetric * (fabric_limit * n_final - fabric) / (fabric_limit * fabric_limit) / (1. + fabric_cum / fabric_limit);
+            const vec dz = fabric_rate * plastic_volumetric * (fabric_limit * n_final - fabric) / (fabric_limit * fabric_limit) / (1. + fabric_cum / fabric_limit);
             fabric += dz;
             fabric_cum += stress_norm(dz);
             fabric_peak = std::max(fabric_peak, stress_norm(fabric));
