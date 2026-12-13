@@ -207,20 +207,22 @@ namespace suanpan {
 
         // The bandwidth of an RCM ordering is bounded by the width of the level structure it is
         // built from. Pseudo-peripheral vertices are plentiful, but their level structures differ
-        // in width, so probe a bounded, evenly spread sample of the last level and prefer the
-        // narrowest one. This keeps the extra work to a fixed number of breadth-first searches.
+        // in width, so probe a bounded sample of the last level and prefer the narrowest one.
+        // The sample skips the ends of the last level, those are the pseudo-peripheral vertices
+        // with the widest level structures, and spreads evenly over its interior. This keeps the
+        // extra work to a fixed number of breadth-first searches.
         auto best_root = root;
         auto best_width = width;
 
         // A last level holding a large share of the graph means a small diameter, where all level
         // structures have a similar width; skip probing then to avoid pointless searches.
         if(const auto level_size = frontier.size(); level_size > 1 && 2 * level_size < num_node) {
-            constexpr std::size_t sample_limit = 8;
+            constexpr std::size_t sample_limit = 4;
             const auto num_sample = std::min(sample_limit, level_size);
 
             std::vector<T> probe;
             for(std::size_t index{0}; index < num_sample; ++index) {
-                const auto candidate = frontier[(2 * index + 1) * level_size / (2 * num_sample)];
+                const auto candidate = frontier[(index + 1) * (level_size - 1) / (num_sample + 1)];
                 if(const auto candidate_width = detail::bfs_levels(adjacency, candidate, probe, visited).second; candidate_width < best_width) {
                     best_width = candidate_width;
                     best_root = candidate;
