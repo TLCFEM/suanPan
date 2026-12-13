@@ -46,6 +46,7 @@ target_sources(${PROJECT_NAME} PRIVATE
         Orthotropic/TimberPD.cpp
         Orthotropic/YLD0418P.cpp
         Sand/DafaliasManzari.cpp
+        Sand/PM4Sand.cpp
         Sand/SimpleSand.cpp
         vonMises/ArmstrongFrederick.cpp
         vonMises/Balloon.cpp
