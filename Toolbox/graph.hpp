@@ -37,6 +37,7 @@
 #include <cstddef>
 #include <numeric>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace suanpan {
@@ -127,7 +128,14 @@ namespace suanpan {
             return color_map;
         }
 
-        template<std::unsigned_integral T> T bfs_levels(const graph<T>& adjacency, const T root, std::vector<T>& frontier, std::vector<char>& visited) {
+        /**
+         * @brief Compute the level structure rooted at `root`.
+         *
+         * @return The depth (eccentricity of `root`) and the width, that is the size of the
+         * largest level. A narrow level structure bounds the bandwidth of any ordering that
+         * numbers the levels consecutively, see Gibbs, Poole and Stockmeyer.
+         */
+        template<std::unsigned_integral T> std::pair<T, T> bfs_levels(const graph<T>& adjacency, const T root, std::vector<T>& frontier, std::vector<char>& visited) {
             std::ranges::fill(visited, false);
 
             visited[root] = true;
@@ -135,6 +143,7 @@ namespace suanpan {
 
             std::vector<T> next_frontier;
             T depth{1};
+            std::size_t width{1};
 
             while(true) {
                 next_frontier.clear();
@@ -147,9 +156,22 @@ namespace suanpan {
                 if(next_frontier.empty()) break;
                 frontier.swap(next_frontier);
                 ++depth;
+                width = std::max(width, frontier.size());
             }
 
-            return depth;
+            return {depth, static_cast<T>(width)};
+        }
+
+        template<std::unsigned_integral T> unsigned bandwidth(const graph<T>& adjacency, const uvec& position) {
+            auto width{0u};
+
+            for(uword node{0}; node < static_cast<uword>(adjacency.size()); ++node)
+                for(const auto neighbour : adjacency[node]) {
+                    const auto lhs = position(node), rhs = position(neighbour);
+                    width = std::max(width, static_cast<unsigned>(lhs > rhs ? lhs - rhs : rhs - lhs));
+                }
+
+            return width;
         }
     } // namespace detail
 
@@ -169,51 +191,89 @@ namespace suanpan {
 
         // GPS pseudo-peripheral vertex search.
         auto root = order.front();
-        T depth{0};
+        T depth{0}, width{0};
 
         // ReSharper disable once CppTooWideScope
         std::vector<T> frontier;
         std::vector<char> visited(num_node, false);
 
         while(true) {
-            const auto current_depth = detail::bfs_levels(adjacency, root, frontier, visited);
+            const auto [current_depth, current_width] = detail::bfs_levels(adjacency, root, frontier, visited);
+            width = current_width;
             if(current_depth <= depth) break;
             depth = current_depth;
             root = *std::ranges::min_element(frontier, by_degree);
         }
 
-        std::ranges::fill(visited, false);
+        // The bandwidth of an RCM ordering is bounded by the width of the level structure it is
+        // built from. Pseudo-peripheral vertices are plentiful, but their level structures differ
+        // in width, so probe a bounded, evenly spread sample of the last level and prefer the
+        // narrowest one. This keeps the extra work to a fixed number of breadth-first searches.
+        auto best_root = root;
+        auto best_width = width;
+
+        // A last level holding a large share of the graph means a small diameter, where all level
+        // structures have a similar width; skip probing then to avoid pointless searches.
+        if(const auto level_size = frontier.size(); level_size > 1 && 2 * level_size < num_node) {
+            constexpr std::size_t sample_limit = 8;
+            const auto num_sample = std::min(sample_limit, level_size);
+
+            std::vector<T> probe;
+            for(std::size_t index{0}; index < num_sample; ++index) {
+                const auto candidate = frontier[(2 * index + 1) * level_size / (2 * num_sample)];
+                if(const auto candidate_width = detail::bfs_levels(adjacency, candidate, probe, visited).second; candidate_width < best_width) {
+                    best_width = candidate_width;
+                    best_root = candidate;
+                }
+            }
+        }
 
         std::vector<T> traversal_queue, next_frontier;
         traversal_queue.reserve(num_node);
         next_frontier.reserve(num_node);
 
-        uword next_position{0};
-        auto traverse = [&](const T start) {
-            traversal_queue.assign(1, start);
-            visited[start] = true;
+        const auto build = [&](const T start) {
+            uvec result(num_node, fill::none);
+            std::ranges::fill(visited, false);
 
-            for(std::size_t head{0}; head < traversal_queue.size(); ++head) {
-                const auto node = traversal_queue[head];
-                permutation(next_position++) = node;
+            uword next_position{0};
+            const auto traverse = [&](const T source) {
+                traversal_queue.assign(1, source);
+                visited[source] = true;
 
-                next_frontier.clear();
-                for(const auto child : adjacency[node]) {
-                    if(child == node || visited[child]) continue;
-                    visited[child] = true;
-                    next_frontier.push_back(child);
+                for(std::size_t head{0}; head < traversal_queue.size(); ++head) {
+                    const auto node = traversal_queue[head];
+                    result(next_position++) = node;
+
+                    next_frontier.clear();
+                    for(const auto child : adjacency[node]) {
+                        if(child == node || visited[child]) continue;
+                        visited[child] = true;
+                        next_frontier.push_back(child);
+                    }
+
+                    std::ranges::sort(next_frontier, by_degree);
+                    suanpan::append_to(traversal_queue, next_frontier);
                 }
+            };
 
-                std::ranges::sort(next_frontier, by_degree);
-                suanpan::append_to(traversal_queue, next_frontier);
-            }
+            traverse(start);
+            for(const auto node : order)
+                if(!visited[node]) traverse(node);
+
+            std::ranges::reverse(result);
+            return result;
         };
 
-        traverse(root);
-        for(const auto node : order)
-            if(!visited[node]) traverse(node);
+        permutation = build(root);
 
-        std::ranges::reverse(permutation);
+        if(best_root == root) return permutation;
+
+        // Keep the old ordering unless the narrower level structure actually yields a smaller
+        // bandwidth, so the optimisation can never make the result worse.
+        auto candidate = build(best_root);
+
+        if(detail::bandwidth(adjacency, sort_index(candidate)) < detail::bandwidth(adjacency, sort_index(permutation))) return candidate;
 
         return permutation;
     }
@@ -229,13 +289,8 @@ namespace suanpan {
     template<std::unsigned_integral T> std::tuple<uvec, uvec, unsigned> reorder(const graph<T>& adjacency) {
         auto permutation = rcm(adjacency);
         uvec position = sort_index(permutation);
-        auto bandwidth{0u};
 
-        for(uword node{0}; node < static_cast<uword>(adjacency.size()); ++node)
-            for(const auto neighbour : adjacency[node]) {
-                const auto node_position = position(node), neighbour_position = position(neighbour);
-                bandwidth = std::max(bandwidth, static_cast<unsigned>(node_position > neighbour_position ? node_position - neighbour_position : neighbour_position - node_position));
-            }
+        const auto bandwidth = detail::bandwidth(adjacency, position);
 
         return {std::move(permutation), std::move(position), bandwidth};
     }
