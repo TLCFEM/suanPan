@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (C) 2017-2026 Theodore Chang
+ * Copyright (C) 2017-2027 Theodore Chang
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -315,7 +315,7 @@ namespace suanpan::cli {
         // ReSharper disable once CppDFAUnreachableCode
         if(0 != comm_rank) return;
 
-        suanpan_info("Copyright (C) 2017-2026 Theodore Chang\n\n");
+        suanpan_info("Copyright (C) 2017-2027 Theodore Chang\n\n");
         suanpan_info("This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\n");
         suanpan_info("This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.\n\n");
         suanpan_info("You should have received a copy of the GNU General Public License along with this program.  If not, see <https://www.gnu.org/licenses/>.\n\n\n");
