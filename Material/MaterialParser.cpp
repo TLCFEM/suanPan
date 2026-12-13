@@ -1667,6 +1667,16 @@ namespace {
         return_obj = std::make_unique<DafaliasManzari>(tag, p(0), p(1), p(2), p(3), p(4), p(5), p(6), p(7), p(8), p(9), p(10), p(11), p(12), p(13), p(14), p(15), p(16), p(17));
     }
 
+    void new_pm4sand(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {
+        vec p{500., .3, .5, .5, 101.3, .8, .5, .5, .1, 1.05, 1., 100., 32., .01, .5, 0.};
+        if(!get_optional_input(command, p)) {
+            suanpan_error("A valid parameter is required.\n");
+            return;
+        }
+
+        return_obj = std::make_unique<PM4Sand>(tag, p(0), p(1), p(2), p(3), p(4), p(5), p(6), p(7), p(8), p(9), p(10), p(11), p(12), p(13), p(14), p(15));
+    }
+
     void new_flag01(unique_ptr<Material>& return_obj, std::istringstream& command, const unsigned tag) {
         double elastic_modulus;
         if(!get_input(command, elastic_modulus)) {
@@ -3139,6 +3149,7 @@ namespace suanpan::parser {
             {"PlaneStress", new_wrapper<PlaneStress>},
             {"PlaneSymmetric13", new_planestrain<1>},
             {"PlaneSymmetric23", new_planestrain<2>},
+            {"PM4Sand", new_pm4sand},
             {"PolyElastic1D", new_polyelastic1d},
             {"PolyJ2", new_polyj2},
             {"Prestrain", new_prestrain},
