@@ -18,6 +18,8 @@
  * @class Yeoh
  * @brief The Yeoh class.
  *
+ * algorithm verified at 14 December 2026 by tlc
+ *
  * @author tlc
  * @date 25/12/2020
  * @version 1.0.0
