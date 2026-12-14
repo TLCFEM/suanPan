@@ -17,6 +17,12 @@
 
 # Changelog
 
+## version 4.4.1
+
+1. add `UniformDisplacement` constraint and command [#442](https://github.com/TLCFEM/suanPan/pull/442)
+2. improve `RCM` reordering to reduce bandwidth [#443](https://github.com/TLCFEM/suanPan/pull/443)
+3. use `expm1` and `log1p` for numerically stable updates in material models and response spectrum computation [#446](https://github.com/TLCFEM/suanPan/pull/446)
+
 ## version 4.4
 
 1. (**breaking**) pass the object tag as an additional argument to C++ external module creation functions and update module signatures accordingly

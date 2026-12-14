@@ -17,53 +17,60 @@
 
 # AGENTS.md
 
-suanPan is a C++20 FEM framework. Library code, the CLI, and the Catch2 tests all link into a single executable named `suanPan`; there is no per-module library and no CTest suite.
+suanPan is a C++20 finite element analysis framework. The core library, the command-line shell and the Catch2 tests all compile into one executable called `suanPan`; there are no per-module libraries and no CTest integration.
 
 ## Build
 
-- Initialize submodules if missing: `git submodule update --init --recursive`. `Include/ezp` is only used for MPI builds and `Include/GSPIKE` only for CUDA builds.
-- Standard local build (same as `CONTRIBUTING.md`):
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=build/dist
+cmake --build build --target install --parallel
+```
 
-  ```bash
-  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=build/dist
-  cmake --build build --target install --parallel
-  ```
-
-  Use `--target suanPan` instead of `install` for a quicker test binary at `build/suanPan` (or `build/<Config>/` with multi-config generators).
-- Defaults: bundled OpenBLAS, AVX2 on x86, HDF5 on, serial (no TBB). Main switches: `SP_BUILD_PARALLEL` (TBB), `SP_ENABLE_VTK`, `SP_ENABLE_MKL`, `SP_ENABLE_CUDA` / `SP_ENABLE_MAGMA`, `SP_ENABLE_AOCL`. `SP_ENABLE_MPI` is only declared in the `SP_ENABLE_MKL` branch, so MPI builds require MKL.
-- `build/`, `build-*`, `cmake-build*`, and `dist` are git-ignored. This workspace may already contain configured build directories with different options; check `CMakeCache.txt` before trusting one.
-- `Script/CompileAll.sh` rebuilds every `cmake-build*` and `build/*` directory sequentially; it is not a quick check.
-- Configure-time writes can dirty the tree: `Toolbox/revision.h` is generated from git HEAD and marked `assume-unchanged`, and options such as `SP_ENABLE_ARMA_SMALL_MEMORY` (or an older MKL) apply patches to vendored code. Do not treat those as hand edits.
+- Use `--target suanPan` instead of `install` for a quicker binary at `build/suanPan` (or `build/<Config>/` with multi-config generators).
+- A Fortran compiler is required (ARPACK/FEAST). MSVC is the exception: it links a prebuilt `fext`.
+- Dependencies are vendored: headers in `Include/`, prebuilt libraries in `Libs/<platform>`. `Include/ezp` and `Include/GSPIKE` are submodules needed only for MPI and CUDA builds respectively.
+- Defaults: bundled OpenBLAS, HDF5 on, no TBB, AVX2 on x86. Common switches: `SP_BUILD_PARALLEL` (TBB), `SP_ENABLE_VTK`, `SP_ENABLE_MKL` (required for `SP_ENABLE_MPI`), `SP_ENABLE_CUDA`/`SP_ENABLE_MAGMA`, `SP_ENABLE_AOCL`. On CPUs without AVX2, configure with `-DSP_ENABLE_AVX2=OFF`.
+- `build/`, `build-*`, `cmake-build*` and `dist` are git-ignored; CMake options are cached in `CMakeCache.txt`, so check it before reusing a build directory.
+- `Script/CompileAll.sh` rebuilds every `cmake-build*` directory and every subdirectory of `build/`; it is not a quick check.
+- Configure-time writes can dirty the tree: `Toolbox/revision.h` is generated from git HEAD and marked assume-unchanged, and MKL older than 2026 or `SP_ENABLE_ARMA_SMALL_MEMORY` patches vendored code. Do not treat those changes as hand edits.
+- `.devcontainer/devcontainer.json` points at the `tlcfem/suanpan-env` image (MKL/VTK/CUDA) if a prepared environment is useful.
 
 ## Tests
 
-- Tests are Catch2, live in `UnitTest/`, and are compiled into the `suanPan` executable.
-- Run the full suite with a built binary:
+- Tests are Catch2, live in `UnitTest/`, and are linked into the executable. `UnitTest/CMakeLists.txt` globs `Test*.cpp`, so add `Test<Subject>.cpp` and re-run CMake.
+- Run the suite: `./build/dist/bin/suanPan -ct`. `-ct`/`--catch2test` is handled before CLI parsing and everything after it goes to Catch2, e.g. `-ct "[Utility.Binomial]"`, `-ct "Exact test name"` or `-ct --list-tests`.
+- Hidden Catch2 cases tagged `[.benchmark]` are skipped unless explicitly requested.
+- There is no `ctest` target; `cmake --build build --target test` does not run these tests.
+- `-t`/`--test` only calls the empty `test_mode()` in `UnitTest/TestMode.cpp`; it verifies nothing.
+- `Script/Coverage.sh <build_folder>` is the end-to-end check: every `Example/**/*.supan` except `Misc` and the `Other/Example.supan` benchmark, CLI smoke commands, then Catch2. The build folder must contain the `suanPan` binary and sit next to `Example/`. CI runs it with `--concurrent-tests`; the ordinary CI smoke test is just `suanPan -v`.
 
-  ```bash
-  ./build/dist/bin/suanPan -ct
-  ```
+## Code map
 
-  `-ct` / `--catch2test` is handled before CLI parsing; remaining arguments go to Catch2. Use `-ct "Exact test name"`, `-ct "[Utility.Binomial]"` for a tag, or `-ct --list-tests`.
-- There is no `ctest` target; `cmake --build build --target test` will not run these tests.
-- Add tests as `Test<Subject>.cpp` and list the file in `UnitTest/CMakeLists.txt` (`target_sources` is explicit, not globbed).
-- `Script/Coverage.sh <build_folder>` is the end-to-end check: it runs every `Example/**/*.supan` except `Misc`, smoke-tests CLI flags, then Catch2 with `~"Large Mixed Precision" ~"Large Sparse Solve Type"` excluded (the known slow tests). Run it from inside the build folder with `../Example` present.
-- `-t` / `--test` is currently a no-op placeholder; do not use it to verify behavior. CI's normal "Test" step only runs `suanPan -v`; the full suite runs in the coverage job.
+- Entry point: `suanPan.cpp` calls `suanpan::cli::argument_parser()` in `Toolbox/argument.cpp`. Interactive and file-driven commands are dispatched by `process_command()` in `Toolbox/command.cpp`.
+- `Step/Bead.h` is the top-level model container (one or more domains); `Domain` holds nodes, elements, materials, constraints, steps and the rest of the model.
+- Main modules: `Element/`, `Material/`, `Section/`, `Constraint/`, `Load/`, `Step/`, `Solver/`, `Converger/`, `Recorder/`, `Database/`, `Domain/`, `Toolbox/`.
+- `Include/` is vendored third-party code (as are `Toolbox/arpack-src`, `feast-src`, `superlu-src`, ...), `Libs/` holds prebuilt platform binaries, and `Example/` is the best reference for input syntax.
+- `Developer/` contains templates for external elements/materials/sections/modifiers. With `-DSP_BUILD_DLL_EXAMPLE=ON` they build as a shared `ModuleBundle`, loaded at runtime with the `import` command.
+- `Checker/` is a Go version-check helper (`updater.go`) built by CI, not by CMake.
 
-## Architecture and adding features
+## Model files
 
-- Entry point: `suanPan.cpp` -> `argument_parser()` in `Toolbox/argument.cpp`. Interactive/model-file commands go through `process_command()` in `Toolbox/command.cpp`.
-- Model files are text commands (`.supan`, legacy `.sp`). `-f` accepts a path and also tries adding or switching those suffixes. Run one with `./build/suanPan -nc -f Example/Element/B21`; `Example/` is the best reference for command syntax.
-- `Step/Bead.h` is the top-level container of one or more `Domain` objects; `Domain` owns nodes, elements, materials, steps, etc.
-- Each object type has a parser, e.g. `Element/ElementParser.cpp`, `Material/MaterialParser.cpp`, `Section/SectionParser.cpp`, `Constraint/ConstraintParser.cpp`, `Load/LoadParser.cpp`, `Step/StepParser.cpp`, `Solver/SolverParser.cpp`. Each uses a function-local static `TokenRegistry` mapping lowercase tokens to factory functions; matching is case-insensitive.
-- To add a model object: implement the class in its module, add the `.cpp` to that directory's `CMakeLists.txt` `target_sources`, then register the token in the appropriate parser. CMake does not glob sources, so a new file is invisible until listed; re-run CMake.
-- `Include/` is vendored third-party code, `Libs/` holds prebuilt platform libraries, and `Developer/` contains external element/material/section templates built as a shared `ModuleBundle` when `SP_BUILD_DLL_EXAMPLE=ON` (loaded at runtime with the `import` command).
+- Inputs are plain-text command files (`.supan`, legacy `.sp`). `-f` tries the exact path, then `.supan`/`.sp`, then the lowercase and uppercase variants: `./build/suanPan -nc -f Example/Element/B21`.
+- After `-f` finishes the binary enters the interactive shell unless the file ends with `exit` (the examples do).
+- Adding a model object: implement the class in its module, list the `.cpp` in that module's `CMakeLists.txt` `target_sources` (module CMake files list sources explicitly, no globbing), then register the token in the matching parser (`Element/ElementParser.cpp`, `Material/MaterialParser.cpp`, `Section/SectionParser.cpp`, `Constraint/ConstraintParser.cpp`, `Load/LoadParser.cpp`, `Step/StepParser.cpp`, `Solver/SolverParser.cpp`). Parsers use a function-local static `TokenRegistry` and match tokens case-insensitively.
 - Include project headers with angle brackets rooted at the repo, e.g. `#include <Element/Element.h>`.
 
-## Style and checks
+## Conventions and checks
 
-- Follow `CONTRIBUTING.md` for naming and review rules; `.clang-format` and `.clang-tidy` are the executable sources of truth.
-- Format only changed files (`clang-format -i path/...`). CI's `guard` job runs `Script/Format.sh` across the tree and fails on any diff, using clang-format 23; running the full script locally reformats unrelated files.
-- Project-specific style that differs from defaults: 4-space indent, no tabs, no column limit, `if(...)` with no space, pointers left (`int* p`); include guards (`#ifndef` / `#define` / `#endif`), never `#pragma once`; no `using namespace` in headers; use `suanpan_info` / `suanpan_debug` / `suanpan_warning` / `suanpan_error` / `suanpan_fatal` instead of `std::cout` or `printf` in library code.
-- New files keep the GPL-3.0 copyright header used throughout the tree.
-- Branch flow: develop on `dev`; pull requests target `dev`, not `master` (releases only).
+- `CONTRIBUTING.md` has the full guide; `.clang-format` and `.clang-tidy` are authoritative.
+- Format only touched files (`clang-format -i ...`). CI runs `Script/Format.sh` with clang-format 23 and fails on any diff; the script excludes `Include/`, `Toolbox/superlu*`, `cmake*` and build dirs but reformats all other first-party files.
+- `Script/Tidy.sh --base <ref>` runs clang-tidy on changed files; CI treats warnings as errors.
+- Style quirks: 4-space indent, no tabs, no column limit, `if(...)` with no space, pointers left (`int* p`); include guards, never `#pragma once`; no `using namespace` in headers; keep the GPL-3.0 header on new files.
+- Library code logs with `suanpan_info`/`suanpan_debug`/`suanpan_warning`/`suanpan_error`/`suanpan_fatal`, not `std::cout`/`printf`.
+- Namespace rule: utilities go in `namespace suanpan`; model classes (elements, materials, sections, solvers, steps) stay global. `Script/NamespaceCheck.sh` enforces this in CI.
+- Development happens on `dev`; pull requests target `dev`. `master` is release-only.
+
+## Versioning
+
+- Version constants are `SUANPAN_MAJOR`/`MINOR`/`PATCH` in `Toolbox/command.h`, mirrored into `CMakeLists.txt`, packaging files and workflows. Use `Script/Version.sh <major> <minor> <patch>` instead of editing the copies by hand.
+- `CHANGELOG.md` has one section per release; add user-visible changes with PR links under the upcoming version.
