@@ -62,6 +62,13 @@ TEST_CASE("Quaternion To Rotation Matrix", "[Utility][Utility.Quaternion]") {
     }
 }
 
+TEST_CASE("Zero Rotation Quaternion", "[Utility][Utility.Quaternion]") {
+    const auto identity = suanpan::transform::to_quaternion(vec(3, fill::zeros));
+
+    REQUIRE(Approx(1.) == identity.real());
+    REQUIRE(Approx(0.) == norm(identity.imag()));
+}
+
 TEST_CASE("Quaternion To Rotation Vector", "[Utility][Utility.Quaternion]") {
     for(auto I = 0; I < 100; ++I) {
         Quaternion A(as_scalar(randn(1)), vec(randu(3)));

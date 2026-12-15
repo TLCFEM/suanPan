@@ -64,6 +64,13 @@ TEST_CASE("Lode Angle", "[Utility][Utility.Tensor]") {
     const auto B = stress::to_tensor(dev(A));
 
     REQUIRE(suanpan::tensor::stress::lode(eig_sym(B / sqrt(accu(square(B)))).eval()) == Approx(suanpan::tensor::stress::lode(A)));
+
+    // the Lode angle and its derivative are zero on the hydrostatic axis
+    const vec hydro{10., 10., 10., 0., 0., 0.};
+    REQUIRE(Approx(0.) == suanpan::tensor::stress::lode(hydro));
+    REQUIRE(Approx(0.) == suanpan::tensor::stress::lode(vec{10., 10., 10.}));
+    REQUIRE(Approx(0.) == suanpan::tensor::strain::lode(hydro));
+    REQUIRE(Approx(0.) == accu(abs(suanpan::tensor::stress::lode_der(hydro))));
 }
 
 TEST_CASE("Stress Norm", "[Utility][Utility.Tensor]") {
