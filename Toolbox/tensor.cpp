@@ -128,8 +128,10 @@ double suanpan::tensor::stress::invariant3(const vec& S) {
 double suanpan::tensor::stress::lode(vec S) {
     S = dev(S);
 
-    if(3 == S.n_elem) return std::clamp(sqrt(54.) * prod(normalise(S)), -1., 1.);
-    if(6 == S.n_elem) return std::clamp(sqrt(54.) * det(to_tensor(S) / norm(S)), -1., 1.);
+    const auto s_norm = norm(S);
+
+    if(3 == S.n_elem) return s_norm > datum::eps ? std::clamp(sqrt(54.) * prod(normalise(S)), -1., 1.) : 0.;
+    if(6 == S.n_elem) return s_norm > datum::eps ? std::clamp(sqrt(54.) * det(to_tensor(S) / s_norm), -1., 1.) : 0.;
 
     throw std::invalid_argument("need a valid stress vector");
 }
@@ -138,6 +140,9 @@ vec suanpan::tensor::stress::lode_der(vec S) {
     if(6 != S.n_elem) throw std::invalid_argument("need a valid stress vector");
 
     const auto term = 2. / 3. * invariant2(S = dev(S));
+
+    // the derivative is singular on the hydrostatic axis
+    if(term <= datum::eps) return {6, fill::zeros};
 
     return sqrt(2.) * pow(term, -1.5) * (to_voigt(powmat(to_tensor(S), 2)) - term * unit_tensor2 - invariant3(S) / term * S);
 }
@@ -180,8 +185,10 @@ double suanpan::tensor::strain::invariant3(const vec& E) {
 double suanpan::tensor::strain::lode(vec E) {
     E = dev(E);
 
-    if(3 == E.n_elem) return std::clamp(sqrt(54.) * prod(normalise(E)), -1., 1.);
-    if(6 == E.n_elem) return std::clamp(sqrt(54.) * det(to_tensor(E) / norm(E)), -1., 1.);
+    const auto e_norm = norm(E);
+
+    if(3 == E.n_elem) return e_norm > datum::eps ? std::clamp(sqrt(54.) * prod(normalise(E)), -1., 1.) : 0.;
+    if(6 == E.n_elem) return e_norm > datum::eps ? std::clamp(sqrt(54.) * det(to_tensor(E) / e_norm), -1., 1.) : 0.;
 
     throw std::invalid_argument("need a valid strain vector");
 }
@@ -233,7 +240,7 @@ mat suanpan::tensor::strain::to_tensor(const vec& in_strain) {
         return out_strain;
     }
 
-    throw std::invalid_argument("need a valid stress vector");
+    throw std::invalid_argument("need a valid strain vector");
 }
 
 vec suanpan::tensor::strain::to_voigt(const mat& in_strain) {
@@ -353,7 +360,7 @@ suanpan::tensor::base::Base3D::Base3D(const vec3& G1, const vec3& G2, const vec3
 }
 
 std::tuple<vec3, vec3, vec3> suanpan::tensor::base::Base3D::to_inverse() const {
-    const mat gmn = g * inv(g.t() * g);
+    const mat gmn = inv(g).t();
 
     return std::make_tuple(gmn.col(0), gmn.col(1), gmn.col(2));
 }

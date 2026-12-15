@@ -159,7 +159,7 @@ namespace suanpan::transform {
         if(3 == R.n_elem) {
             const auto angle = arma::norm(R);
 
-            if(suanpan::approx_equal(angle, 0.)) return {0., 0., 0., 0.};
+            if(suanpan::approx_equal(angle, 0.)) return {1., 0., 0., 0.};
 
             return {std::cos(.5 * angle), std::sin(.5 * angle) / angle * R};
         }
