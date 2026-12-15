@@ -142,7 +142,7 @@ vec suanpan::tensor::stress::lode_der(vec S) {
     const auto term = 2. / 3. * invariant2(S = dev(S));
 
     // the derivative is singular on the hydrostatic axis
-    if(term <= datum::eps) return vec(6, fill::zeros);
+    if(term <= datum::eps) return {6, fill::zeros};
 
     return sqrt(2.) * pow(term, -1.5) * (to_voigt(powmat(to_tensor(S), 2)) - term * unit_tensor2 - invariant3(S) / term * S);
 }
