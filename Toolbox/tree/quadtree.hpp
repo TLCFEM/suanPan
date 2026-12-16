@@ -50,9 +50,13 @@ public:
     using node_t = RefNode2D<T, BUCKET_SIZE>;
     using node_ptr_t = node_t*;
 
+    static_assert(BUCKET_SIZE > 0, "The bucket size must be positive.");
+
 private:
     using leaf_t = std::vector<node_ptr_t>;
     using subtree_t = std::array<std::unique_ptr<QuadTree>, 4>;
+
+    static constexpr unsigned MAX_DEPTH = 64;
 
     const BoundingBox<T> box;
 
@@ -62,56 +66,76 @@ private:
 
     void attach(const QuadTree* in_parent) { parent = in_parent; }
 
+    [[nodiscard]] std::unique_ptr<QuadTree> make_subtree(const unsigned index) const {
+        const auto dx = T(.5) * box.dimension.x, dy = T(.5) * box.dimension.y;
+        auto subtree = std::make_unique<QuadTree>(BoundingBox<T>{{box.center.x + ((index & 1U) != 0U ? dx : -dx), box.center.y + ((index & 2U) != 0U ? dy : -dy)}, {dx, dy}});
+        subtree->attach(this);
+        return subtree;
+    }
+
+    void insert(leaf_t&& in_child, const unsigned depth) {
+        if(in_child.empty()) return;
+
+        if(auto* nodes = std::get_if<leaf_t>(&child)) {
+            if(nodes->empty()) *nodes = std::move(in_child);
+            else nodes->insert(nodes->end(), in_child.begin(), in_child.end());
+
+            if(nodes->size() <= BUCKET_SIZE || depth >= MAX_DEPTH) {
+                for(auto&& node : *nodes) node->tree = this;
+                return;
+            }
+
+            std::array<leaf_t, 4> buckets;
+            for(auto&& node : *nodes) buckets[2 * (node->y > box.center.y) + (node->x > box.center.x)].push_back(node);
+            for(auto&& bucket : buckets) bucket.shrink_to_fit();
+
+            auto& subtrees = std::get<subtree_t>(child = subtree_t());
+
+            for(auto i = 0U; i < 4U; ++i)
+                if(!buckets[i].empty()) subtrees[i] = make_subtree(i);
+
+#ifdef SUANPAN_MT
+            tbb::parallel_for(0U, 4U, [&](const auto i) {
+                if(subtrees[i]) subtrees[i]->insert(std::move(buckets[i]), depth + 1);
+            });
+#else
+            for(auto i = 0U; i < 4U; ++i)
+                if(subtrees[i]) subtrees[i]->insert(std::move(buckets[i]), depth + 1);
+#endif
+            return;
+        }
+
+        auto& subtrees = std::get<subtree_t>(child);
+
+        std::array<leaf_t, 4> buckets;
+        for(auto&& node : in_child) buckets[2 * (node->y > box.center.y) + (node->x > box.center.x)].push_back(node);
+        for(auto&& bucket : buckets) bucket.shrink_to_fit();
+
+        for(auto i = 0U; i < 4U; ++i)
+            if(!buckets[i].empty() && !subtrees[i]) subtrees[i] = make_subtree(i);
+
+#ifdef SUANPAN_MT
+        tbb::parallel_for(0U, 4U, [&](const auto i) {
+            if(!buckets[i].empty()) subtrees[i]->insert(std::move(buckets[i]), depth + 1);
+        });
+#else
+        for(auto i = 0U; i < 4U; ++i)
+            if(!buckets[i].empty()) subtrees[i]->insert(std::move(buckets[i]), depth + 1);
+#endif
+    }
+
 public:
     explicit QuadTree(BoundingBox<T>&& in_box)
         : box(std::move(in_box)) {}
 
-    template<std::forward_iterator IT> void insert(IT begin, IT end) requires std::is_convertible_v<std::iter_value_t<IT>, node_ptr_t> { insert(leaf_t(begin, end)); }
+    template<std::forward_iterator IT> void insert(IT begin, IT end) requires std::is_convertible_v<std::iter_value_t<IT>, node_ptr_t> { insert(leaf_t(begin, end), 0); }
 
-    void insert(leaf_t&& in_child) {
-        if(auto& nodes = std::get<leaf_t>(child = std::move(in_child)); nodes.size() <= BUCKET_SIZE) {
-            for(auto&& node : nodes) node->tree = this;
-            return;
-        }
-
-        std::array<leaf_t, 4> buckets;
-        for(auto&& node : std::get<leaf_t>(child)) buckets[2 * (node->y > box.center.y) + (node->x > box.center.x)].push_back(node);
-        for(auto i = 0; i < 4; ++i) buckets[i].shrink_to_fit();
-
-        auto& subtrees = std::get<subtree_t>(child = subtree_t());
-
-        const auto dx = T(.5) * box.dimension.x, dy = T(.5) * box.dimension.y;
-        if(!buckets[0].empty()) {
-            subtrees[0] = std::make_unique<QuadTree>(BoundingBox<T>{{box.center.x - dx, box.center.y - dy}, {dx, dy}});
-            subtrees[0]->attach(this);
-        }
-        if(!buckets[1].empty()) {
-            subtrees[1] = std::make_unique<QuadTree>(BoundingBox<T>{{box.center.x + dx, box.center.y - dy}, {dx, dy}});
-            subtrees[1]->attach(this);
-        }
-        if(!buckets[2].empty()) {
-            subtrees[2] = std::make_unique<QuadTree>(BoundingBox<T>{{box.center.x - dx, box.center.y + dy}, {dx, dy}});
-            subtrees[2]->attach(this);
-        }
-        if(!buckets[3].empty()) {
-            subtrees[3] = std::make_unique<QuadTree>(BoundingBox<T>{{box.center.x + dx, box.center.y + dy}, {dx, dy}});
-            subtrees[3]->attach(this);
-        }
-
-#ifdef SUANPAN_MT
-        tbb::parallel_for(0, 4, [&](const auto i) {
-            if(subtrees[i]) subtrees[i]->insert(std::move(buckets[i]));
-        });
-#else
-        for(auto i = 0; i < 4; ++i)
-            if(subtrees[i]) subtrees[i]->insert(std::move(buckets[i]));
-#endif
-    }
+    void insert(leaf_t&& in_child) { insert(std::move(in_child), 0); }
 
     std::vector<const QuadTree*> overlap(const BoundingBox<T>& target) const {
         if(!box.overlap(target)) return {};
 
-        if(std::holds_alternative<leaf_t>(child)) return {this};
+        if(const auto* nodes = std::get_if<leaf_t>(&child)) return nodes->empty() ? std::vector<const QuadTree*>{} : std::vector<const QuadTree*>{this};
 
         std::vector<const QuadTree*> result;
         for(auto&& subtree : std::get<subtree_t>(child)) {
