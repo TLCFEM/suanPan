@@ -2192,6 +2192,8 @@ copy of the Program in return for a fee.
             {"fixedlength3d", constraint_handler},
             {"groupmultiplierbc", constraint_handler},
             {"grouppenaltybc", constraint_handler},
+            {"groupuniformdisp", constraint_handler},
+            {"groupuniformdisplacement", constraint_handler},
             {"maxforce2d", constraint_handler},
             {"maxforce3d", constraint_handler},
             {"maxgap2d", constraint_handler},

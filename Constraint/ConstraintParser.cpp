@@ -182,7 +182,7 @@ namespace {
         return_obj = std::make_unique<MPC>(tag, amplitude, magnitude, std::move(pack));
     }
 
-    void new_uniformdisplacement(unique_ptr<Constraint>& return_obj, std::istringstream& command, const unsigned tag) {
+    template<bool group> void new_uniformdisplacement(unique_ptr<Constraint>& return_obj, std::istringstream& command, const unsigned tag) {
         std::string dof_token;
         if(!get_input(command, dof_token)) {
             suanpan_error("A valid dof identifier is required.\n");
@@ -195,13 +195,15 @@ namespace {
             return;
         }
 
-        auto node_tag = get_remaining<uword>(command);
-        if(node_tag.size() < 2) {
-            suanpan_error("At least two nodes are required.\n");
+        auto object_tag = get_remaining<uword>(command);
+        if(object_tag.size() < (group ? 1u : 2u)) {
+            if constexpr(group) suanpan_error("At least one group is required.\n");
+            else suanpan_error("At least two nodes are required.\n");
             return;
         }
 
-        return_obj = std::make_unique<UniformDisplacement>(tag, std::move(node_tag), dof_pool.front());
+        if constexpr(group) return_obj = std::make_unique<GroupUniformDisplacement>(tag, std::move(object_tag), dof_pool.front());
+        else return_obj = std::make_unique<UniformDisplacement>(tag, std::move(object_tag), dof_pool.front());
     }
 
     void new_nodeline(unique_ptr<Constraint>& return_obj, std::istringstream& command, const unsigned tag) {
@@ -494,6 +496,8 @@ namespace suanpan::parser {
             {"R3D2", new_fixedlength<3u>},
             {"GroupMultiplierBC", new_bc<false, true>},
             {"GroupPenaltyBC", new_bc<true, true>},
+            {"GroupUniformDisp", new_uniformdisplacement<true>},
+            {"GroupUniformDisplacement", new_uniformdisplacement<true>},
             {"LinearSpring2D", new_linearspring},
             {"LJPotential2D", new_ljpotential},
             {"MaximumForce2D", new_maxforce<2u>},
@@ -522,8 +526,8 @@ namespace suanpan::parser {
             {"RigidWallMultiplier", new_rigidwall<false, false>},
             {"Sleeve2D", new_sleeve<2u>},
             {"Sleeve3D", new_sleeve<3u>},
-            {"UniformDisp", new_uniformdisplacement},
-            {"UniformDisplacement", new_uniformdisplacement},
+            {"UniformDisp", new_uniformdisplacement<false>},
+            {"UniformDisplacement", new_uniformdisplacement<false>},
         };
 
         if(const auto factory = registry.fetch(constraint_id); nullptr != factory) factory(new_constraint, command, tag);
