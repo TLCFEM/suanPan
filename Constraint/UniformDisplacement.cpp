@@ -22,16 +22,6 @@
 UniformDisplacement::UniformDisplacement(const unsigned T, uvec&& N, const Node::DOF D)
     : Constraint(T, 0, {}, {D}, 0) { target_node = std::move(N); }
 
-GroupUniformDisplacement::GroupUniformDisplacement(const unsigned T, uvec&& N, const Node::DOF D)
-    : GroupModifier(std::move(N))
-    , UniformDisplacement(T, {}, D) {}
-
-int GroupUniformDisplacement::initialize(const shared_ptr<DomainBase>& D) {
-    target_node = update_object_tag(D);
-
-    return UniformDisplacement::initialize(D);
-}
-
 int UniformDisplacement::initialize(const shared_ptr<DomainBase>& D) {
     if(SUANPAN_SUCCESS != Constraint::initialize(D)) return SUANPAN_FAIL;
 
@@ -69,3 +59,13 @@ void UniformDisplacement::commit_status() { current_lambda = trial_lambda; }
 void UniformDisplacement::clear_status() { current_lambda = trial_lambda.zeros(); }
 
 void UniformDisplacement::reset_status() { trial_lambda = current_lambda; }
+
+GroupUniformDisplacement::GroupUniformDisplacement(const unsigned T, uvec&& N, const Node::DOF D)
+    : GroupModifier(std::move(N))
+    , UniformDisplacement(T, {}, D) {}
+
+int GroupUniformDisplacement::initialize(const shared_ptr<DomainBase>& D) {
+    target_node = update_object_tag(D);
+
+    return UniformDisplacement::initialize(D);
+}

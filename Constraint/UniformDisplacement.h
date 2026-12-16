@@ -48,19 +48,6 @@ public:
     void reset_status() override;
 };
 
-/**
- * @class GroupUniformDisplacement
- * @brief A GroupUniformDisplacement class.
- *
- * The GroupUniformDisplacement class is the node group counterpart of
- * UniformDisplacement. Node group tags are flattened into node tags during
- * initialization.
- *
- * @author tlc
- * @date 16/12/2026
- * @version 0.1.0
- * @file UniformDisplacement.h
- */
 class GroupUniformDisplacement final : protected GroupModifier, public UniformDisplacement {
 public:
     GroupUniformDisplacement(unsigned, uvec&&, Node::DOF);
