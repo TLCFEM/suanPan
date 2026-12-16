@@ -59,6 +59,15 @@ protected:
     [[nodiscard]] bool is_print() const;
 
 public:
+    template<typename Derived, typename Base> class Cloneable : public Base {
+    public:
+        using Base::Base;
+
+        unique_ptr<Converger> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
+    };
+
+    template<typename Derived> using Clone = Cloneable<Derived, Converger>;
+
     explicit Converger(unsigned = 0, double = 1E-8, unsigned = 10, bool = false);
 
     virtual int initialize();

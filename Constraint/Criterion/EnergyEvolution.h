@@ -59,6 +59,8 @@ protected:
     std::function<double(const Element*)> get_energy;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, EnergyEvolution>;
+
     EnergyEvolution(
         unsigned,      // tag
         unsigned,      // incre level

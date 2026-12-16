@@ -55,7 +55,7 @@ protected:
     [[nodiscard]] double objective_scale(double, double) const;
 
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearK4>;
+    template<typename Derived> using Clone = Cloneable<Derived, NonlinearK4>;
 
     NonlinearK4(
         unsigned, // tag

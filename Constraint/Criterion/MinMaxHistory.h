@@ -46,6 +46,8 @@ private:
     const OutputType history_type;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, HistoryCriterion>;
+
     HistoryCriterion(
         unsigned,   // tag
         OutputType, // history type
@@ -56,22 +58,18 @@ public:
     int process(const shared_ptr<DomainBase>&) final;
 };
 
-class MaxHistory final : public HistoryCriterion {
+class MaxHistory final : public HistoryCriterion::Clone<MaxHistory> {
     [[nodiscard]] bool check(double) const override;
 
 public:
-    using HistoryCriterion::HistoryCriterion;
-
-    unique_ptr<Criterion> unique_copy() override;
+    using Cloneable::Cloneable;
 };
 
-class MinHistory final : public HistoryCriterion {
+class MinHistory final : public HistoryCriterion::Clone<MinHistory> {
     [[nodiscard]] bool check(double) const override;
 
 public:
-    using HistoryCriterion::HistoryCriterion;
-
-    unique_ptr<Criterion> unique_copy() override;
+    using Cloneable::Cloneable;
 };
 
 //! @}

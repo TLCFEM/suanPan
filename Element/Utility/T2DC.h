@@ -30,16 +30,14 @@
 
 #include <Element/Utility/T2DL.h>
 
-class T2DC final : public T2DL {
+class T2DC final : public T2DL::Clone<T2DC> {
 protected:
     void update_transformation() override;
 
 public:
-    using T2DL::T2DL;
+    using Cloneable::Cloneable;
 
     [[nodiscard]] bool is_nlgeom() const override;
-
-    unique_ptr<Orientation> unique_copy() override;
 
     [[nodiscard]] mat to_global_geometry_mat(const mat&) const override;
 };

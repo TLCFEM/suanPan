@@ -30,13 +30,11 @@
 
 #include <Load/Amplitude/Amplitude.h>
 
-class Linear final : public Amplitude {
+class Linear final : public Amplitude::Clone<Linear> {
     const double slope;
 
 public:
     Linear(unsigned, double);
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     double get_amplitude(double) override;
 

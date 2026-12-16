@@ -30,7 +30,7 @@
 
 #include <Section/Section.h>
 
-class SectionExample final : public Section {
+class SectionExample final : public Section::Clone<SectionExample> {
     const double edge_length, moment_inertia, elastic_modulus;
 
 public:
@@ -40,8 +40,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Section> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

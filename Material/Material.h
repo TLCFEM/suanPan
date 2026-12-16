@@ -97,8 +97,6 @@ struct DataMaterial {
     mat trial_inertial{};   // inertial matrix
 };
 
-template<typename Derived, typename Base> class MaterialCloneable;
-
 class Material : protected DataMaterial, public CopyableTag {
     const bool initialized = false;
     const bool symmetric = false;
@@ -109,7 +107,14 @@ class Material : protected DataMaterial, public CopyableTag {
     friend void PureWrapper(DataMaterial*);
 
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, Material>;
+    template<typename Derived, typename Base> class Cloneable : public Base {
+    public:
+        using Base::Base;
+
+        unique_ptr<Material> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
+    };
+
+    template<typename Derived> using Clone = Cloneable<Derived, Material>;
 
     enum class Parameter {
         ELASTIC,
@@ -218,13 +223,6 @@ protected:
             }
         }
     };
-};
-
-template<typename Derived, typename Base> class MaterialCloneable : public Base {
-public:
-    using Base::Base;
-
-    unique_ptr<Material> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
 };
 
 namespace suanpan {

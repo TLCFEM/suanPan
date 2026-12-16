@@ -24,9 +24,7 @@
  * \param P `print_flag`
  */
 FixedNumber::FixedNumber(const unsigned T, const unsigned M, const bool P)
-    : Converger(T, 1., M, P) {}
-
-unique_ptr<Converger> FixedNumber::unique_copy() { return std::make_unique<FixedNumber>(*this); }
+    : Converger::Clone<FixedNumber>(T, 1., M, P) {}
 
 bool FixedNumber::is_converged(const unsigned counter) {
     if(is_print())

@@ -25,6 +25,4 @@ mat NM2D3::compute_ddf(const vec& s, const vec& h) const { return compute_ddsf(s
 
 NM2D3::NM2D3(const unsigned T, const double EEA, const double EEIS, const double NP, const double MSP, const double CC, const double HH, const double HS, const double HD, vec&& KK, vec&& KB, const double LD, mat&& PS)
     : SurfaceNM2D(CC, std::move(PS))
-    , VAFNM(T, EEA, EEIS, HH, HS, HD, std::move(KK), std::move(KB), LD, vec{NP, MSP}) {}
-
-unique_ptr<Section> NM2D3::unique_copy() { return std::make_unique<NM2D3>(*this); }
+    , VAFNM::Clone<NM2D3>(T, EEA, EEIS, HH, HS, HD, std::move(KK), std::move(KB), LD, vec{NP, MSP}) {}

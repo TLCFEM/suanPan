@@ -30,7 +30,7 @@
 
 #include <Section/Section2D/Section2D.h>
 
-class HSection2D final : public Section2D {
+class HSection2D final : public Section2D::Clone<HSection2D> {
     const double left_flange_height, left_flange_thickness;
     const double right_flange_height, right_flange_thickness;
     const double web_width, web_thickness;
@@ -52,8 +52,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

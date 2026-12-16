@@ -32,7 +32,7 @@
 
 #include "EnergyEvolution.h"
 
-class ComplementaryEnergyEvolution final : public EnergyEvolution {
+class ComplementaryEnergyEvolution final : public EnergyEvolution::Clone<ComplementaryEnergyEvolution> {
 public:
     ComplementaryEnergyEvolution(
         unsigned,      // tag
@@ -44,8 +44,6 @@ public:
         double = .5,   // propagation weight
         double = 1E-5  // tolerance
     );
-
-    unique_ptr<Criterion> unique_copy() override;
 };
 
 //! @}

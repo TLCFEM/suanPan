@@ -30,7 +30,7 @@
 
 #include <Section/Section3D/Section3D.h>
 
-class ISection3D : public Section3D {
+class ISection3D : public Section3D::Clone<ISection3D> {
     const double top_flange_width, top_flange_thickness;
     const double bottom_flange_width, bottom_flange_thickness;
     const double web_height, web_thickness;
@@ -38,6 +38,8 @@ class ISection3D : public Section3D {
     const unsigned int_pt_num;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, ISection3D>;
+
     ISection3D(
         unsigned,        // tag
         double,          // width
@@ -59,8 +61,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

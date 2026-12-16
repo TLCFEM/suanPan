@@ -32,11 +32,9 @@
 
 #include <Load/Amplitude/Amplitude.h>
 
-class Constant final : public Amplitude {
+class Constant final : public Amplitude::Clone<Constant> {
 public:
-    using Amplitude::Amplitude;
-
-    unique_ptr<Amplitude> unique_copy() override;
+    using Cloneable::Cloneable;
 
     double get_amplitude(double) override;
 

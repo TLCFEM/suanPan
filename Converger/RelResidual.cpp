@@ -18,9 +18,7 @@
 #include "RelResidual.h"
 
 RelResidual::RelResidual(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> RelResidual::unique_copy() { return std::make_unique<RelResidual>(*this); }
+    : Converger::Clone<RelResidual>(T, E, M, P) {}
 
 bool RelResidual::is_converged(const unsigned counter) {
     const auto residual = suanpan::inf_norm(get_residual());

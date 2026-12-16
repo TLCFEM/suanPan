@@ -42,6 +42,8 @@ protected:
     [[nodiscard]] vec compute_dh(double) const override;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, VAFNM>;
+
     VAFNM(
         unsigned, // tag
         double,   // axial rigidity

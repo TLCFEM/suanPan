@@ -37,7 +37,7 @@
 
 #include "B3DL.h"
 
-class B3DC : public B3DL {
+class B3DC : public B3DL::Clone<B3DC> {
     mat basic{3, 3, fill::none};
 
     rowvec t6i, t6j;
@@ -78,11 +78,11 @@ protected:
     [[nodiscard]] virtual unsigned nodal_size() const;
 
 public:
-    using B3DL::B3DL;
+    template<typename Derived> using Clone = Cloneable<Derived, B3DC>;
+
+    using Cloneable::Cloneable;
 
     [[nodiscard]] bool is_nlgeom() const override;
-
-    unique_ptr<Orientation> unique_copy() override;
 
     void commit_status() override;
     void reset_status() override;

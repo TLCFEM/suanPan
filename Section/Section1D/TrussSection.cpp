@@ -18,9 +18,7 @@
 #include "TrussSection.h"
 
 TrussSection::TrussSection(const unsigned T, const double A, const unsigned M)
-    : Section1D(T, M, A) {}
-
-unique_ptr<Section> TrussSection::unique_copy() { return std::make_unique<TrussSection>(*this); }
+    : Section1D::Clone<TrussSection>(T, M, A) {}
 
 void TrussSection::print() {
     suanpan_info("A uniaxial generalized section with an area of {:.3E}.\n", area);

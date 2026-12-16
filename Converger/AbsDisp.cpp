@@ -28,9 +28,7 @@
  * \param P `print_flag`
  */
 AbsDisp::AbsDisp(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> AbsDisp::unique_copy() { return std::make_unique<AbsDisp>(*this); }
+    : Converger::Clone<AbsDisp>(T, E, M, P) {}
 
 bool AbsDisp::is_converged(unsigned) {
     auto& W = get_domain().lock()->get_factory();

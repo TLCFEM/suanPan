@@ -30,17 +30,15 @@
 
 #include "B2DL.h"
 
-class B2DC final : public B2DL {
+class B2DC final : public B2DL::Clone<B2DC> {
     vec original_position;
 
     void update_transformation() override;
 
 public:
-    using B2DL::B2DL;
+    using Cloneable::Cloneable;
 
     [[nodiscard]] bool is_nlgeom() const override;
-
-    unique_ptr<Orientation> unique_copy() override;
 
     [[nodiscard]] vec to_local_vec(const vec&) const override;
     [[nodiscard]] mat to_global_geometry_mat(const mat&) const override;

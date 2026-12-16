@@ -30,7 +30,7 @@
 
 #include <Section/Section2D/ISection2D.h>
 
-class TSection2D final : public ISection2D {
+class TSection2D final : public ISection2D::Clone<TSection2D> {
 public:
     TSection2D(
         unsigned,     // tag
@@ -49,8 +49,6 @@ public:
         unsigned = 6, // number of integration points
         double = 0.   // eccentricity
     );
-
-    unique_ptr<Section> unique_copy() override;
 };
 
 //! @}

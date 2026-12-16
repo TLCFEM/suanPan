@@ -28,9 +28,7 @@
  * \param P `print_flag`
  */
 RelError::RelError(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> RelError::unique_copy() { return std::make_unique<RelError>(*this); }
+    : Converger::Clone<RelError>(T, E, M, P) {}
 
 /**
  * \brief Method to return `conv_flag`.

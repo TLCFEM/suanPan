@@ -30,7 +30,7 @@
 
 #include <Section/Section1D/Section1D.h>
 
-class Circle1D final : public Section1D {
+class Circle1D final : public Section1D::Clone<Circle1D> {
     const double radius;
 
 public:
@@ -39,8 +39,6 @@ public:
         double,   // radius
         unsigned  // material tag
     );
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

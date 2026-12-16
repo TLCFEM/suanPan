@@ -30,11 +30,9 @@
 
 #include "Converger.h"
 
-class AbsIncreAcc final : public Converger {
+class AbsIncreAcc final : public Converger::Clone<AbsIncreAcc> {
 public:
     explicit AbsIncreAcc(unsigned = 0, double = 1E-8, unsigned = 7, bool = false);
-
-    unique_ptr<Converger> unique_copy() override;
 
     bool is_converged(unsigned) override;
 };

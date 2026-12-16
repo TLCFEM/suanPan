@@ -30,13 +30,11 @@
 
 #include <Load/Amplitude/Amplitude.h>
 
-class Decay final : public Amplitude {
+class Decay final : public Amplitude::Clone<Decay> {
     const double A, TD;
 
 public:
     Decay(unsigned, double, double);
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     double get_amplitude(double) override;
 

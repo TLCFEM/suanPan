@@ -37,6 +37,8 @@ protected:
     ResourceHolder<Material> s_material;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, Section1D>;
+
     Section1D(unsigned, unsigned, double);
 
     int initialize(const shared_ptr<DomainBase>&) override;

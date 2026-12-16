@@ -22,7 +22,7 @@
 #include <Toolbox/IntegrationPlan.h>
 
 Circle3D::Circle3D(const unsigned T, const double R, const unsigned M, const unsigned S, vec&& EC)
-    : Section3D(T, M, R * R * datum::pi, std::move(EC))
+    : Section3D::Clone<Circle3D>(T, M, R * R * datum::pi, std::move(EC))
     , radius(R)
     , int_pt_num(S > 20 ? 20 : S) {}
 
@@ -45,8 +45,6 @@ int Circle3D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> Circle3D::unique_copy() { return std::make_unique<Circle3D>(*this); }
 
 void Circle3D::print() {
     suanpan_info("A 3D circular section.\n");

@@ -30,16 +30,14 @@
 
 #include <Element/Utility/T3DL.h>
 
-class T3DC final : public T3DL {
+class T3DC final : public T3DL::Clone<T3DC> {
 protected:
     void update_transformation() override;
 
 public:
-    using T3DL::T3DL;
+    using Cloneable::Cloneable;
 
     [[nodiscard]] bool is_nlgeom() const override;
-
-    unique_ptr<Orientation> unique_copy() override;
 
     [[nodiscard]] mat to_global_geometry_mat(const mat&) const override;
 };

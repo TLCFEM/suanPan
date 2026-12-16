@@ -78,6 +78,15 @@ class Section : protected DataSection, public CopyableTag {
     const bool symmetric = false;
 
 public:
+    template<typename Derived, typename Base> class Cloneable : public Base {
+    public:
+        using Base::Base;
+
+        unique_ptr<Section> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
+    };
+
+    template<typename Derived> using Clone = Cloneable<Derived, Section>;
+
     explicit Section(
         unsigned = 0,                  // section tag
         SectionType = SectionType::D0, // section type

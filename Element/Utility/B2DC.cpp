@@ -39,8 +39,6 @@ void B2DC::update_transformation() {
 
 bool B2DC::is_nlgeom() const { return true; }
 
-unique_ptr<Orientation> B2DC::unique_copy() { return std::make_unique<B2DC>(*this); }
-
 vec B2DC::to_local_vec(const vec& g_vec) const {
     const auto& initial_length = original_position(0);
     const auto& initial_inclination = original_position(1);

@@ -30,11 +30,9 @@
 
 #include "Converger.h"
 
-class RelError final : public Converger {
+class RelError final : public Converger::Clone<RelError> {
 public:
     explicit RelError(unsigned = 0, double = 1E-8, unsigned = 7, bool = false);
-
-    unique_ptr<Converger> unique_copy() override;
 
     bool is_converged(unsigned) override;
 };

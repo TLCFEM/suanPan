@@ -28,9 +28,7 @@
  * \param P `print_flag`
  */
 RelIncreEnergy::RelIncreEnergy(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> RelIncreEnergy::unique_copy() { return std::make_unique<RelIncreEnergy>(*this); }
+    : Converger::Clone<RelIncreEnergy>(T, E, M, P) {}
 
 bool RelIncreEnergy::is_converged(const unsigned counter) {
     const auto D = get_domain().lock();

@@ -49,8 +49,6 @@ int LogicConverger::initialize() {
     return converger_a->initialize() + converger_b->initialize();
 }
 
-unique_ptr<Converger> LogicConvergerAND::unique_copy() { return std::make_unique<LogicConvergerAND>(*this); }
-
 bool LogicConvergerAND::is_converged(const unsigned counter) {
     bool result_a{}, result_b{};
     suanpan::parallel_invoke(
@@ -66,8 +64,6 @@ bool LogicConvergerAND::is_converged(const unsigned counter) {
     return get_conv_flag();
 }
 
-unique_ptr<Converger> LogicConvergerOR::unique_copy() { return std::make_unique<LogicConvergerOR>(*this); }
-
 bool LogicConvergerOR::is_converged(const unsigned counter) {
     bool result_a{}, result_b{};
     suanpan::parallel_invoke(
@@ -82,8 +78,6 @@ bool LogicConvergerOR::is_converged(const unsigned counter) {
 
     return get_conv_flag();
 }
-
-unique_ptr<Converger> LogicConvergerXOR::unique_copy() { return std::make_unique<LogicConvergerXOR>(*this); }
 
 bool LogicConvergerXOR::is_converged(const unsigned counter) {
     bool result_a{}, result_b{};

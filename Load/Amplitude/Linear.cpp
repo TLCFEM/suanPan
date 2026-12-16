@@ -18,10 +18,8 @@
 #include "Linear.h"
 
 Linear::Linear(const unsigned T, const double L)
-    : Amplitude(T)
+    : Amplitude::Clone<Linear>(T)
     , slope(L) {}
-
-unique_ptr<Amplitude> Linear::unique_copy() { return std::make_unique<Linear>(*this); }
 
 double Linear::get_amplitude(const double T) {
     const auto step_time = T - start_time;

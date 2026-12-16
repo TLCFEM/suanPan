@@ -18,11 +18,9 @@
 #include "Rectangle1D.h"
 
 Rectangle1D::Rectangle1D(const unsigned T, const double B, const double H, const unsigned M)
-    : Section1D(T, M, B * H)
+    : Section1D::Clone<Rectangle1D>(T, M, B * H)
     , width(B)
     , height(H) {}
-
-unique_ptr<Section> Rectangle1D::unique_copy() { return std::make_unique<Rectangle1D>(*this); }
 
 void Rectangle1D::print() {
     suanpan_info("A uniaxial rectangle section with width {:.3E} and height {:.3E}.\nMaterial: ", width, height);

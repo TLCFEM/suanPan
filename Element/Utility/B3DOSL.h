@@ -42,15 +42,13 @@
 
 #include "B3DL.h"
 
-class B3DOSL final : public B3DL {
+class B3DOSL final : public B3DL::Clone<B3DOSL> {
     static constexpr span sa{0, 2}, sb{3, 5}, sc{7, 9}, sd{10, 12};
 
 public:
-    using B3DL::B3DL;
+    using Cloneable::Cloneable;
 
     [[nodiscard]] Type type() const override;
-
-    unique_ptr<Orientation> unique_copy() override;
 
     [[nodiscard]] vec to_local_vec(const vec&) const override;
     [[nodiscard]] vec to_global_vec(const vec&) const override;

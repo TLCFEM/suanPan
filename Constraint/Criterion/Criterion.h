@@ -38,6 +38,15 @@ class Criterion : public CopyableTag {
     unsigned start_step{static_cast<unsigned>(-1)}, end_step{static_cast<unsigned>(-1)};
 
 public:
+    template<typename Derived, typename Base> class Cloneable : public Base {
+    public:
+        using Base::Base;
+
+        unique_ptr<Criterion> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
+    };
+
+    template<typename Derived> using Clone = Cloneable<Derived, Criterion>;
+
     using CopyableTag::CopyableTag;
 
     void set_start_step(unsigned);

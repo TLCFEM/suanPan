@@ -20,15 +20,13 @@
 #include <Domain/DomainBase.h>
 
 Combine::Combine(const unsigned T, uvec&& TP)
-    : Amplitude(T)
+    : Amplitude::Clone<Combine>(T)
     , tag_pool(std::move(TP)) {}
 
 void Combine::initialize(const shared_ptr<DomainBase>& D) {
     for(const auto I : tag_pool)
         if(D->find<Amplitude>(I)) amp_pool.emplace_back(D->initialized_amplitude_copy(I));
 }
-
-unique_ptr<Amplitude> Combine::unique_copy() { return std::make_unique<Combine>(*this); }
 
 double Combine::get_amplitude(const double T) {
     auto A = 1.;

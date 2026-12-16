@@ -30,18 +30,18 @@
 
 #include <Element/Utility/Orientation.h>
 
-class T2DL : public Orientation {
+class T2DL : public Orientation::Clone<T2DL> {
     static constexpr span IS{0, 1}, JS{2, 3};
 
 protected:
     void update_transformation() override;
 
 public:
-    using Orientation::Orientation;
+    template<typename Derived> using Clone = Cloneable<Derived, T2DL>;
+
+    using Cloneable::Cloneable;
 
     [[nodiscard]] Type type() const override;
-
-    unique_ptr<Orientation> unique_copy() override;
 
     [[nodiscard]] vec to_local_vec(const vec&) const override;
     [[nodiscard]] vec to_global_vec(const vec&) const override;

@@ -60,8 +60,4 @@ int HistoryCriterion::process(const shared_ptr<DomainBase>& D) {
 
 bool MaxHistory::check(const double target) const { return target > limit; }
 
-unique_ptr<Criterion> MaxHistory::unique_copy() { return std::make_unique<MaxHistory>(*this); }
-
 bool MinHistory::check(const double target) const { return target < limit; }
-
-unique_ptr<Criterion> MinHistory::unique_copy() { return std::make_unique<MinHistory>(*this); }

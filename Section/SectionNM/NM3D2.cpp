@@ -25,6 +25,4 @@ mat NM3D2::compute_ddf(const vec& s, const vec& h) const { return compute_ddsf(s
 
 NM3D2::NM3D2(const unsigned T, const double EEA, const double EEIS, const double EEIW, const double NP, const double MSP, const double MWP, const double CC, const double HH, const double KK, const double LD, mat&& PS)
     : SurfaceNM3D(CC, std::move(PS))
-    , LinearHardeningNM(T, EEA, EEIS, EEIW, HH, KK, LD, vec{NP, MSP, MWP}) {}
-
-unique_ptr<Section> NM3D2::unique_copy() { return std::make_unique<NM3D2>(*this); }
+    , LinearHardeningNM::Clone<NM3D2>(T, EEA, EEIS, EEIW, HH, KK, LD, vec{NP, MSP, MWP}) {}

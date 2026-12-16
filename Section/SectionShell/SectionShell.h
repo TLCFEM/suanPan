@@ -66,6 +66,15 @@ class SectionShell : protected SectionShellData, public CopyableTag {
     const bool initialized = false;
 
 public:
+    template<typename Derived, typename Base> class Cloneable : public Base {
+    public:
+        using Base::Base;
+
+        unique_ptr<SectionShell> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
+    };
+
+    template<typename Derived> using Clone = Cloneable<Derived, SectionShell>;
+
     explicit SectionShell(
         unsigned = 0,    // section tag
         unsigned = 0,    // material tag

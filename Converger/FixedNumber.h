@@ -31,11 +31,9 @@
 
 #include "Converger.h"
 
-class FixedNumber final : public Converger {
+class FixedNumber final : public Converger::Clone<FixedNumber> {
 public:
     explicit FixedNumber(unsigned = 0, unsigned = 7, bool = false);
-
-    unique_ptr<Converger> unique_copy() override;
 
     bool is_converged(unsigned) override;
 };

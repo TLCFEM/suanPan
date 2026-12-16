@@ -20,8 +20,6 @@
 #include <Element/Element.h>
 #include <Toolbox/tensor.h>
 
-unique_ptr<Orientation> T2DL::unique_copy() { return std::make_unique<T2DL>(*this); }
-
 void T2DL::update_transformation() {
     if(!direction_cosine.is_empty()) return;
 

@@ -18,9 +18,7 @@
 #include "AbsResidual.h"
 
 AbsResidual::AbsResidual(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> AbsResidual::unique_copy() { return std::make_unique<AbsResidual>(*this); }
+    : Converger::Clone<AbsResidual>(T, E, M, P) {}
 
 bool AbsResidual::is_converged(unsigned) {
     set_error(suanpan::inf_norm(get_residual()));

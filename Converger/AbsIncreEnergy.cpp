@@ -28,9 +28,7 @@
  * \param P `print_flag`
  */
 AbsIncreEnergy::AbsIncreEnergy(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> AbsIncreEnergy::unique_copy() { return std::make_unique<AbsIncreEnergy>(*this); }
+    : Converger::Clone<AbsIncreEnergy>(T, E, M, P) {}
 
 bool AbsIncreEnergy::is_converged(unsigned) {
     auto& W = get_domain().lock()->get_factory();

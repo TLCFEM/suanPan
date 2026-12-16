@@ -30,19 +30,19 @@
 
 #include <Load/Amplitude/Amplitude.h>
 
-class Tabular : public Amplitude {
+class Tabular : public Amplitude::Clone<Tabular> {
     const std::string file_name;
 
 protected:
     vec time, magnitude;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, Tabular>;
+
     Tabular(unsigned, vec&&, vec&&);
     Tabular(unsigned, std::string&&);
 
     void initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     double get_amplitude(double) override;
 

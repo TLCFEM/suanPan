@@ -23,7 +23,7 @@
 // eccentricity should really be location and be stored in integration point
 // here we flip the sign and use eccentricity to store it
 Cell2D::Cell2D(const unsigned T, const double AR, const unsigned MT, const double EC)
-    : Section2D(T, MT, AR, -EC) {}
+    : Section2D::Clone<Cell2D>(T, MT, AR, -EC) {}
 
 int Cell2D::initialize(const shared_ptr<DomainBase>& D) {
     auto& material_proto = D->get_material(material_tag);
@@ -37,8 +37,6 @@ int Cell2D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> Cell2D::unique_copy() { return std::make_unique<Cell2D>(*this); }
 
 void Cell2D::print() {
     suanpan_info("A 2D section that represents a small cell.\n");

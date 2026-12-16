@@ -30,7 +30,7 @@
 
 #include <Section/Section3D/Section3D.h>
 
-class Circle3D final : public Section3D {
+class Circle3D final : public Section3D::Clone<Circle3D> {
     const double radius;
 
     const unsigned int_pt_num;
@@ -45,8 +45,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

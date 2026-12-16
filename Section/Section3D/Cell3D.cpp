@@ -23,7 +23,7 @@
 // eccentricity should really be location and be stored in integration point
 // here we flip the sign and use eccentricity to store it
 Cell3D::Cell3D(const unsigned T, const double AR, const unsigned MT, const double EA, const double EB)
-    : Section3D(T, MT, AR, vec{-EA, -EB}) {}
+    : Section3D::Clone<Cell3D>(T, MT, AR, vec{-EA, -EB}) {}
 
 int Cell3D::initialize(const shared_ptr<DomainBase>& D) {
     auto& material_proto = D->get_material(material_tag);
@@ -37,8 +37,6 @@ int Cell3D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> Cell3D::unique_copy() { return std::make_unique<Cell3D>(*this); }
 
 void Cell3D::print() {
     suanpan_info("A 3D section that represents a small cell.\n");

@@ -30,7 +30,7 @@
 
 #include <Section/Section3D/ISection3D.h>
 
-class TSection3D final : public ISection3D {
+class TSection3D final : public ISection3D::Clone<TSection3D> {
 public:
     TSection3D(
         unsigned,        // tag
@@ -49,8 +49,6 @@ public:
         unsigned = 6,    // number of integration points
         vec&& = {0., 0.} // eccentricity
     );
-
-    unique_ptr<Section> unique_copy() override;
 };
 
 //! @}

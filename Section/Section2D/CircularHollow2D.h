@@ -30,7 +30,7 @@
 
 #include <Section/Section2D/Section2D.h>
 
-class CircularHollow2D final : public Section2D {
+class CircularHollow2D final : public Section2D::Clone<CircularHollow2D> {
     const double radius, thickness;
 
     const unsigned int_pt_num;
@@ -53,8 +53,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

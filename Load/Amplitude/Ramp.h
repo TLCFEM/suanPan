@@ -33,11 +33,9 @@
 
 #include <Load/Amplitude/Amplitude.h>
 
-class Ramp final : public Amplitude {
+class Ramp final : public Amplitude::Clone<Ramp> {
 public:
-    using Amplitude::Amplitude;
-
-    unique_ptr<Amplitude> unique_copy() override;
+    using Cloneable::Cloneable;
 
     double get_amplitude(double) override;
 

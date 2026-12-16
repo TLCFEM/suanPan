@@ -21,9 +21,7 @@
 #include <Domain/Factory.hpp>
 
 RelDisp::RelDisp(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> RelDisp::unique_copy() { return std::make_unique<RelDisp>(*this); }
+    : Converger::Clone<RelDisp>(T, E, M, P) {}
 
 bool RelDisp::is_converged(unsigned) {
     auto& W = get_domain().lock()->get_factory();

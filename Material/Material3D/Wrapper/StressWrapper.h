@@ -48,7 +48,7 @@ protected:
     ResourceHolder<Material> base;
 
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, StressWrapper>;
+    template<typename Derived> using Clone = Cloneable<Derived, StressWrapper>;
 
     StressWrapper(
         unsigned,    // tag

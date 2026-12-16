@@ -30,11 +30,9 @@
 
 #include "Converger.h"
 
-class RelIncreAcc final : public Converger {
+class RelIncreAcc final : public Converger::Clone<RelIncreAcc> {
 public:
     explicit RelIncreAcc(unsigned = 0, double = 1E-8, unsigned = 7, bool = false);
-
-    unique_ptr<Converger> unique_copy() override;
 
     bool is_converged(unsigned) override;
 };

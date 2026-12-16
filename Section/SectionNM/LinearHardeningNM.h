@@ -41,6 +41,8 @@ protected:
     [[nodiscard]] vec compute_dh(double) const override;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, LinearHardeningNM>;
+
     LinearHardeningNM(
         unsigned, // tag
         double,   // axial rigidity
