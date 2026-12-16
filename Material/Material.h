@@ -97,8 +97,7 @@ struct DataMaterial {
     mat trial_inertial{};   // inertial matrix
 };
 
-template<typename Derived, typename Base>
-class MaterialCloneable;
+template<typename Derived, typename Base> class MaterialCloneable;
 
 class Material : protected DataMaterial, public CopyableTag {
     const bool initialized = false;
@@ -221,8 +220,7 @@ protected:
     };
 };
 
-template<typename Derived, typename Base>
-class MaterialCloneable : public Base {
+template<typename Derived, typename Base> class MaterialCloneable : public Base {
 public:
     using Base::Base;
 
