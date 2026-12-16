@@ -34,7 +34,7 @@
 
 #include "Constraint.h"
 
-class UniformDisplacement final : public Constraint {
+class UniformDisplacement : public Constraint {
 public:
     UniformDisplacement(unsigned, uvec&&, Node::DOF);
 
@@ -46,6 +46,13 @@ public:
     void commit_status() override;
     void clear_status() override;
     void reset_status() override;
+};
+
+class GroupUniformDisplacement final : protected GroupModifier, public UniformDisplacement {
+public:
+    GroupUniformDisplacement(unsigned, uvec&&, Node::DOF);
+
+    int initialize(const shared_ptr<DomainBase>&) override;
 };
 
 //! @}

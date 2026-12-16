@@ -544,6 +544,7 @@
     <ClCompile Include="..\..\..\UnitTest\TestAsyncPrint.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestCDPM2.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestColor.cpp" />
+    <ClCompile Include="..\..\..\UnitTest\TestConstraint.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestContainer.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestDafaliasManzari.cpp" />
     <ClCompile Include="..\..\..\UnitTest\TestDruckerPrager.cpp" />

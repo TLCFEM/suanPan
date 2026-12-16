@@ -1555,6 +1555,9 @@
     <ClCompile Include="..\..\..\UnitTest\TestColor.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\UnitTest\TestConstraint.cpp">
+      <Filter>UnitTest</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\UnitTest\TestContainer.cpp">
       <Filter>UnitTest</Filter>
     </ClCompile>
