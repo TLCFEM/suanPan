@@ -42,7 +42,7 @@ protected:
     [[nodiscard]] vec compute_dh(double) const override;
 
 public:
-    template<typename Derived> using Clone = SectionCloneable<Derived, VAFNM>;
+    template<typename Derived> using Clone = Section::Cloneable<Derived, VAFNM>;
 
     VAFNM(
         unsigned, // tag

@@ -37,7 +37,7 @@ protected:
     ResourceHolder<Material> s_material;
 
 public:
-    template<typename Derived> using Clone = SectionCloneable<Derived, Section1D>;
+    template<typename Derived> using Clone = Section::Cloneable<Derived, Section1D>;
 
     Section1D(unsigned, unsigned, double);
 

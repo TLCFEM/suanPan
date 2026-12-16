@@ -38,7 +38,7 @@ class ISection3D : public Section3D::Clone<ISection3D> {
     const unsigned int_pt_num;
 
 public:
-    template<typename Derived> using Clone = SectionCloneable<Derived, ISection3D>;
+    template<typename Derived> using Clone = Section::Cloneable<Derived, ISection3D>;
 
     ISection3D(
         unsigned,        // tag

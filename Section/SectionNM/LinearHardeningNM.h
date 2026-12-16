@@ -41,7 +41,7 @@ protected:
     [[nodiscard]] vec compute_dh(double) const override;
 
 public:
-    template<typename Derived> using Clone = SectionCloneable<Derived, LinearHardeningNM>;
+    template<typename Derived> using Clone = Section::Cloneable<Derived, LinearHardeningNM>;
 
     LinearHardeningNM(
         unsigned, // tag

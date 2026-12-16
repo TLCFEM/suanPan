@@ -37,7 +37,7 @@ struct DataSectionNM2D {
 
 class SectionNM2D : protected DataSectionNM2D, public SectionNM {
 public:
-    template<typename Derived> using Clone = SectionCloneable<Derived, SectionNM2D>;
+    template<typename Derived> using Clone = Section::Cloneable<Derived, SectionNM2D>;
 
     SectionNM2D(
         unsigned, // tag
