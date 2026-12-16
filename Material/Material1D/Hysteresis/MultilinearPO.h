@@ -34,7 +34,7 @@ struct DataMultilinearPO {
     const mat c_backbone;
 };
 
-class MultilinearPO final : protected DataMultilinearPO, public PeakOrientedClone<MultilinearPO> {
+class MultilinearPO final : protected DataMultilinearPO, public PeakOriented::Clone<MultilinearPO> {
     [[nodiscard]] pod2 compute_tension_initial_reverse() const override;
     [[nodiscard]] pod2 compute_compression_initial_reverse() const override;
     [[nodiscard]] pod2 compute_tension_backbone(double) const override;

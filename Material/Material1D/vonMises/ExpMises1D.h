@@ -34,7 +34,7 @@ struct DataExpMises1D {
     const double a, b, c;
 };
 
-class ExpMises1D final : protected DataExpMises1D, public NonlinearMises1DClone<ExpMises1D> {
+class ExpMises1D final : protected DataExpMises1D, public NonlinearMises1D::Clone<ExpMises1D> {
     [[nodiscard]] double compute_k(double) const override;
     [[nodiscard]] double compute_dk(double) const override;
     [[nodiscard]] double compute_h(double) const override;

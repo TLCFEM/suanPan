@@ -38,7 +38,7 @@
 
 #include <Material/Material2D/Material2D.h>
 
-class Elastic2D final : public Material2DClone<Elastic2D> {
+class Elastic2D final : public Material2D::Clone<Elastic2D> {
     const double elastic_modulus, poissons_ratio;
 
 public:

@@ -41,7 +41,7 @@ struct DataSlipLock {
     const double ini_r;           // model parameters
 };
 
-class SlipLock final : protected DataSlipLock, public Material1DClone<SlipLock> {
+class SlipLock final : protected DataSlipLock, public Material1D::Clone<SlipLock> {
     static constexpr unsigned max_iteration = 20u;
 
     const double yield_stress = yield_strain * elastic_modulus; // yield strain

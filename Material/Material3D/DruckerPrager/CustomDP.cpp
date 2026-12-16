@@ -24,7 +24,7 @@ double CustomDP::compute_c(const double p_strain) const { return c_expression->e
 double CustomDP::compute_dc(const double p_strain) const { return c_expression->gradient(p_strain).at(0); }
 
 CustomDP::CustomDP(const unsigned T, const double E, const double V, const double ETAY, const double ETAF, const double XI, const unsigned CT, const double R)
-    : NonlinearDruckerPragerClone<CustomDP>(T, E, V, ETAY, ETAF, XI, R)
+    : NonlinearDruckerPrager::Clone<CustomDP>(T, E, V, ETAY, ETAF, XI, R)
     , c_tag(CT) {}
 
 int CustomDP::initialize(const shared_ptr<DomainBase>& D) {

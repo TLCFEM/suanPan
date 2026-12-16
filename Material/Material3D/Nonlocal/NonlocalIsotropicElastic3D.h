@@ -45,7 +45,7 @@ struct DataNonlocalIsotropicElastic3D {
     const double diffusion_rate;
 };
 
-class NonlocalIsotropicElastic3D final : protected DataNonlocalIsotropicElastic3D, public NonlocalMaterial3DClone<NonlocalIsotropicElastic3D> {
+class NonlocalIsotropicElastic3D final : protected DataNonlocalIsotropicElastic3D, public NonlocalMaterial3D::Clone<NonlocalIsotropicElastic3D> {
 public:
     enum class EnergyType {
         TOTAL,

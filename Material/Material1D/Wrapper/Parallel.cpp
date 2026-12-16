@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Parallel::Parallel(const unsigned T, uvec&& MT)
-    : Material1DClone<Parallel>(T, 0.)
+    : Material1D::Clone<Parallel>(T, 0.)
     , mat_tag(std::move(MT)) {}
 
 int Parallel::initialize(const shared_ptr<DomainBase>& D) {

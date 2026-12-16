@@ -32,7 +32,7 @@
 
 #include <Toolbox/Expression.h>
 
-class CustomStrainDegradation final : public StrainDegradationClone<CustomStrainDegradation> {
+class CustomStrainDegradation final : public StrainDegradation::Clone<CustomStrainDegradation> {
     const unsigned positive_expression_tag, negative_expression_tag;
 
     ResourceHolder<Expression> positive_expression, negative_expression;

@@ -35,7 +35,7 @@ struct DataBilinearViscosity {
     const double hardening;
 };
 
-class BilinearViscosity final : protected DataBilinearViscosity, public NonlinearViscosityClone<BilinearViscosity> {
+class BilinearViscosity final : protected DataBilinearViscosity, public NonlinearViscosity::Clone<BilinearViscosity> {
     const double yield_strain = yield_stress / damping;
 
     [[nodiscard]] double compute_du(double, double) const override;

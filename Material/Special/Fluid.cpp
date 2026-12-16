@@ -19,7 +19,7 @@
 
 Fluid::Fluid(const unsigned T, const double E, const double R)
     : DataFluid{E}
-    , MaterialClone<Fluid>(T, MaterialType::DS, R) {}
+    , Material::Clone<Fluid>(T, MaterialType::DS, R) {}
 
 int Fluid::initialize(const shared_ptr<DomainBase>&) { return SUANPAN_SUCCESS; }
 

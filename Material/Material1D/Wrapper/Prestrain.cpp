@@ -24,7 +24,7 @@
 double Prestrain::get_prestrain() const { return amplitude->get_amplitude(*analysis_time) * magnitude; }
 
 Prestrain::Prestrain(const unsigned T, const unsigned BT, const unsigned AT, const double M)
-    : Material1DClone<Prestrain>(T, 0.)
+    : Material1D::Clone<Prestrain>(T, 0.)
     , base_tag(BT)
     , amplitude_tag(AT)
     , magnitude(M) {}

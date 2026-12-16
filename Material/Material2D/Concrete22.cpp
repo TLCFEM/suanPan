@@ -21,7 +21,7 @@
 #include <Toolbox/tensor.h>
 
 Concrete22::Concrete22(const unsigned T, const double E, const double CS, const double TS, const double NCC, const double NTT, const double MP, const double CE, const double TE, const double SS, const double SR, const double R)
-    : Material2DClone<Concrete22>(T, PlaneType::N, R)
+    : Material2D::Clone<Concrete22>(T, PlaneType::N, R)
     , concrete_major(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)
     , concrete_minor(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)
     , shear_stress(SS)

@@ -41,7 +41,7 @@ struct DataBalloon1D {
     const std::vector<BalloonSaturation> bfc, bac, bna, bnd;
 };
 
-class Balloon1D final : protected DataBalloon1D, protected BalloonBase, public Material1DClone<Balloon1D> {
+class Balloon1D final : protected DataBalloon1D, protected BalloonBase, public Material1D::Clone<Balloon1D> {
     static constexpr unsigned max_iteration = 20u;
 
     BalloonBuffer current_zr{zr_size}, trial_zr{zr_size};

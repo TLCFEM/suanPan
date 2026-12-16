@@ -34,7 +34,7 @@ struct DataPolyJ2 {
     const vec poly_para;
 };
 
-class PolyJ2 final : protected DataPolyJ2, public NonlinearJ2Clone<PolyJ2> {
+class PolyJ2 final : protected DataPolyJ2, public NonlinearJ2::Clone<PolyJ2> {
     [[nodiscard]] double compute_k(double) const override;
     [[nodiscard]] double compute_dk(double) const override;
     [[nodiscard]] double compute_h(double) const override;

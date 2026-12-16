@@ -47,7 +47,7 @@ struct DataArmstrongFrederick {
     const vec a, b;
 };
 
-class ArmstrongFrederick final : protected DataArmstrongFrederick, public Material3DClone<ArmstrongFrederick> {
+class ArmstrongFrederick final : protected DataArmstrongFrederick, public Material3D::Clone<ArmstrongFrederick> {
     static constexpr unsigned max_iteration = 20u;
     static const double root_three_two;
     static const mat unit_dev_tensor;

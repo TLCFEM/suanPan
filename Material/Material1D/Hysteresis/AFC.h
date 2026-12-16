@@ -43,7 +43,7 @@ struct DataAFC {
     const double c_yield_strain = c_yield_stress / elastic_modulus;
 };
 
-class AFC final : protected DataAFC, public Material1DClone<AFC> {
+class AFC final : protected DataAFC, public Material1D::Clone<AFC> {
     static pod2 compute_transition(double, double, double, double, double, double, double);
 
     void compute_degradation(double, double);

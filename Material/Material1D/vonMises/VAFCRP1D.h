@@ -47,7 +47,7 @@ struct DataVAFCRP1D {
     const vec a, b;
 };
 
-class VAFCRP1D final : protected DataVAFCRP1D, public Material1DClone<VAFCRP1D> {
+class VAFCRP1D final : protected DataVAFCRP1D, public Material1D::Clone<VAFCRP1D> {
     static constexpr unsigned max_iteration = 20u;
 
     const double* incre_time = nullptr;

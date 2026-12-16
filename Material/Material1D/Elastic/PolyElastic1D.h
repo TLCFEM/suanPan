@@ -33,7 +33,7 @@ struct DataPolyElastic1D {
     const vec pool;
 };
 
-class PolyElastic1D final : protected DataPolyElastic1D, public Material1DClone<PolyElastic1D> {
+class PolyElastic1D final : protected DataPolyElastic1D, public Material1D::Clone<PolyElastic1D> {
 public:
     PolyElastic1D(
         unsigned,   // tag

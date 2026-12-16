@@ -50,7 +50,7 @@ struct DataDafaliasManzari {
     const double gr = .2;
 };
 
-class DafaliasManzari final : protected DataDafaliasManzari, public Material3DClone<DafaliasManzari> {
+class DafaliasManzari final : protected DataDafaliasManzari, public Material3D::Clone<DafaliasManzari> {
     static constexpr unsigned max_iteration = 40u;
     static const mat unit_dev_tensor;
 

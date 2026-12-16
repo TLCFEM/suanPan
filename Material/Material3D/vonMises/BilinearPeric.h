@@ -33,7 +33,7 @@ struct DataBilinearPeric {
     const double yield_stress, hardening_modulus;
 };
 
-class BilinearPeric final : protected DataBilinearPeric, public NonlinearPericClone<BilinearPeric> {
+class BilinearPeric final : protected DataBilinearPeric, public NonlinearPeric::Clone<BilinearPeric> {
     [[nodiscard]] double compute_k(double) const override;
     [[nodiscard]] double compute_dk(double) const override;
 

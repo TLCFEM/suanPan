@@ -40,7 +40,7 @@ struct DataElasticOS {
     double poissons_ratio;  // poissons ratio
 };
 
-class ElasticOS final : public DataElasticOS, public MaterialOSClone<ElasticOS> {
+class ElasticOS final : public DataElasticOS, public MaterialOS::Clone<ElasticOS> {
 public:
     ElasticOS(
         unsigned,   // tag

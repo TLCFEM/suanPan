@@ -26,7 +26,7 @@ const mat VAFCRP::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4();
 
 VAFCRP::VAFCRP(const unsigned T, DataVAFCRP&& D, const double R)
     : DataVAFCRP(std::move(D))
-    , Material3DClone<VAFCRP>(T, R) {}
+    , Material3D::Clone<VAFCRP>(T, R) {}
 
 int VAFCRP::initialize(const shared_ptr<DomainBase>& D) {
     if(nullptr != D) incre_time = &D->get_factory()->modify_incre_time();

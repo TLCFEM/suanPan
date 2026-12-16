@@ -83,7 +83,7 @@ auto Balloon::compute_kinematic_bound(const double gamma, const double km, const
 
 Balloon::Balloon(const unsigned T, DataBalloon&& D, const double R)
     : DataBalloon{std::move(D)}
-    , Material3DClone<Balloon>(T, R) { access::rw(tolerance) = 1E-13; }
+    , Material3D::Clone<Balloon>(T, R) { access::rw(tolerance) = 1E-13; }
 
 int Balloon::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic, poisson);

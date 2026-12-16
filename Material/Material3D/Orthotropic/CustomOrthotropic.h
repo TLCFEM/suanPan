@@ -42,6 +42,8 @@ class CustomOrthotropic : public NonlinearOrthotropic {
     ResourceHolder<Expression> k_expression;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, CustomOrthotropic>;
+
     CustomOrthotropic(
         unsigned,        // tag
         OrthotropicType, // type
@@ -57,19 +59,16 @@ public:
     void print() override;
 };
 
-template<typename Derived>
-using CustomOrthotropicClone = MaterialCloneable<Derived, CustomOrthotropic>;
-
-class CustomHoffman final : public CustomOrthotropicClone<CustomHoffman> {
+class CustomHoffman final : public CustomOrthotropic::Clone<CustomHoffman> {
 public:
     CustomHoffman(const unsigned T, vec&& E, vec&& V, vec&& S, const unsigned K, const double R)
-        : CustomOrthotropicClone<CustomHoffman>(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), K, R) {}
+        : CustomOrthotropic::Clone<CustomHoffman>(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), K, R) {}
 };
 
-class CustomTsaiWu final : public CustomOrthotropicClone<CustomTsaiWu> {
+class CustomTsaiWu final : public CustomOrthotropic::Clone<CustomTsaiWu> {
 public:
     CustomTsaiWu(const unsigned T, vec&& E, vec&& V, vec&& S, const unsigned K, const double R)
-        : CustomOrthotropicClone<CustomTsaiWu>(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), K, R) {}
+        : CustomOrthotropic::Clone<CustomTsaiWu>(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), K, R) {}
 };
 
 //! @}

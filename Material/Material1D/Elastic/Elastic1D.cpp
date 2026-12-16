@@ -19,7 +19,7 @@
 
 Elastic1D::Elastic1D(const unsigned T, const double E, const double R)
     : DataElastic1D{E}
-    , Material1DClone<Elastic1D>(T, R) {}
+    , Material1D::Clone<Elastic1D>(T, R) {}
 
 int Elastic1D::initialize(const shared_ptr<DomainBase>&) {
     initial_stiffness = elastic_modulus;

@@ -19,7 +19,7 @@
 
 ExpGurson1D::ExpGurson1D(const unsigned T, const double E, const double V, const double YS, const double N, const double Q1, const double Q2, const double FN, const double SN, const double EN, const double R)
     : DataExpGurson1D{.yield_stress = std::fabs(YS), .n = std::min(1., N)}
-    , NonlinearGurson1DClone<ExpGurson1D>(T, E, V, Q1, Q2, FN, SN, EN, R) {}
+    , NonlinearGurson1D::Clone<ExpGurson1D>(T, E, V, Q1, Q2, FN, SN, EN, R) {}
 
 vec ExpGurson1D::compute_hardening(const double plastic_strain) const {
     auto k = 1.;

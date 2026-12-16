@@ -56,6 +56,8 @@ class NonlinearPeric : protected DataNonlinearPeric, public Material3D {
     [[nodiscard]] virtual double compute_dk(double) const = 0;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearPeric>;
+
     NonlinearPeric(
         unsigned,    // tag
         double,      // elastic modulus
@@ -73,8 +75,5 @@ public:
 
     void print() override;
 };
-
-template<typename Derived>
-using NonlinearPericClone = MaterialCloneable<Derived, NonlinearPeric>;
 
 //! @}

@@ -41,7 +41,7 @@ struct DataBilinearJ2 {
     const double beta;            // isotropic (1.0) / kinematic (0.0) hardening factor
 };
 
-class BilinearJ2 final : protected DataBilinearJ2, public Material3DClone<BilinearJ2> {
+class BilinearJ2 final : protected DataBilinearJ2, public Material3D::Clone<BilinearJ2> {
     static constexpr double two_third = 2. / 3.;
     static const double root_two_third;
     static const mat unit_dev_tensor;

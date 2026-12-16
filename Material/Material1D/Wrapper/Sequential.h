@@ -35,7 +35,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Sequential final : public Material1DClone<Sequential> {
+class Sequential final : public Material1D::Clone<Sequential> {
     static constexpr unsigned max_iteration = 20u;
 
     const uword mat_size;

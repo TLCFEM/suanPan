@@ -41,7 +41,7 @@ struct DataSubloading1D {
     const std::vector<SubloadingSaturation> b, c;
 };
 
-class Subloading1D final : protected DataSubloading1D, protected SubloadingBase, public Material1DClone<Subloading1D> {
+class Subloading1D final : protected DataSubloading1D, protected SubloadingBase, public Material1D::Clone<Subloading1D> {
     static constexpr unsigned max_iteration = 20u;
 
     const double* incre_time = nullptr;

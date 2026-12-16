@@ -32,7 +32,7 @@
 
 #include "NonlinearCDP.h"
 
-class TableCDP final : public NonlinearCDPClone<TableCDP> {
+class TableCDP final : public NonlinearCDP::Clone<TableCDP> {
     mat t_table, c_table, dt_table, dc_table; // all positive values
 
     [[nodiscard]] static pod2 interpolate(double, const mat&);

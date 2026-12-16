@@ -43,7 +43,7 @@ struct MaterialExampleData {
     const double plastic_modulus; // plastic modulus
 };
 
-class MaterialExample final : MaterialExampleData, public MaterialClone<MaterialExample> {
+class MaterialExample final : MaterialExampleData, public Material::Clone<MaterialExample> {
     double current_back_stress = 0.;
     double current_plastic_strain = 0.;
     double trial_back_stress = 0.;

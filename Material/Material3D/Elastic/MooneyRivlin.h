@@ -41,7 +41,7 @@ struct DataMooneyRivlin {
     const double A10, A01;
 };
 
-class MooneyRivlin final : protected DataMooneyRivlin, public Material3DClone<MooneyRivlin> {
+class MooneyRivlin final : protected DataMooneyRivlin, public Material3D::Clone<MooneyRivlin> {
     static const vec weight;
     static const vec I1E;
     static const mat I2EE;

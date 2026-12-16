@@ -30,7 +30,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Maxwell final : public Material1DClone<Maxwell> {
+class Maxwell final : public Material1D::Clone<Maxwell> {
     static constexpr unsigned max_iteration = 20u;
 
     const double* incre_time = nullptr;

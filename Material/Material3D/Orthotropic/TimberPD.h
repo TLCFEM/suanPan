@@ -37,7 +37,7 @@ struct DataTimberPD {
     const double ini_r_t, b_t, m_t, ini_r_c, b_c, m_c;
 };
 
-class TimberPD final : protected DataTimberPD, public BilinearHoffmanClone<TimberPD> {
+class TimberPD final : protected DataTimberPD, public BilinearHoffman::Clone<TimberPD> {
     const mat hill_t, hill_c;
 
     [[nodiscard]] double compute_damage_c(double) const;

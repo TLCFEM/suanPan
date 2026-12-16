@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Stacked::Stacked(const unsigned T, uvec&& MT)
-    : Material3DClone<Stacked>(T, 0.)
+    : Material3D::Clone<Stacked>(T, 0.)
     , mat_tag(std::move(MT)) {}
 
 int Stacked::initialize(const shared_ptr<DomainBase>& D) {

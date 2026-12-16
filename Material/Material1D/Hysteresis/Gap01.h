@@ -40,7 +40,7 @@ struct DataGap01 {
     const double gap_strain;
 };
 
-class Gap01 final : protected DataGap01, public Material1DClone<Gap01> {
+class Gap01 final : protected DataGap01, public Material1D::Clone<Gap01> {
 public:
     Gap01(
         unsigned,    // tag

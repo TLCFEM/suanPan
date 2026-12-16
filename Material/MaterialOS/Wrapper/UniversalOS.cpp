@@ -30,10 +30,10 @@ void UniversalOS::print() {
 }
 
 OS146::OS146(const unsigned T, const unsigned BT, const unsigned MI)
-    : UniversalOSClone<OS146>(T, BT, MI, uvec{0, 3, 5}) {}
+    : UniversalOS::Clone<OS146>(T, BT, MI, uvec{0, 3, 5}) {}
 
 OS146S::OS146S(const unsigned T, const unsigned BT, const double G)
-    : MaterialClone<OS146S>(T, MaterialType::OS, 0.)
+    : Material::Clone<OS146S>(T, MaterialType::OS, 0.)
     , base_tag(BT)
     , shear_modulus(G) {}
 

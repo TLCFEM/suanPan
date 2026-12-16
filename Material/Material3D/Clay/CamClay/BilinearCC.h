@@ -36,7 +36,7 @@ struct DataBilinearCC {
     const double a, a_slope;
 };
 
-class BilinearCC final : protected DataBilinearCC, public NonlinearCamClayClone<BilinearCC> {
+class BilinearCC final : protected DataBilinearCC, public NonlinearCamClay::Clone<BilinearCC> {
     [[nodiscard]] double compute_a(double) const override;
     [[nodiscard]] double compute_da(double) const override;
 

@@ -19,7 +19,7 @@
 
 CoulombFriction::CoulombFriction(const unsigned T, const double F, const double S)
     : DataCoulombFriction{.friction_force = 2. / datum::pi * std::fabs(F), .factor = std::fabs(S)}
-    , Material1DClone<CoulombFriction>(T, 0.) {}
+    , Material1D::Clone<CoulombFriction>(T, 0.) {}
 
 int CoulombFriction::initialize(const shared_ptr<DomainBase>&) {
     trial_damping = current_damping = initial_damping = friction_force * factor;

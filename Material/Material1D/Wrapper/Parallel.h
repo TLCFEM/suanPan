@@ -35,7 +35,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Parallel final : public Material1DClone<Parallel> {
+class Parallel final : public Material1D::Clone<Parallel> {
     const uvec mat_tag;
 
     std::vector<ResourceHolder<Material>> mat_pool;

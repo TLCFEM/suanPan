@@ -30,7 +30,7 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Rebar2D final : public Material2DClone<Rebar2D> {
+class Rebar2D final : public Material2D::Clone<Rebar2D> {
     const unsigned tag_x, tag_y;
 
     const double ratio_x, ratio_y;

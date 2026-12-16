@@ -33,7 +33,7 @@ struct DataElastic1D {
     const double elastic_modulus; // elastic modulus
 };
 
-class Elastic1D final : protected DataElastic1D, public Material1DClone<Elastic1D> {
+class Elastic1D final : protected DataElastic1D, public Material1D::Clone<Elastic1D> {
 public:
     Elastic1D(
         unsigned,   // tag

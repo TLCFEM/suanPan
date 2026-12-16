@@ -24,7 +24,7 @@ double CustomCC::compute_a(const double hardening) const { return a_expression->
 double CustomCC::compute_da(const double hardening) const { return a_expression->gradient(hardening).at(0); }
 
 CustomCC::CustomCC(const unsigned T, const double E, const double V, const double B, const double M, const double P, const unsigned AT, const double R)
-    : NonlinearCamClayClone<CustomCC>(T, E, V, B, M, P, R)
+    : NonlinearCamClay::Clone<CustomCC>(T, E, V, B, M, P, R)
     , a_tag(AT) {}
 
 int CustomCC::initialize(const shared_ptr<DomainBase>& D) {

@@ -30,7 +30,7 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Axisymmetric final : public Material2DClone<Axisymmetric> {
+class Axisymmetric final : public Material2D::Clone<Axisymmetric> {
     static const uvec F;
 
     const unsigned base_tag;

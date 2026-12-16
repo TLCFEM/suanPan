@@ -30,7 +30,7 @@
 
 #include "NonlinearJ2.h"
 
-class MultilinearJ2 final : public NonlinearJ2Clone<MultilinearJ2> {
+class MultilinearJ2 final : public NonlinearJ2::Clone<MultilinearJ2> {
     const mat backbone;
 
     [[nodiscard]] double compute_k(double) const override;

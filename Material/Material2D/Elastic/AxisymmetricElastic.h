@@ -30,7 +30,7 @@
 
 #include <Material/Material2D/Material2D.h>
 
-class AxisymmetricElastic final : public Material2DClone<AxisymmetricElastic> {
+class AxisymmetricElastic final : public Material2D::Clone<AxisymmetricElastic> {
     const double elastic_modulus, poissons_ratio;
 
 public:

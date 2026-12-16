@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Laminated::Laminated(const unsigned T, uvec&& MT)
-    : Material2DClone<Laminated>(T, PlaneType::S, 0.)
+    : Material2D::Clone<Laminated>(T, PlaneType::S, 0.)
     , mat_tag(std::move(MT)) {}
 
 int Laminated::initialize(const shared_ptr<DomainBase>& D) {

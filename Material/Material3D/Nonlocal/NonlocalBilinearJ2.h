@@ -43,7 +43,7 @@ struct DataNonlocalBilinearJ2 {
     const double beta;                     // isotropic (1.0) / kinematic (0.0) hardening factor
 };
 
-class NonlocalBilinearJ2 final : protected DataNonlocalBilinearJ2, public NonlocalMaterial3DClone<NonlocalBilinearJ2> {
+class NonlocalBilinearJ2 final : protected DataNonlocalBilinearJ2, public NonlocalMaterial3D::Clone<NonlocalBilinearJ2> {
     static constexpr double two_third = 2. / 3.;
     static const double root_two_third;
     static const mat unit_dev_tensor;

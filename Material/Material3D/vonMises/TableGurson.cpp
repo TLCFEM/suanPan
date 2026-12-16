@@ -34,5 +34,5 @@ vec2 TableGurson::compute_hardening(const double plastic_strain) const {
 }
 
 TableGurson::TableGurson(const unsigned T, const double E, const double V, mat&& HARDEN, const double Q1, const double Q2, const double FN, const double SN, const double EN, const double R)
-    : NonlinearGursonClone<TableGurson>(T, E, V, Q1, Q2, FN, SN, EN, R)
+    : NonlinearGurson::Clone<TableGurson>(T, E, V, Q1, Q2, FN, SN, EN, R)
     , hardening_table(std::move(HARDEN)) {}

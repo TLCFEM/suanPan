@@ -37,7 +37,7 @@ struct DataNLE3D01 {
     const double m;
 };
 
-class NLE3D01 final : protected DataNLE3D01, public IsotropicNonlinearElastic3DClone<NLE3D01> {
+class NLE3D01 final : protected DataNLE3D01, public IsotropicNonlinearElastic3D::Clone<NLE3D01> {
     const double factor_a = (.5 * m + .5) * ref_stress / (1. + m) * std::pow(ref_strain, -m);
     const double factor_b = (.5 * m - .5) * factor_a;
 

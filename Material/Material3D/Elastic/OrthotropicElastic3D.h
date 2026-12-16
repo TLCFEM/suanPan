@@ -33,7 +33,7 @@
 
 #include <Material/Material3D/Material3D.h>
 
-class OrthotropicElastic3D final : public Material3DClone<OrthotropicElastic3D> {
+class OrthotropicElastic3D final : public Material3D::Clone<OrthotropicElastic3D> {
     const vec modulus, poissons_ratio;
 
 public:

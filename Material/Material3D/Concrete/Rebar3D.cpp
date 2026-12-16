@@ -21,7 +21,7 @@
 #include <Material/Material1D/Material1D.h>
 
 Rebar3D::Rebar3D(const unsigned T, const unsigned XT, const unsigned YT, const unsigned ZT, const double XR, const double YR, const double ZR, const double R)
-    : Material3DClone<Rebar3D>(T, R)
+    : Material3D::Clone<Rebar3D>(T, R)
     , tag_x(XT)
     , tag_y(YT)
     , tag_z(ZT)

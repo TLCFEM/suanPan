@@ -19,7 +19,7 @@
 
 BWBN::BWBN(const unsigned T, vec&& P, const double R)
     : DataBWBN{std::move(P)}
-    , Material1DClone<BWBN>(T, R) {}
+    , Material1D::Clone<BWBN>(T, R) {}
 
 int BWBN::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

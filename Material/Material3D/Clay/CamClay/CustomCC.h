@@ -33,7 +33,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomCC final : public NonlinearCamClayClone<CustomCC> {
+class CustomCC final : public NonlinearCamClay::Clone<CustomCC> {
     [[nodiscard]] double compute_a(double) const override;
     [[nodiscard]] double compute_da(double) const override;
 

@@ -44,7 +44,7 @@ struct DataSteelBRB {
     const double c_exponent = .4;
 };
 
-class SteelBRB final : protected DataSteelBRB, public Material1DClone<SteelBRB> {
+class SteelBRB final : protected DataSteelBRB, public Material1D::Clone<SteelBRB> {
     static constexpr unsigned max_iteration = 20u;
 
     const double s_modulus = -elastic_modulus - plastic_modulus;

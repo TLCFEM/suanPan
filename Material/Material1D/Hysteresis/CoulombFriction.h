@@ -35,7 +35,7 @@ struct DataCoulombFriction {
     const double factor;
 };
 
-class CoulombFriction final : protected DataCoulombFriction, public Material1DClone<CoulombFriction> {
+class CoulombFriction final : protected DataCoulombFriction, public Material1D::Clone<CoulombFriction> {
 public:
     CoulombFriction(
         unsigned, // tag

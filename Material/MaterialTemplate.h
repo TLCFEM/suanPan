@@ -32,7 +32,7 @@
 
 #include <Material/Material.h>
 
-class MaterialTemplate final : public MaterialClone<MaterialTemplate> {
+class MaterialTemplate final : public Material::Clone<MaterialTemplate> {
 public:
     explicit MaterialTemplate(unsigned = 0);
 

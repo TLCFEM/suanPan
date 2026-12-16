@@ -30,7 +30,7 @@
 
 #include <Material/Material1D/Hysteresis/SimpleHysteresis.h>
 
-class ConcreteTsai final : public SimpleHysteresisClone<ConcreteTsai> {
+class ConcreteTsai final : public SimpleHysteresis::Clone<ConcreteTsai> {
     const double elastic_modulus;
 
     const double c_stress, c_strain, c_m, c_n;

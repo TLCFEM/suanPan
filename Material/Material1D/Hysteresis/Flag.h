@@ -46,7 +46,7 @@ struct DataFlag {
     const double c_residual_strain = c_residual_stress / elastic_modulus;
 };
 
-class Flag final : protected DataFlag, public Material1DClone<Flag> {
+class Flag final : protected DataFlag, public Material1D::Clone<Flag> {
     enum class Status {
         NONE,
         TLOAD,

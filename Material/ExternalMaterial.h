@@ -53,7 +53,7 @@
 
 #include <Material/Material.h>
 
-class ExternalMaterial final : public MaterialClone<ExternalMaterial> {
+class ExternalMaterial final : public Material::Clone<ExternalMaterial> {
     static MaterialType get_type(const ExternalMaterialData&);
 
     using Interface = void (*)(ExternalMaterialData*, int*);

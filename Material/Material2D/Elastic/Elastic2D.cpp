@@ -21,7 +21,7 @@
 #include <Toolbox/tensor.h>
 
 Elastic2D::Elastic2D(const unsigned T, const double E, const double P, const double R, const PlaneType PT)
-    : Material2DClone<Elastic2D>(T, PT, R)
+    : Material2D::Clone<Elastic2D>(T, PT, R)
     , elastic_modulus(E)
     , poissons_ratio(P) {}
 

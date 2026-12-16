@@ -21,7 +21,7 @@
 
 RambergOsgood::RambergOsgood(const unsigned T, const double E, const double Y, const double O, const double N, const double R)
     : DataRambergOsgood{.elastic_modulus = fabs(E), .yield_stress = fabs(Y), .offset = fabs(O), .n = fabs(N)}
-    , Material1DClone<RambergOsgood>(T, R) { access::rw(tolerance) = 1E-13; }
+    , Material1D::Clone<RambergOsgood>(T, R) { access::rw(tolerance) = 1E-13; }
 
 int RambergOsgood::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

@@ -33,7 +33,7 @@ struct DataMultilinearElastic1D {
     const mat backbone;
 };
 
-class MultilinearElastic1D final : protected DataMultilinearElastic1D, public Material1DClone<MultilinearElastic1D> {
+class MultilinearElastic1D final : protected DataMultilinearElastic1D, public Material1D::Clone<MultilinearElastic1D> {
 public:
     MultilinearElastic1D(
         unsigned,   // tag

@@ -22,7 +22,7 @@
 #include <Recorder/OutputType.h>
 
 Maxwell::Maxwell(const unsigned T, const unsigned DT, const unsigned ST, const bool UM, const unsigned PC, const double BT)
-    : Material1DClone<Maxwell>(T, 0.)
+    : Material1D::Clone<Maxwell>(T, 0.)
     , damper_tag(DT)
     , spring_tag(ST)
     , proceed(PC)

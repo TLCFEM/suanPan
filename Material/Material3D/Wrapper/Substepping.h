@@ -30,7 +30,7 @@
 #include <Material/Material.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Substepping final : public MaterialClone<Substepping> {
+class Substepping final : public Material::Clone<Substepping> {
     const unsigned max_iteration;
 
     const unsigned mat_tag;

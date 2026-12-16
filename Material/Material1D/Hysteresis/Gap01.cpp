@@ -21,7 +21,7 @@
 
 Gap01::Gap01(const unsigned T, const double E, const double Y, const double G, const double R)
     : DataGap01{.elastic_modulus = std::fabs(E), .yield_stress = std::fabs(Y), .gap_strain = std::fabs(G)}
-    , Material1DClone<Gap01>(T, R) {}
+    , Material1D::Clone<Gap01>(T, R) {}
 
 int Gap01::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

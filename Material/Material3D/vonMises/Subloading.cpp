@@ -23,7 +23,7 @@ const mat Subloading::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4
 
 Subloading::Subloading(const unsigned T, DataSubloading&& D, const double R)
     : DataSubloading{std::move(D)}
-    , Material3DClone<Subloading>(T, R) { access::rw(tolerance) = 1E-13; }
+    , Material3D::Clone<Subloading>(T, R) { access::rw(tolerance) = 1E-13; }
 
 int Subloading::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic, poisson);

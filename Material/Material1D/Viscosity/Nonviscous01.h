@@ -36,7 +36,7 @@ struct DataNonviscous01 {
     const cx_vec m, s;
 };
 
-class Nonviscous01 final : protected DataNonviscous01, public Material1DClone<Nonviscous01> {
+class Nonviscous01 final : protected DataNonviscous01, public Material1D::Clone<Nonviscous01> {
     const double* incre_time = nullptr;
 
     cx_vec complex_damping;

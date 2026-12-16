@@ -21,7 +21,7 @@
 #include <Recorder/OutputType.h>
 
 Kelvin::Kelvin(const unsigned T, const unsigned DT, const unsigned ST)
-    : Material1DClone<Kelvin>(T, 0.)
+    : Material1D::Clone<Kelvin>(T, 0.)
     , damper_tag(DT)
     , spring_tag(ST) {}
 

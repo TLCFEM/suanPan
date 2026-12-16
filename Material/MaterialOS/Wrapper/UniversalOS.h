@@ -31,6 +31,8 @@
 
 class UniversalOS : public StressWrapper {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, UniversalOS>;
+
     UniversalOS(
         unsigned, // tag
         unsigned, // 3D material tag
@@ -41,10 +43,7 @@ public:
     void print() override;
 };
 
-template<typename Derived>
-using UniversalOSClone = MaterialCloneable<Derived, UniversalOS>;
-
-class OS146 final : public UniversalOSClone<OS146> {
+class OS146 final : public UniversalOS::Clone<OS146> {
 public:
     OS146(
         unsigned, // tag
@@ -53,7 +52,7 @@ public:
     );
 };
 
-class OS146S final : public MaterialClone<OS146S> {
+class OS146S final : public Material::Clone<OS146S> {
     const unsigned base_tag;
 
     const double shear_modulus;

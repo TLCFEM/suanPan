@@ -33,7 +33,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomDP final : public NonlinearDruckerPragerClone<CustomDP> {
+class CustomDP final : public NonlinearDruckerPrager::Clone<CustomDP> {
     [[nodiscard]] double compute_c(double) const override;
     [[nodiscard]] double compute_dc(double) const override;
 

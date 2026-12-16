@@ -24,7 +24,7 @@ const mat BilinearJ2::unit_dev_tensor = suanpan::tensor::unit_deviatoric_tensor4
 
 BilinearJ2::BilinearJ2(const unsigned T, const double E, const double V, const double Y, const double H, const double B, const double R)
     : DataBilinearJ2{.elastic_modulus = fabs(E), .poissons_ratio = V, .yield_stress = fabs(Y), .hardening_ratio = H, .beta = B}
-    , Material3DClone<BilinearJ2>(T, R) {}
+    , Material3D::Clone<BilinearJ2>(T, R) {}
 
 int BilinearJ2::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);

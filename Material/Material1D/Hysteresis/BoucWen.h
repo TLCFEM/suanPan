@@ -40,7 +40,7 @@ struct DataBoucWen {
     const double n;
 };
 
-class BoucWen final : protected DataBoucWen, public Material1DClone<BoucWen> {
+class BoucWen final : protected DataBoucWen, public Material1D::Clone<BoucWen> {
     static constexpr unsigned max_iteration = 20u;
 
     const double modulus_a = hardening * elastic_modulus;

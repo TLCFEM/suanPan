@@ -43,6 +43,8 @@ class NonlinearViscosity : protected DataNonlinearViscosity, public Material1D {
     [[nodiscard]] virtual double compute_damping_coefficient(double, double) const = 0;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearViscosity>;
+
     NonlinearViscosity(
         unsigned, // tag
         double,   // alpha
@@ -62,8 +64,5 @@ public:
 
     void print() override;
 };
-
-template<typename Derived>
-using NonlinearViscosityClone = MaterialCloneable<Derived, NonlinearViscosity>;
 
 //! @}

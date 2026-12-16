@@ -37,4 +37,4 @@ double BilinearViscosity::compute_damping_coefficient(double, const double strai
 
 BilinearViscosity::BilinearViscosity(const unsigned T, const double C, const double S, const double H)
     : DataBilinearViscosity{.damping = std::fabs(C), .yield_stress = std::fabs(S), .hardening = std::fabs(C) * H}
-    , NonlinearViscosityClone<BilinearViscosity>(T, 0., 1.) {}
+    , NonlinearViscosity::Clone<BilinearViscosity>(T, 0., 1.) {}

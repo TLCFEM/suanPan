@@ -46,7 +46,7 @@ struct DataMPF {
     const double yield_strain = yield_stress / elastic_modulus; // yield strain
 };
 
-class MPF final : protected DataMPF, public Material1DClone<MPF> {
+class MPF final : protected DataMPF, public Material1D::Clone<MPF> {
 public:
     MPF(
         unsigned,      // tag

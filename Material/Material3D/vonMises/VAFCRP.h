@@ -51,7 +51,7 @@ struct DataVAFCRP {
     const vec a, b;
 };
 
-class VAFCRP final : protected DataVAFCRP, public Material3DClone<VAFCRP> {
+class VAFCRP final : protected DataVAFCRP, public Material3D::Clone<VAFCRP> {
     static constexpr unsigned max_iteration = 20u;
     static const double root_three_two;
     static const mat unit_dev_tensor;

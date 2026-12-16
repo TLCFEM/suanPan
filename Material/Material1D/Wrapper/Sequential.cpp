@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Sequential::Sequential(const unsigned T, uvec&& MT)
-    : Material1DClone<Sequential>(T, 0.)
+    : Material1D::Clone<Sequential>(T, 0.)
     , mat_size(MT.n_elem - 1)
     , mat_tag(std::move(MT)) {}
 

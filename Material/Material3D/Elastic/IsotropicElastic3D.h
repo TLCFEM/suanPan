@@ -41,7 +41,7 @@ struct DataIsotropicElastic3D {
     double poissons_ratio;  // poissons ratio
 };
 
-class IsotropicElastic3D final : public DataIsotropicElastic3D, public Material3DClone<IsotropicElastic3D> {
+class IsotropicElastic3D final : public DataIsotropicElastic3D, public Material3D::Clone<IsotropicElastic3D> {
 public:
     IsotropicElastic3D(
         unsigned,   // tag

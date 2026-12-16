@@ -47,7 +47,7 @@ struct DataSimpleSand {
     const double v0 = 2.;
 };
 
-class SimpleSand final : protected DataSimpleSand, public Material3DClone<SimpleSand> {
+class SimpleSand final : protected DataSimpleSand, public Material3D::Clone<SimpleSand> {
     static constexpr unsigned max_iteration = 25u;
     static const mat unit_dev_tensor;
 

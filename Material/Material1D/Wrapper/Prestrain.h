@@ -35,7 +35,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Prestrain final : public Material1DClone<Prestrain> {
+class Prestrain final : public Material1D::Clone<Prestrain> {
     const unsigned base_tag, amplitude_tag;
 
     const double magnitude;

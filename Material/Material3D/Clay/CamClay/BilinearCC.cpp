@@ -23,7 +23,7 @@ double BilinearCC::compute_da(const double hardening) const { return (a_slope >=
 
 BilinearCC::BilinearCC(const unsigned T, const double E, const double V, const double B, const double M, const double P, const double A, const double K, const double R)
     : DataBilinearCC{.a = A, .a_slope = K}
-    , NonlinearCamClayClone<BilinearCC>(T, E, V, B, M, P, R) {}
+    , NonlinearCamClay::Clone<BilinearCC>(T, E, V, B, M, P, R) {}
 
 void BilinearCC::print() {
     suanpan_info("A 3D Cam-Clay model using linear hardening.\n");

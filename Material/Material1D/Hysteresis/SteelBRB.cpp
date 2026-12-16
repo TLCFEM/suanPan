@@ -44,7 +44,7 @@ pod2 SteelBRB::compute_c_yield_stress(const double plastic_strain) const {
 
 SteelBRB::SteelBRB(const unsigned T, vec&& P)
     : DataSteelBRB{.elastic_modulus = P(0), .yield_stress = P(1), .plastic_modulus = P(2), .t_saturated_stress = P(3), .t_scalar = P(4), .t_exponent = P(5), .c_saturated_stress = P(6), .c_scalar = P(7), .c_exponent = P(8)}
-    , Material1DClone<SteelBRB>(T, P(9)) {}
+    , Material1D::Clone<SteelBRB>(T, P(9)) {}
 
 int SteelBRB::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

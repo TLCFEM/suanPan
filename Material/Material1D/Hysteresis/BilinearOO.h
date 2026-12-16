@@ -38,7 +38,7 @@ struct DataBilinearOO {
     const double c_hardening;
 };
 
-class BilinearOO final : protected DataBilinearOO, public OriginOrientedClone<BilinearOO> {
+class BilinearOO final : protected DataBilinearOO, public OriginOriented::Clone<BilinearOO> {
     const double t_stress = elastic_modulus * t_strain;
     const double c_stress = elastic_modulus * c_strain;
 

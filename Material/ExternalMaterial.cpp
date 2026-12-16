@@ -25,7 +25,7 @@ MaterialType ExternalMaterial::get_type(const ExternalMaterialData& D) {
 }
 
 ExternalMaterial::ExternalMaterial(const unsigned T, std::vector<double>&& P, void* H)
-    : MaterialClone<ExternalMaterial>(T, MaterialType::D0, 0.)
+    : Material::Clone<ExternalMaterial>(T, MaterialType::D0, 0.)
     , constant(std::move(P))
     // ReSharper disable once CppFunctionalStyleCast
     , cooker(Interface(H)) {
@@ -41,7 +41,7 @@ ExternalMaterial::ExternalMaterial(const unsigned T, std::vector<double>&& P, vo
 }
 
 ExternalMaterial::ExternalMaterial(const ExternalMaterial& old_obj)
-    : MaterialClone<ExternalMaterial>(old_obj)
+    : Material::Clone<ExternalMaterial>(old_obj)
     , constant(old_obj.constant)
     , cooker(old_obj.cooker) {
     data.constant = constant.data();

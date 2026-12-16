@@ -30,7 +30,7 @@ vec CustomStrainDegradation::compute_negative_degradation(const double t_strain)
 }
 
 CustomStrainDegradation::CustomStrainDegradation(const unsigned T, const unsigned MT, const unsigned PET, const unsigned NET)
-    : StrainDegradationClone<CustomStrainDegradation>(T, MT)
+    : StrainDegradation::Clone<CustomStrainDegradation>(T, MT)
     , positive_expression_tag(PET)
     , negative_expression_tag(NET) {}
 

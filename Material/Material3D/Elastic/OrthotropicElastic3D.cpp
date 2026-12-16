@@ -20,7 +20,7 @@
 #include <Toolbox/tensor.h>
 
 OrthotropicElastic3D::OrthotropicElastic3D(const unsigned T, vec&& E, vec&& P, const double R)
-    : Material3DClone<OrthotropicElastic3D>(T, R)
+    : Material3D::Clone<OrthotropicElastic3D>(T, R)
     , modulus(std::move(E))
     , poissons_ratio(std::move(P)) {}
 

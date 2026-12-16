@@ -37,7 +37,7 @@
 #include <Material/Material1D/Concrete/ConcreteTsai.h>
 #include <Material/Material2D/Material2D.h>
 
-class Concrete21 final : public Material2DClone<Concrete21> {
+class Concrete21 final : public Material2D::Clone<Concrete21> {
     ConcreteTsai concrete_major, concrete_minor;
 
     const double elastic_modulus;

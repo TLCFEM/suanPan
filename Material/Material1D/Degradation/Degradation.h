@@ -55,6 +55,8 @@ public:
 
 class StrainDegradation : public Degradation {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, StrainDegradation>;
+
     using Degradation::Degradation;
 
     int initialize(const shared_ptr<DomainBase>&) override;
@@ -63,12 +65,11 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-template<typename Derived>
-using StrainDegradationClone = MaterialCloneable<Derived, StrainDegradation>;
 
 class StressDegradation : public Degradation {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, StressDegradation>;
+
     using Degradation::Degradation;
 
     int initialize(const shared_ptr<DomainBase>&) override;
@@ -77,8 +78,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-template<typename Derived>
-using StressDegradationClone = MaterialCloneable<Derived, StressDegradation>;
 
 //! @}

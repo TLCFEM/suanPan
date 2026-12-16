@@ -30,7 +30,7 @@
 
 #include <Material/Material1D/Hysteresis/SimpleHysteresis.h>
 
-class ConcreteTable final : public SimpleHysteresisClone<ConcreteTable> {
+class ConcreteTable final : public SimpleHysteresis::Clone<ConcreteTable> {
     mat c_table, t_table;
 
     const double c_strain, t_strain;

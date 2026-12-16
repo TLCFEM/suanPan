@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Rebar2D::Rebar2D(const unsigned T, const unsigned XT, const unsigned YT, const double RX, const double RY)
-    : Material2DClone<Rebar2D>(T, PlaneType::S, 0.)
+    : Material2D::Clone<Rebar2D>(T, PlaneType::S, 0.)
     , tag_x(XT)
     , tag_y(YT)
     , ratio_x(RX)

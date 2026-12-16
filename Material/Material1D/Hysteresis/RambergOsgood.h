@@ -35,7 +35,7 @@ struct DataRambergOsgood {
     const double offset, n;
 };
 
-class RambergOsgood final : protected DataRambergOsgood, public Material1DClone<RambergOsgood> {
+class RambergOsgood final : protected DataRambergOsgood, public Material1D::Clone<RambergOsgood> {
     static constexpr unsigned max_iteration = 20u;
 
     const double nm = n - 1.;

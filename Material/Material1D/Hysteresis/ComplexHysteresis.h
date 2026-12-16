@@ -64,6 +64,8 @@ protected:
     const double elastic_modulus;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, ComplexHysteresis>;
+
     ComplexHysteresis(
         unsigned,   // tag
         double,     // elastic modulus
@@ -78,8 +80,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-template<typename Derived>
-using ComplexHysteresisClone = MaterialCloneable<Derived, ComplexHysteresis>;
 
 //! @}

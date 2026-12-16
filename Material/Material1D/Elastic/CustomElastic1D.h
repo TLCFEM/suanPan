@@ -31,7 +31,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomElastic1D final : public Material1DClone<CustomElastic1D> {
+class CustomElastic1D final : public Material1D::Clone<CustomElastic1D> {
     const unsigned expression_tag;
 
     ResourceHolder<Expression> expression;

@@ -43,7 +43,7 @@ struct DataBalloon {
     const std::vector<BalloonSaturation> bfc, bac, bna, bnd;
 };
 
-class Balloon final : protected DataBalloon, protected BalloonBase, public Material3DClone<Balloon> {
+class Balloon final : protected DataBalloon, protected BalloonBase, public Material3D::Clone<Balloon> {
     static constexpr unsigned max_iteration = 20u;
     inline static const double root_two_third = std::sqrt(2. / 3.);
     static const mat unit_dev_tensor;

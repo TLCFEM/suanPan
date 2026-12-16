@@ -36,10 +36,9 @@ class OriginOriented : public SimpleHysteresis {
     [[nodiscard]] double compute_tension_residual(double, double) const override;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, OriginOriented>;
+
     OriginOriented(int, double);
 };
-
-template<typename Derived>
-using OriginOrientedClone = MaterialCloneable<Derived, OriginOriented>;
 
 //! @}

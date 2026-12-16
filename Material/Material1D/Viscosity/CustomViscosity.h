@@ -32,7 +32,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomViscosity final : public NonlinearViscosityClone<CustomViscosity> {
+class CustomViscosity final : public NonlinearViscosity::Clone<CustomViscosity> {
     [[nodiscard]] double compute_du(double, double) const override;
     [[nodiscard]] double compute_dv(double, double) const override;
     [[nodiscard]] double compute_damping_coefficient(double, double) const override;

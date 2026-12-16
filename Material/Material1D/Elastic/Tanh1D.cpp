@@ -19,7 +19,7 @@
 
 Tanh1D::Tanh1D(const unsigned T, const double E, const double R)
     : DataTanh1D{E}
-    , Material1DClone<Tanh1D>(T, R) {}
+    , Material1D::Clone<Tanh1D>(T, R) {}
 
 int Tanh1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

@@ -23,7 +23,7 @@ double BilinearDP::compute_dc(const double p_strain) const { return cohesion_slo
 
 BilinearDP::BilinearDP(const unsigned T, const double E, const double V, const double ETAY, const double ETAF, const double XI, const double CO, const double CS, const double R)
     : DataBilinearDP{.cohesion = CO, .cohesion_slope = CS}
-    , NonlinearDruckerPragerClone<BilinearDP>(T, E, V, ETAY, ETAF, XI, R) {}
+    , NonlinearDruckerPrager::Clone<BilinearDP>(T, E, V, ETAY, ETAF, XI, R) {}
 
 void BilinearDP::print() {
     suanpan_info("A 3D nonlinear model using Drucker-Prager yielding criterion with linear cohesion.\n");

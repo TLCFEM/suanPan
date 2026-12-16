@@ -30,7 +30,7 @@ vec CustomStressDegradation::compute_negative_degradation(const double t_stress)
 }
 
 CustomStressDegradation::CustomStressDegradation(const unsigned T, const unsigned MT, const unsigned PET, const unsigned NET)
-    : StressDegradationClone<CustomStressDegradation>(T, MT)
+    : StressDegradation::Clone<CustomStressDegradation>(T, MT)
     , positive_expression_tag(PET)
     , negative_expression_tag(NET) {}
 

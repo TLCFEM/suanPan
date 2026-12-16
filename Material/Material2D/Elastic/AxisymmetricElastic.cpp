@@ -20,7 +20,7 @@
 #include <Toolbox/tensor.h>
 
 AxisymmetricElastic::AxisymmetricElastic(const unsigned T, const double E, const double P, const double R)
-    : Material2DClone<AxisymmetricElastic>(T, PlaneType::A, R)
+    : Material2D::Clone<AxisymmetricElastic>(T, PlaneType::A, R)
     , elastic_modulus(E)
     , poissons_ratio(P) {}
 

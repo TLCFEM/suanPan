@@ -27,4 +27,4 @@ double BilinearMises1D::compute_dh(const double) const { return 0.; }
 
 BilinearMises1D::BilinearMises1D(const unsigned T, const double E, const double Y, const double H, const double R)
     : DataBilinearMises1D{.yield_stress = std::fabs(Y), .isotropic_modulus = std::fabs(E) * H / (1. - H)}
-    , NonlinearMises1DClone<BilinearMises1D>(T, E, R) {}
+    , NonlinearMises1D::Clone<BilinearMises1D>(T, E, R) {}

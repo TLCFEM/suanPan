@@ -66,7 +66,7 @@ double ConcreteTsai::compute_compression_residual(const double reverse_c_strain,
 double ConcreteTsai::compute_tension_residual(const double reverse_t_strain, const double reverse_t_stress) const { return std::max(0., reverse_t_strain - reverse_t_stress * (reverse_t_strain / t_strain + .67) / (reverse_t_stress / t_strain + .67 * elastic_modulus)); }
 
 ConcreteTsai::ConcreteTsai(const unsigned T, const double E, const double CS, const double TS, const double NC, const double NT, const double MP, const double CE, const double TE, const double R)
-    : SimpleHysteresisClone<ConcreteTsai>(T, MP, R)
+    : SimpleHysteresis::Clone<ConcreteTsai>(T, MP, R)
     , elastic_modulus(std::fabs(E))
     , c_stress(-perturb(std::fabs(CS)))
     , c_strain(-perturb(std::fabs(CE)))

@@ -145,7 +145,7 @@ mat DuncanSelig::compute_stiffness(const vec& t_stress) {
 }
 
 DuncanSelig::DuncanSelig(const unsigned T, const vec& P, const double R)
-    : Material2DClone<DuncanSelig>(T, PlaneType::E, R)
+    : Material2D::Clone<DuncanSelig>(T, PlaneType::E, R)
     , p_atm(P(0))
     , ref_elastic(P(1))
     , n(P(2))

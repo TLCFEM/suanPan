@@ -24,7 +24,7 @@ const mat ArmstrongFrederick::unit_dev_tensor = suanpan::tensor::unit_deviatoric
 
 ArmstrongFrederick::ArmstrongFrederick(const unsigned T, DataArmstrongFrederick&& D, const double R)
     : DataArmstrongFrederick(std::move(D))
-    , Material3DClone<ArmstrongFrederick>(T, R) {}
+    , Material3D::Clone<ArmstrongFrederick>(T, R) {}
 
 int ArmstrongFrederick::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);

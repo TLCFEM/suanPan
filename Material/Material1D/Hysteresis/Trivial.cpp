@@ -18,7 +18,7 @@
 #include "Trivial.h"
 
 Trivial::Trivial(const unsigned T)
-    : Material1DClone<Trivial>(T, 0.) {}
+    : Material1D::Clone<Trivial>(T, 0.) {}
 
 int Trivial::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = 0.;

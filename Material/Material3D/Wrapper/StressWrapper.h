@@ -48,6 +48,8 @@ protected:
     ResourceHolder<Material> base;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, StressWrapper>;
+
     StressWrapper(
         unsigned,    // tag
         unsigned,    // 3D material tag
@@ -71,8 +73,5 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
-
-template<typename Derived>
-using StressWrapperClone = MaterialCloneable<Derived, StressWrapper>;
 
 //! @}

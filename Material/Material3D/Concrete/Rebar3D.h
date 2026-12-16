@@ -30,7 +30,7 @@
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Rebar3D final : public Material3DClone<Rebar3D> {
+class Rebar3D final : public Material3D::Clone<Rebar3D> {
     const unsigned tag_x, tag_y, tag_z;
 
     const double ratio_x, ratio_y, ratio_z;

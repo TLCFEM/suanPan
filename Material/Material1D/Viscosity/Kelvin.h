@@ -30,7 +30,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Kelvin final : public Material1DClone<Kelvin> {
+class Kelvin final : public Material1D::Clone<Kelvin> {
     const unsigned damper_tag, spring_tag;
 
     ResourceHolder<Material> damper, spring;

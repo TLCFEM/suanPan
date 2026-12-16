@@ -45,7 +45,7 @@ pod2 BilinearOO::compute_compression_backbone(const double strain) const {
 
 BilinearOO::BilinearOO(const int T, const double E, const double TEA, const double TH, const double CEA, const double CH, const double R)
     : DataBilinearOO{.elastic_modulus = fabs(E), .t_strain = fabs(TEA), .t_hardening = TH * fabs(E), .c_strain = -fabs(CEA), .c_hardening = CH * fabs(E)}
-    , OriginOrientedClone<BilinearOO>(T, R) {}
+    , OriginOriented::Clone<BilinearOO>(T, R) {}
 
 int BilinearOO::initialize(const shared_ptr<DomainBase>& D) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

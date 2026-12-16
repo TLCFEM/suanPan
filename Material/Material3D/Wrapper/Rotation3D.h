@@ -30,7 +30,7 @@
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Rotation3D final : public Material3DClone<Rotation3D> {
+class Rotation3D final : public Material3D::Clone<Rotation3D> {
     const unsigned mat_tag;
 
     ResourceHolder<Material> mat_obj;

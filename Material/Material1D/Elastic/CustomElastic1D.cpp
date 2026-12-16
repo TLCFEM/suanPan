@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 CustomElastic1D::CustomElastic1D(const unsigned T, const unsigned ET, const double R)
-    : Material1DClone<CustomElastic1D>(T, R)
+    : Material1D::Clone<CustomElastic1D>(T, R)
     , expression_tag(ET) {}
 
 int CustomElastic1D::initialize(const shared_ptr<DomainBase>& D) {

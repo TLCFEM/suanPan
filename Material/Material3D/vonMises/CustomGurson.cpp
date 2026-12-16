@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 CustomGurson::CustomGurson(const unsigned T, const unsigned ET, const double E, const double V, const double Q1, const double Q2, const double FN, const double SN, const double EN, const double R)
-    : NonlinearGursonClone<CustomGurson>(T, E, V, Q1, Q2, FN, SN, EN, R)
+    : NonlinearGurson::Clone<CustomGurson>(T, E, V, Q1, Q2, FN, SN, EN, R)
     , expression_tag(ET) {}
 
 int CustomGurson::initialize(const shared_ptr<DomainBase>& D) {

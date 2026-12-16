@@ -23,4 +23,4 @@ double BilinearPeric::compute_dk(const double p_strain) const { return hardening
 
 BilinearPeric::BilinearPeric(const unsigned T, const double E, const double V, const double Y, const double H, const double MU, const double EPS, const double R)
     : DataBilinearPeric{.yield_stress = Y, .hardening_modulus = H}
-    , NonlinearPericClone<BilinearPeric>(T, E, V, MU, EPS, R) {}
+    , NonlinearPeric::Clone<BilinearPeric>(T, E, V, MU, EPS, R) {}

@@ -43,4 +43,4 @@ vec NLE3D01::compute_derivative(const double m_strain, const double d_strain) {
 
 NLE3D01::NLE3D01(const unsigned T, const double K, const double RE, const double RS, const double M, const double R)
     : DataNLE3D01{.bulk = 9 * K, .ref_strain = fabs(RE), .ref_stress = fabs(RS), .m = std::max(0., std::min(1., M))}
-    , IsotropicNonlinearElastic3DClone<NLE3D01>(T, R) {}
+    , IsotropicNonlinearElastic3D::Clone<NLE3D01>(T, R) {}

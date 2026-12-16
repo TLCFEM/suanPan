@@ -32,7 +32,7 @@
 
 #include <Material/Material1D/Material1D.h>
 
-class Trivial final : public Material1DClone<Trivial> {
+class Trivial final : public Material1D::Clone<Trivial> {
 public:
     explicit Trivial(
         unsigned // tag

@@ -33,7 +33,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomGurson1D final : public NonlinearGurson1DClone<CustomGurson1D> {
+class CustomGurson1D final : public NonlinearGurson1D::Clone<CustomGurson1D> {
     const unsigned expression_tag;
 
     ResourceHolder<Expression> expression;

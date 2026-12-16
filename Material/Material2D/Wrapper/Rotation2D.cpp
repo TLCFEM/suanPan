@@ -21,7 +21,7 @@
 #include <Toolbox/tensor.h>
 
 Rotation2D::Rotation2D(const unsigned T, const unsigned MT, const double A)
-    : Material2DClone<Rotation2D>(T, PlaneType::N, 0.)
+    : Material2D::Clone<Rotation2D>(T, PlaneType::N, 0.)
     , mat_tag(MT)
     , trans_mat(suanpan::transform::strain::trans(A)) {}
 

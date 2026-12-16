@@ -39,7 +39,7 @@ struct DataBlatzKo {
     const double half_beta_two;
 };
 
-class BlatzKo final : protected DataBlatzKo, public Material3DClone<BlatzKo> {
+class BlatzKo final : protected DataBlatzKo, public Material3D::Clone<BlatzKo> {
     static const vec weight;
 
 public:

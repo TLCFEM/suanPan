@@ -19,7 +19,7 @@
 
 AsymmElastic1D::AsymmElastic1D(const unsigned T, const double TE, const double CE, const double R)
     : DataAsymmElastic1D{.t_elastic_modulus = TE, .c_elastic_modulus = CE}
-    , Material1DClone<AsymmElastic1D>(T, R) {}
+    , Material1D::Clone<AsymmElastic1D>(T, R) {}
 
 int AsymmElastic1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = t_elastic_modulus;

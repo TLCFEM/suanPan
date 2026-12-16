@@ -37,7 +37,7 @@ struct DataYeoh {
     const vec A1;
 };
 
-class Yeoh final : protected DataYeoh, public Material3DClone<Yeoh> {
+class Yeoh final : protected DataYeoh, public Material3D::Clone<Yeoh> {
     static const vec weight;
     static const vec I1E;
 

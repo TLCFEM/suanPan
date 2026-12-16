@@ -40,24 +40,23 @@ class ExpOrthotropic : protected DataExpOrthotropic, public NonlinearOrthotropic
     [[nodiscard]] double compute_dk(const double p_strain) const override { return a * b * exp(-b * p_strain); }
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, ExpOrthotropic>;
+
     ExpOrthotropic(const unsigned T, const OrthotropicType TP, vec&& E, vec&& V, vec&& S, const double A, const double B, const double R)
         : DataExpOrthotropic{.a = A, .b = B}
         , NonlinearOrthotropic(T, TP, std::move(E), std::move(V), std::move(S), R) {}
 };
 
-template<typename Derived>
-using ExpOrthotropicClone = MaterialCloneable<Derived, ExpOrthotropic>;
-
-class ExpHoffman final : public ExpOrthotropicClone<ExpHoffman> {
+class ExpHoffman final : public ExpOrthotropic::Clone<ExpHoffman> {
 public:
     ExpHoffman(const unsigned T, vec&& E, vec&& V, vec&& S, const double A, const double B, const double R)
-        : ExpOrthotropicClone<ExpHoffman>(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), A, B, R) {}
+        : ExpOrthotropic::Clone<ExpHoffman>(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), A, B, R) {}
 };
 
-class ExpTsaiWu final : public ExpOrthotropicClone<ExpTsaiWu> {
+class ExpTsaiWu final : public ExpOrthotropic::Clone<ExpTsaiWu> {
 public:
     ExpTsaiWu(const unsigned T, vec&& E, vec&& V, vec&& S, const double A, const double B, const double R)
-        : ExpOrthotropicClone<ExpTsaiWu>(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), A, B, R) {}
+        : ExpOrthotropic::Clone<ExpTsaiWu>(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), A, B, R) {}
 };
 
 //! @}

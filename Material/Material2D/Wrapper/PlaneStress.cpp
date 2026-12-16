@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 PlaneStress::PlaneStress(const unsigned T, const unsigned BT, const unsigned MI)
-    : StressWrapperClone<PlaneStress>(T, BT, MI, uvec{0, 1, 3}, MaterialType::D2) { access::rw(plane_type) = PlaneType::S; }
+    : StressWrapper::Clone<PlaneStress>(T, BT, MI, uvec{0, 1, 3}, MaterialType::D2) { access::rw(plane_type) = PlaneType::S; }
 
 void PlaneStress::print() {
     suanpan_info("A plane stress wrapper.\n");

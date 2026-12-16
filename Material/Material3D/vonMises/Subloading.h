@@ -40,7 +40,7 @@ struct DataSubloading {
     const SubloadingSaturation b, c;
 };
 
-class Subloading final : protected DataSubloading, protected SubloadingBase, public Material3DClone<Subloading> {
+class Subloading final : protected DataSubloading, protected SubloadingBase, public Material3D::Clone<Subloading> {
     static constexpr unsigned max_iteration = 20u;
     inline static const double root_two_third = std::sqrt(2. / 3.);
     static const mat unit_dev_tensor;

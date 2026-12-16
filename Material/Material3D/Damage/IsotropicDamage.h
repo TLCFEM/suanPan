@@ -39,6 +39,8 @@ protected:
     virtual void compute_damage() = 0;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, IsotropicDamage>;
+
     IsotropicDamage(
         unsigned, // tag
         unsigned  // mat tag
@@ -54,8 +56,5 @@ public:
     int commit_status() override;
     int reset_status() override;
 };
-
-template<typename Derived>
-using IsotropicDamageClone = MaterialCloneable<Derived, IsotropicDamage>;
 
 //! @}

@@ -18,7 +18,7 @@
 #include "MaterialTemplate.h"
 
 MaterialTemplate::MaterialTemplate(const unsigned T)
-    : MaterialClone<MaterialTemplate>(T, MaterialType::D1, 0.) {}
+    : Material::Clone<MaterialTemplate>(T, MaterialType::D1, 0.) {}
 
 int MaterialTemplate::initialize(const shared_ptr<DomainBase>&) { return SUANPAN_SUCCESS; }
 

@@ -82,7 +82,7 @@ SUANPAN_EXPORT void new_materialexample(unique_ptr<Material>& return_obj, std::i
  */
 MaterialExample::MaterialExample(const unsigned T, const double E, const double Y, const double H, const double B, const double R)
     : MaterialExampleData{E, Y, H, B, E * H / (1. - H)}
-    , MaterialClone<MaterialExample>(T, MaterialType::D1, R) {}
+    , Material::Clone<MaterialExample>(T, MaterialType::D1, R) {}
 
 /**
  * \brief Unless the target material model involves other material models to compute

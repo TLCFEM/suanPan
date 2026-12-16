@@ -30,7 +30,7 @@
 
 #include "NonlinearGurson.h"
 
-class TableGurson final : public NonlinearGursonClone<TableGurson> {
+class TableGurson final : public NonlinearGurson::Clone<TableGurson> {
     const mat hardening_table;
 
     [[nodiscard]] vec2 compute_hardening(double) const override;

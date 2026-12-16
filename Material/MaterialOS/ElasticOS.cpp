@@ -19,7 +19,7 @@
 
 ElasticOS::ElasticOS(const unsigned T, const double E, const double P, const double R)
     : DataElasticOS{.elastic_modulus = fabs(E), .poissons_ratio = fabs(P)}
-    , MaterialOSClone<ElasticOS>(T, R) {}
+    , MaterialOS::Clone<ElasticOS>(T, R) {}
 
 int ElasticOS::initialize(const shared_ptr<DomainBase>&) {
     const auto shear_modulus = elastic_modulus / (2. + 2. * poissons_ratio);

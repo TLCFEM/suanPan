@@ -65,7 +65,7 @@ vec Yeoh::compute_derivative(const double J1M3, const double J3M1) const {
 
 Yeoh::Yeoh(const unsigned T, vec&& CC, vec&& KK, const double R)
     : DataYeoh{.A0 = std::move(CC), .A1 = std::move(KK)}
-    , Material3DClone<Yeoh>(T, R) {}
+    , Material3D::Clone<Yeoh>(T, R) {}
 
 int Yeoh::initialize(const shared_ptr<DomainBase>&) {
     update_trial_status(zeros(6));

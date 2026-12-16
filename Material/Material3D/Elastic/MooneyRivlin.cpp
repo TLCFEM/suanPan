@@ -31,7 +31,7 @@ const mat MooneyRivlin::I2EE = [] {
 
 MooneyRivlin::MooneyRivlin(const unsigned T, const double KK, const double AA, const double AB, const double R)
     : DataMooneyRivlin{.K = fabs(KK), .A10 = fabs(AA), .A01 = fabs(AB)}
-    , Material3DClone<MooneyRivlin>(T, R) {}
+    , Material3D::Clone<MooneyRivlin>(T, R) {}
 
 int MooneyRivlin::initialize(const shared_ptr<DomainBase>&) {
     update_trial_status(zeros(6));

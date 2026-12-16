@@ -66,7 +66,7 @@ void Rotation3D::form_transformation(mat&& R) {
 }
 
 Rotation3D::Rotation3D(const unsigned T, const unsigned MT, const double I, const double J, const double K)
-    : Material3DClone<Rotation3D>(T, 0.)
+    : Material3D::Clone<Rotation3D>(T, 0.)
     , mat_tag(MT) {
     const auto N = std::hypot(I, J, K);
     const auto S = sin(.5 * N) / N;
@@ -76,7 +76,7 @@ Rotation3D::Rotation3D(const unsigned T, const unsigned MT, const double I, cons
 }
 
 Rotation3D::Rotation3D(const unsigned T, const unsigned MT, mat&& R)
-    : Material3DClone<Rotation3D>(T, 0.)
+    : Material3D::Clone<Rotation3D>(T, 0.)
     , mat_tag(MT) { form_transformation(std::move(R)); }
 
 int Rotation3D::initialize(const shared_ptr<DomainBase>& D) {

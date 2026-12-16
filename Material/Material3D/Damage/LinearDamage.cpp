@@ -22,7 +22,7 @@
 const double LinearDamage::root_two_third = sqrt(2. / 3.);
 
 LinearDamage::LinearDamage(const unsigned T, const unsigned MT, const double SE, const double EE, const double ED)
-    : IsotropicDamageClone<LinearDamage>(T, MT)
+    : IsotropicDamage::Clone<LinearDamage>(T, MT)
     , s_strain(SE)
     , e_strain(EE)
     , e_damage(ED) {}

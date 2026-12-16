@@ -34,7 +34,7 @@
 
 #include <Material/Material1D/Hysteresis/ComplexHysteresis.h>
 
-class ConcreteCM final : public ComplexHysteresisClone<ConcreteCM> {
+class ConcreteCM final : public ComplexHysteresis::Clone<ConcreteCM> {
     const double c_stress, c_strain, t_stress, t_strain;
 
     const double c_m, c_n, t_m, t_n;

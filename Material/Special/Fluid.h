@@ -34,7 +34,7 @@ struct DataFluid {
     const double bulk_modulus; // bulk modulus
 };
 
-class Fluid final : protected DataFluid, public MaterialClone<Fluid> {
+class Fluid final : protected DataFluid, public Material::Clone<Fluid> {
 public:
     Fluid(
         unsigned, // tag

@@ -18,7 +18,7 @@
 #include "MultilinearElastic1D.h"
 
 MultilinearElastic1D::MultilinearElastic1D(const unsigned T, mat&& H, const double R)
-    : Material1DClone<MultilinearElastic1D>(T, R) {
+    : Material1D::Clone<MultilinearElastic1D>(T, R) {
     if(H.n_cols != 2) throw std::invalid_argument("there should be exact two columns.\n");
     H.resize(H.n_rows, 3);
     H(0, 2) = H(0, 1) / H(0, 0);

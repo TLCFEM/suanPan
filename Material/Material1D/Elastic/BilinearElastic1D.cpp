@@ -21,7 +21,7 @@
 
 BilinearElastic1D::BilinearElastic1D(const unsigned T, const double E, const double Y, const double H, const double R, const double D)
     : DataBilinearElastic1D{.elastic_modulus = fabs(E), .yield_stress = fabs(Y), .hardening_modulus = fabs(E) * H, .radius = R}
-    , Material1DClone<BilinearElastic1D>(T, D) {}
+    , Material1D::Clone<BilinearElastic1D>(T, D) {}
 
 int BilinearElastic1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

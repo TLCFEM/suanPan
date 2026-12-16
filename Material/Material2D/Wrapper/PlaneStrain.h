@@ -30,7 +30,7 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class PlaneStrain final : public Material2DClone<PlaneStrain> {
+class PlaneStrain final : public Material2D::Clone<PlaneStrain> {
     static const uvec F;
 
     const uvec FA, FB;

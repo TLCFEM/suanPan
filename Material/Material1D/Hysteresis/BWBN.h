@@ -36,7 +36,7 @@ struct DataBWBN {
     const vec pool;
 };
 
-class BWBN final : protected DataBWBN, public Material1DClone<BWBN> {
+class BWBN final : protected DataBWBN, public Material1D::Clone<BWBN> {
     static constexpr unsigned max_iteration = 20u;
 
     const double& elastic_modulus = pool(0);

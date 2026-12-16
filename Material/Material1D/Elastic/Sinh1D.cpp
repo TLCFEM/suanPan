@@ -19,7 +19,7 @@
 
 Sinh1D::Sinh1D(const unsigned T, const double E, const double R)
     : DataSinh1D{E}
-    , Material1DClone<Sinh1D>(T, R) {}
+    , Material1D::Clone<Sinh1D>(T, R) {}
 
 int Sinh1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

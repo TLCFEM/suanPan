@@ -23,7 +23,7 @@
 
 Nonviscous01::Nonviscous01(const unsigned T, cx_vec&& M, cx_vec&& S)
     : DataNonviscous01{.m = std::move(M), .s = std::move(S)}
-    , Material1DClone<Nonviscous01>(T, 0.) {}
+    , Material1D::Clone<Nonviscous01>(T, 0.) {}
 
 int Nonviscous01::initialize(const shared_ptr<DomainBase>& D) {
     if(nullptr != D) incre_time = &D->get_factory()->modify_incre_time();

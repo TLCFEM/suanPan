@@ -32,7 +32,7 @@
 
 #include <Toolbox/Expression.h>
 
-class CustomStressDegradation final : public StressDegradationClone<CustomStressDegradation> {
+class CustomStressDegradation final : public StressDegradation::Clone<CustomStressDegradation> {
     const unsigned positive_expression_tag, negative_expression_tag;
 
     ResourceHolder<Expression> positive_expression, negative_expression;

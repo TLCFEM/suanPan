@@ -34,7 +34,7 @@ struct DataExpGurson {
     const double yield_stress, n;
 };
 
-class ExpGurson final : protected DataExpGurson, public NonlinearGursonClone<ExpGurson> {
+class ExpGurson final : protected DataExpGurson, public NonlinearGurson::Clone<ExpGurson> {
     static constexpr unsigned max_iteration = 20u;
 
     const double para_c = 3. * elastic_modulus / (2. + 2. * poissons_ratio) / yield_stress;

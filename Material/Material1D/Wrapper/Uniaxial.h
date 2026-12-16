@@ -29,7 +29,7 @@
 
 #include <Material/Material3D/Wrapper/StressWrapper.h>
 
-class Uniaxial final : public StressWrapperClone<Uniaxial> {
+class Uniaxial final : public StressWrapper::Clone<Uniaxial> {
 public:
     Uniaxial(
         unsigned, // tag

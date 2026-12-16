@@ -18,7 +18,7 @@
 #include "Uniaxial.h"
 
 Uniaxial::Uniaxial(const unsigned T, const unsigned BT, const unsigned MI)
-    : StressWrapperClone<Uniaxial>(T, BT, MI, uvec{0}, MaterialType::D1) {}
+    : StressWrapper::Clone<Uniaxial>(T, BT, MI, uvec{0}, MaterialType::D1) {}
 
 void Uniaxial::print() {
     suanpan_info("A uniaxial wrapper.\n");

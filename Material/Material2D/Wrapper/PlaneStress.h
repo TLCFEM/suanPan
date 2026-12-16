@@ -29,7 +29,7 @@
 
 #include <Material/Material3D/Wrapper/StressWrapper.h>
 
-class PlaneStress final : public StressWrapperClone<PlaneStress> {
+class PlaneStress final : public StressWrapper::Clone<PlaneStress> {
 public:
     PlaneStress(
         unsigned, // tag

@@ -81,7 +81,7 @@ pod2 MultilinearPO::compute_compression_backbone(const double t_strain) const {
 
 MultilinearPO::MultilinearPO(const int T, mat&& TB, mat&& CB, const double R)
     : DataMultilinearPO{.t_backbone = std::move(TB), .c_backbone = std::move(CB)}
-    , PeakOrientedClone<MultilinearPO>(T, R) {}
+    , PeakOriented::Clone<MultilinearPO>(T, R) {}
 
 int MultilinearPO::initialize(const shared_ptr<DomainBase>& D) {
     trial_stiffness = current_stiffness = initial_stiffness = t_backbone(0, 1) / t_backbone(0, 0);

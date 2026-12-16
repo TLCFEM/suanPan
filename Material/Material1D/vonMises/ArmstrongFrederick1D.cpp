@@ -19,7 +19,7 @@
 
 ArmstrongFrederick1D::ArmstrongFrederick1D(const unsigned T, DataArmstrongFrederick1D&& D, const double R)
     : DataArmstrongFrederick1D(std::move(D))
-    , Material1DClone<ArmstrongFrederick1D>(T, R) {}
+    , Material1D::Clone<ArmstrongFrederick1D>(T, R) {}
 
 int ArmstrongFrederick1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;

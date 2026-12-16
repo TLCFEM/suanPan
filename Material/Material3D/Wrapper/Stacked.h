@@ -30,7 +30,7 @@
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Stacked final : public Material3DClone<Stacked> {
+class Stacked final : public Material3D::Clone<Stacked> {
     const uvec mat_tag;
 
     std::vector<ResourceHolder<Material>> mat_pool;

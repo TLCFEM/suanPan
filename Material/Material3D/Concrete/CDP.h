@@ -46,7 +46,7 @@
 
 #include "NonlinearCDP.h"
 
-class CDP final : public NonlinearCDPClone<CDP> {
+class CDP final : public NonlinearCDP::Clone<CDP> {
     const double a_t, cb_t, f_t;
     const double a_c, cb_c, f_c;
 

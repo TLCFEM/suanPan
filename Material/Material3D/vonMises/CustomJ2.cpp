@@ -28,7 +28,7 @@ double CustomJ2::compute_h(const double p_strain) const { return h_expression->e
 double CustomJ2::compute_dh(const double p_strain) const { return h_expression->gradient(p_strain).at(0); }
 
 CustomJ2::CustomJ2(const unsigned T, const double E, const double V, const unsigned K, const unsigned H, const double R)
-    : NonlinearJ2Clone<CustomJ2>(T, E, V, R)
+    : NonlinearJ2::Clone<CustomJ2>(T, E, V, R)
     , k_tag(K)
     , h_tag(H) {}
 
