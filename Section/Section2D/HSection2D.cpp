@@ -22,7 +22,7 @@
 #include <Toolbox/IntegrationPlan.h>
 
 HSection2D::HSection2D(const unsigned T, const double TFW, const double TFT, const double BFW, const double BFT, const double WH, const double WT, const unsigned MT, const unsigned IP, const double EC)
-    : Section2D(T, MT, TFW * TFT + BFW * BFT + WH * WT, EC)
+    : Section2D::Clone<HSection2D>(T, MT, TFW * TFT + BFW * BFT + WH * WT, EC)
     , left_flange_height(TFW)
     , left_flange_thickness(TFT)
     , right_flange_height(BFW)
@@ -56,8 +56,6 @@ int HSection2D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> HSection2D::unique_copy() { return std::make_unique<HSection2D>(*this); }
 
 void HSection2D::print() {
     suanpan_info("A 2D H-shape section.\n");

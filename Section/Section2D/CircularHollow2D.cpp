@@ -22,13 +22,13 @@
 #include <Toolbox/IntegrationPlan.h>
 
 CircularHollow2D::CircularHollow2D(const unsigned T, const double R, const double TH, const unsigned M, const unsigned S, const double EC)
-    : Section2D(T, M, (R * R - (R - TH) * (R - TH)) * datum::pi, EC)
+    : Section2D::Clone<CircularHollow2D>(T, M, (R * R - (R - TH) * (R - TH)) * datum::pi, EC)
     , radius(R)
     , thickness(TH)
     , int_pt_num(S > 20 ? 20 : S) {}
 
 CircularHollow2D::CircularHollow2D(const unsigned T, vec&& D, const unsigned M, const unsigned S, const double EC)
-    : Section2D(T, M, (D(0) * D(0) - (D(0) - D(1)) * (D(0) - D(1))) * datum::pi, EC)
+    : Section2D::Clone<CircularHollow2D>(T, M, (D(0) * D(0) - (D(0) - D(1)) * (D(0) - D(1))) * datum::pi, EC)
     , radius(D(0))
     , thickness(D(1))
     , int_pt_num(S > 20 ? 20 : S) {}
@@ -53,8 +53,6 @@ int CircularHollow2D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> CircularHollow2D::unique_copy() { return std::make_unique<CircularHollow2D>(*this); }
 
 void CircularHollow2D::print() {
     suanpan_info("A 2D circular hollow section.\n");

@@ -30,7 +30,7 @@
 
 #include <Section/Section3D/Section3D.h>
 
-class Rectangle3D final : public Section3D {
+class Rectangle3D final : public Section3D::Clone<Rectangle3D> {
     const double width, height;
 
     const unsigned int_pt_num;
@@ -47,8 +47,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

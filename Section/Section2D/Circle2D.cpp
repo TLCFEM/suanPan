@@ -22,7 +22,7 @@
 #include <Toolbox/IntegrationPlan.h>
 
 Circle2D::Circle2D(const unsigned T, const double R, const unsigned M, const unsigned S, const double EC)
-    : Section2D(T, M, R * R * datum::pi, EC)
+    : Section2D::Clone<Circle2D>(T, M, R * R * datum::pi, EC)
     , radius(R)
     , int_pt_num(S > 20 ? 20 : S) {}
 
@@ -41,8 +41,6 @@ int Circle2D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> Circle2D::unique_copy() { return std::make_unique<Circle2D>(*this); }
 
 void Circle2D::print() {
     suanpan_info("A 2D circular section.\n");

@@ -30,7 +30,7 @@
 
 #include <Section/SectionOS/SectionOS3D.h>
 
-class Cell3DOS final : public SectionOS3D {
+class Cell3DOS final : public SectionOS3D::Clone<Cell3DOS> {
     const double omega, py, pz;
 
 public:
@@ -46,8 +46,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

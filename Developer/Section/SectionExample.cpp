@@ -38,7 +38,7 @@ SUANPAN_EXPORT void new_sectionexample(unique_ptr<Section>& return_obj, std::ist
 }
 
 SectionExample::SectionExample(const unsigned T, const double S, const double E)
-    : Section(T, SectionType::D2, 0, S * S)
+    : Section::Clone<SectionExample>(T, SectionType::D2, 0, S * S)
     , edge_length(S)
     , moment_inertia(S * S * S * S / 12.)
     , elastic_modulus(E) {}
@@ -51,8 +51,6 @@ int SectionExample::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> SectionExample::unique_copy() { return std::make_unique<SectionExample>(*this); }
 
 int SectionExample::update_trial_status(const vec& t_deformation) {
     trial_deformation = t_deformation;

@@ -22,13 +22,13 @@
 #include <Toolbox/IntegrationPlan.h>
 
 CircularHollow3D::CircularHollow3D(const unsigned T, const double R, const double TH, const unsigned M, const unsigned S, vec&& EC)
-    : Section3D(T, M, (R * R - (R - TH) * (R - TH)) * datum::pi, std::move(EC))
+    : Section3D::Clone<CircularHollow3D>(T, M, (R * R - (R - TH) * (R - TH)) * datum::pi, std::move(EC))
     , radius(R)
     , thickness(TH)
     , int_pt_num(S > 20 ? 20 : S) {}
 
 CircularHollow3D::CircularHollow3D(const unsigned T, vec&& D, const unsigned M, const unsigned S, vec&& EC)
-    : Section3D(T, M, (D(0) * D(0) - (D(0) - D(1)) * (D(0) - D(1))) * datum::pi, std::move(EC))
+    : Section3D::Clone<CircularHollow3D>(T, M, (D(0) * D(0) - (D(0) - D(1)) * (D(0) - D(1))) * datum::pi, std::move(EC))
     , radius(D(0))
     , thickness(D(1))
     , int_pt_num(S > 20 ? 20 : S) {}
@@ -54,8 +54,6 @@ int CircularHollow3D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> CircularHollow3D::unique_copy() { return std::make_unique<CircularHollow3D>(*this); }
 
 void CircularHollow3D::print() {
     suanpan_info("A 3D circular hollow section.\n");

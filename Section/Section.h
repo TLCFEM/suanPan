@@ -73,11 +73,15 @@ struct DataSection {
     mat trial_geometry{};   // geometry matrix
 };
 
+template<typename Derived, typename Base> class SectionCloneable;
+
 class Section : protected DataSection, public CopyableTag {
     const bool initialized = false;
     const bool symmetric = false;
 
 public:
+    template<typename Derived> using Clone = SectionCloneable<Derived, Section>;
+
     explicit Section(
         unsigned = 0,                  // section tag
         SectionType = SectionType::D0, // section type
@@ -137,6 +141,13 @@ public:
     virtual int reset_status() = 0;
 
     [[nodiscard]] virtual std::vector<vec> record(OutputType) const;
+};
+
+template<typename Derived, typename Base> class SectionCloneable : public Base {
+public:
+    using Base::Base;
+
+    unique_ptr<Section> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
 };
 
 namespace suanpan {

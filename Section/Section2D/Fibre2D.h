@@ -30,11 +30,9 @@
 
 #include <Section/Fibre.h>
 
-class Fibre2D final : public Fibre {
+class Fibre2D final : public Fibre::Clone<Fibre2D> {
 public:
     Fibre2D(unsigned, uvec&&);
-
-    unique_ptr<Section> unique_copy() override;
 };
 
 //! @}

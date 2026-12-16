@@ -30,15 +30,13 @@
 
 #include <Section/Section1D/Section1D.h>
 
-class TrussSection final : public Section1D {
+class TrussSection final : public Section1D::Clone<TrussSection> {
 public:
     explicit TrussSection(
         unsigned, // tag
         double,   // area
         unsigned  // material tag
     );
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

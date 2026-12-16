@@ -20,9 +20,7 @@
 #include <Domain/DomainBase.h>
 
 NM2D1::NM2D1(const unsigned T, const double EEA, const double EEIS, const double LD)
-    : SectionNM2D(T, EEA, EEIS, LD) {}
-
-unique_ptr<Section> NM2D1::unique_copy() { return std::make_unique<NM2D1>(*this); }
+    : SectionNM2D::Clone<NM2D1>(T, EEA, EEIS, LD) {}
 
 int NM2D1::update_trial_status(const vec& t_deformation) {
     trial_resistance = trial_stiffness * (trial_deformation = t_deformation);

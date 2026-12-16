@@ -31,7 +31,7 @@
 #include "SurfaceNM3D.h"
 #include "VAFNM.h"
 
-class NM3D3 final : protected SurfaceNM3D, public VAFNM {
+class NM3D3 final : protected SurfaceNM3D, public VAFNM::Clone<NM3D3> {
 protected:
     [[nodiscard]] double compute_f(const vec&, const vec&) const override;
     [[nodiscard]] vec compute_df(const vec&, const vec&) const override;
@@ -55,8 +55,6 @@ public:
         double,   // linear density
         mat&& = {}
     );
-
-    unique_ptr<Section> unique_copy() override;
 };
 
 //! @}

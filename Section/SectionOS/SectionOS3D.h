@@ -49,6 +49,8 @@ protected:
     std::vector<IntegrationPoint> int_pt;
 
 public:
+    template<typename Derived> using Clone = SectionCloneable<Derived, SectionOS3D>;
+
     SectionOS3D(
         unsigned,        // tag
         unsigned,        // material tag

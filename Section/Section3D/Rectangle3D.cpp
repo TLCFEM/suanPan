@@ -22,7 +22,7 @@
 #include <Toolbox/IntegrationPlan.h>
 
 Rectangle3D::Rectangle3D(const unsigned T, const double B, const double H, const unsigned M, const unsigned S, const double E1, const double E2)
-    : Section3D(T, M, B * H, vec{E1, E2})
+    : Section3D::Clone<Rectangle3D>(T, M, B * H, vec{E1, E2})
     , width(B)
     , height(H)
     , int_pt_num(S > 20 ? 20 : S) {}
@@ -44,8 +44,6 @@ int Rectangle3D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> Rectangle3D::unique_copy() { return std::make_unique<Rectangle3D>(*this); }
 
 void Rectangle3D::print() {
     suanpan_info("A 3D rectangular section.\n");

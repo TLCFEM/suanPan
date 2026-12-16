@@ -20,9 +20,7 @@
 #include <Recorder/OutputType.h>
 
 Fibre3DOS::Fibre3DOS(const unsigned T, uvec&& ST)
-    : Fibre(T, std::move(ST), SectionType::OS3D) {}
-
-unique_ptr<Section> Fibre3DOS::unique_copy() { return std::make_unique<Fibre3DOS>(*this); }
+    : Fibre::Clone<Fibre3DOS>(T, std::move(ST), SectionType::OS3D) {}
 
 std::vector<vec> Fibre3DOS::record(const OutputType P) const {
     if(OutputType::S == P) {

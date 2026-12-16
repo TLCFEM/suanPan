@@ -30,7 +30,7 @@
 
 #include <Section/SectionNM/SectionNM3D.h>
 
-class NM3D1 final : public SectionNM3D {
+class NM3D1 final : public SectionNM3D::Clone<NM3D1> {
 public:
     NM3D1(
         unsigned, // tag
@@ -39,8 +39,6 @@ public:
         double,
         double
     );
-
-    unique_ptr<Section> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

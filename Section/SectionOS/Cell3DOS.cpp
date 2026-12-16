@@ -21,7 +21,7 @@
 #include <Material/Material1D/Material1D.h>
 
 Cell3DOS::Cell3DOS(const unsigned T, const double AR, const double OM, const double PY, const double PZ, const unsigned MT, const double EA, const double EB)
-    : SectionOS3D(T, MT, AR, vec{EA, EB})
+    : SectionOS3D::Clone<Cell3DOS>(T, MT, AR, vec{EA, EB})
     , omega(OM)
     , py(PY)
     , pz(PZ) {}
@@ -53,8 +53,6 @@ int Cell3DOS::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> Cell3DOS::unique_copy() { return std::make_unique<Cell3DOS>(*this); }
 
 void Cell3DOS::print() {
     suanpan_info("A 3D open section cell.\n");

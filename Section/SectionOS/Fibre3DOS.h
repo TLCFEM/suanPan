@@ -30,11 +30,9 @@
 
 #include <Section/Fibre.h>
 
-class Fibre3DOS final : public Fibre {
+class Fibre3DOS final : public Fibre::Clone<Fibre3DOS> {
 public:
     Fibre3DOS(unsigned, uvec&&);
-
-    unique_ptr<Section> unique_copy() override;
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };

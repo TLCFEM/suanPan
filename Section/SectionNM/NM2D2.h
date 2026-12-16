@@ -31,7 +31,7 @@
 #include "LinearHardeningNM.h"
 #include "SurfaceNM2D.h"
 
-class NM2D2 final : protected SurfaceNM2D, public LinearHardeningNM {
+class NM2D2 final : protected SurfaceNM2D, public LinearHardeningNM::Clone<NM2D2> {
 protected:
     [[nodiscard]] double compute_f(const vec&, const vec&) const override;
     [[nodiscard]] vec compute_df(const vec&, const vec&) const override;
@@ -50,8 +50,6 @@ public:
         double,   // linear density
         mat&& = {}
     );
-
-    unique_ptr<Section> unique_copy() override;
 };
 
 //! @}

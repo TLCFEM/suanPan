@@ -37,6 +37,8 @@ protected:
     std::vector<ResourceHolder<Section>> fibre;
 
 public:
+    template<typename Derived> using Clone = SectionCloneable<Derived, Fibre>;
+
     Fibre(unsigned, uvec&&, SectionType);
 
     int initialize(const shared_ptr<DomainBase>&) override;

@@ -18,6 +18,4 @@
 #include "Fibre1D.h"
 
 Fibre1D::Fibre1D(const unsigned T, uvec&& ST)
-    : Fibre(T, std::move(ST), SectionType::D1) {}
-
-unique_ptr<Section> Fibre1D::unique_copy() { return std::make_unique<Fibre1D>(*this); }
+    : Fibre::Clone<Fibre1D>(T, std::move(ST), SectionType::D1) {}

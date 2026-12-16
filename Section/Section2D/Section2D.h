@@ -45,6 +45,8 @@ protected:
     void initialize_stiffness();
 
 public:
+    template<typename Derived> using Clone = SectionCloneable<Derived, Section2D>;
+
     Section2D(
         unsigned,    // tag
         unsigned,    // material tag

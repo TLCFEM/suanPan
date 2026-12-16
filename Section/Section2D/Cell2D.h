@@ -30,7 +30,7 @@
 
 #include <Section/Section2D/Section2D.h>
 
-class Cell2D final : public Section2D {
+class Cell2D final : public Section2D::Clone<Cell2D> {
 public:
     Cell2D(
         unsigned,   // tag
@@ -40,8 +40,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Section> unique_copy() override;
 
     void print() override;
 };

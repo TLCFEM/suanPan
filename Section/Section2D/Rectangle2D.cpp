@@ -22,7 +22,7 @@
 #include <Toolbox/IntegrationPlan.h>
 
 Rectangle2D::Rectangle2D(const unsigned T, const double B, const double H, const unsigned M, const unsigned S, const double EC)
-    : Section2D(T, M, B * H, EC)
+    : Section2D::Clone<Rectangle2D>(T, M, B * H, EC)
     , width(B)
     , height(H)
     , int_pt_num(S > 20 ? 20 : S) {}
@@ -42,8 +42,6 @@ int Rectangle2D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Section> Rectangle2D::unique_copy() { return std::make_unique<Rectangle2D>(*this); }
 
 void Rectangle2D::print() {
     suanpan_info("A 2D rectangular section.\n");
