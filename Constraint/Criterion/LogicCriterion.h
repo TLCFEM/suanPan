@@ -41,6 +41,8 @@ protected:
     std::vector<shared_ptr<Criterion>> criteria;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, LogicCriterion>;
+
     LogicCriterion(unsigned, std::vector<unsigned>&&);
 
     int initialize(const shared_ptr<DomainBase>&) override;
@@ -48,22 +50,18 @@ public:
     int process(const shared_ptr<DomainBase>&) final;
 };
 
-class LogicCriterionAll final : public LogicCriterion {
+class LogicCriterionAll final : public LogicCriterion::Clone<LogicCriterionAll> {
     [[nodiscard]] int check(const std::vector<int>&) const override;
 
 public:
-    using LogicCriterion::LogicCriterion;
-
-    unique_ptr<Criterion> unique_copy() override;
+    using Cloneable::Cloneable;
 };
 
-class LogicCriterionAny final : public LogicCriterion {
+class LogicCriterionAny final : public LogicCriterion::Clone<LogicCriterionAny> {
     [[nodiscard]] int check(const std::vector<int>&) const override;
 
 public:
-    using LogicCriterion::LogicCriterion;
-
-    unique_ptr<Criterion> unique_copy() override;
+    using Cloneable::Cloneable;
 };
 
 //! @}

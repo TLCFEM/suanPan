@@ -30,15 +30,13 @@
 
 #include "Tabular.h"
 
-class TabularSpline final : public Tabular {
+class TabularSpline final : public Tabular::Clone<TabularSpline> {
     vec dt, dy, m;
 
 public:
-    using Tabular::Tabular;
+    using Cloneable::Cloneable;
 
     void initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     double get_amplitude(double) override;
 

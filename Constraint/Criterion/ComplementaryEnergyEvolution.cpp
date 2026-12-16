@@ -20,6 +20,4 @@
 #include <Element/Element.h>
 
 ComplementaryEnergyEvolution::ComplementaryEnergyEvolution(const unsigned T, const unsigned IL, const unsigned FL, const double WT, const unsigned IT, const unsigned RR, const double PW, const double TL)
-    : EnergyEvolution(T, IL, FL, WT, IT, RR, PW, TL) { get_energy = &Element::get_complementary_energy; }
-
-unique_ptr<Criterion> ComplementaryEnergyEvolution::unique_copy() { return std::make_unique<ComplementaryEnergyEvolution>(*this); }
+    : EnergyEvolution::Clone<ComplementaryEnergyEvolution>(T, IL, FL, WT, IT, RR, PW, TL) { get_energy = &Element::get_complementary_energy; }

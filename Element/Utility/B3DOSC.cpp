@@ -21,7 +21,7 @@
 #include <Toolbox/tensor.h>
 
 B3DOSC::B3DOSC(const unsigned T, vec&& XYZ)
-    : B3DC(T, std::move(XYZ)) {
+    : B3DC::Clone<B3DOSC>(T, std::move(XYZ)) {
     access::rw(sc) = span(7, 9);
     access::rw(sd) = span(10, 12);
 }
@@ -117,8 +117,6 @@ void B3DOSC::update_transformation() {
 }
 
 unsigned B3DOSC::nodal_size() const { return 7u; }
-
-unique_ptr<Orientation> B3DOSC::unique_copy() { return std::make_unique<B3DOSC>(*this); }
 
 vec B3DOSC::to_local_vec(const vec&) const { return {elongation, theta(2), theta(5), theta(1), theta(4), theta(0), theta(3), theta(6), theta(7)}; }
 

@@ -18,11 +18,9 @@
 #include "Modulated.h"
 
 Modulated::Modulated(const unsigned T, const double AA, std::vector<double>&& WW)
-    : Amplitude(T)
+    : Amplitude::Clone<Modulated>(T)
     , amp(AA)
     , freq(std::move(WW)) {}
-
-unique_ptr<Amplitude> Modulated::unique_copy() { return std::make_unique<Modulated>(*this); }
 
 double Modulated::get_amplitude(const double T) {
     const auto step_time = T - start_time;

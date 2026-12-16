@@ -37,11 +37,9 @@
 
 #include "Converger.h"
 
-class AbsIncreEnergy final : public Converger {
+class AbsIncreEnergy final : public Converger::Clone<AbsIncreEnergy> {
 public:
     explicit AbsIncreEnergy(unsigned = 0, double = 1E-8, unsigned = 7, bool = false);
-
-    unique_ptr<Converger> unique_copy() override;
 
     bool is_converged(unsigned) override;
 };

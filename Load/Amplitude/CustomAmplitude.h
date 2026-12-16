@@ -32,7 +32,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomAmplitude final : public Amplitude {
+class CustomAmplitude final : public Amplitude::Clone<CustomAmplitude> {
     const unsigned e_tag;
 
     ResourceHolder<Expression> expression;
@@ -41,8 +41,6 @@ public:
     CustomAmplitude(unsigned, unsigned);
 
     void initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     double get_amplitude(double) override;
 

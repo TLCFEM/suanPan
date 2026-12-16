@@ -62,6 +62,15 @@ protected:
     double start_time = 0.; // T0
 
 public:
+    template<typename Derived, typename Base> class Cloneable : public Base {
+    public:
+        using Base::Base;
+
+        unique_ptr<Amplitude> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
+    };
+
+    template<typename Derived> using Clone = Cloneable<Derived, Amplitude>;
+
     using CopyableTag::CopyableTag;
 
     virtual void initialize(const shared_ptr<DomainBase>&);

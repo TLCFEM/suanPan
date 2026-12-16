@@ -18,11 +18,9 @@
 #include "Sine.h"
 
 Sine::Sine(const unsigned T, const double L, std::vector<double>&& AA)
-    : Amplitude(T)
+    : Amplitude::Clone<Sine>(T)
     , period(.5 * L)
     , amp(std::move(AA)) {}
-
-unique_ptr<Amplitude> Sine::unique_copy() { return std::make_unique<Sine>(*this); }
 
 double Sine::get_amplitude(const double T) {
     const auto step_time = T - start_time;

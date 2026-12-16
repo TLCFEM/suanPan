@@ -28,8 +28,4 @@ int DisplacementCriterion::process(const shared_ptr<DomainBase>& D) {
 
 bool MaxDisplacement::check(const double target) const { return target > limit; }
 
-unique_ptr<Criterion> MaxDisplacement::unique_copy() { return std::make_unique<MaxDisplacement>(*this); }
-
 bool MinDisplacement::check(const double target) const { return target < limit; }
-
-unique_ptr<Criterion> MinDisplacement::unique_copy() { return std::make_unique<MinDisplacement>(*this); }

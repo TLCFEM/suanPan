@@ -21,9 +21,7 @@
 #include <Domain/Factory.hpp>
 
 RelIncreAcc::RelIncreAcc(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> RelIncreAcc::unique_copy() { return std::make_unique<RelIncreAcc>(*this); }
+    : Converger::Clone<RelIncreAcc>(T, E, M, P) {}
 
 bool RelIncreAcc::is_converged(unsigned) {
     auto& W = get_domain().lock()->get_factory();

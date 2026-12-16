@@ -19,8 +19,6 @@
 
 #include <Element/Element.h>
 
-unique_ptr<Orientation> T3DL::unique_copy() { return std::make_unique<T3DL>(*this); }
-
 void T3DL::update_transformation() {
     if(!direction_cosine.is_empty()) return;
 

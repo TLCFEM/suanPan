@@ -28,9 +28,7 @@
  * \param P `print_flag`
  */
 AbsIncreAcc::AbsIncreAcc(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> AbsIncreAcc::unique_copy() { return std::make_unique<AbsIncreAcc>(*this); }
+    : Converger::Clone<AbsIncreAcc>(T, E, M, P) {}
 
 /**
  * \brief Method to return `conv_flag`.

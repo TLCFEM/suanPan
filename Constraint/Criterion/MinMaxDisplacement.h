@@ -36,27 +36,25 @@ class DisplacementCriterion : public NodeBasedCriterion {
     [[nodiscard]] virtual bool check(double) const = 0;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, DisplacementCriterion>;
+
     using NodeBasedCriterion::NodeBasedCriterion;
 
     int process(const shared_ptr<DomainBase>&) final;
 };
 
-class MaxDisplacement final : public DisplacementCriterion {
+class MaxDisplacement final : public DisplacementCriterion::Clone<MaxDisplacement> {
     [[nodiscard]] bool check(double) const override;
 
 public:
-    using DisplacementCriterion::DisplacementCriterion;
-
-    unique_ptr<Criterion> unique_copy() override;
+    using Cloneable::Cloneable;
 };
 
-class MinDisplacement final : public DisplacementCriterion {
+class MinDisplacement final : public DisplacementCriterion::Clone<MinDisplacement> {
     [[nodiscard]] bool check(double) const override;
 
 public:
-    using DisplacementCriterion::DisplacementCriterion;
-
-    unique_ptr<Criterion> unique_copy() override;
+    using Cloneable::Cloneable;
 };
 
 //! @}

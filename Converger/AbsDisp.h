@@ -37,11 +37,9 @@
 
 #include "Converger.h"
 
-class AbsDisp final : public Converger {
+class AbsDisp final : public Converger::Clone<AbsDisp> {
 public:
     explicit AbsDisp(unsigned = 0, double = 1E-8, unsigned = 7, bool = false);
-
-    unique_ptr<Converger> unique_copy() override;
 
     bool is_converged(unsigned) override;
 };

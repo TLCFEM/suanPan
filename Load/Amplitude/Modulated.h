@@ -33,7 +33,7 @@
 
 #include <Load/Amplitude/Amplitude.h>
 
-class Modulated final : public Amplitude {
+class Modulated final : public Amplitude::Clone<Modulated> {
     const double amp;
 
     const std::vector<double> freq;
@@ -44,8 +44,6 @@ public:
         double,               // amplitude
         std::vector<double>&& // frequency
     );
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     double get_amplitude(double) override;
 

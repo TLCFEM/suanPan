@@ -32,7 +32,7 @@
 
 #include "EnergyEvolution.h"
 
-class StrainEnergyEvolution final : public EnergyEvolution {
+class StrainEnergyEvolution final : public EnergyEvolution::Clone<StrainEnergyEvolution> {
 public:
     StrainEnergyEvolution(
         unsigned,      // tag
@@ -44,8 +44,6 @@ public:
         double = .5,   // propagation weight
         double = 1E-5  // tolerance
     );
-
-    unique_ptr<Criterion> unique_copy() override;
 };
 
 //! @}

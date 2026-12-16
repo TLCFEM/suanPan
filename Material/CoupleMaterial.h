@@ -52,6 +52,15 @@ class CoupleMaterial : protected DataCoupleMaterial {
     friend void ConstantStiffness(CoupleMaterial*);
 
 public:
+    template<typename Derived, typename Base> class Cloneable : public Base {
+    public:
+        using Base::Base;
+
+        [[nodiscard]] std::unique_ptr<CoupleMaterial> unique_copy() const override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
+    };
+
+    template<typename Derived> using Clone = Cloneable<Derived, CoupleMaterial>;
+
     explicit CoupleMaterial(double);
     virtual ~CoupleMaterial() = default;
 
@@ -88,13 +97,11 @@ public:
     int reset_status();
 };
 
-class IsotropicCouple final : public CoupleMaterial {
+class IsotropicCouple final : public CoupleMaterial::Clone<IsotropicCouple> {
     const double elastic_modulus, poissons_ratio;
 
 public:
     IsotropicCouple(double, double, double);
-
-    [[nodiscard]] std::unique_ptr<CoupleMaterial> unique_copy() const override { return std::make_unique<IsotropicCouple>(*this); }
 
     void initialize(const shared_ptr<DomainBase>&) override;
 };

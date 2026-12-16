@@ -27,7 +27,7 @@ Homogeneous::IntegrationPoint::IntegrationPoint(const double E, const double F, 
     , s_material(std::move(M)) {}
 
 Homogeneous::Homogeneous(const unsigned T, const unsigned MT, const double TH, const unsigned IP)
-    : SectionShell(T, MT)
+    : SectionShell::Clone<Homogeneous>(T, MT)
     , num_ip(IP > 20 ? 20 : IP)
     , thickness(TH) {}
 
@@ -55,8 +55,6 @@ int Homogeneous::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<SectionShell> Homogeneous::unique_copy() { return std::make_unique<Homogeneous>(*this); }
 
 int Homogeneous::update_trial_status(const vec& m_strain, const vec& p_strain) {
     trial_membrane_strain = m_strain;

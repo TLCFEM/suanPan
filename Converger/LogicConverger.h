@@ -37,34 +37,30 @@ protected:
     shared_ptr<Converger> converger_a, converger_b;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, LogicConverger>;
+
     LogicConverger(unsigned, unsigned, unsigned);
 
     int initialize() override;
 };
 
-class LogicConvergerAND final : public LogicConverger {
+class LogicConvergerAND final : public LogicConverger::Clone<LogicConvergerAND> {
 public:
-    using LogicConverger::LogicConverger;
-
-    unique_ptr<Converger> unique_copy() override;
+    using Cloneable::Cloneable;
 
     bool is_converged(unsigned) override;
 };
 
-class LogicConvergerOR final : public LogicConverger {
+class LogicConvergerOR final : public LogicConverger::Clone<LogicConvergerOR> {
 public:
-    using LogicConverger::LogicConverger;
-
-    unique_ptr<Converger> unique_copy() override;
+    using Cloneable::Cloneable;
 
     bool is_converged(unsigned) override;
 };
 
-class LogicConvergerXOR final : public LogicConverger {
+class LogicConvergerXOR final : public LogicConverger::Clone<LogicConvergerXOR> {
 public:
-    using LogicConverger::LogicConverger;
-
-    unique_ptr<Converger> unique_copy() override;
+    using Cloneable::Cloneable;
 
     bool is_converged(unsigned) override;
 };

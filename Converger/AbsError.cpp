@@ -28,9 +28,7 @@
  * \param P `print_flag`
  */
 AbsError::AbsError(const unsigned T, const double E, const unsigned M, const bool P)
-    : Converger(T, E, M, P) {}
-
-unique_ptr<Converger> AbsError::unique_copy() { return std::make_unique<AbsError>(*this); }
+    : Converger::Clone<AbsError>(T, E, M, P) {}
 
 /**
  * \brief Method to return `conv_flag`.

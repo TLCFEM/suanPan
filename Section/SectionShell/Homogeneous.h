@@ -31,7 +31,7 @@
 #include <Section/SectionShell/SectionShell.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Homogeneous final : public SectionShell {
+class Homogeneous final : public SectionShell::Clone<Homogeneous> {
     const unsigned num_ip;
     const double thickness;
 
@@ -52,8 +52,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<SectionShell> unique_copy() override;
 
     int update_trial_status(const vec&, const vec&) override;
 

@@ -18,11 +18,9 @@
 #include "Cosine.h"
 
 Cosine::Cosine(const unsigned T, const double L, std::vector<double>&& AA)
-    : Amplitude(T)
+    : Amplitude::Clone<Cosine>(T)
     , period(.5 * L)
     , amp(std::move(AA)) {}
-
-unique_ptr<Amplitude> Cosine::unique_copy() { return std::make_unique<Cosine>(*this); }
 
 double Cosine::get_amplitude(const double T) {
     const auto step_time = T - start_time;

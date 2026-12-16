@@ -21,12 +21,12 @@
 #include <filesystem>
 
 Tabular::Tabular(const unsigned T, vec&& TI, vec&& M)
-    : Amplitude(T)
+    : Amplitude::Clone<Tabular>(T)
     , time(std::move(TI))
     , magnitude(std::move(M)) {}
 
 Tabular::Tabular(const unsigned T, std::string&& P)
-    : Amplitude(T)
+    : Amplitude::Clone<Tabular>(T)
     , file_name(std::move(P)) {}
 
 void Tabular::initialize(const shared_ptr<DomainBase>& D) {
@@ -51,8 +51,6 @@ void Tabular::initialize(const shared_ptr<DomainBase>& D) {
         D->disable_amplitude(get_tag());
     }
 }
-
-unique_ptr<Amplitude> Tabular::unique_copy() { return std::make_unique<Tabular>(*this); }
 
 double Tabular::get_amplitude(const double T) {
     const auto step_time = T - start_time;

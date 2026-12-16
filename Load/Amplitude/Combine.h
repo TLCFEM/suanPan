@@ -31,7 +31,7 @@
 #include <Load/Amplitude/Amplitude.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Combine final : public Amplitude {
+class Combine final : public Amplitude::Clone<Combine> {
     const uvec tag_pool;
 
     std::vector<ResourceHolder<Amplitude>> amp_pool;
@@ -40,8 +40,6 @@ public:
     Combine(unsigned, uvec&&);
 
     void initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     double get_amplitude(double) override;
 

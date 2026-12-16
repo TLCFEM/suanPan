@@ -21,8 +21,6 @@
 
 Orientation::Type B3DOSL::type() const { return Type::B3DOS; }
 
-unique_ptr<Orientation> B3DOSL::unique_copy() { return std::make_unique<B3DOSL>(*this); }
-
 vec B3DOSL::to_local_vec(const vec& g_disp) const {
     vec t_disp = g_disp;
     t_disp(sa) = direction_cosine * t_disp(sa);

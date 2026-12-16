@@ -97,7 +97,7 @@ int CoupleMaterial::reset_status() {
 }
 
 IsotropicCouple::IsotropicCouple(const double E, const double V, const double L)
-    : CoupleMaterial(L)
+    : CoupleMaterial::Clone<IsotropicCouple>(L)
     , elastic_modulus(E)
     , poissons_ratio(V) {}
 

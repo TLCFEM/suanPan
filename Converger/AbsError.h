@@ -38,11 +38,9 @@
 
 #include "Converger.h"
 
-class AbsError final : public Converger {
+class AbsError final : public Converger::Clone<AbsError> {
 public:
     explicit AbsError(unsigned = 0, double = 1E-8, unsigned = 7, bool = false);
-
-    unique_ptr<Converger> unique_copy() override;
 
     bool is_converged(unsigned) override;
 };

@@ -57,10 +57,6 @@ int LogicCriterionAll::check(const std::vector<int>& results) const {
     return std::ranges::all_of(results, [](const int result) { return SUANPAN_EXIT == result; });
 }
 
-unique_ptr<Criterion> LogicCriterionAll::unique_copy() { return std::make_unique<LogicCriterionAll>(*this); }
-
 int LogicCriterionAny::check(const std::vector<int>& results) const {
     return std::ranges::any_of(results, [](const int result) { return SUANPAN_EXIT == result; });
 }
-
-unique_ptr<Criterion> LogicCriterionAny::unique_copy() { return std::make_unique<LogicCriterionAny>(*this); }

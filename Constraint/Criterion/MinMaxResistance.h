@@ -36,27 +36,25 @@ class ResistanceCriterion : public NodeBasedCriterion {
     [[nodiscard]] virtual bool check(double) const = 0;
 
 public:
+    template<typename Derived> using Clone = Cloneable<Derived, ResistanceCriterion>;
+
     using NodeBasedCriterion::NodeBasedCriterion;
 
     int process(const shared_ptr<DomainBase>&) final;
 };
 
-class MaxResistance final : public ResistanceCriterion {
+class MaxResistance final : public ResistanceCriterion::Clone<MaxResistance> {
     [[nodiscard]] bool check(double) const override;
 
 public:
-    using ResistanceCriterion::ResistanceCriterion;
-
-    unique_ptr<Criterion> unique_copy() override;
+    using Cloneable::Cloneable;
 };
 
-class MinResistance final : public ResistanceCriterion {
+class MinResistance final : public ResistanceCriterion::Clone<MinResistance> {
     [[nodiscard]] bool check(double) const override;
 
 public:
-    using ResistanceCriterion::ResistanceCriterion;
-
-    unique_ptr<Criterion> unique_copy() override;
+    using Cloneable::Cloneable;
 };
 
 //! @}

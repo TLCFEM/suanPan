@@ -30,15 +30,13 @@
 
 #include <Load/Amplitude/Amplitude.h>
 
-class NZStrongMotion final : public Amplitude {
+class NZStrongMotion final : public Amplitude::Clone<NZStrongMotion> {
     const std::string file_name;
 
     vec magnitude;
 
 public:
     NZStrongMotion(unsigned, const char*);
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     void initialize(const shared_ptr<DomainBase>&) override;
 

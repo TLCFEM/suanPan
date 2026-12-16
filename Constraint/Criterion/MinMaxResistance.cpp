@@ -28,8 +28,4 @@ int ResistanceCriterion::process(const shared_ptr<DomainBase>& D) {
 
 bool MaxResistance::check(const double target) const { return target > limit; }
 
-unique_ptr<Criterion> MaxResistance::unique_copy() { return std::make_unique<MaxResistance>(*this); }
-
 bool MinResistance::check(const double target) const { return target < limit; }
-
-unique_ptr<Criterion> MinResistance::unique_copy() { return std::make_unique<MinResistance>(*this); }

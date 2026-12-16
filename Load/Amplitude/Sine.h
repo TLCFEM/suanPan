@@ -30,15 +30,13 @@
 
 #include <Load/Amplitude/Amplitude.h>
 
-class Sine final : public Amplitude {
+class Sine final : public Amplitude::Clone<Sine> {
     const double period;
 
     const std::vector<double> amp;
 
 public:
     Sine(unsigned, double, std::vector<double>&&);
-
-    unique_ptr<Amplitude> unique_copy() override;
 
     double get_amplitude(double) override;
 

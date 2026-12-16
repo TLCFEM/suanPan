@@ -21,10 +21,8 @@
 #include <filesystem>
 
 NZStrongMotion::NZStrongMotion(const unsigned T, const char* P)
-    : Amplitude(T)
+    : Amplitude::Clone<NZStrongMotion>(T)
     , file_name(P) {}
-
-unique_ptr<Amplitude> NZStrongMotion::unique_copy() { return std::make_unique<NZStrongMotion>(*this); }
 
 void NZStrongMotion::initialize(const shared_ptr<DomainBase>& D) {
     std::error_code code;

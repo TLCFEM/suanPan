@@ -37,13 +37,11 @@
 
 #include "Converger.h"
 
-class RelIncreEnergy final : public Converger {
+class RelIncreEnergy final : public Converger::Clone<RelIncreEnergy> {
     double ref_energy = -1.;
 
 public:
     explicit RelIncreEnergy(unsigned = 0, double = 1E-8, unsigned = 7, bool = false);
-
-    unique_ptr<Converger> unique_copy() override;
 
     bool is_converged(unsigned) override;
 };

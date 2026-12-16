@@ -18,11 +18,9 @@
 #include "Decay.h"
 
 Decay::Decay(const unsigned T, const double AA, const double TTD)
-    : Amplitude(T)
+    : Amplitude::Clone<Decay>(T)
     , A(AA)
     , TD(TTD) {}
-
-unique_ptr<Amplitude> Decay::unique_copy() { return std::make_unique<Decay>(*this); }
 
 double Decay::get_amplitude(const double T) {
     const auto step_time = T - start_time;
