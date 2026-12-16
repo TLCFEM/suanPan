@@ -31,7 +31,7 @@
 
 class UniversalOS : public StressWrapper {
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, UniversalOS>;
+    template<typename Derived> using Clone = Material::Cloneable<Derived, UniversalOS>;
 
     UniversalOS(
         unsigned, // tag

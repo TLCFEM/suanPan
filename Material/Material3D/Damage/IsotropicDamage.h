@@ -39,7 +39,7 @@ protected:
     virtual void compute_damage() = 0;
 
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, IsotropicDamage>;
+    template<typename Derived> using Clone = Material::Cloneable<Derived, IsotropicDamage>;
 
     IsotropicDamage(
         unsigned, // tag

@@ -55,7 +55,7 @@ public:
 
 class StrainDegradation : public Degradation {
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, StrainDegradation>;
+    template<typename Derived> using Clone = Material::Cloneable<Derived, StrainDegradation>;
 
     using Degradation::Degradation;
 
@@ -68,7 +68,7 @@ public:
 
 class StressDegradation : public Degradation {
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, StressDegradation>;
+    template<typename Derived> using Clone = Material::Cloneable<Derived, StressDegradation>;
 
     using Degradation::Degradation;
 

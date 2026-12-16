@@ -42,7 +42,7 @@ class NonlinearMises1D : protected DataMises1D, public Material1D {
     [[nodiscard]] virtual double compute_dh(double) const = 0;
 
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearMises1D>;
+    template<typename Derived> using Clone = Material::Cloneable<Derived, NonlinearMises1D>;
 
     NonlinearMises1D(
         unsigned,   // tag

@@ -34,7 +34,7 @@ class PeakOriented : public SimpleHysteresis {
     [[nodiscard]] double compute_tension_residual(double, double) const override;
 
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, PeakOriented>;
+    template<typename Derived> using Clone = Material::Cloneable<Derived, PeakOriented>;
 
     PeakOriented(int, double);
 };

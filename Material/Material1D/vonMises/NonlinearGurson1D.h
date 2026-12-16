@@ -49,7 +49,7 @@ class NonlinearGurson1D : protected DataNonlinearGurson1D, public Material1D {
     [[nodiscard]] virtual vec compute_hardening(double) const = 0;
 
 public:
-    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearGurson1D>;
+    template<typename Derived> using Clone = Material::Cloneable<Derived, NonlinearGurson1D>;
 
     NonlinearGurson1D(
         unsigned,   // tag
