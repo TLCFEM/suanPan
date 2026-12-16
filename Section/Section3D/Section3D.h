@@ -45,7 +45,7 @@ protected:
     void initialize_stiffness();
 
 public:
-    template<typename Derived> using Clone = Section::Cloneable<Derived, Section3D>;
+    template<typename Derived> using Clone = Cloneable<Derived, Section3D>;
 
     Section3D(
         unsigned,        // tag

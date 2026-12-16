@@ -42,7 +42,7 @@ class CustomOrthotropic : public NonlinearOrthotropic {
     ResourceHolder<Expression> k_expression;
 
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, CustomOrthotropic>;
+    template<typename Derived> using Clone = Cloneable<Derived, CustomOrthotropic>;
 
     CustomOrthotropic(
         unsigned,        // tag

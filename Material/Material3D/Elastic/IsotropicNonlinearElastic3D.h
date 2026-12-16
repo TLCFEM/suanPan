@@ -43,7 +43,7 @@ class IsotropicNonlinearElastic3D : public Material3D {
     virtual vec compute_derivative(double, double) = 0;
 
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, IsotropicNonlinearElastic3D>;
+    template<typename Derived> using Clone = Cloneable<Derived, IsotropicNonlinearElastic3D>;
 
     explicit IsotropicNonlinearElastic3D(
         unsigned,   // tag

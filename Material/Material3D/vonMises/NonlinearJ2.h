@@ -53,7 +53,7 @@ class NonlinearJ2 : protected DataNonlinearJ2, public Material3D {
     [[nodiscard]] virtual double compute_dh(double) const = 0;
 
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, NonlinearJ2>;
+    template<typename Derived> using Clone = Cloneable<Derived, NonlinearJ2>;
 
     NonlinearJ2(
         unsigned,   // tag

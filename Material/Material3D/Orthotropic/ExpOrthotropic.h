@@ -40,7 +40,7 @@ class ExpOrthotropic : protected DataExpOrthotropic, public NonlinearOrthotropic
     [[nodiscard]] double compute_dk(const double p_strain) const override { return a * b * exp(-b * p_strain); }
 
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, ExpOrthotropic>;
+    template<typename Derived> using Clone = Cloneable<Derived, ExpOrthotropic>;
 
     ExpOrthotropic(const unsigned T, const OrthotropicType TP, vec&& E, vec&& V, vec&& S, const double A, const double B, const double R)
         : DataExpOrthotropic{.a = A, .b = B}

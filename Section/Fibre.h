@@ -37,7 +37,7 @@ protected:
     std::vector<ResourceHolder<Section>> fibre;
 
 public:
-    template<typename Derived> using Clone = Section::Cloneable<Derived, Fibre>;
+    template<typename Derived> using Clone = Cloneable<Derived, Fibre>;
 
     Fibre(unsigned, uvec&&, SectionType);
 

@@ -32,7 +32,7 @@
 
 class Material1D : public Material {
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, Material1D>;
+    template<typename Derived> using Clone = Cloneable<Derived, Material1D>;
 
     Material1D(
         unsigned, // tag

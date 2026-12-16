@@ -33,7 +33,7 @@
 
 class Material3D : public Material {
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, Material3D>;
+    template<typename Derived> using Clone = Cloneable<Derived, Material3D>;
 
     Material3D(
         unsigned, // tag
@@ -49,7 +49,7 @@ public:
 
 class NonlocalMaterial3D : public Material {
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, NonlocalMaterial3D>;
+    template<typename Derived> using Clone = Cloneable<Derived, NonlocalMaterial3D>;
 
     NonlocalMaterial3D(
         unsigned, // tag

@@ -40,7 +40,7 @@ class BilinearOrthotropic : protected DataBilinearOrthotropic, public NonlinearO
     [[nodiscard]] double compute_dk(const double p_strain) const override { return hardening_modulus >= 0. || p_strain <= -1. / hardening_modulus ? hardening_modulus : 0.; }
 
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, BilinearOrthotropic>;
+    template<typename Derived> using Clone = Cloneable<Derived, BilinearOrthotropic>;
 
     BilinearOrthotropic(const unsigned T, const OrthotropicType TP, vec&& E, vec&& V, vec&& S, const double H, const double R)
         : DataBilinearOrthotropic{H}
@@ -49,7 +49,7 @@ public:
 
 class BilinearHoffman : public BilinearOrthotropic::Clone<BilinearHoffman> {
 public:
-    template<typename Derived> using Clone = Material::Cloneable<Derived, BilinearHoffman>;
+    template<typename Derived> using Clone = Cloneable<Derived, BilinearHoffman>;
 
     BilinearHoffman(const unsigned T, vec&& E, vec&& V, vec&& S, const double H, const double R)
         : BilinearOrthotropic::Clone<BilinearHoffman>(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), H, R) {}
