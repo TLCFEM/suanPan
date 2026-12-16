@@ -64,6 +64,9 @@ public:
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
 
+template<typename Derived>
+using StrainDegradationClone = MaterialCloneable<Derived, StrainDegradation>;
+
 class StressDegradation : public Degradation {
 public:
     using Degradation::Degradation;
@@ -74,5 +77,8 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
+
+template<typename Derived>
+using StressDegradationClone = MaterialCloneable<Derived, StressDegradation>;
 
 //! @}

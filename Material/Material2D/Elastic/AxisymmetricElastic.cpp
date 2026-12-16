@@ -20,7 +20,7 @@
 #include <Toolbox/tensor.h>
 
 AxisymmetricElastic::AxisymmetricElastic(const unsigned T, const double E, const double P, const double R)
-    : Material2D(T, PlaneType::A, R)
+    : Material2DClone<AxisymmetricElastic>(T, PlaneType::A, R)
     , elastic_modulus(E)
     , poissons_ratio(P) {}
 
@@ -31,8 +31,6 @@ int AxisymmetricElastic::initialize(const shared_ptr<DomainBase>&) {
 }
 
 double AxisymmetricElastic::get(const Parameter P) const { return MaterialProperty(elastic_modulus, poissons_ratio)(P); }
-
-unique_ptr<Material> AxisymmetricElastic::unique_copy() { return std::make_unique<AxisymmetricElastic>(*this); }
 
 int AxisymmetricElastic::update_trial_status(const vec& t_strain) {
     trial_stress = trial_stiffness * (trial_strain = t_strain);

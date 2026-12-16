@@ -30,7 +30,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Kelvin final : public Material1D {
+class Kelvin final : public Material1DClone<Kelvin> {
     const unsigned damper_tag, spring_tag;
 
     ResourceHolder<Material> damper, spring;
@@ -43,8 +43,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
     int update_trial_status(const vec&, const vec&) override;

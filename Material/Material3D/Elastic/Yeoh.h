@@ -37,7 +37,7 @@ struct DataYeoh {
     const vec A1;
 };
 
-class Yeoh final : protected DataYeoh, public Material3D {
+class Yeoh final : protected DataYeoh, public Material3DClone<Yeoh> {
     static const vec weight;
     static const vec I1E;
 
@@ -58,8 +58,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

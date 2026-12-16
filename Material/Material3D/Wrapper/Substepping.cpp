@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Substepping::Substepping(const unsigned T, const unsigned MT, const unsigned MI)
-    : Material(T, MaterialType::D0, 0.)
+    : MaterialClone<Substepping>(T, MaterialType::D0, 0.)
     , max_iteration(MI)
     , mat_tag(MT) {}
 
@@ -41,8 +41,6 @@ int Substepping::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Substepping::unique_copy() { return std::make_unique<Substepping>(*this); }
 
 double Substepping::get(const Parameter P) const { return current_mat_obj->get(P); }
 

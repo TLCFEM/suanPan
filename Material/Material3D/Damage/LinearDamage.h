@@ -29,7 +29,7 @@
 
 #include "IsotropicDamage.h"
 
-class LinearDamage final : public IsotropicDamage {
+class LinearDamage final : public IsotropicDamageClone<LinearDamage> {
     static const double root_two_third;
 
     const double s_strain, e_strain, e_damage;
@@ -49,8 +49,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

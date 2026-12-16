@@ -39,7 +39,7 @@ struct DataBlatzKo {
     const double half_beta_two;
 };
 
-class BlatzKo final : protected DataBlatzKo, public Material3D {
+class BlatzKo final : protected DataBlatzKo, public Material3DClone<BlatzKo> {
     static const vec weight;
 
 public:
@@ -53,8 +53,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

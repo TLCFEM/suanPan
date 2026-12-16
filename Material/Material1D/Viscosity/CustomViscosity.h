@@ -32,7 +32,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomViscosity final : public NonlinearViscosity {
+class CustomViscosity final : public NonlinearViscosityClone<CustomViscosity> {
     [[nodiscard]] double compute_du(double, double) const override;
     [[nodiscard]] double compute_dv(double, double) const override;
     [[nodiscard]] double compute_damping_coefficient(double, double) const override;
@@ -48,8 +48,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

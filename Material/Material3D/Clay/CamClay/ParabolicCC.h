@@ -37,7 +37,7 @@ struct DataParabolicCC {
     const double limit = std::sqrt(std::fabs(a / a_slope));
 };
 
-class ParabolicCC final : protected DataParabolicCC, public NonlinearCamClay {
+class ParabolicCC final : protected DataParabolicCC, public NonlinearCamClayClone<ParabolicCC> {
     [[nodiscard]] double compute_a(double) const override;
     [[nodiscard]] double compute_da(double) const override;
 
@@ -53,8 +53,6 @@ public:
         double,     // a_slope
         double = 0. // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

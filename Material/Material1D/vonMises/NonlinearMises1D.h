@@ -53,4 +53,7 @@ public:
     int update_trial_status(const vec&) override;
 };
 
+template<typename Derived>
+using NonlinearMises1DClone = MaterialCloneable<Derived, NonlinearMises1D>;
+
 //! @}

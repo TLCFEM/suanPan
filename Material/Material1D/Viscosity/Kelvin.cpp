@@ -21,7 +21,7 @@
 #include <Recorder/OutputType.h>
 
 Kelvin::Kelvin(const unsigned T, const unsigned DT, const unsigned ST)
-    : Material1D(T, 0.)
+    : Material1DClone<Kelvin>(T, 0.)
     , damper_tag(DT)
     , spring_tag(ST) {}
 
@@ -38,8 +38,6 @@ int Kelvin::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Kelvin::unique_copy() { return std::make_unique<Kelvin>(*this); }
 
 int Kelvin::update_trial_status(const vec&) {
     suanpan_error("Receives strain only from the associated element.\n");

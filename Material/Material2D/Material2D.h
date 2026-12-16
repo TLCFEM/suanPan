@@ -48,4 +48,7 @@ public:
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
 
+template<typename Derived>
+using Material2DClone = MaterialCloneable<Derived, Material2D>;
+
 //! @}

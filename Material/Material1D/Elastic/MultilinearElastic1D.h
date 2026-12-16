@@ -33,7 +33,7 @@ struct DataMultilinearElastic1D {
     const mat backbone;
 };
 
-class MultilinearElastic1D final : protected DataMultilinearElastic1D, public Material1D {
+class MultilinearElastic1D final : protected DataMultilinearElastic1D, public Material1DClone<MultilinearElastic1D> {
 public:
     MultilinearElastic1D(
         unsigned,   // tag
@@ -42,8 +42,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

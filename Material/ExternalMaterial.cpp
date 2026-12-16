@@ -25,7 +25,7 @@ MaterialType ExternalMaterial::get_type(const ExternalMaterialData& D) {
 }
 
 ExternalMaterial::ExternalMaterial(const unsigned T, std::vector<double>&& P, void* H)
-    : Material(T, MaterialType::D0, 0.)
+    : MaterialClone<ExternalMaterial>(T, MaterialType::D0, 0.)
     , constant(std::move(P))
     // ReSharper disable once CppFunctionalStyleCast
     , cooker(Interface(H)) {
@@ -41,7 +41,7 @@ ExternalMaterial::ExternalMaterial(const unsigned T, std::vector<double>&& P, vo
 }
 
 ExternalMaterial::ExternalMaterial(const ExternalMaterial& old_obj)
-    : Material(old_obj)
+    : MaterialClone<ExternalMaterial>(old_obj)
     , constant(old_obj.constant)
     , cooker(old_obj.cooker) {
     data.constant = constant.data();
@@ -96,8 +96,6 @@ int ExternalMaterial::initialize(const shared_ptr<DomainBase>&) {
 void ExternalMaterial::initialize_history(unsigned) {}
 
 void ExternalMaterial::set_initial_history(const vec&) {}
-
-unique_ptr<Material> ExternalMaterial::unique_copy() { return std::make_unique<ExternalMaterial>(*this); }
 
 int ExternalMaterial::update_trial_status(const vec& t_strain) {
     if(-1 == data.t_strain) return SUANPAN_FAIL;

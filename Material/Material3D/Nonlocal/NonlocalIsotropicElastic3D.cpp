@@ -24,7 +24,7 @@ const uvec NonlocalIsotropicElastic3D::DD{6};
 
 NonlocalIsotropicElastic3D::NonlocalIsotropicElastic3D(const unsigned T, const double E, const double P, const double ME, const double ER, const double RL, const double DR, const EnergyType ET, const double R)
     : DataNonlocalIsotropicElastic3D{.elastic_modulus = std::fabs(E), .poissons_ratio = std::fabs(P), .maximum_energy = std::fabs(ME), .evolution_rate = std::fabs(ER), .reference_length = std::fabs(RL), .diffusion_rate = std::fabs(DR)}
-    , NonlocalMaterial3D(T, R)
+    , NonlocalMaterial3DClone<NonlocalIsotropicElastic3D>(T, R)
     , energy_type(ET) {}
 
 int NonlocalIsotropicElastic3D::initialize(const shared_ptr<DomainBase>&) {

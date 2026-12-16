@@ -41,7 +41,7 @@ struct DataSubloading1D {
     const std::vector<SubloadingSaturation> b, c;
 };
 
-class Subloading1D final : protected DataSubloading1D, protected SubloadingBase, public Material1D {
+class Subloading1D final : protected DataSubloading1D, protected SubloadingBase, public Material1DClone<Subloading1D> {
     static constexpr unsigned max_iteration = 20u;
 
     const double* incre_time = nullptr;
@@ -56,8 +56,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

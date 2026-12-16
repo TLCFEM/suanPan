@@ -30,7 +30,7 @@
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Rebar3D final : public Material3D {
+class Rebar3D final : public Material3DClone<Rebar3D> {
     const unsigned tag_x, tag_y, tag_z;
 
     const double ratio_x, ratio_y, ratio_z;
@@ -52,8 +52,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

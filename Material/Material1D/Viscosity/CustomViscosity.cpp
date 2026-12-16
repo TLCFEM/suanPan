@@ -26,7 +26,7 @@ double CustomViscosity::compute_dv(const double strain, const double strain_rate
 double CustomViscosity::compute_damping_coefficient(const double strain, const double strain_rate) const { return expression->evaluate(vec{strain, strain_rate}).at(0); }
 
 CustomViscosity::CustomViscosity(const unsigned T, const unsigned ET)
-    : NonlinearViscosity(T, 0., 1.)
+    : NonlinearViscosityClone<CustomViscosity>(T, 0., 1.)
     , expression_tag(ET) {}
 
 int CustomViscosity::initialize(const shared_ptr<DomainBase>& D) {
@@ -44,5 +44,3 @@ int CustomViscosity::initialize(const shared_ptr<DomainBase>& D) {
 
     return NonlinearViscosity::initialize(D);
 }
-
-unique_ptr<Material> CustomViscosity::unique_copy() { return std::make_unique<CustomViscosity>(*this); }

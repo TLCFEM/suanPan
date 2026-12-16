@@ -37,7 +37,7 @@ struct DataBilinear1D {
     const double kinematic_modulus;
 };
 
-class Bilinear1D final : protected DataBilinear1D, public Material1D {
+class Bilinear1D final : protected DataBilinear1D, public Material1DClone<Bilinear1D> {
 public:
     Bilinear1D(
         unsigned,     // tag
@@ -49,8 +49,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

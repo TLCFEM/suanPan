@@ -30,7 +30,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Maxwell final : public Material1D {
+class Maxwell final : public Material1DClone<Maxwell> {
     static constexpr unsigned max_iteration = 20u;
 
     const double* incre_time = nullptr;
@@ -56,8 +56,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
     int update_trial_status(const vec&, const vec&) override;

@@ -72,4 +72,7 @@ public:
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
 
+template<typename Derived>
+using StressWrapperClone = MaterialCloneable<Derived, StressWrapper>;
+
 //! @}

@@ -40,7 +40,7 @@ struct DataBoucWen {
     const double n;
 };
 
-class BoucWen final : protected DataBoucWen, public Material1D {
+class BoucWen final : protected DataBoucWen, public Material1DClone<BoucWen> {
     static constexpr unsigned max_iteration = 20u;
 
     const double modulus_a = hardening * elastic_modulus;
@@ -55,8 +55,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

@@ -41,18 +41,19 @@ public:
     void print() override;
 };
 
-class OS146 final : public UniversalOS {
+template<typename Derived>
+using UniversalOSClone = MaterialCloneable<Derived, UniversalOS>;
+
+class OS146 final : public UniversalOSClone<OS146> {
 public:
     OS146(
         unsigned, // tag
         unsigned, // 3D material tag
         unsigned  // max iteration
     );
-
-    unique_ptr<Material> unique_copy() override;
 };
 
-class OS146S final : public Material {
+class OS146S final : public MaterialClone<OS146S> {
     const unsigned base_tag;
 
     const double shear_modulus;
@@ -69,8 +70,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

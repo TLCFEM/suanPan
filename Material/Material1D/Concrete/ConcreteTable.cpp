@@ -92,7 +92,7 @@ double ConcreteTable::compute_compression_residual(const double reverse_c_strain
 double ConcreteTable::compute_tension_residual(const double reverse_t_strain, const double reverse_t_stress) const { return std::max(0., reverse_t_strain - reverse_t_stress * (reverse_t_strain / t_strain + .67) / (reverse_t_stress / t_strain + .67 * initial_stiffness(0))); }
 
 ConcreteTable::ConcreteTable(const unsigned T, mat&& CT, mat&& TT, const double MP, const double R)
-    : SimpleHysteresis(T, MP, R)
+    : SimpleHysteresisClone<ConcreteTable>(T, MP, R)
     , c_table(std::move(CT))
     , t_table(std::move(TT))
     , c_strain(c_table.col(0)(index_min(c_table.col(1))))
@@ -110,5 +110,3 @@ double ConcreteTable::get(const Parameter P) const {
     if(Parameter::CRACKSTRAIN == P) return compute_tension_initial_reverse()[0];
     return 0.;
 }
-
-unique_ptr<Material> ConcreteTable::unique_copy() { return std::make_unique<ConcreteTable>(*this); }

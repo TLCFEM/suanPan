@@ -30,7 +30,7 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Rotation2D final : public Material2D {
+class Rotation2D final : public Material2DClone<Rotation2D> {
     const unsigned mat_tag;
 
     ResourceHolder<Material> mat_obj;
@@ -47,8 +47,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

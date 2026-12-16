@@ -19,15 +19,13 @@
 
 Tanh1D::Tanh1D(const unsigned T, const double E, const double R)
     : DataTanh1D{E}
-    , Material1D(T, R) {}
+    , Material1DClone<Tanh1D>(T, R) {}
 
 int Tanh1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Tanh1D::unique_copy() { return std::make_unique<Tanh1D>(*this); }
 
 int Tanh1D::update_trial_status(const vec& t_strain) {
     trial_stress = elastic_modulus * arma::tanh(trial_strain = t_strain);

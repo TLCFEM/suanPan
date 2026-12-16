@@ -33,7 +33,7 @@ struct DataSinh1D {
     const double elastic_modulus; // elastic modulus
 };
 
-class Sinh1D final : protected DataSinh1D, public Material1D {
+class Sinh1D final : protected DataSinh1D, public Material1DClone<Sinh1D> {
 public:
     Sinh1D(
         unsigned,   // tag
@@ -42,8 +42,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

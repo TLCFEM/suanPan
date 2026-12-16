@@ -35,7 +35,7 @@ struct DataBilinearDP {
     const double critical = -cohesion / cohesion_slope;
 };
 
-class BilinearDP final : protected DataBilinearDP, public NonlinearDruckerPrager {
+class BilinearDP final : protected DataBilinearDP, public NonlinearDruckerPragerClone<BilinearDP> {
     [[nodiscard]] double compute_c(double) const override;
     [[nodiscard]] double compute_dc(double) const override;
 
@@ -51,8 +51,6 @@ public:
         double,     // cohesion slope
         double = 0. // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

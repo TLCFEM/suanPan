@@ -47,7 +47,7 @@ struct DataSimpleSand {
     const double v0 = 2.;
 };
 
-class SimpleSand final : protected DataSimpleSand, public Material3D {
+class SimpleSand final : protected DataSimpleSand, public Material3DClone<SimpleSand> {
     static constexpr unsigned max_iteration = 25u;
     static const mat unit_dev_tensor;
 
@@ -77,8 +77,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     [[nodiscard]] double get(Parameter) const override;
 

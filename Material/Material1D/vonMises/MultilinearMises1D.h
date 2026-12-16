@@ -33,7 +33,7 @@ struct DataMultilinearMises1D {
     const mat backbone;
 };
 
-class MultilinearMises1D final : protected DataMultilinearMises1D, public NonlinearMises1D {
+class MultilinearMises1D final : protected DataMultilinearMises1D, public NonlinearMises1DClone<MultilinearMises1D> {
     [[nodiscard]] double compute_k(double) const override;
     [[nodiscard]] double compute_dk(double) const override;
     [[nodiscard]] double compute_h(double) const override;
@@ -46,8 +46,6 @@ public:
         mat&&,      // backbone
         double = 0. // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

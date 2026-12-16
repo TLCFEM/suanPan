@@ -23,7 +23,7 @@ const uvec PlaneStrain::F{0, 1, 3};
 
 // clang-format off
 PlaneStrain::PlaneStrain(const unsigned T, const unsigned BT, const unsigned ST)
-    : Material2D(T, PlaneType::E, 0.)
+    : Material2DClone<PlaneStrain>(T, PlaneType::E, 0.)
     , FA(0 == ST ? std::initializer_list<uword>{} : 1 == ST ? std::initializer_list<uword>{0, 2} : std::initializer_list<uword>{1, 2})
     , FB(0 == ST ? std::initializer_list<uword>{} : 1 == ST ? std::initializer_list<uword>{2, 5} : std::initializer_list<uword>{2, 4})
     , base_tag(BT) {}
@@ -49,8 +49,6 @@ int PlaneStrain::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 double PlaneStrain::get(const Parameter P) const { return base->get(P); }
-
-unique_ptr<Material> PlaneStrain::unique_copy() { return std::make_unique<PlaneStrain>(*this); }
 
 int PlaneStrain::update_trial_status(const vec& t_strain) {
     vec full_strain(6, fill::zeros);

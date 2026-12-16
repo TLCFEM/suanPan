@@ -80,4 +80,7 @@ public:
     int update_trial_status(const vec&) override;
 };
 
+template<typename Derived>
+using NonlinearCamClayClone = MaterialCloneable<Derived, NonlinearCamClay>;
+
 //! @}

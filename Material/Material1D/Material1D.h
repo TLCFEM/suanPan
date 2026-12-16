@@ -46,4 +46,7 @@ public:
     void print() override;
 };
 
+template<typename Derived>
+using Material1DClone = MaterialCloneable<Derived, Material1D>;
+
 //! @}

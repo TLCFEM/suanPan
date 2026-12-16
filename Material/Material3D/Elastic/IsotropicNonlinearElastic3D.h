@@ -55,4 +55,7 @@ public:
     void print() override;
 };
 
+template<typename Derived>
+using IsotropicNonlinearElastic3DClone = MaterialCloneable<Derived, IsotropicNonlinearElastic3D>;
+
 //! @}

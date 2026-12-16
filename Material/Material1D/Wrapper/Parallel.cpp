@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Parallel::Parallel(const unsigned T, uvec&& MT)
-    : Material1D(T, 0.)
+    : Material1DClone<Parallel>(T, 0.)
     , mat_tag(std::move(MT)) {}
 
 int Parallel::initialize(const shared_ptr<DomainBase>& D) {
@@ -48,8 +48,6 @@ int Parallel::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Parallel::unique_copy() { return std::make_unique<Parallel>(*this); }
 
 int Parallel::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

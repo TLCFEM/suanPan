@@ -45,20 +45,22 @@ public:
         , NonlinearOrthotropic(T, TP, std::move(E), std::move(V), std::move(S), R) {}
 };
 
-class BilinearHoffman : public BilinearOrthotropic {
+template<typename Derived>
+using BilinearOrthotropicClone = MaterialCloneable<Derived, BilinearOrthotropic>;
+
+class BilinearHoffman : public BilinearOrthotropicClone<BilinearHoffman> {
 public:
     BilinearHoffman(const unsigned T, vec&& E, vec&& V, vec&& S, const double H, const double R)
-        : BilinearOrthotropic(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), H, R) {}
-
-    unique_ptr<Material> unique_copy() override { return std::make_unique<BilinearHoffman>(*this); }
+        : BilinearOrthotropicClone<BilinearHoffman>(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), H, R) {}
 };
 
-class BilinearTsaiWu : public BilinearOrthotropic {
+template<typename Derived>
+using BilinearHoffmanClone = MaterialCloneable<Derived, BilinearHoffman>;
+
+class BilinearTsaiWu : public BilinearOrthotropicClone<BilinearTsaiWu> {
 public:
     BilinearTsaiWu(const unsigned T, vec&& E, vec&& V, vec&& S, const double H, const double R)
-        : BilinearOrthotropic(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), H, R) {}
-
-    unique_ptr<Material> unique_copy() override { return std::make_unique<BilinearTsaiWu>(*this); }
+        : BilinearOrthotropicClone<BilinearTsaiWu>(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), H, R) {}
 };
 
 //! @}

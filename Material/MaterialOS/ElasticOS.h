@@ -40,7 +40,7 @@ struct DataElasticOS {
     double poissons_ratio;  // poissons ratio
 };
 
-class ElasticOS final : public DataElasticOS, public MaterialOS {
+class ElasticOS final : public DataElasticOS, public MaterialOSClone<ElasticOS> {
 public:
     ElasticOS(
         unsigned,   // tag
@@ -52,8 +52,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

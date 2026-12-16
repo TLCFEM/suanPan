@@ -32,15 +32,13 @@
 
 #include <Material/Material.h>
 
-class MaterialTemplate final : public Material {
+class MaterialTemplate final : public MaterialClone<MaterialTemplate> {
 public:
     explicit MaterialTemplate(unsigned = 0);
 
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

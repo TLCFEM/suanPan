@@ -37,4 +37,7 @@ public:
     PeakOriented(int, double);
 };
 
+template<typename Derived>
+using PeakOrientedClone = MaterialCloneable<Derived, PeakOriented>;
+
 //! @}

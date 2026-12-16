@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Rebar2D::Rebar2D(const unsigned T, const unsigned XT, const unsigned YT, const double RX, const double RY)
-    : Material2D(T, PlaneType::S, 0.)
+    : Material2DClone<Rebar2D>(T, PlaneType::S, 0.)
     , tag_x(XT)
     , tag_y(YT)
     , ratio_x(RX)
@@ -46,8 +46,6 @@ int Rebar2D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Rebar2D::unique_copy() { return std::make_unique<Rebar2D>(*this); }
 
 int Rebar2D::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;

@@ -23,7 +23,7 @@ using suanpan::math::ridders_guess;
 
 BoucWen::BoucWen(const unsigned T, vec&& P)
     : DataBoucWen{.elastic_modulus = P(0), .yield_stress = P(1), .hardening = P(2), .beta = P(3), .n = P(4)}
-    , Material1D(T, P(5)) {}
+    , Material1DClone<BoucWen>(T, P(5)) {}
 
 int BoucWen::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
@@ -32,8 +32,6 @@ int BoucWen::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> BoucWen::unique_copy() { return std::make_unique<BoucWen>(*this); }
 
 int BoucWen::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

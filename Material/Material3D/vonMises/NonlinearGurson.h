@@ -74,4 +74,7 @@ public:
     void print() override;
 };
 
+template<typename Derived>
+using NonlinearGursonClone = MaterialCloneable<Derived, NonlinearGurson>;
+
 //! @}

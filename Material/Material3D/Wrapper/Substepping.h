@@ -30,7 +30,7 @@
 #include <Material/Material.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Substepping final : public Material {
+class Substepping final : public MaterialClone<Substepping> {
     const unsigned max_iteration;
 
     const unsigned mat_tag;
@@ -45,8 +45,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     [[nodiscard]] double get(Parameter) const override;
 

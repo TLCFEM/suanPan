@@ -41,7 +41,7 @@ struct DataMooneyRivlin {
     const double A10, A01;
 };
 
-class MooneyRivlin final : protected DataMooneyRivlin, public Material3D {
+class MooneyRivlin final : protected DataMooneyRivlin, public Material3DClone<MooneyRivlin> {
     static const vec weight;
     static const vec I1E;
     static const mat I2EE;
@@ -57,8 +57,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

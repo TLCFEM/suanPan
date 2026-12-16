@@ -21,7 +21,7 @@
 
 IsotropicElastic3D::IsotropicElastic3D(const unsigned T, const double E, const double P, const double R)
     : DataIsotropicElastic3D{.elastic_modulus = fabs(E), .poissons_ratio = fabs(P)}
-    , Material3D(T, R) {}
+    , Material3DClone<IsotropicElastic3D>(T, R) {}
 
 int IsotropicElastic3D::initialize(const shared_ptr<DomainBase>&) {
     initial_stiffness = suanpan::tensor::isotropic_stiffness(elastic_modulus, poissons_ratio);
@@ -32,8 +32,6 @@ int IsotropicElastic3D::initialize(const shared_ptr<DomainBase>&) {
 }
 
 double IsotropicElastic3D::get(const Parameter P) const { return MaterialProperty(elastic_modulus, poissons_ratio)(P); }
-
-unique_ptr<Material> IsotropicElastic3D::unique_copy() { return std::make_unique<IsotropicElastic3D>(*this); }
 
 int IsotropicElastic3D::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;

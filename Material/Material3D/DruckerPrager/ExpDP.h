@@ -37,7 +37,7 @@ struct DataExpDP {
     const double cohesion, a, b;
 };
 
-class ExpDP final : protected DataExpDP, public NonlinearDruckerPrager {
+class ExpDP final : protected DataExpDP, public NonlinearDruckerPragerClone<ExpDP> {
     [[nodiscard]] double compute_c(double) const override;
     [[nodiscard]] double compute_dc(double) const override;
 
@@ -54,8 +54,6 @@ public:
         double,     // b
         double = 0. // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

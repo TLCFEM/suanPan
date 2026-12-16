@@ -35,7 +35,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Sequential final : public Material1D {
+class Sequential final : public Material1DClone<Sequential> {
     static constexpr unsigned max_iteration = 20u;
 
     const uword mat_size;
@@ -50,8 +50,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

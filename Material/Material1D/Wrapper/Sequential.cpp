@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Sequential::Sequential(const unsigned T, uvec&& MT)
-    : Material1D(T, 0.)
+    : Material1DClone<Sequential>(T, 0.)
     , mat_size(MT.n_elem - 1)
     , mat_tag(std::move(MT)) {}
 
@@ -47,8 +47,6 @@ int Sequential::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Sequential::unique_copy() { return std::make_unique<Sequential>(*this); }
 
 int Sequential::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

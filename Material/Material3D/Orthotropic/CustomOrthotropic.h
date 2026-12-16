@@ -57,20 +57,19 @@ public:
     void print() override;
 };
 
-class CustomHoffman final : public CustomOrthotropic {
+template<typename Derived>
+using CustomOrthotropicClone = MaterialCloneable<Derived, CustomOrthotropic>;
+
+class CustomHoffman final : public CustomOrthotropicClone<CustomHoffman> {
 public:
     CustomHoffman(const unsigned T, vec&& E, vec&& V, vec&& S, const unsigned K, const double R)
-        : CustomOrthotropic(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), K, R) {}
-
-    unique_ptr<Material> unique_copy() override { return std::make_unique<CustomHoffman>(*this); }
+        : CustomOrthotropicClone<CustomHoffman>(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), K, R) {}
 };
 
-class CustomTsaiWu final : public CustomOrthotropic {
+class CustomTsaiWu final : public CustomOrthotropicClone<CustomTsaiWu> {
 public:
     CustomTsaiWu(const unsigned T, vec&& E, vec&& V, vec&& S, const unsigned K, const double R)
-        : CustomOrthotropic(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), K, R) {}
-
-    unique_ptr<Material> unique_copy() override { return std::make_unique<CustomTsaiWu>(*this); }
+        : CustomOrthotropicClone<CustomTsaiWu>(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), K, R) {}
 };
 
 //! @}

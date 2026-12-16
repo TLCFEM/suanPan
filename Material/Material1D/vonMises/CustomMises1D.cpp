@@ -28,7 +28,7 @@ double CustomMises1D::compute_h(const double p_strain) const { return h_expressi
 double CustomMises1D::compute_dh(const double p_strain) const { return h_expression->gradient(p_strain).at(0); }
 
 CustomMises1D::CustomMises1D(const unsigned T, const double E, const unsigned K, const unsigned H, const double R)
-    : NonlinearMises1D(T, E, R)
+    : NonlinearMises1DClone<CustomMises1D>(T, E, R)
     , k_tag(K)
     , h_tag(H) {}
 
@@ -64,5 +64,3 @@ int CustomMises1D::initialize(const shared_ptr<DomainBase>& D) {
 
     return NonlinearMises1D::initialize(D);
 }
-
-unique_ptr<Material> CustomMises1D::unique_copy() { return std::make_unique<CustomMises1D>(*this); }

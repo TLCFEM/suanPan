@@ -38,7 +38,7 @@ struct DataBilinearOO {
     const double c_hardening;
 };
 
-class BilinearOO final : protected DataBilinearOO, public OriginOriented {
+class BilinearOO final : protected DataBilinearOO, public OriginOrientedClone<BilinearOO> {
     const double t_stress = elastic_modulus * t_strain;
     const double c_stress = elastic_modulus * c_strain;
 
@@ -57,8 +57,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

@@ -19,7 +19,7 @@
 
 Bilinear1D::Bilinear1D(const unsigned T, const double E, const double Y, const double H, const double B, const double R)
     : DataBilinear1D{.elastic_modulus = std::fabs(E), .yield_stress = std::fabs(Y), .beta = std::fabs(B), .isotropic_modulus = std::fabs(B * E) * H / (1. - H), .kinematic_modulus = std::fabs((1. - B) * E) * H / (1. - H)}
-    , Material1D(T, R) {}
+    , Material1DClone<Bilinear1D>(T, R) {}
 
 int Bilinear1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
@@ -28,8 +28,6 @@ int Bilinear1D::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Bilinear1D::unique_copy() { return std::make_unique<Bilinear1D>(*this); }
 
 int Bilinear1D::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

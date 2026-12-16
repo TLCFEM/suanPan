@@ -21,7 +21,7 @@
 
 MPF::MPF(const unsigned T, const double E, const double Y, const double H, const double R, const double B1, const double B2, const double B3, const double B4, const bool ISO, const bool CON, const double D)
     : DataMPF{.elastic_modulus = std::fabs(E), .hardening_ratio = H, .yield_stress = std::fabs(Y), .R0 = std::fabs(R), .A1 = std::fabs(B1), .A2 = std::fabs(B2), .A3 = std::fabs(B3), .A4 = std::fabs(B4), .isotropic_hardening = ISO, .constant_radius = CON}
-    , Material1D(T, D) {}
+    , Material1DClone<MPF>(T, D) {}
 
 int MPF::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
@@ -30,8 +30,6 @@ int MPF::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> MPF::unique_copy() { return std::make_unique<MPF>(*this); }
 
 int MPF::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

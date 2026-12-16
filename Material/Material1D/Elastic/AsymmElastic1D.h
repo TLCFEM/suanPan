@@ -34,7 +34,7 @@ struct DataAsymmElastic1D {
     const double c_elastic_modulus;
 };
 
-class AsymmElastic1D final : protected DataAsymmElastic1D, public Material1D {
+class AsymmElastic1D final : protected DataAsymmElastic1D, public Material1DClone<AsymmElastic1D> {
 public:
     AsymmElastic1D(
         unsigned,   // tag
@@ -44,8 +44,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

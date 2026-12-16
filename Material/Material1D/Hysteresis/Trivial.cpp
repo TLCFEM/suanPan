@@ -18,7 +18,7 @@
 #include "Trivial.h"
 
 Trivial::Trivial(const unsigned T)
-    : Material1D(T, 0.) {}
+    : Material1DClone<Trivial>(T, 0.) {}
 
 int Trivial::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = 0.;
@@ -28,8 +28,6 @@ int Trivial::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Trivial::unique_copy() { return std::make_unique<Trivial>(*this); }
 
 int Trivial::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

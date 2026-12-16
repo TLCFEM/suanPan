@@ -124,4 +124,7 @@ public:
     void print() override;
 };
 
+template<typename Derived>
+using NonlinearCDPClone = MaterialCloneable<Derived, NonlinearCDP>;
+
 //! @}

@@ -47,7 +47,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomCDP final : public NonlinearCDP {
+class CustomCDP final : public NonlinearCDPClone<CustomCDP> {
     const unsigned t_tag, c_tag;
 
     ResourceHolder<Expression> t_expression, c_expression;
@@ -71,8 +71,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

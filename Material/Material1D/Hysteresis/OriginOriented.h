@@ -39,4 +39,7 @@ public:
     OriginOriented(int, double);
 };
 
+template<typename Derived>
+using OriginOrientedClone = MaterialCloneable<Derived, OriginOriented>;
+
 //! @}

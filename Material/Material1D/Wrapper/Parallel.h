@@ -35,7 +35,7 @@
 #include <Material/Material1D/Material1D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Parallel final : public Material1D {
+class Parallel final : public Material1DClone<Parallel> {
     const uvec mat_tag;
 
     std::vector<ResourceHolder<Material>> mat_pool;
@@ -47,8 +47,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
     int update_trial_status(const vec&, const vec&) override;

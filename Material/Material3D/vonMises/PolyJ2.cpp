@@ -44,9 +44,7 @@ double PolyJ2::compute_dh(const double) const { return 0.; }
 
 PolyJ2::PolyJ2(const unsigned T, const double E, const double V, vec&& H, const double R)
     : DataPolyJ2{std::move(H)}
-    , NonlinearJ2(T, E, V, R) {}
-
-unique_ptr<Material> PolyJ2::unique_copy() { return std::make_unique<PolyJ2>(*this); }
+    , NonlinearJ2Clone<PolyJ2>(T, E, V, R) {}
 
 void PolyJ2::print() {
     suanpan_info("A 3D polynomial hardening model.\n");

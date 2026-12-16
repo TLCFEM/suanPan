@@ -45,6 +45,9 @@ public:
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
 
+template<typename Derived>
+using Material3DClone = MaterialCloneable<Derived, Material3D>;
+
 class NonlocalMaterial3D : public Material {
 public:
     NonlocalMaterial3D(
@@ -58,5 +61,8 @@ public:
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
+
+template<typename Derived>
+using NonlocalMaterial3DClone = MaterialCloneable<Derived, NonlocalMaterial3D>;
 
 //! @}

@@ -70,4 +70,7 @@ public:
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 };
 
+template<typename Derived>
+using NonlinearGurson1DClone = MaterialCloneable<Derived, NonlinearGurson1D>;
+
 //! @}

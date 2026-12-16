@@ -30,7 +30,7 @@
 
 #include "NonlinearGurson.h"
 
-class TableGurson final : public NonlinearGurson {
+class TableGurson final : public NonlinearGursonClone<TableGurson> {
     const mat hardening_table;
 
     [[nodiscard]] vec2 compute_hardening(double) const override;
@@ -48,8 +48,6 @@ public:
         double,     // en
         double = 0. // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

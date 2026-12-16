@@ -74,7 +74,7 @@ YLD0418P::yield_t YLD0418P::compute_yield_surface(const vec3& psa, const mat33& 
 
 YLD0418P::YLD0418P(const unsigned T, vec&& EE, vec&& VV, vec&& PP, const double M, const double RS, const unsigned HT, const double KR, const double KB, const double R)
     : DataYLD0418P{.modulus = std::move(EE), .ratio = std::move(VV), .parameter = std::move(PP), .exponent = M, .ref_stress = std::fabs(RS), .kin = {KR, KB}}
-    , Material3D(T, R)
+    , Material3DClone<YLD0418P>(T, R)
     , hardening_tag(HT) {
     C1.zeros();
     C2.zeros();
@@ -125,8 +125,6 @@ int YLD0418P::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> YLD0418P::unique_copy() { return std::make_unique<YLD0418P>(*this); }
 
 int YLD0418P::update_trial_status(const vec& t_strain) {
     if(suanpan::tensor::strain::norm(incre_strain = (trial_strain = t_strain) - current_strain) <= datum::eps) return SUANPAN_SUCCESS;

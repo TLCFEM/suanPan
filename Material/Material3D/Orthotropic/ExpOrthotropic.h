@@ -45,20 +45,19 @@ public:
         , NonlinearOrthotropic(T, TP, std::move(E), std::move(V), std::move(S), R) {}
 };
 
-class ExpHoffman final : public ExpOrthotropic {
+template<typename Derived>
+using ExpOrthotropicClone = MaterialCloneable<Derived, ExpOrthotropic>;
+
+class ExpHoffman final : public ExpOrthotropicClone<ExpHoffman> {
 public:
     ExpHoffman(const unsigned T, vec&& E, vec&& V, vec&& S, const double A, const double B, const double R)
-        : ExpOrthotropic(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), A, B, R) {}
-
-    unique_ptr<Material> unique_copy() override { return std::make_unique<ExpHoffman>(*this); }
+        : ExpOrthotropicClone<ExpHoffman>(T, OrthotropicType::Hoffman, std::move(E), std::move(V), std::move(S), A, B, R) {}
 };
 
-class ExpTsaiWu final : public ExpOrthotropic {
+class ExpTsaiWu final : public ExpOrthotropicClone<ExpTsaiWu> {
 public:
     ExpTsaiWu(const unsigned T, vec&& E, vec&& V, vec&& S, const double A, const double B, const double R)
-        : ExpOrthotropic(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), A, B, R) {}
-
-    unique_ptr<Material> unique_copy() override { return std::make_unique<ExpTsaiWu>(*this); }
+        : ExpOrthotropicClone<ExpTsaiWu>(T, OrthotropicType::TsaiWu, std::move(E), std::move(V), std::move(S), A, B, R) {}
 };
 
 //! @}

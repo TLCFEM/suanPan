@@ -33,7 +33,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomCC final : public NonlinearCamClay {
+class CustomCC final : public NonlinearCamClayClone<CustomCC> {
     [[nodiscard]] double compute_a(double) const override;
     [[nodiscard]] double compute_da(double) const override;
 
@@ -54,8 +54,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

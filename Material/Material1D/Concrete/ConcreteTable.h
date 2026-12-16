@@ -30,7 +30,7 @@
 
 #include <Material/Material1D/Hysteresis/SimpleHysteresis.h>
 
-class ConcreteTable final : public SimpleHysteresis {
+class ConcreteTable final : public SimpleHysteresisClone<ConcreteTable> {
     mat c_table, t_table;
 
     const double c_strain, t_strain;
@@ -54,8 +54,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

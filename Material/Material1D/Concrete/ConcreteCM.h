@@ -34,7 +34,7 @@
 
 #include <Material/Material1D/Hysteresis/ComplexHysteresis.h>
 
-class ConcreteCM final : public ComplexHysteresis {
+class ConcreteCM final : public ComplexHysteresisClone<ConcreteCM> {
     const double c_stress, c_strain, t_stress, t_strain;
 
     const double c_m, c_n, t_m, t_n;
@@ -68,8 +68,6 @@ public:
         bool = false,   // if to use linear transition
         double = 0.     // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     [[nodiscard]] double get(Parameter) const override;
 

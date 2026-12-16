@@ -31,7 +31,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomElastic1D final : public Material1D {
+class CustomElastic1D final : public Material1DClone<CustomElastic1D> {
     const unsigned expression_tag;
 
     ResourceHolder<Expression> expression;
@@ -44,8 +44,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

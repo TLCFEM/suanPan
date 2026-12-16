@@ -19,15 +19,13 @@
 
 PolyElastic1D::PolyElastic1D(const unsigned T, vec&& P, const double R)
     : DataPolyElastic1D{std::move(P)}
-    , Material1D(T, R) {}
+    , Material1DClone<PolyElastic1D>(T, R) {}
 
 int PolyElastic1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = pool(0);
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> PolyElastic1D::unique_copy() { return std::make_unique<PolyElastic1D>(*this); }
 
 int PolyElastic1D::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

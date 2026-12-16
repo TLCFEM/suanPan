@@ -36,7 +36,7 @@ struct DataBWBN {
     const vec pool;
 };
 
-class BWBN final : protected DataBWBN, public Material1D {
+class BWBN final : protected DataBWBN, public Material1DClone<BWBN> {
     static constexpr unsigned max_iteration = 20u;
 
     const double& elastic_modulus = pool(0);
@@ -69,8 +69,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

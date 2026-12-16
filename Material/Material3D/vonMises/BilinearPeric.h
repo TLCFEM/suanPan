@@ -33,7 +33,7 @@ struct DataBilinearPeric {
     const double yield_stress, hardening_modulus;
 };
 
-class BilinearPeric final : protected DataBilinearPeric, public NonlinearPeric {
+class BilinearPeric final : protected DataBilinearPeric, public NonlinearPericClone<BilinearPeric> {
     [[nodiscard]] double compute_k(double) const override;
     [[nodiscard]] double compute_dk(double) const override;
 
@@ -48,8 +48,6 @@ public:
         double = 0., // epsilon
         double = 0.  // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

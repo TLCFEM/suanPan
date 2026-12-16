@@ -39,4 +39,7 @@ public:
     );
 };
 
+template<typename Derived>
+using MaterialOSClone = MaterialCloneable<Derived, MaterialOS>;
+
 //! @}

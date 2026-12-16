@@ -80,4 +80,7 @@ public:
     void print() override;
 };
 
+template<typename Derived>
+using NonlinearDruckerPragerClone = MaterialCloneable<Derived, NonlinearDruckerPrager>;
+
 //! @}

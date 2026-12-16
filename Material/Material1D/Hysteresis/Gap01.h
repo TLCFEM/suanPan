@@ -40,7 +40,7 @@ struct DataGap01 {
     const double gap_strain;
 };
 
-class Gap01 final : protected DataGap01, public Material1D {
+class Gap01 final : protected DataGap01, public Material1DClone<Gap01> {
 public:
     Gap01(
         unsigned,    // tag
@@ -51,8 +51,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

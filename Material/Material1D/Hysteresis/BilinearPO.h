@@ -38,7 +38,7 @@ struct DataBilinearPO {
     const double c_hardening;
 };
 
-class BilinearPO final : protected DataBilinearPO, public PeakOriented {
+class BilinearPO final : protected DataBilinearPO, public PeakOrientedClone<BilinearPO> {
     const double t_stress = elastic_modulus * t_strain;
     const double c_stress = elastic_modulus * c_strain;
 
@@ -59,8 +59,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

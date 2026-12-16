@@ -19,15 +19,13 @@
 
 Sinh1D::Sinh1D(const unsigned T, const double E, const double R)
     : DataSinh1D{E}
-    , Material1D(T, R) {}
+    , Material1DClone<Sinh1D>(T, R) {}
 
 int Sinh1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Sinh1D::unique_copy() { return std::make_unique<Sinh1D>(*this); }
 
 int Sinh1D::update_trial_status(const vec& t_strain) {
     trial_stress = elastic_modulus * arma::sinh(trial_strain = t_strain);

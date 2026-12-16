@@ -53,7 +53,7 @@
 
 #include <Material/Material.h>
 
-class ExternalMaterial final : public Material {
+class ExternalMaterial final : public MaterialClone<ExternalMaterial> {
     static MaterialType get_type(const ExternalMaterialData&);
 
     using Interface = void (*)(ExternalMaterialData*, int*);
@@ -82,8 +82,6 @@ public:
 
     void initialize_history(unsigned) override;
     void set_initial_history(const vec&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
     int update_trial_status(const vec&, const vec&) override;

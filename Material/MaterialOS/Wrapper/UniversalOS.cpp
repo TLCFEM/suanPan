@@ -30,12 +30,10 @@ void UniversalOS::print() {
 }
 
 OS146::OS146(const unsigned T, const unsigned BT, const unsigned MI)
-    : UniversalOS(T, BT, MI, uvec{0, 3, 5}) {}
-
-unique_ptr<Material> OS146::unique_copy() { return std::make_unique<OS146>(*this); }
+    : UniversalOSClone<OS146>(T, BT, MI, uvec{0, 3, 5}) {}
 
 OS146S::OS146S(const unsigned T, const unsigned BT, const double G)
-    : Material(T, MaterialType::OS, 0.)
+    : MaterialClone<OS146S>(T, MaterialType::OS, 0.)
     , base_tag(BT)
     , shear_modulus(G) {}
 
@@ -55,8 +53,6 @@ int OS146S::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 double OS146S::get(const Parameter P) const { return base->get(P); }
-
-unique_ptr<Material> OS146S::unique_copy() { return std::make_unique<OS146S>(*this); }
 
 int OS146S::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;

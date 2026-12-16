@@ -43,7 +43,7 @@ struct MaterialExampleData {
     const double plastic_modulus; // plastic modulus
 };
 
-class MaterialExample final : MaterialExampleData, public Material {
+class MaterialExample final : MaterialExampleData, public MaterialClone<MaterialExample> {
     double current_back_stress = 0.;
     double current_plastic_strain = 0.;
     double trial_back_stress = 0.;
@@ -59,8 +59,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

@@ -216,6 +216,17 @@ protected:
     };
 };
 
+template<typename Derived, typename Base>
+class MaterialCloneable : public Base {
+public:
+    using Base::Base;
+
+    unique_ptr<Material> unique_copy() override { return std::make_unique<Derived>(static_cast<const Derived&>(*this)); }
+};
+
+template<typename Derived>
+using MaterialClone = MaterialCloneable<Derived, Material>;
+
 namespace suanpan {
     unique_ptr<Material> unique_copy(const shared_ptr<Material>&);
 } // namespace suanpan

@@ -69,4 +69,7 @@ public:
     void print() override;
 };
 
+template<typename Derived>
+using NonlinearJ2Clone = MaterialCloneable<Derived, NonlinearJ2>;
+
 //! @}

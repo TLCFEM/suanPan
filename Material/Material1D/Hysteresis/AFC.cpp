@@ -76,7 +76,7 @@ void AFC::compute_degradation(const double yield_strain, const double stiffness)
 
 AFC::AFC(const unsigned T, const double E, const double TYS, const double THK, const double TUK, const double CYS, const double CHK, const double CUK, const double DG, const double R)
     : DataAFC{.elastic_modulus = std::fabs(E), .t_yield_stress = std::fabs(TYS), .t_hardening = std::fabs(THK), .t_unloading = std::fabs(TUK), .c_yield_stress = std::fabs(CYS), .c_hardening = std::fabs(CHK), .c_unloading = std::fabs(CUK), .degrade = std::fabs(DG)}
-    , Material1D(T, R) {}
+    , Material1DClone<AFC>(T, R) {}
 
 int AFC::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
@@ -85,8 +85,6 @@ int AFC::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> AFC::unique_copy() { return std::make_unique<AFC>(*this); }
 
 int AFC::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

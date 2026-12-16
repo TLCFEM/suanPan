@@ -21,7 +21,7 @@
 #include <Toolbox/tensor.h>
 
 Concrete22::Concrete22(const unsigned T, const double E, const double CS, const double TS, const double NCC, const double NTT, const double MP, const double CE, const double TE, const double SS, const double SR, const double R)
-    : Material2D(T, PlaneType::N, R)
+    : Material2DClone<Concrete22>(T, PlaneType::N, R)
     , concrete_major(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)
     , concrete_minor(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)
     , shear_stress(SS)
@@ -42,8 +42,6 @@ int Concrete22::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Concrete22::unique_copy() { return std::make_unique<Concrete22>(*this); }
 
 double Concrete22::get(const Parameter P) const { return concrete_major.get(P); }
 

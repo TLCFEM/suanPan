@@ -55,4 +55,7 @@ public:
     int reset_status() override;
 };
 
+template<typename Derived>
+using IsotropicDamageClone = MaterialCloneable<Derived, IsotropicDamage>;
+
 //! @}

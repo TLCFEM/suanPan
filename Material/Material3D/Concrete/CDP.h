@@ -46,7 +46,7 @@
 
 #include "NonlinearCDP.h"
 
-class CDP final : public NonlinearCDP {
+class CDP final : public NonlinearCDPClone<CDP> {
     const double a_t, cb_t, f_t;
     const double a_c, cb_c, f_c;
 
@@ -73,8 +73,6 @@ public:
         double = .5,      // stiffness recovery
         double = 2400E-12 // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}
