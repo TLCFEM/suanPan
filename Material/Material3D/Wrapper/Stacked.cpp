@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Stacked::Stacked(const unsigned T, uvec&& MT)
-    : Material3D(T, 0.)
+    : Material3D::Clone<Stacked>(T, 0.)
     , mat_tag(std::move(MT)) {}
 
 int Stacked::initialize(const shared_ptr<DomainBase>& D) {
@@ -43,8 +43,6 @@ int Stacked::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Stacked::unique_copy() { return std::make_unique<Stacked>(*this); }
 
 int Stacked::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

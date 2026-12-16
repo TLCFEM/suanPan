@@ -32,15 +32,13 @@
 
 #include <Material/Material1D/Material1D.h>
 
-class Trivial final : public Material1D {
+class Trivial final : public Material1D::Clone<Trivial> {
 public:
     explicit Trivial(
         unsigned // tag
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

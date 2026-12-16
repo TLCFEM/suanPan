@@ -33,7 +33,7 @@ struct DataViscosity01 {
     const double damping;
 };
 
-class Viscosity01 final : protected DataViscosity01, public NonlinearViscosity {
+class Viscosity01 final : protected DataViscosity01, public NonlinearViscosity::Clone<Viscosity01> {
     [[nodiscard]] double compute_du(double, double) const override;
     [[nodiscard]] double compute_dv(double, double) const override;
     [[nodiscard]] double compute_damping_coefficient(double, double) const override;
@@ -45,8 +45,6 @@ public:
         double,   // damp coefficient
         double    // cut-off
     );
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

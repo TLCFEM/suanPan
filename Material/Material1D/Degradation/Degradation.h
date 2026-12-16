@@ -55,6 +55,8 @@ public:
 
 class StrainDegradation : public Degradation {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, StrainDegradation>;
+
     using Degradation::Degradation;
 
     int initialize(const shared_ptr<DomainBase>&) override;
@@ -66,6 +68,8 @@ public:
 
 class StressDegradation : public Degradation {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, StressDegradation>;
+
     using Degradation::Degradation;
 
     int initialize(const shared_ptr<DomainBase>&) override;

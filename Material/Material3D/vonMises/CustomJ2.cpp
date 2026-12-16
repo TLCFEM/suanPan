@@ -28,7 +28,7 @@ double CustomJ2::compute_h(const double p_strain) const { return h_expression->e
 double CustomJ2::compute_dh(const double p_strain) const { return h_expression->gradient(p_strain).at(0); }
 
 CustomJ2::CustomJ2(const unsigned T, const double E, const double V, const unsigned K, const unsigned H, const double R)
-    : NonlinearJ2(T, E, V, R)
+    : NonlinearJ2::Clone<CustomJ2>(T, E, V, R)
     , k_tag(K)
     , h_tag(H) {}
 
@@ -64,8 +64,6 @@ int CustomJ2::initialize(const shared_ptr<DomainBase>& D) {
 
     return NonlinearJ2::initialize(D);
 }
-
-unique_ptr<Material> CustomJ2::unique_copy() { return std::make_unique<CustomJ2>(*this); }
 
 void CustomJ2::print() {
     suanpan_info("A 3D J2 hardening model with custom hardening rules.\n");

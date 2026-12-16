@@ -33,7 +33,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomJ2 final : public NonlinearJ2 {
+class CustomJ2 final : public NonlinearJ2::Clone<CustomJ2> {
     [[nodiscard]] double compute_k(double) const override;
     [[nodiscard]] double compute_dk(double) const override;
     [[nodiscard]] double compute_h(double) const override;
@@ -54,8 +54,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

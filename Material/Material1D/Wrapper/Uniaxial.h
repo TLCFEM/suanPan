@@ -29,15 +29,13 @@
 
 #include <Material/Material3D/Wrapper/StressWrapper.h>
 
-class Uniaxial final : public StressWrapper {
+class Uniaxial final : public StressWrapper::Clone<Uniaxial> {
 public:
     Uniaxial(
         unsigned, // tag
         unsigned, // 3D material tag
         unsigned  // max iteration
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

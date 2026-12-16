@@ -30,7 +30,7 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Axisymmetric final : public Material2D {
+class Axisymmetric final : public Material2D::Clone<Axisymmetric> {
     static const uvec F;
 
     const unsigned base_tag;
@@ -46,8 +46,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

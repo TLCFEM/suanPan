@@ -34,7 +34,7 @@ struct DataMultilinearOO {
     const mat c_backbone;
 };
 
-class MultilinearOO final : protected DataMultilinearOO, public OriginOriented {
+class MultilinearOO final : protected DataMultilinearOO, public OriginOriented::Clone<MultilinearOO> {
     [[nodiscard]] pod2 compute_tension_backbone(double) const override;
     [[nodiscard]] pod2 compute_compression_backbone(double) const override;
 
@@ -42,8 +42,6 @@ public:
     MultilinearOO(int, mat&&, mat&&, double);
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

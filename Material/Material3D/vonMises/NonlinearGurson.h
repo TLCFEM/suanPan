@@ -51,6 +51,8 @@ class NonlinearGurson : protected DataNonlinearGurson, public Material3D {
     [[nodiscard]] virtual vec2 compute_hardening(double) const = 0;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearGurson>;
+
     NonlinearGurson(
         unsigned,   // tag
         double,     // elastic modulus

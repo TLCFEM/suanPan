@@ -48,7 +48,7 @@ struct DataExpJ2 {
     const double a, b;
 };
 
-class ExpJ2 final : protected DataExpJ2, public NonlinearJ2 {
+class ExpJ2 final : protected DataExpJ2, public NonlinearJ2::Clone<ExpJ2> {
     [[nodiscard]] double compute_k(double) const override;
     [[nodiscard]] double compute_dk(double) const override;
     [[nodiscard]] double compute_h(double) const override;
@@ -64,8 +64,6 @@ public:
         double,     // b
         double = 0. // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

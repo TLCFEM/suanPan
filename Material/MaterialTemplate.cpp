@@ -18,13 +18,11 @@
 #include "MaterialTemplate.h"
 
 MaterialTemplate::MaterialTemplate(const unsigned T)
-    : Material(T, MaterialType::D1, 0.) {}
+    : Material::Clone<MaterialTemplate>(T, MaterialType::D1, 0.) {}
 
 int MaterialTemplate::initialize(const shared_ptr<DomainBase>&) { return SUANPAN_SUCCESS; }
 
 double MaterialTemplate::get(const Parameter) const { return 0.; }
-
-unique_ptr<Material> MaterialTemplate::unique_copy() { return std::make_unique<MaterialTemplate>(*this); }
 
 int MaterialTemplate::update_trial_status(const vec&) { return 0; }
 

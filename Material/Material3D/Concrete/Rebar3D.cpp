@@ -21,7 +21,7 @@
 #include <Material/Material1D/Material1D.h>
 
 Rebar3D::Rebar3D(const unsigned T, const unsigned XT, const unsigned YT, const unsigned ZT, const double XR, const double YR, const double ZR, const double R)
-    : Material3D(T, R)
+    : Material3D::Clone<Rebar3D>(T, R)
     , tag_x(XT)
     , tag_y(YT)
     , tag_z(ZT)
@@ -45,8 +45,6 @@ int Rebar3D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Rebar3D::unique_copy() { return std::make_unique<Rebar3D>(*this); }
 
 int Rebar3D::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;

@@ -32,7 +32,7 @@
 
 #include "NonlinearCDP.h"
 
-class TableCDP final : public NonlinearCDP {
+class TableCDP final : public NonlinearCDP::Clone<TableCDP> {
     mat t_table, c_table, dt_table, dc_table; // all positive values
 
     [[nodiscard]] static pod2 interpolate(double, const mat&);
@@ -58,8 +58,6 @@ public:
         double,           // stiffness recovery
         double = 2400E-12 // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

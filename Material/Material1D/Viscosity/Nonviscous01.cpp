@@ -23,7 +23,7 @@
 
 Nonviscous01::Nonviscous01(const unsigned T, cx_vec&& M, cx_vec&& S)
     : DataNonviscous01{.m = std::move(M), .s = std::move(S)}
-    , Material1D(T, 0.) {}
+    , Material1D::Clone<Nonviscous01>(T, 0.) {}
 
 int Nonviscous01::initialize(const shared_ptr<DomainBase>& D) {
     if(nullptr != D) incre_time = &D->get_factory()->modify_incre_time();
@@ -39,8 +39,6 @@ int Nonviscous01::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Nonviscous01::unique_copy() { return std::make_unique<Nonviscous01>(*this); }
 
 int Nonviscous01::update_trial_status(const vec&) {
     suanpan_error("Receives strain only from the associated element.\n");

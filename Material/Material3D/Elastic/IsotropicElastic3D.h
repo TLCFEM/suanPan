@@ -41,7 +41,7 @@ struct DataIsotropicElastic3D {
     double poissons_ratio;  // poissons ratio
 };
 
-class IsotropicElastic3D final : public DataIsotropicElastic3D, public Material3D {
+class IsotropicElastic3D final : public DataIsotropicElastic3D, public Material3D::Clone<IsotropicElastic3D> {
 public:
     IsotropicElastic3D(
         unsigned,   // tag
@@ -53,8 +53,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

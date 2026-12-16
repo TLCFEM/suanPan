@@ -37,7 +37,7 @@
 #include <Material/Material1D/Concrete/ConcreteTsai.h>
 #include <Material/Material2D/Material2D.h>
 
-class Concrete21 final : public Material2D {
+class Concrete21 final : public Material2D::Clone<Concrete21> {
     ConcreteTsai concrete_major, concrete_minor;
 
     const double elastic_modulus;
@@ -58,8 +58,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     [[nodiscard]] double get(Parameter) const override;
 

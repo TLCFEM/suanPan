@@ -63,6 +63,8 @@ class NonlinearCamClay : protected DataNonlinearCamClay, public Material3D {
     [[nodiscard]] virtual double compute_da(double) const = 0;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearCamClay>;
+
     NonlinearCamClay(
         unsigned,   // tag
         double,     // elastic modulus

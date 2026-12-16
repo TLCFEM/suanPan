@@ -145,7 +145,7 @@ mat DuncanSelig::compute_stiffness(const vec& t_stress) {
 }
 
 DuncanSelig::DuncanSelig(const unsigned T, const vec& P, const double R)
-    : Material2D(T, PlaneType::E, R)
+    : Material2D::Clone<DuncanSelig>(T, PlaneType::E, R)
     , p_atm(P(0))
     , ref_elastic(P(1))
     , n(P(2))
@@ -163,8 +163,6 @@ int DuncanSelig::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> DuncanSelig::unique_copy() { return std::make_unique<DuncanSelig>(*this); }
 
 int DuncanSelig::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

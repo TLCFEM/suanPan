@@ -33,6 +33,8 @@
 
 class Material3D : public Material {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, Material3D>;
+
     Material3D(
         unsigned, // tag
         double    // density
@@ -47,6 +49,8 @@ public:
 
 class NonlocalMaterial3D : public Material {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlocalMaterial3D>;
+
     NonlocalMaterial3D(
         unsigned, // tag
         double    // density

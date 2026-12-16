@@ -30,7 +30,7 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Rebar2D final : public Material2D {
+class Rebar2D final : public Material2D::Clone<Rebar2D> {
     const unsigned tag_x, tag_y;
 
     const double ratio_x, ratio_y;
@@ -47,8 +47,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
     int update_trial_status(const vec&) override;
 
     int clear_status() override;

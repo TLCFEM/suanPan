@@ -23,9 +23,7 @@ double ExpCC::compute_da(const double hardening) const { return compute_a(harden
 
 ExpCC::ExpCC(const unsigned T, const double E, const double V, const double B, const double M, const double P, const double A, const double VR, const double LAMBDA, const double KAPPA, const double R)
     : DataExpCC{.a0 = A, .e0 = VR, .lambda = LAMBDA, .kappa = KAPPA}
-    , NonlinearCamClay(T, E, V, B, M, P, R) {}
-
-unique_ptr<Material> ExpCC::unique_copy() { return std::make_unique<ExpCC>(*this); }
+    , NonlinearCamClay::Clone<ExpCC>(T, E, V, B, M, P, R) {}
 
 void ExpCC::print() {
     suanpan_info("A 3D Cam-Clay model using exponential hardening.\n");

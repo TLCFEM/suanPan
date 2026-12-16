@@ -45,7 +45,7 @@ struct DataNonlocalIsotropicElastic3D {
     const double diffusion_rate;
 };
 
-class NonlocalIsotropicElastic3D final : protected DataNonlocalIsotropicElastic3D, public NonlocalMaterial3D {
+class NonlocalIsotropicElastic3D final : protected DataNonlocalIsotropicElastic3D, public NonlocalMaterial3D::Clone<NonlocalIsotropicElastic3D> {
 public:
     enum class EnergyType {
         TOTAL,
@@ -78,8 +78,6 @@ public:
     [[nodiscard]] unsigned nonlocal_size() const override { return 1u; }
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override { return std::make_unique<NonlocalIsotropicElastic3D>(*this); }
 
     int update_trial_status(const vec&) override;
 

@@ -35,7 +35,7 @@ struct DataRambergOsgood {
     const double offset, n;
 };
 
-class RambergOsgood final : protected DataRambergOsgood, public Material1D {
+class RambergOsgood final : protected DataRambergOsgood, public Material1D::Clone<RambergOsgood> {
     static constexpr unsigned max_iteration = 20u;
 
     const double nm = n - 1.;
@@ -51,8 +51,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

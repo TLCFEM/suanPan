@@ -46,7 +46,7 @@ struct DataMPF {
     const double yield_strain = yield_stress / elastic_modulus; // yield strain
 };
 
-class MPF final : protected DataMPF, public Material1D {
+class MPF final : protected DataMPF, public Material1D::Clone<MPF> {
 public:
     MPF(
         unsigned,      // tag
@@ -64,8 +64,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

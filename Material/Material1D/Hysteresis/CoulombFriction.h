@@ -35,7 +35,7 @@ struct DataCoulombFriction {
     const double factor;
 };
 
-class CoulombFriction final : protected DataCoulombFriction, public Material1D {
+class CoulombFriction final : protected DataCoulombFriction, public Material1D::Clone<CoulombFriction> {
 public:
     CoulombFriction(
         unsigned, // tag
@@ -44,8 +44,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
     int update_trial_status(const vec&, const vec&) override;

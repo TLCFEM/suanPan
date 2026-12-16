@@ -19,15 +19,13 @@
 
 AsymmElastic1D::AsymmElastic1D(const unsigned T, const double TE, const double CE, const double R)
     : DataAsymmElastic1D{.t_elastic_modulus = TE, .c_elastic_modulus = CE}
-    , Material1D(T, R) {}
+    , Material1D::Clone<AsymmElastic1D>(T, R) {}
 
 int AsymmElastic1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = t_elastic_modulus;
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> AsymmElastic1D::unique_copy() { return std::make_unique<AsymmElastic1D>(*this); }
 
 int AsymmElastic1D::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;

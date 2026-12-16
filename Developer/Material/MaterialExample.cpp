@@ -82,7 +82,7 @@ SUANPAN_EXPORT void new_materialexample(unique_ptr<Material>& return_obj, std::i
  */
 MaterialExample::MaterialExample(const unsigned T, const double E, const double Y, const double H, const double B, const double R)
     : MaterialExampleData{E, Y, H, B, E * H / (1. - H)}
-    , Material(T, MaterialType::D1, R) {}
+    , Material::Clone<MaterialExample>(T, MaterialType::D1, R) {}
 
 /**
  * \brief Unless the target material model involves other material models to compute
@@ -109,17 +109,6 @@ int MaterialExample::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-/**
- * \brief The `unique_copy()` method should always be implemented with `std::make_unique`.
- * In case the model defines other memory management, developers may need to further
- * provide a copy ctor to make `std::make_unique` work.
- *
- * **!!!NEVER DO A MANUAL COPY OF DATA IN THIS METHOD!!!**
- *
- * \return a copy of material model
- */
-unique_ptr<Material> MaterialExample::unique_copy() { return std::make_unique<MaterialExample>(*this); }
 
 /**
  * \brief There are two states we are managing at any time point.

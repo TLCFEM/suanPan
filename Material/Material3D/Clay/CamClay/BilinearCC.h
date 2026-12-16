@@ -36,7 +36,7 @@ struct DataBilinearCC {
     const double a, a_slope;
 };
 
-class BilinearCC final : protected DataBilinearCC, public NonlinearCamClay {
+class BilinearCC final : protected DataBilinearCC, public NonlinearCamClay::Clone<BilinearCC> {
     [[nodiscard]] double compute_a(double) const override;
     [[nodiscard]] double compute_da(double) const override;
 
@@ -52,8 +52,6 @@ public:
         double,     // a_slope
         double = 0. // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

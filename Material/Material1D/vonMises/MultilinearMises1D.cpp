@@ -35,7 +35,7 @@ double MultilinearMises1D::compute_dh(const double) const { return 0.; }
 
 MultilinearMises1D::MultilinearMises1D(const unsigned T, const double E, mat&& H, const double R)
     : DataMultilinearMises1D{}
-    , NonlinearMises1D(T, E, R) {
+    , NonlinearMises1D::Clone<MultilinearMises1D>(T, E, R) {
     if(H(0, 0) != 0. || H.n_cols != 2) throw std::invalid_argument("first strain should be zero and there should be exact two columns");
 
     H.resize(H.n_rows, 3);
@@ -45,8 +45,6 @@ MultilinearMises1D::MultilinearMises1D(const unsigned T, const double E, mat&& H
 
     access::rw(backbone) = std::move(H);
 }
-
-unique_ptr<Material> MultilinearMises1D::unique_copy() { return std::make_unique<MultilinearMises1D>(*this); }
 
 void MultilinearMises1D::print() {
     suanpan_info("A uniaxial multilinear hardening material using J2 plasticity and associated flow rule.\n");

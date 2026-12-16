@@ -30,7 +30,7 @@
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Stacked final : public Material3D {
+class Stacked final : public Material3D::Clone<Stacked> {
     const uvec mat_tag;
 
     std::vector<ResourceHolder<Material>> mat_pool;
@@ -42,8 +42,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

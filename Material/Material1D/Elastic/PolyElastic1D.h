@@ -33,7 +33,7 @@ struct DataPolyElastic1D {
     const vec pool;
 };
 
-class PolyElastic1D final : protected DataPolyElastic1D, public Material1D {
+class PolyElastic1D final : protected DataPolyElastic1D, public Material1D::Clone<PolyElastic1D> {
 public:
     PolyElastic1D(
         unsigned,   // tag
@@ -42,8 +42,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

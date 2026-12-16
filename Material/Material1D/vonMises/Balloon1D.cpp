@@ -119,7 +119,7 @@ auto Balloon1D::compute_kinematic_bound(const double gamma, const double km, con
 
 Balloon1D::Balloon1D(const unsigned T, DataBalloon1D&& D, const double R)
     : DataBalloon1D{std::move(D)}
-    , Material1D(T, R) {}
+    , Material1D::Clone<Balloon1D>(T, R) {}
 
 int Balloon1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic;
@@ -128,8 +128,6 @@ int Balloon1D::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Balloon1D::unique_copy() { return std::make_unique<Balloon1D>(*this); }
 
 int Balloon1D::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

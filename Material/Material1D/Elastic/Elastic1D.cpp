@@ -19,7 +19,7 @@
 
 Elastic1D::Elastic1D(const unsigned T, const double E, const double R)
     : DataElastic1D{E}
-    , Material1D(T, R) {}
+    , Material1D::Clone<Elastic1D>(T, R) {}
 
 int Elastic1D::initialize(const shared_ptr<DomainBase>&) {
     initial_stiffness = elastic_modulus;
@@ -27,8 +27,6 @@ int Elastic1D::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Elastic1D::unique_copy() { return std::make_unique<Elastic1D>(*this); }
 
 int Elastic1D::update_trial_status(const vec& t_strain) {
     trial_stress = elastic_modulus * (trial_strain = t_strain);

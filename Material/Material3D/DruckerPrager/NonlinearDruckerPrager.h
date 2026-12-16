@@ -61,6 +61,8 @@ class NonlinearDruckerPrager : protected DataNonlinearDruckerPrager, public Mate
     [[nodiscard]] virtual double compute_dc(double) const = 0;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearDruckerPrager>;
+
     NonlinearDruckerPrager(
         unsigned,   // tag
         double,     // elastic modulus

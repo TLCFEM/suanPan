@@ -22,7 +22,7 @@
 #include <Recorder/OutputType.h>
 
 Maxwell::Maxwell(const unsigned T, const unsigned DT, const unsigned ST, const bool UM, const unsigned PC, const double BT)
-    : Material1D(T, 0.)
+    : Material1D::Clone<Maxwell>(T, 0.)
     , damper_tag(DT)
     , spring_tag(ST)
     , proceed(PC)
@@ -44,8 +44,6 @@ int Maxwell::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Maxwell::unique_copy() { return std::make_unique<Maxwell>(*this); }
 
 int Maxwell::update_trial_status(const vec&) {
     suanpan_error("Receives strain only from the associated element.\n");

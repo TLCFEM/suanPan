@@ -185,6 +185,4 @@ pod2 ConcreteK4::compute_compression_damage(double k) const {
 
 ConcreteK4::ConcreteK4(const unsigned T, const double E, const double H, vec&& P, const double R, const bool FD, const bool FC, const bool OD)
     : DataConcreteK4{.hardening_t = std::fabs(E * P(0)), .hardening_d = std::fabs(E * P(1)), .f_t = perturb(std::fabs(P(2))), .f_c = std::fabs(P(3)), .k_peak = std::fabs(P(4)), .f_y = std::fabs(P(3) * P(5)), .zeta_t = std::fabs(E * P(6)), .zeta_c = std::fabs(E * P(7))}
-    , NonlinearK4(T, E, H, R, FD, FC, OD) {}
-
-unique_ptr<Material> ConcreteK4::unique_copy() { return std::make_unique<ConcreteK4>(*this); }
+    , NonlinearK4::Clone<ConcreteK4>(T, E, H, R, FD, FC, OD) {}

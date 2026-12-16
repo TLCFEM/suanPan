@@ -41,7 +41,7 @@ struct DataSlipLock {
     const double ini_r;           // model parameters
 };
 
-class SlipLock final : protected DataSlipLock, public Material1D {
+class SlipLock final : protected DataSlipLock, public Material1D::Clone<SlipLock> {
     static constexpr unsigned max_iteration = 20u;
 
     const double yield_stress = yield_strain * elastic_modulus; // yield strain
@@ -56,8 +56,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

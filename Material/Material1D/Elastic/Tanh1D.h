@@ -33,7 +33,7 @@ struct DataTanh1D {
     const double elastic_modulus; // elastic modulus
 };
 
-class Tanh1D final : protected DataTanh1D, public Material1D {
+class Tanh1D final : protected DataTanh1D, public Material1D::Clone<Tanh1D> {
 public:
     Tanh1D(
         unsigned,   // tag
@@ -42,8 +42,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

@@ -33,7 +33,7 @@
 
 #include <Material/Material3D/Material3D.h>
 
-class OrthotropicElastic3D final : public Material3D {
+class OrthotropicElastic3D final : public Material3D::Clone<OrthotropicElastic3D> {
     const vec modulus, poissons_ratio;
 
 public:
@@ -45,8 +45,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

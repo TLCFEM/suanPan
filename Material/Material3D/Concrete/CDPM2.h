@@ -66,7 +66,7 @@ struct DataCDPM2 {
     const double rc = rb * e * (5. * e - 4.);
 };
 
-class CDPM2 final : protected DataCDPM2, public Material3D {
+class CDPM2 final : protected DataCDPM2, public Material3D::Clone<CDPM2> {
 public:
     enum class DamageType {
         NODAMAGE,
@@ -113,8 +113,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     [[nodiscard]] double get(Parameter) const override;
 

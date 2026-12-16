@@ -19,7 +19,7 @@
 
 Fluid::Fluid(const unsigned T, const double E, const double R)
     : DataFluid{E}
-    , Material(T, MaterialType::DS, R) {}
+    , Material::Clone<Fluid>(T, MaterialType::DS, R) {}
 
 int Fluid::initialize(const shared_ptr<DomainBase>&) { return SUANPAN_SUCCESS; }
 
@@ -27,8 +27,6 @@ double Fluid::get(const Parameter P) const {
     if(Parameter::BULK == P) return bulk_modulus;
     return 0.;
 }
-
-unique_ptr<Material> Fluid::unique_copy() { return std::make_unique<Fluid>(*this); }
 
 int Fluid::update_trial_status(const vec&) { return SUANPAN_SUCCESS; }
 

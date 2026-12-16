@@ -19,7 +19,7 @@
 
 ArmstrongFrederick1D::ArmstrongFrederick1D(const unsigned T, DataArmstrongFrederick1D&& D, const double R)
     : DataArmstrongFrederick1D(std::move(D))
-    , Material1D(T, R) {}
+    , Material1D::Clone<ArmstrongFrederick1D>(T, R) {}
 
 int ArmstrongFrederick1D::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
@@ -28,8 +28,6 @@ int ArmstrongFrederick1D::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> ArmstrongFrederick1D::unique_copy() { return std::make_unique<ArmstrongFrederick1D>(*this); }
 
 double ArmstrongFrederick1D::get(const Parameter P) const {
     if(Parameter::ELASTIC == P) return elastic_modulus;

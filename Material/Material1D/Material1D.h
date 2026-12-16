@@ -32,6 +32,8 @@
 
 class Material1D : public Material {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, Material1D>;
+
     Material1D(
         unsigned, // tag
         double    // density

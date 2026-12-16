@@ -19,15 +19,13 @@
 
 CoulombFriction::CoulombFriction(const unsigned T, const double F, const double S)
     : DataCoulombFriction{.friction_force = 2. / datum::pi * std::fabs(F), .factor = std::fabs(S)}
-    , Material1D(T, 0.) {}
+    , Material1D::Clone<CoulombFriction>(T, 0.) {}
 
 int CoulombFriction::initialize(const shared_ptr<DomainBase>&) {
     trial_damping = current_damping = initial_damping = friction_force * factor;
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> CoulombFriction::unique_copy() { return std::make_unique<CoulombFriction>(*this); }
 
 int CoulombFriction::update_trial_status(const vec&) {
     suanpan_error("Receives strain only from the associated element.\n");

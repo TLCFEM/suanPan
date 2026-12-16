@@ -35,7 +35,7 @@ struct DataConcreteExp {
     const double f_t, f_c, a_t, a_c, b_t, b_c;
 };
 
-class ConcreteExp final : protected DataConcreteExp, public SimpleHysteresis {
+class ConcreteExp final : protected DataConcreteExp, public SimpleHysteresis::Clone<ConcreteExp> {
     static constexpr unsigned max_iteration = 20u;
 
     [[nodiscard]] pod2 compute_compression_initial_reverse() const override;
@@ -62,8 +62,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

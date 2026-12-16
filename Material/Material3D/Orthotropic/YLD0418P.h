@@ -50,7 +50,7 @@ struct DataYLD0418P {
     const Saturation kin;
 };
 
-class YLD0418P final : protected DataYLD0418P, public Material3D {
+class YLD0418P final : protected DataYLD0418P, public Material3D::Clone<YLD0418P> {
     static constexpr double two_third = 2. / 3.;
     static const double root_two_third;
     static constexpr unsigned max_iteration = 30u;
@@ -93,8 +93,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

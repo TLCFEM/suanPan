@@ -21,7 +21,7 @@
 #include <Toolbox/tensor.h>
 
 Rotation2D::Rotation2D(const unsigned T, const unsigned MT, const double A)
-    : Material2D(T, PlaneType::N, 0.)
+    : Material2D::Clone<Rotation2D>(T, PlaneType::N, 0.)
     , mat_tag(MT)
     , trans_mat(suanpan::transform::strain::trans(A)) {}
 
@@ -41,8 +41,6 @@ int Rotation2D::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 double Rotation2D::get(const Parameter P) const { return mat_obj->get(P); }
-
-unique_ptr<Material> Rotation2D::unique_copy() { return std::make_unique<Rotation2D>(*this); }
 
 int Rotation2D::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;

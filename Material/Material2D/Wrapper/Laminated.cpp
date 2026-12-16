@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 
 Laminated::Laminated(const unsigned T, uvec&& MT)
-    : Material2D(T, PlaneType::S, 0.)
+    : Material2D::Clone<Laminated>(T, PlaneType::S, 0.)
     , mat_tag(std::move(MT)) {}
 
 int Laminated::initialize(const shared_ptr<DomainBase>& D) {
@@ -43,8 +43,6 @@ int Laminated::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Laminated::unique_copy() { return std::make_unique<Laminated>(*this); }
 
 int Laminated::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;

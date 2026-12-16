@@ -23,9 +23,7 @@ double ParabolicCC::compute_da(const double hardening) const { return a_slope < 
 
 ParabolicCC::ParabolicCC(const unsigned T, const double E, const double V, const double B, const double M, const double P, const double A, const double K, const double R)
     : DataParabolicCC{.a = A, .a_slope = K}
-    , NonlinearCamClay(T, E, V, B, M, P, R) {}
-
-unique_ptr<Material> ParabolicCC::unique_copy() { return std::make_unique<ParabolicCC>(*this); }
+    , NonlinearCamClay::Clone<ParabolicCC>(T, E, V, B, M, P, R) {}
 
 void ParabolicCC::print() {
     suanpan_info("A 3D Cam-Clay model using parabolic hardening.\n");

@@ -30,7 +30,7 @@ vec CustomStrainDegradation::compute_negative_degradation(const double t_strain)
 }
 
 CustomStrainDegradation::CustomStrainDegradation(const unsigned T, const unsigned MT, const unsigned PET, const unsigned NET)
-    : StrainDegradation(T, MT)
+    : StrainDegradation::Clone<CustomStrainDegradation>(T, MT)
     , positive_expression_tag(PET)
     , negative_expression_tag(NET) {}
 
@@ -58,5 +58,3 @@ int CustomStrainDegradation::initialize(const shared_ptr<DomainBase>& D) {
 
     return StrainDegradation::initialize(D);
 }
-
-unique_ptr<Material> CustomStrainDegradation::unique_copy() { return std::make_unique<CustomStrainDegradation>(*this); }

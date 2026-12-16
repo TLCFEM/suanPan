@@ -36,7 +36,7 @@ struct DataNonviscous01 {
     const cx_vec m, s;
 };
 
-class Nonviscous01 final : protected DataNonviscous01, public Material1D {
+class Nonviscous01 final : protected DataNonviscous01, public Material1D::Clone<Nonviscous01> {
     const double* incre_time = nullptr;
 
     cx_vec complex_damping;
@@ -52,8 +52,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
     int update_trial_status(const vec&, const vec&) override;

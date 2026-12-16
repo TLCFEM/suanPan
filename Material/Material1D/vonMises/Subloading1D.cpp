@@ -22,7 +22,7 @@
 
 Subloading1D::Subloading1D(const unsigned T, DataSubloading1D&& D, const double R)
     : DataSubloading1D{std::move(D)}
-    , Material1D(T, R) {}
+    , Material1D::Clone<Subloading1D>(T, R) {}
 
 int Subloading1D::initialize(const shared_ptr<DomainBase>& D) {
     if(nullptr != D) incre_time = &D->get_factory()->modify_incre_time();
@@ -33,8 +33,6 @@ int Subloading1D::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Subloading1D::unique_copy() { return std::make_unique<Subloading1D>(*this); }
 
 int Subloading1D::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

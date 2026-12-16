@@ -31,7 +31,7 @@ const mat MooneyRivlin::I2EE = [] {
 
 MooneyRivlin::MooneyRivlin(const unsigned T, const double KK, const double AA, const double AB, const double R)
     : DataMooneyRivlin{.K = fabs(KK), .A10 = fabs(AA), .A01 = fabs(AB)}
-    , Material3D(T, R) {}
+    , Material3D::Clone<MooneyRivlin>(T, R) {}
 
 int MooneyRivlin::initialize(const shared_ptr<DomainBase>&) {
     update_trial_status(zeros(6));
@@ -39,8 +39,6 @@ int MooneyRivlin::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> MooneyRivlin::unique_copy() { return std::make_unique<MooneyRivlin>(*this); }
 
 // takes green strain as input
 int MooneyRivlin::update_trial_status(const vec& t_strain) {

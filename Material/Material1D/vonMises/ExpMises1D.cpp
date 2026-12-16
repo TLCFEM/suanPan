@@ -27,6 +27,4 @@ double ExpMises1D::compute_dh(const double) const { return 0.; }
 
 ExpMises1D::ExpMises1D(const unsigned T, const double E, const double Y, const double A, const double B, const double C, const double R)
     : DataExpMises1D{.yield_stress = std::fabs(Y), .a = std::fabs(A), .b = std::fabs(B), .c = std::fabs(C)}
-    , NonlinearMises1D(T, E, R) {}
-
-unique_ptr<Material> ExpMises1D::unique_copy() { return std::make_unique<ExpMises1D>(*this); }
+    , NonlinearMises1D::Clone<ExpMises1D>(T, E, R) {}

@@ -21,15 +21,13 @@
 
 SlipLock::SlipLock(const unsigned T, const double E, const double Y, const double H, const double R, const double D)
     : DataSlipLock{.elastic_modulus = fabs(E), .hardening_ratio = 1. / H, .yield_strain = fabs(Y), .ini_r = fabs(R)}
-    , Material1D(T, D) {}
+    , Material1D::Clone<SlipLock>(T, D) {}
 
 int SlipLock::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> SlipLock::unique_copy() { return std::make_unique<SlipLock>(*this); }
 
 int SlipLock::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

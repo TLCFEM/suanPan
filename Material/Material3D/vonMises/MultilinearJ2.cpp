@@ -34,7 +34,7 @@ double MultilinearJ2::compute_h(const double) const { return 0.; }
 double MultilinearJ2::compute_dh(const double) const { return 0.; }
 
 MultilinearJ2::MultilinearJ2(const unsigned T, const double E, const double V, mat&& H, const double R)
-    : NonlinearJ2(T, E, V, R) {
+    : NonlinearJ2::Clone<MultilinearJ2>(T, E, V, R) {
     if(H(0, 0) != 0. || H.n_cols != 2) throw std::invalid_argument("first strain should be zero and there should be exact two columns");
 
     H.resize(H.n_rows, 3);
@@ -44,8 +44,6 @@ MultilinearJ2::MultilinearJ2(const unsigned T, const double E, const double V, m
 
     access::rw(backbone) = std::move(H);
 }
-
-unique_ptr<Material> MultilinearJ2::unique_copy() { return std::make_unique<MultilinearJ2>(*this); }
 
 void MultilinearJ2::print() {
     suanpan_info("A 3D multilinear hardening model.\nE = {:.4E}\t\\sigma_y = {:.4E}.\n", elastic_modulus, backbone(0, 1));

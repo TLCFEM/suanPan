@@ -30,7 +30,7 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class Laminated final : public Material2D {
+class Laminated final : public Material2D::Clone<Laminated> {
     const uvec mat_tag;
 
     std::vector<ResourceHolder<Material>> mat_pool;
@@ -42,8 +42,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

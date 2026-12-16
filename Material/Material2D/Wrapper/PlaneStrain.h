@@ -30,7 +30,7 @@
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/ResourceHolder.h>
 
-class PlaneStrain final : public Material2D {
+class PlaneStrain final : public Material2D::Clone<PlaneStrain> {
     static const uvec F;
 
     const uvec FA, FB;
@@ -49,8 +49,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

@@ -33,7 +33,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomGurson final : public NonlinearGurson {
+class CustomGurson final : public NonlinearGurson::Clone<CustomGurson> {
     const unsigned expression_tag;
 
     ResourceHolder<Expression> expression;
@@ -55,8 +55,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

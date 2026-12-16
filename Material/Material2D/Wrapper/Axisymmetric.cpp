@@ -22,7 +22,7 @@
 const uvec Axisymmetric::F{0, 1, 2, 3};
 
 Axisymmetric::Axisymmetric(const unsigned T, const unsigned BT)
-    : Material2D(T, PlaneType::A, 0.)
+    : Material2D::Clone<Axisymmetric>(T, PlaneType::A, 0.)
     , base_tag(BT) {}
 
 int Axisymmetric::initialize(const shared_ptr<DomainBase>& D) {
@@ -41,8 +41,6 @@ int Axisymmetric::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 double Axisymmetric::get(const Parameter P) const { return base->get(P); }
-
-unique_ptr<Material> Axisymmetric::unique_copy() { return std::make_unique<Axisymmetric>(*this); }
 
 int Axisymmetric::update_trial_status(const vec& t_strain) {
     vec full_strain(6, fill::zeros);

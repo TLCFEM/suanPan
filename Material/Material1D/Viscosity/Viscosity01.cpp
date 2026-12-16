@@ -25,6 +25,4 @@ double Viscosity01::compute_damping_coefficient(double, double) const { return d
 
 Viscosity01::Viscosity01(const unsigned T, const double A, const double C, const double L)
     : DataViscosity01{fabs(C)}
-    , NonlinearViscosity(T, A, L) {}
-
-unique_ptr<Material> Viscosity01::unique_copy() { return std::make_unique<Viscosity01>(*this); }
+    , NonlinearViscosity::Clone<Viscosity01>(T, A, L) {}

@@ -100,6 +100,8 @@ class NonlinearCDP : protected DataNonlinearCDP, public Material3D {
     [[nodiscard]] virtual pod6 compute_compression_backbone(double) const = 0;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearCDP>;
+
     NonlinearCDP(
         unsigned, // tag
         double,   // elastic modulus

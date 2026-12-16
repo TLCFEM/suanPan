@@ -30,7 +30,7 @@
 
 #include <Material/Material2D/Material2D.h>
 
-class AxisymmetricElastic final : public Material2D {
+class AxisymmetricElastic final : public Material2D::Clone<AxisymmetricElastic> {
     const double elastic_modulus, poissons_ratio;
 
 public:
@@ -44,8 +44,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

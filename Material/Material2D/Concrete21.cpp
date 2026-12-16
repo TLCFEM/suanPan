@@ -21,7 +21,7 @@
 #include <Toolbox/tensor.h>
 
 Concrete21::Concrete21(const unsigned T, const double E, const double CS, const double TS, const double NCC, const double NTT, const double MP, const double CE, const double TE, const double R)
-    : Material2D(T, PlaneType::N, R)
+    : Material2D::Clone<Concrete21>(T, PlaneType::N, R)
     , concrete_major(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)
     , concrete_minor(0, E, CS, TS, NCC, NTT, MP, CE, TE, R)
     , elastic_modulus(fabs(E)) {}
@@ -36,8 +36,6 @@ int Concrete21::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Concrete21::unique_copy() { return std::make_unique<Concrete21>(*this); }
 
 double Concrete21::get(const Parameter P) const { return concrete_major.get(P); }
 

@@ -33,6 +33,8 @@
 
 class MaterialOS : public Material {
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, MaterialOS>;
+
     MaterialOS(
         unsigned, // tag
         double    // density

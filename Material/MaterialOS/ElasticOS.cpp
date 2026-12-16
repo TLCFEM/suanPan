@@ -19,7 +19,7 @@
 
 ElasticOS::ElasticOS(const unsigned T, const double E, const double P, const double R)
     : DataElasticOS{.elastic_modulus = fabs(E), .poissons_ratio = fabs(P)}
-    , MaterialOS(T, R) {}
+    , MaterialOS::Clone<ElasticOS>(T, R) {}
 
 int ElasticOS::initialize(const shared_ptr<DomainBase>&) {
     const auto shear_modulus = elastic_modulus / (2. + 2. * poissons_ratio);
@@ -31,8 +31,6 @@ int ElasticOS::initialize(const shared_ptr<DomainBase>&) {
 }
 
 double ElasticOS::get(const Parameter P) const { return MaterialProperty(elastic_modulus, poissons_ratio)(P); }
-
-unique_ptr<Material> ElasticOS::unique_copy() { return std::make_unique<ElasticOS>(*this); }
 
 int ElasticOS::update_trial_status(const vec& t_strain) {
     trial_strain = t_strain;

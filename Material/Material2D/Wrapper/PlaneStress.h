@@ -29,15 +29,13 @@
 
 #include <Material/Material3D/Wrapper/StressWrapper.h>
 
-class PlaneStress final : public StressWrapper {
+class PlaneStress final : public StressWrapper::Clone<PlaneStress> {
 public:
     PlaneStress(
         unsigned, // tag
         unsigned, // 3D material tag
         unsigned  // max iteration
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

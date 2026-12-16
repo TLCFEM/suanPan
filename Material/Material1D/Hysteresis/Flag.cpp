@@ -21,11 +21,11 @@
 
 Flag::Flag(const unsigned T, const double E, const double YT, const double RT, const double HT, const double YC, const double RC, const double HC, const double D)
     : DataFlag{.elastic_modulus = std::fabs(E), .t_hardening_ratio = HT, .t_yield_stress = std::fabs(YT), .t_residual_stress = RT, .c_hardening_ratio = HC, .c_yield_stress = -std::fabs(YC), .c_residual_stress = RC}
-    , Material1D(T, D) {}
+    , Material1D::Clone<Flag>(T, D) {}
 
 Flag::Flag(const unsigned T, const double E, const double YT, const double RT, const double HT, const double D)
     : DataFlag{.elastic_modulus = std::fabs(E), .t_hardening_ratio = HT, .t_yield_stress = std::fabs(YT), .t_residual_stress = RT, .c_hardening_ratio = HT, .c_yield_stress = -std::fabs(YT), .c_residual_stress = -RT}
-    , Material1D(T, D) {}
+    , Material1D::Clone<Flag>(T, D) {}
 
 int Flag::initialize(const shared_ptr<DomainBase>&) {
     trial_stiffness = current_stiffness = initial_stiffness = elastic_modulus;
@@ -34,8 +34,6 @@ int Flag::initialize(const shared_ptr<DomainBase>&) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Flag::unique_copy() { return std::make_unique<Flag>(*this); }
 
 int Flag::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain) - current_strain;

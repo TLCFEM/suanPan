@@ -32,7 +32,7 @@
 
 #include <Material/Material2D/Material2D.h>
 
-class DuncanSelig final : public Material2D {
+class DuncanSelig final : public Material2D::Clone<DuncanSelig> {
     static constexpr unsigned max_iteration = 30u;
     static constexpr double min_ratio = .1;
     static constexpr double min_degradation = .1;
@@ -131,8 +131,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

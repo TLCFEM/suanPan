@@ -31,7 +31,7 @@
 #include <Toolbox/Expression.h>
 #include <Toolbox/ResourceHolder.h>
 
-class CustomMises1D final : public NonlinearMises1D {
+class CustomMises1D final : public NonlinearMises1D::Clone<CustomMises1D> {
     [[nodiscard]] double compute_k(double) const override;
     [[nodiscard]] double compute_dk(double) const override;
     [[nodiscard]] double compute_h(double) const override;
@@ -51,8 +51,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

@@ -30,7 +30,7 @@
 
 #include "NonlinearJ2.h"
 
-class MultilinearJ2 final : public NonlinearJ2 {
+class MultilinearJ2 final : public NonlinearJ2::Clone<MultilinearJ2> {
     const mat backbone;
 
     [[nodiscard]] double compute_k(double) const override;
@@ -46,8 +46,6 @@ public:
         mat&&,      // backbone
         double = 0. // density
     );
-
-    unique_ptr<Material> unique_copy() override;
 
     void print() override;
 };

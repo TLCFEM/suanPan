@@ -66,6 +66,8 @@ class SimpleHysteresis : protected DataSimpleHysteresis, public Material1D {
     [[nodiscard]] pod2 compute_tension_inner(double) const;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, SimpleHysteresis>;
+
     SimpleHysteresis(
         unsigned,   // tag
         double,     // middle point

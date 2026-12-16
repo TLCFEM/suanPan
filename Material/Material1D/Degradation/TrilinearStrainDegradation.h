@@ -37,7 +37,7 @@ struct DataTrilinearStrainDegradation {
     const double slope = (1. - e_damage) / (s_strain - e_strain);
 };
 
-class TrilinearStrainDegradation final : protected DataTrilinearStrainDegradation, public StrainDegradation {
+class TrilinearStrainDegradation final : protected DataTrilinearStrainDegradation, public StrainDegradation::Clone<TrilinearStrainDegradation> {
     [[nodiscard]] vec compute_positive_degradation(double) const override;
     [[nodiscard]] vec compute_negative_degradation(double) const override;
 
@@ -49,8 +49,6 @@ public:
         double,   // end strain
         double    // end level
     );
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

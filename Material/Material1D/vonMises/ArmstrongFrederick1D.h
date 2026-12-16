@@ -49,7 +49,7 @@ struct DataArmstrongFrederick1D {
     const vec a, b;
 };
 
-class ArmstrongFrederick1D final : protected DataArmstrongFrederick1D, public Material1D {
+class ArmstrongFrederick1D final : protected DataArmstrongFrederick1D, public Material1D::Clone<ArmstrongFrederick1D> {
     static constexpr unsigned max_iteration = 20u;
 
     const unsigned size = static_cast<unsigned>(a.size());
@@ -62,8 +62,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     [[nodiscard]] double get(Parameter) const override;
 

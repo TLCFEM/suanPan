@@ -55,6 +55,8 @@ protected:
     [[nodiscard]] double objective_scale(double, double) const;
 
 public:
+    template<typename Derived> using Clone = MaterialCloneable<Derived, NonlinearK4>;
+
     NonlinearK4(
         unsigned, // tag
         double,   // elastic modulus
@@ -81,7 +83,7 @@ struct DataConcreteK4 {
     const double hardening_c = (f_c - f_y) / k_peak;
 };
 
-class ConcreteK4 final : protected DataConcreteK4, public NonlinearK4 {
+class ConcreteK4 final : protected DataConcreteK4, public NonlinearK4::Clone<ConcreteK4> {
     [[nodiscard]] pod2 compute_tension_backbone(double) const override;
     [[nodiscard]] pod2 compute_compression_backbone(double) const override;
 
@@ -99,8 +101,6 @@ public:
         bool = true, // apply crack closing
         bool = false // objective damage
     );
-
-    unique_ptr<Material> unique_copy() override;
 };
 
 //! @}

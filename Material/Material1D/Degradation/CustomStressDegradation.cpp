@@ -30,7 +30,7 @@ vec CustomStressDegradation::compute_negative_degradation(const double t_stress)
 }
 
 CustomStressDegradation::CustomStressDegradation(const unsigned T, const unsigned MT, const unsigned PET, const unsigned NET)
-    : StressDegradation(T, MT)
+    : StressDegradation::Clone<CustomStressDegradation>(T, MT)
     , positive_expression_tag(PET)
     , negative_expression_tag(NET) {}
 
@@ -58,5 +58,3 @@ int CustomStressDegradation::initialize(const shared_ptr<DomainBase>& D) {
 
     return StressDegradation::initialize(D);
 }
-
-unique_ptr<Material> CustomStressDegradation::unique_copy() { return std::make_unique<CustomStressDegradation>(*this); }

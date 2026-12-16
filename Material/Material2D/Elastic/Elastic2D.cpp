@@ -21,7 +21,7 @@
 #include <Toolbox/tensor.h>
 
 Elastic2D::Elastic2D(const unsigned T, const double E, const double P, const double R, const PlaneType PT)
-    : Material2D(T, PT, R)
+    : Material2D::Clone<Elastic2D>(T, PT, R)
     , elastic_modulus(E)
     , poissons_ratio(P) {}
 
@@ -41,8 +41,6 @@ int Elastic2D::initialize(const shared_ptr<DomainBase>&) {
 }
 
 double Elastic2D::get(const Parameter P) const { return MaterialProperty(elastic_modulus, poissons_ratio)(P); }
-
-unique_ptr<Material> Elastic2D::unique_copy() { return std::make_unique<Elastic2D>(*this); }
 
 int Elastic2D::update_trial_status(const vec& t_strain) {
     trial_stress = trial_stiffness * (trial_strain = t_strain);

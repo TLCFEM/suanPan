@@ -34,7 +34,7 @@ struct DataFluid {
     const double bulk_modulus; // bulk modulus
 };
 
-class Fluid final : protected DataFluid, public Material {
+class Fluid final : protected DataFluid, public Material::Clone<Fluid> {
 public:
     Fluid(
         unsigned, // tag
@@ -45,8 +45,6 @@ public:
     int initialize(const shared_ptr<DomainBase>&) override;
 
     [[nodiscard]] double get(Parameter) const override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

@@ -24,7 +24,7 @@
 double Prestrain::get_prestrain() const { return amplitude->get_amplitude(*analysis_time) * magnitude; }
 
 Prestrain::Prestrain(const unsigned T, const unsigned BT, const unsigned AT, const double M)
-    : Material1D(T, 0.)
+    : Material1D::Clone<Prestrain>(T, 0.)
     , base_tag(BT)
     , amplitude_tag(AT)
     , magnitude(M) {}
@@ -50,8 +50,6 @@ int Prestrain::initialize(const shared_ptr<DomainBase>& D) {
 
     return SUANPAN_SUCCESS;
 }
-
-unique_ptr<Material> Prestrain::unique_copy() { return std::make_unique<Prestrain>(*this); }
 
 int Prestrain::update_trial_status(const vec& t_strain) {
     incre_strain = (trial_strain = t_strain + get_prestrain()) - current_strain;

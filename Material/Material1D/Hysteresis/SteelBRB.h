@@ -44,7 +44,7 @@ struct DataSteelBRB {
     const double c_exponent = .4;
 };
 
-class SteelBRB final : protected DataSteelBRB, public Material1D {
+class SteelBRB final : protected DataSteelBRB, public Material1D::Clone<SteelBRB> {
     static constexpr unsigned max_iteration = 20u;
 
     const double s_modulus = -elastic_modulus - plastic_modulus;
@@ -61,8 +61,6 @@ public:
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;
-
-    unique_ptr<Material> unique_copy() override;
 
     int update_trial_status(const vec&) override;
 

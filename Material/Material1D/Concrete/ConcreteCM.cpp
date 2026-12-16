@@ -303,7 +303,7 @@ void ConcreteCM::update_connect() {
 }
 
 ConcreteCM::ConcreteCM(const unsigned T, const double E, const double SC, const double ST, const double NCC, const double NTT, const double EC, const double ET, const bool LT, const double R)
-    : ComplexHysteresis(T, E, R)
+    : ComplexHysteresis::Clone<ConcreteCM>(T, E, R)
     , c_stress(-perturb(std::fabs(SC)))
     , c_strain(-perturb(std::fabs(EC)))
     , t_stress(perturb(std::fabs(ST)))
@@ -313,8 +313,6 @@ ConcreteCM::ConcreteCM(const unsigned T, const double E, const double SC, const 
     , t_m(elastic_modulus * t_strain / t_stress)
     , t_n(std::max(perturb(1.), NTT))
     , linear_trans(LT) {}
-
-unique_ptr<Material> ConcreteCM::unique_copy() { return std::make_unique<ConcreteCM>(*this); }
 
 double ConcreteCM::get(const Parameter P) const {
     if(Parameter::ELASTIC == P) return elastic_modulus;
