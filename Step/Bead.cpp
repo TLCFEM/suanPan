@@ -77,6 +77,10 @@ int Bead::analyze() {
         if(!t_domain->is_active()) continue;
         bool initial_record = true;
         for(const auto& t_step : t_domain->get_step_pool() | std::views::values) {
+            if(t_step->is_finished()) {
+                initial_record = false;
+                continue;
+            }
             t_domain->set_current_step_tag(t_step->get_tag());
             t_step->set_domain(t_domain);
             t_clock.tic();
@@ -88,6 +92,7 @@ int Bead::analyze() {
                 t_domain->record();
             }
             if(SUANPAN_FAIL == t_step->analyze()) return SUANPAN_FAIL;
+            t_step->set_finished(true);
         }
     }
 

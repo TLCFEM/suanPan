@@ -48,6 +48,8 @@ class Step : public UniqueTag {
 
     bool fixed_step_size = false; // auto-stepping
 
+    bool finished = false; // whether the step has been analyzed
+
     unsigned solver_tag = 0;
     unsigned converger_tag = 0;
     unsigned integrator_tag = 0;
@@ -75,6 +77,10 @@ public:
     virtual int initialize();
 
     virtual int analyze() = 0;
+
+    [[nodiscard]] bool is_finished() const;
+    void set_finished(bool);
+    void clear_status();
 
     void set_domain(const std::weak_ptr<DomainBase>&);
     [[nodiscard]] const std::weak_ptr<DomainBase>& get_domain() const;

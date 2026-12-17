@@ -22,6 +22,7 @@
 #include <Element/Element.h>
 #include <Load/Load.h>
 #include <Recorder/Recorder.h>
+#include <Step/Step.h>
 
 void Domain::update_current_resistance() const {
     auto& trial_resistance = factory->modify_trial_resistance().zeros();
@@ -628,6 +629,8 @@ void Domain::clear_status() {
     suanpan::for_all(constraint_pond.get(), [](const shared_ptr<Constraint>& t_constraint) { t_constraint->clear_status(); });
 
     suanpan::for_all(recorder_pond.get(), [](const shared_ptr<Recorder>& t_recorder) { t_recorder->clear_status(); });
+
+    for(const auto& t_step : step_pond | std::views::values) t_step->clear_status();
 }
 
 void Domain::reset_status() const {

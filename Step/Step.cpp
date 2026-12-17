@@ -82,6 +82,15 @@ int Step::initialize() {
     return 0;
 }
 
+bool Step::is_finished() const { return finished; }
+
+void Step::set_finished(const bool F) { finished = F; }
+
+void Step::clear_status() {
+    finished = false;
+    time_left = time_period;
+}
+
 void Step::set_domain(const std::weak_ptr<DomainBase>& D) { database = D; }
 
 const std::weak_ptr<DomainBase>& Step::get_domain() const { return database; }
