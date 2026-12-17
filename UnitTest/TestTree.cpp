@@ -19,9 +19,7 @@
 
 #include <Toolbox/tree/quadtree.hpp>
 #include <algorithm>
-#include <array>
 #include <random>
-#include <vector>
 
 static BoundingBox<double> make_box(const double center_x, const double center_y, const double dimension_x, const double dimension_y) { return {.center = {.x = center_x, .y = center_y}, .dimension = {.x = dimension_x, .y = dimension_y}}; }
 

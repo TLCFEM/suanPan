@@ -20,7 +20,6 @@
 #include <Constraint/UniformDisplacement.h>
 #include <Domain/Domain.h>
 #include <Domain/Group/NodeGroup.h>
-#include <Domain/Node.h>
 
 TEST_CASE("GroupUniformDisplacement Resolves Node Groups", "[Constraint]") {
     auto domain = std::make_shared<Domain>(1);

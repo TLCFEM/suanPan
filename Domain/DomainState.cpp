@@ -18,7 +18,6 @@
 #include "Domain.h"
 
 #include <Constraint/Constraint.h>
-#include <Domain/Factory.hpp>
 #include <Element/Element.h>
 #include <Load/Load.h>
 #include <Recorder/Recorder.h>
