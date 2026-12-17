@@ -78,7 +78,10 @@ private:
 
         if(auto* nodes = std::get_if<leaf_t>(&child)) {
             if(nodes->empty()) *nodes = std::move(in_child);
-            else nodes->insert(nodes->end(), in_child.begin(), in_child.end());
+            else {
+                nodes->reserve(nodes->size() + in_child.size());
+                for(auto&& node : in_child) nodes->push_back(node);
+            }
 
             if(nodes->size() <= BUCKET_SIZE || depth >= MAX_DEPTH) {
                 for(auto&& node : *nodes) node->tree = this;
