@@ -507,6 +507,10 @@ add_executable(${PROJECT_NAME}
         Include/whereami/whereami.c
 )
 
+if (CMAKE_SYSTEM_NAME MATCHES "Android")
+    target_link_libraries(${PROJECT_NAME} log)
+endif ()
+
 set_source_files_properties(Include/catch/catch_amalgamated.cpp PROPERTIES COMPILE_DEFINITIONS "CATCH_AMALGAMATED_CUSTOM_MAIN")
 
 set_property(TARGET ${PROJECT_NAME} PROPERTY ENABLE_EXPORTS 1)
