@@ -119,7 +119,7 @@ if (CMAKE_SYSTEM_NAME MATCHES "Windows") # WINDOWS PLATFORM
         add_compile_definitions(_SILENCE_CXX17_ITERATOR_BASE_CLASS_DEPRECATION_WARNING)
         option(SP_ENABLE_CUDA "Enable GPU based global solvers via CUDA." OFF)
     endif ()
-elseif (CMAKE_SYSTEM_NAME MATCHES "Linux") # LINUX PLATFORM
+elseif (CMAKE_SYSTEM_NAME MATCHES "Linux" OR CMAKE_SYSTEM_NAME MATCHES "Android") # LINUX/ANDROID PLATFORM
     set(SP_EXTERNAL_LIB_PATH "linux")
     if (CMAKE_CXX_COMPILER_ID MATCHES "GNU") # GNU GCC COMPILER
         set(COMPILER_IDENTIFIER "gcc-linux")
@@ -409,7 +409,10 @@ else ()
         endif ()
     endif ()
 
-    set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -w -fallow-argument-mismatch")
+    set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -w")
+    if (CMAKE_Fortran_COMPILER_ID MATCHES "GNU")
+        set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -fallow-argument-mismatch")
+    endif ()
     if (CMAKE_Fortran_COMPILER_ID MATCHES "Intel")
         set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -fpp")
         if (SP_ENABLE_64BIT_INDEXING)
@@ -542,8 +545,10 @@ add_subdirectory(Toolbox)
 add_subdirectory(UnitTest)
 
 if (CMAKE_Fortran_COMPILER)
-    find_package(OpenMP REQUIRED COMPONENTS Fortran)
-    link_libraries(OpenMP::OpenMP_Fortran)
+    find_package(OpenMP COMPONENTS Fortran)
+    if (OpenMP_Fortran_FOUND)
+        link_libraries(OpenMP::OpenMP_Fortran)
+    endif ()
     message(STATUS "Linking additional arpack feast libraries.")
     add_subdirectory(Toolbox/arpack-src)
     add_subdirectory(Toolbox/feast-src)

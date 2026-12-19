@@ -12,12 +12,16 @@ set(FEAST_COMMON_SRC
         sclsprim.f90
 )
 
+if (NOT OpenMP_Fortran_FOUND)
+    list(APPEND FEAST_COMMON_SRC omp_lib_stub.f90)
+endif ()
+
 file(GLOB FEAST_SRC *.f90)
 list(FILTER FEAST_SRC EXCLUDE REGEX "pdz")
-list(FILTER FEAST_SRC EXCLUDE REGEX "(dzlsprim|feast_aux|sclsprim|sp_mpi_shim)\\.f90$")
+list(FILTER FEAST_SRC EXCLUDE REGEX "(dzlsprim|feast_aux|sclsprim|sp_mpi_shim|omp_lib_stub)\\.f90$")
 
 file(GLOB FEAST_MPI_SRC *.f90)
-list(FILTER FEAST_MPI_SRC EXCLUDE REGEX "(dzlsprim|feast_aux|sclsprim|sp_mpi_shim)\\.f90$")
+list(FILTER FEAST_MPI_SRC EXCLUDE REGEX "(dzlsprim|feast_aux|sclsprim|sp_mpi_shim|omp_lib_stub)\\.f90$")
 
 set(SP_FEAST_COMPILE_DEFINITIONS)
 set(SP_FEAST_COMPILE_OPTIONS)
@@ -25,7 +29,7 @@ if (SP_ENABLE_MKL)
     list(APPEND SP_FEAST_COMPILE_DEFINITIONS MKL)
 endif ()
 
-if (NOT COMPILER_IDENTIFIER MATCHES "vs") # GNU GCC COMPILER
+if (CMAKE_Fortran_COMPILER_ID MATCHES "GNU") # GNU GCC COMPILER
     list(APPEND SP_FEAST_COMPILE_OPTIONS -ffree-line-length-none -ffixed-line-length-none)
 endif ()
 
