@@ -29,6 +29,6 @@ if (BUILD_SHARED_LIBS)
             RUNTIME DESTINATION bin
             LIBRARY DESTINATION lib
             ARCHIVE DESTINATION lib
-            COMPONENT Main
+            COMPONENT core
     )
 endif ()
