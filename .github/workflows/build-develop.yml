@@ -25,7 +25,7 @@ jobs:
   build-android-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.android]') && !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: check-formatting
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -35,16 +35,17 @@ jobs:
         run: |
           sudo chown -R 1000:1000 "$GITHUB_WORKSPACE"
           docker run --rm \
+            --platform linux/arm64 \
             --user 1000:1000 \
             --entrypoint bash \
             -v "$GITHUB_WORKSPACE:/data/data/com.termux/files/home/suanPan" \
             -e SUANPAN_PACKAGE=DEB \
-            termux/termux-docker:latest \
+            termux/termux-docker:aarch64 \
             -c 'bash /data/data/com.termux/files/home/suanPan/Script/termux-build.sh'
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: suanPan-android-dev
+          name: suanPan-android-arm64-dev
           path: build-termux/*.deb
     timeout-minutes: 120
   build-linux-dev:
