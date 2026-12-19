@@ -50,10 +50,13 @@ int Optimization::analyze() {
 
         // const auto s_tag = D->get_current_step_tag();
 
+        wall_clock t_clock;
+        t_clock.tic();
         G->clear_status();
 
         // D->set_current_step_tag(s_tag);
 
         if(SUANPAN_SUCCESS != D->soft_restart()) return SUANPAN_FAIL;
+        D->update<Statistics::Initialization>(t_clock);
     }
 }

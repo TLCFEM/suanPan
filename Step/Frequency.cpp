@@ -53,13 +53,17 @@ int Frequency::initialize() {
 
 int Frequency::analyze() {
     auto& G = get_integrator();
+    const auto D = get_domain().lock();
 
     if(SUANPAN_SUCCESS != solver->analyze()) {
         suanpan_warning("Fail to decompose the system, try to increase the number of eigenvalues.\n");
         return SUANPAN_SUCCESS;
     }
 
+    wall_clock t_clock;
+    t_clock.tic();
     G->record();
+    D->update<Statistics::Postprocessing>(t_clock);
 
     return SUANPAN_SUCCESS;
 }

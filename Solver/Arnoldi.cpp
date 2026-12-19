@@ -54,7 +54,7 @@ int Arnoldi::analyze() {
         [&] { D->assemble_trial_mass(); },
         [&] { D->assemble_trial_stiffness(); }
     );
-    D->update<Statistics::AssembleMatrix>(t_clock);
+    D->update<Statistics::Assembly>(t_clock);
 
     t_clock.tic();
     // if(SUANPAN_SUCCESS != G->process_load()) return SUANPAN_FAIL;
@@ -65,9 +65,13 @@ int Arnoldi::analyze() {
     const shared_ptr t_mass = W->get_mass()->unique_copy();
     const auto factor = std::max(datum::eps, 1E-12 * t_mass->max());
     for(uword I{0}; I < t_mass->n_rows; ++I) t_mass->at(I, I) += factor;
-    D->update<Statistics::AssembleMatrix>(t_clock);
+    D->update<Statistics::Assembly>(t_clock);
 
-    return eig_solve(W->modify_eigenvalue(), W->modify_eigenvector(), W->get_stiffness(), t_mass, eigen_num, 'L' == eigen_type ? "LM" : "SM");
+    t_clock.tic();
+    const auto code = eig_solve(W->modify_eigenvalue(), W->modify_eigenvector(), W->get_stiffness(), t_mass, eigen_num, 'L' == eigen_type ? "LM" : "SM");
+    D->update<Statistics::SolveSystem>(t_clock);
+
+    return code;
 }
 
 void Arnoldi::print() {

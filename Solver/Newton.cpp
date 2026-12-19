@@ -57,7 +57,7 @@ int Newton::analyze() {
 
         t_clock.tic();
         G->assemble_resistance();
-        D->update<Statistics::AssembleVector>(t_clock);
+        D->update<Statistics::Assembly>(t_clock);
 
         if((initial_stiffness && counter != 0) || constant_matrix()) {
             t_clock.tic();
@@ -68,7 +68,7 @@ int Newton::analyze() {
         else {
             t_clock.tic();
             G->assemble_matrix();
-            D->update<Statistics::AssembleMatrix>(t_clock);
+            D->update<Statistics::Assembly>(t_clock);
 
             t_clock.tic();
             if(SUANPAN_SUCCESS != G->process_load()) return SUANPAN_FAIL;
@@ -79,7 +79,7 @@ int Newton::analyze() {
             t_clock.tic();
             G->assemble_effective_matrix();
             G->set_matrix_assembled_switch();
-            D->update<Statistics::AssembleEffectiveMatrix>(t_clock);
+            D->update<Statistics::Assembly>(t_clock);
         }
 
         // call solver
@@ -126,15 +126,25 @@ int Newton::analyze() {
 
         D->update<Statistics::SolveSystem>(t_clock);
 
+        t_clock.tic();
         // avoid machine error accumulation
         G->erase_machine_error(samurai);
 
         // exit if converged
         // call corrector if it exists
-        if(C->is_converged(counter)) return G->sync_status(true);
+        const auto converged = C->is_converged(counter);
+        D->update<Statistics::SolveSystem>(t_clock);
+
+        if(converged) {
+            t_clock.tic();
+            const auto code = G->sync_status(true);
+            D->update<Statistics::UpdateStatus>(t_clock);
+            return code;
+        }
         // exit if maximum iteration is hit
         if(++counter > max_iteration) return SUANPAN_FAIL;
 
+        t_clock.tic();
         // update internal variable
         G->update_internal(samurai);
         // update trial status for factory
@@ -143,11 +153,17 @@ int Newton::analyze() {
         G->update_load();
         // for tracking
         G->update_constraint();
+        D->update<Statistics::UpdateStatus>(t_clock);
 
         // fast handling for linear elastic case
         // sync status using newly computed increment across elements and nodes
         // this may just call predictor or call corrector
-        if(D->get_attribute(DomainBase::ModalAttribute::LinearSystem)) return G->sync_status(false);
+        if(D->get_attribute(DomainBase::ModalAttribute::LinearSystem)) {
+            t_clock.tic();
+            const auto code = G->sync_status(false);
+            D->update<Statistics::UpdateStatus>(t_clock);
+            return code;
+        }
     }
 }
 

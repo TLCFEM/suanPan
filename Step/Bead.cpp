@@ -89,7 +89,9 @@ int Bead::analyze() {
             t_domain->update<Statistics::Initialization>(t_clock);
             if(initial_record) {
                 initial_record = false;
+                t_clock.tic();
                 t_domain->record();
+                t_domain->update<Statistics::Postprocessing>(t_clock);
             }
             if(SUANPAN_FAIL == t_step->analyze()) return SUANPAN_FAIL;
             t_step->set_finished(true);

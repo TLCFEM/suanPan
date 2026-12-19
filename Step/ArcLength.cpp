@@ -76,12 +76,15 @@ int ArcLength::initialize() {
 int ArcLength::analyze() {
     auto& S = get_solver();
     auto& G = get_integrator();
+    const auto D = get_domain().lock();
 
     auto num_iteration = 0u;
 
     auto arc_length = get_ini_step_size();
     const auto min_arc_length = get_min_step_size();
     const auto max_arc_length = get_max_step_size();
+
+    wall_clock t_clock;
 
     while(true) {
         if(num_iteration++ > get_max_substep()) {
@@ -90,19 +93,27 @@ int ArcLength::analyze() {
         }
         S->set_step_size(arc_length);
         if(auto code = S->analyze(); code == SUANPAN_SUCCESS) {
+            t_clock.tic();
             G->stage_and_commit_status();
+            D->update<Statistics::UpdateStatus>(t_clock);
+            t_clock.tic();
             G->record();
+            D->update<Statistics::Postprocessing>(t_clock);
             // adjust arc length, always increase
             if(!is_fixed_step_size()) {
                 arc_length *= S->get_step_amplifier();
                 if(max_arc_length > 0. && arc_length > max_arc_length) arc_length = max_arc_length;
             }
             // if exit is returned, the analysis shall be terminated
+            t_clock.tic();
             code = G->process_criterion();
+            D->update<Statistics::Postprocessing>(t_clock);
             if(SUANPAN_SUCCESS != code) return code;
         }
         else if(code == SUANPAN_FAIL) {
+            t_clock.tic();
             G->reset_status();
+            D->update<Statistics::UpdateStatus>(t_clock);
             // no way to converge
             if(is_fixed_step_size() || suanpan::approx_equal(arc_length, min_arc_length)) return SUANPAN_FAIL;
             // decrease arc length

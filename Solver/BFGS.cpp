@@ -62,13 +62,13 @@ int BFGS::analyze() {
 
         t_clock.tic();
         G->assemble_resistance();
-        D->update<Statistics::AssembleVector>(t_clock);
+        D->update<Statistics::Assembly>(t_clock);
 
         if(0 == counter) {
             t_clock.tic();
             // assemble stiffness for the first iteration
             G->assemble_matrix();
-            D->update<Statistics::AssembleMatrix>(t_clock);
+            D->update<Statistics::Assembly>(t_clock);
 
             t_clock.tic();
             // process loads and constraints
@@ -80,7 +80,7 @@ int BFGS::analyze() {
             t_clock.tic();
             G->assemble_effective_matrix();
             G->set_matrix_assembled_switch();
-            D->update<Statistics::AssembleEffectiveMatrix>(t_clock);
+            D->update<Statistics::Assembly>(t_clock);
 
             if(0 != W->get_multiplier_size()) {
                 suanpan_error("(L-)BFGS solver does not support constraints implemented via the Lagrange multiplier method.\n");
@@ -125,14 +125,24 @@ int BFGS::analyze() {
         hist_s.emplace_back(samurai);  // complete
         hist_y.emplace_back(residual); // part of residual increment
 
+        t_clock.tic();
         // avoid machine error accumulation
         G->erase_machine_error(samurai);
 
         // exit if converged
-        if(C->is_converged(counter)) return G->sync_status(true);
+        const auto converged = C->is_converged(counter);
+        D->update<Statistics::SolveSystem>(t_clock);
+
+        if(converged) {
+            t_clock.tic();
+            const auto code = G->sync_status(true);
+            D->update<Statistics::UpdateStatus>(t_clock);
+            return code;
+        }
         // exit if maximum iteration is hit
         if(++counter > max_iteration) return SUANPAN_FAIL;
 
+        t_clock.tic();
         // update internal variable
         G->update_internal(samurai);
         // update trial status for factory
@@ -141,11 +151,17 @@ int BFGS::analyze() {
         G->update_load();
         // for tracking multiplier
         G->update_constraint();
+        D->update<Statistics::UpdateStatus>(t_clock);
 
         // fast handling for linear elastic case
         // sync status using newly computed increment across elements and nodes
         // this may just call predictor or call corrector
-        if(D->get_attribute(DomainBase::ModalAttribute::LinearSystem)) return G->sync_status(false);
+        if(D->get_attribute(DomainBase::ModalAttribute::LinearSystem)) {
+            t_clock.tic();
+            const auto code = G->sync_status(false);
+            D->update<Statistics::UpdateStatus>(t_clock);
+            return code;
+        }
 
         // check if the maximum record number is hit (L-BFGS)
         if(counter > max_storage) {

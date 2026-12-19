@@ -71,14 +71,18 @@ int FEAST::analyze() {
         [&] { D->assemble_trial_mass(); },
         [&] { D->assemble_trial_stiffness(); }
     );
-    D->update<Statistics::AssembleMatrix>(t_clock);
+    D->update<Statistics::Assembly>(t_clock);
 
     t_clock.tic();
     // if(SUANPAN_SUCCESS != G->process_load()) return SUANPAN_FAIL;
     if(SUANPAN_SUCCESS != G->process_constraint()) return SUANPAN_FAIL;
     D->update<Statistics::ProcessConstraint>(t_clock);
 
-    return feast_solve(W, eigen_num, centre, radius);
+    t_clock.tic();
+    const auto code = feast_solve(W, eigen_num, centre, radius);
+    D->update<Statistics::SolveSystem>(t_clock);
+
+    return code;
 }
 
 void FEAST::print() { suanpan_info("An eigen solver using FEAST solver.\n"); }

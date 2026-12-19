@@ -71,23 +71,33 @@ int Buckle::analyze() {
         return SUANPAN_FAIL;
     }
 
+    wall_clock t_clock;
+
     // assemble stiffness and geometry as they may be modified in solver
+    t_clock.tic();
     suanpan::parallel_invoke(
         [&] { D->assemble_trial_stiffness(); },
         [&] { D->assemble_trial_geometry(); }
     );
+    D->update<Statistics::Assembly>(t_clock);
 
+    t_clock.tic();
     if(SUANPAN_SUCCESS != G->process_constraint()) return SUANPAN_FAIL;
+    D->update<Statistics::ProcessConstraint>(t_clock);
 
+    t_clock.tic();
     const shared_ptr t_geometry = W->get_geometry()->unique_copy();
     t_geometry *= -1.;
 
     if(eig_solve(W->modify_eigenvalue(), W->modify_eigenvector(), W->get_stiffness(), t_geometry, 1, "SM") != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+    D->update<Statistics::SolveSystem>(t_clock);
 
     suanpan_info("\nBuckling load multiplier: {:.8E}.\n", W->get_eigenvalue().at(0));
 
     // record response
+    t_clock.tic();
     G->record();
+    D->update<Statistics::Postprocessing>(t_clock);
 
     return SUANPAN_SUCCESS;
 }

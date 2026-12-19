@@ -850,6 +850,9 @@ namespace {
             return SUANPAN_SUCCESS;
         }
 
+        wall_clock t_clock;
+        t_clock.tic();
+
         if(is_equal(object_id, "Recorder")) {
             unsigned tag;
             while(get_input(command, tag))
@@ -875,6 +878,8 @@ namespace {
             if(!command.eof() && !get_input(command, name)) name = "Model.h5";
             domain->save(name);
         }
+
+        domain->update<Statistics::Postprocessing>(t_clock);
 
         return SUANPAN_SUCCESS;
     }
@@ -1265,21 +1270,20 @@ namespace {
         else if(is_equal(object_type, "num_nodes"))
             suanpan_info("SUANPAN_NUM_NODES: {}\n", SUANPAN_NUM_NODES);
         else if(is_equal_any(object_type, "statistics", "stats")) {
-            auto total_time{0.}, segment{0.};
-            suanpan_info("Initialization used:\n\t{:.5E} s.\n", segment = domain->stats<Statistics::Initialization>());
-            total_time += segment;
-            suanpan_info("Updating element trial status used:\n\t{:.5E} s.\n", segment = domain->stats<Statistics::UpdateStatus>());
-            total_time += segment;
-            suanpan_info("Assembling global vector used:\n\t{:.5E} s.\n", segment = domain->stats<Statistics::AssembleVector>());
-            total_time += segment;
-            suanpan_info("Assembling global system used:\n\t{:.5E} s.\n", segment = domain->stats<Statistics::AssembleMatrix>());
-            total_time += segment;
-            suanpan_info("Assembling global effective system used:\n\t{:.5E} s.\n", segment = domain->stats<Statistics::AssembleEffectiveMatrix>());
-            total_time += segment;
-            suanpan_info("Processing constraints used:\n\t{:.5E} s.\n", segment = domain->stats<Statistics::ProcessConstraint>());
-            total_time += segment;
-            suanpan_info("Solving global system used:\n\t{:.5E} s.\n", segment = domain->stats<Statistics::SolveSystem>());
-            suanpan_info("Total tracked time:\n\t{:.5E} s.\n", total_time + segment);
+            auto total_time{0.};
+            const auto report = [&](const std::string_view label, const Statistics type) {
+                const auto segment = domain->stats(type);
+                total_time += segment;
+                suanpan_info("{}:\n\t{:.5E} s.\n", label, segment);
+            };
+            report("Preprocessing used", Statistics::Preprocessing);
+            report("Initialization used", Statistics::Initialization);
+            report("Updating model state used", Statistics::UpdateStatus);
+            report("Assembling system used", Statistics::Assembly);
+            report("Processing constraints used", Statistics::ProcessConstraint);
+            report("Solving system used", Statistics::SolveSystem);
+            report("Postprocessing used", Statistics::Postprocessing);
+            suanpan_info("Total tracked time:\n\t{:.5E} s.\n", total_time);
         }
 
         return SUANPAN_SUCCESS;
@@ -2314,8 +2318,17 @@ copy of the Program in return for a fee.
 } // namespace
 
 namespace suanpan::cli {
+    namespace {
+        bool should_track_as_preprocessing(const std::string_view command_id) {
+            return !is_equal_any(command_id, "file", "analyze", "analyse", "save", "exit", "quit");
+        }
+    } // namespace
+
     int process_command(const shared_ptr<Bead>& model, const std::string_view command_str) {
         if(nullptr == model) return SUANPAN_SUCCESS;
+
+        wall_clock t_clock;
+        t_clock.tic();
 
         std::istringstream command{model->replace_variable(command_str)};
 
@@ -2326,6 +2339,8 @@ namespace suanpan::cli {
 
         if(const auto handler = command_registry().fetch(command_id); nullptr != handler) {
             handler(context);
+            if(should_track_as_preprocessing(command_id))
+                if(const auto& domain = get_current_domain(model); nullptr != domain) domain->update<Statistics::Preprocessing>(t_clock);
             return context.result;
         }
 

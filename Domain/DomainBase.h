@@ -84,13 +84,14 @@ using StepQueue = std::map<unsigned, shared_ptr<Step>>;
 using LongFactory = Factory<double>;
 
 enum class Statistics : std::uint8_t {
+    Preprocessing,
     Initialization,
     UpdateStatus,
-    AssembleVector,
-    AssembleMatrix,
-    AssembleEffectiveMatrix,
+    Assembly,
     ProcessConstraint,
-    SolveSystem
+    SolveSystem,
+    Postprocessing,
+    Count
 };
 
 class DomainBase : public UniqueTag {

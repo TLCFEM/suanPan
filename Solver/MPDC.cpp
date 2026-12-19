@@ -67,7 +67,7 @@ int MPDC::analyze() {
         // assemble resistance
         t_clock.tic();
         G->assemble_resistance();
-        D->update<Statistics::AssembleVector>(t_clock);
+        D->update<Statistics::Assembly>(t_clock);
 
         if(constant_matrix()) {
             // some loads may have resistance
@@ -81,7 +81,7 @@ int MPDC::analyze() {
             // assemble stiffness
             t_clock.tic();
             G->assemble_matrix();
-            D->update<Statistics::AssembleMatrix>(t_clock);
+            D->update<Statistics::Assembly>(t_clock);
             // process loads
             t_clock.tic();
             if(SUANPAN_SUCCESS != G->process_load()) return SUANPAN_FAIL;
@@ -93,7 +93,7 @@ int MPDC::analyze() {
             t_clock.tic();
             G->assemble_effective_matrix();
             G->set_matrix_assembled_switch();
-            D->update<Statistics::AssembleEffectiveMatrix>(t_clock);
+            D->update<Statistics::Assembly>(t_clock);
         }
 
         t_clock.tic();
@@ -119,14 +119,24 @@ int MPDC::analyze() {
 
         D->update<Statistics::SolveSystem>(t_clock);
 
+        t_clock.tic();
         // avoid machine error accumulation
         G->erase_machine_error(samurai);
 
         // exit if converged
-        if(C->is_converged(counter)) return G->sync_status(true);
+        const auto converged = C->is_converged(counter);
+        D->update<Statistics::SolveSystem>(t_clock);
+
+        if(converged) {
+            t_clock.tic();
+            const auto code = G->sync_status(true);
+            D->update<Statistics::UpdateStatus>(t_clock);
+            return code;
+        }
         // exit if maximum iteration is hit
         if(++counter > max_iteration) return SUANPAN_FAIL;
 
+        t_clock.tic();
         // update internal variable
         G->update_internal(samurai);
         // update trial load factor
@@ -137,7 +147,13 @@ int MPDC::analyze() {
         G->update_load();
         // for tracking
         G->update_constraint();
+        D->update<Statistics::UpdateStatus>(t_clock);
 
-        if(D->get_attribute(DomainBase::ModalAttribute::LinearSystem)) return G->sync_status(false);
+        if(D->get_attribute(DomainBase::ModalAttribute::LinearSystem)) {
+            t_clock.tic();
+            const auto code = G->sync_status(false);
+            D->update<Statistics::UpdateStatus>(t_clock);
+            return code;
+        }
     }
 }

@@ -95,12 +95,15 @@ int Dynamic::initialize() {
 int Dynamic::analyze() {
     auto& S = get_solver();
     auto& G = get_integrator();
+    const auto D = get_domain().lock();
     auto& W = get_factory();
 
     auto remain_time = get_time_period();
     auto step_time = get_ini_step_size();
 
     unsigned num_increment = 0, num_converged_step = 0;
+
+    wall_clock t_clock;
 
     while(true) {
         // check if the target time point is hit
@@ -111,15 +114,21 @@ int Dynamic::analyze() {
             return SUANPAN_FAIL;
         }
         // update incremental and trial time
+        t_clock.tic();
         G->update_incre_time(step_time);
+        D->update<Statistics::UpdateStatus>(t_clock);
         if(auto code = S->analyze(); SUANPAN_SUCCESS == code) {
             // success step
             // eat current increment
             set_time_left(remain_time -= W->get_incre_time());
             // commit converged iteration
+            t_clock.tic();
             G->stage_and_commit_status();
+            D->update<Statistics::UpdateStatus>(t_clock);
             // record response
+            t_clock.tic();
             G->record();
+            D->update<Statistics::Postprocessing>(t_clock);
             if(G->allow_to_change_time_step()) {
                 if(!is_fixed_step_size() && ++num_converged_step > 5) {
                     step_time = std::min(get_max_step_size(), step_time * S->get_step_amplifier());
@@ -129,13 +138,17 @@ int Dynamic::analyze() {
                 if(step_time > remain_time) step_time = remain_time;
             }
             // some criteria may update the model
+            t_clock.tic();
             code = G->process_criterion();
+            D->update<Statistics::Postprocessing>(t_clock);
             if(SUANPAN_SUCCESS != code) return code;
         }
         else if(SUANPAN_FAIL == code) {
             // failed step
             // reset to the start of current substep
+            t_clock.tic();
             G->reset_status();
+            D->update<Statistics::UpdateStatus>(t_clock);
             // check if minimum step size is hit
             if(step_time <= get_min_step_size()) {
                 suanpan_error("The minimum step size {:.3E} reached.\n", get_min_step_size());
