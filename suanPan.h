@@ -321,6 +321,16 @@ namespace suanpan {
 #endif
     }
 
+    template<typename T> void atomic_store(T& target, const T value) noexcept {
+#if defined(__cpp_lib_atomic_ref) && __cpp_lib_atomic_ref >= 201806L
+        std::atomic_ref<T>(target).store(value, std::memory_order_relaxed);
+#elif defined(__GNUC__) || defined(__clang__)
+        __atomic_store_n(&target, value, __ATOMIC_RELAXED);
+#else
+        static_assert(sizeof(target) == 0, "atomic_store requires std::atomic_ref or GCC/Clang __atomic_store_n");
+#endif
+    }
+
     template<typename... T> void debug(const std::string_view file_name, const int line, const std::string_view format_str, const T&... args) {
         if(!SUANPAN_VERBOSE || !SUANPAN_PRINT) return;
         if(SUANPAN_COLOR) print_message(fmt::vformat(fg(fmt::color::sky_blue), pattern("DEBUG", file_name, format_str), fmt::make_format_args(line, args...)), SUANPAN_COUT);
