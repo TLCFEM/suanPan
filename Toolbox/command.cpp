@@ -1336,7 +1336,7 @@ namespace {
         suanpan_info(format, "pwd", "print/change the current working folder");
         suanpan_info(format, "qrcode", "print a qr code");
         suanpan_info(format, "recorder", "define recorders to record data");
-        suanpan_info(format, "reset", "reset the model to the previously converged state");
+        suanpan_info(format, "reset", "reset the model state and/or diagnostic counters");
         suanpan_info(format, "response_spectrum", "compute the response spectrum of a given ground motion");
         suanpan_info(format, "save", "save objects");
         suanpan_info(format, "sdof_response", "compute the sdof response of a given ground motion");
@@ -2081,6 +2081,40 @@ copy of the Program in return for a fee.
         context.result = create_new_constraint(context.domain(), context.command);
     }
 
+    void reset_handler(cmd_context& context) {
+        auto reset_model = false, reset_warning = false, reset_error = false, has_target = false;
+
+        for(std::string target; get_input(context.command, target);) {
+            has_target = true;
+            if(is_equal(target, "model")) reset_model = true;
+            else if(is_equal_any(target, "warning", "warnings")) reset_warning = true;
+            else if(is_equal_any(target, "error", "errors")) reset_error = true;
+            else {
+                suanpan_error("Unknown reset target \"{}\".\n", target);
+                return;
+            }
+        }
+
+        if(!has_target) reset_model = true;
+
+        if(reset_model) {
+            const auto& domain = context.domain();
+            domain->wait();
+
+            auto flag = true;
+            for(auto& t_integrator : domain->get_integrator_pool())
+                if(nullptr != t_integrator->get_domain()) {
+                    t_integrator->reset_status();
+                    flag = false;
+                }
+
+            if(flag) domain->reset_status();
+        }
+
+        if(reset_warning) suanpan::atomic_store(SUANPAN_WARNING_COUNT, 0U);
+        if(reset_error) suanpan::atomic_store(SUANPAN_ERROR_COUNT, 0U);
+    }
+
     void analyze_handler(cmd_context& context) {
         const auto options = get_remaining(context.command);
         if(const auto warning_count = suanpan::atomic_load(SUANPAN_WARNING_COUNT); warning_count > 0 && !if_contain(options, "ignore_warning") && !if_contain(options, "ignore-warning")) {
@@ -2280,19 +2314,7 @@ copy of the Program in return for a fee.
                  if(flag) domain->clear_status();
              }},
             // ReSharper disable once CppParameterMayBeConstPtrOrRef
-            {"reset", [](cmd_context& context) {
-                 const auto& domain = context.domain();
-                 domain->wait();
-
-                 auto flag = true;
-                 for(auto& t_integrator : domain->get_integrator_pool())
-                     if(nullptr != t_integrator->get_domain()) {
-                         t_integrator->reset_status();
-                         flag = false;
-                     }
-
-                 if(flag) domain->reset_status();
-             }},
+            {"reset", reset_handler},
             // ReSharper disable once CppParameterMayBeConstPtrOrRef
             {"summary", [](cmd_context& context) { context.domain()->summary(); }},
             // ReSharper disable once CppParameterMayBeConstPtrOrRef
