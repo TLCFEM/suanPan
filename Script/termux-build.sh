@@ -28,6 +28,7 @@
 #   SUANPAN_SRC_DIR    Source directory, defaults to $HOME/suanPan
 #   SUANPAN_BUILD_DIR  Build directory, defaults to $SUANPAN_SRC_DIR/build-termux
 #   SUANPAN_JOBS       Number of parallel build jobs, defaults to nproc
+#   SUANPAN_PACKAGE    Build a DEB package when set to ON or DEB
 # -----------------------------------------------------------------------------
 
 set -euo pipefail
@@ -37,6 +38,7 @@ BRANCH="${1:-${SUANPAN_BRANCH:-dev}}"
 SRC_DIR="${SUANPAN_SRC_DIR:-$HOME/suanPan}"
 BUILD_DIR="${SUANPAN_BUILD_DIR:-$SRC_DIR/build-termux}"
 JOBS="${SUANPAN_JOBS:-$(nproc)}"
+PACKAGE="${SUANPAN_PACKAGE:-OFF}"
 
 if [ -z "${PREFIX:-}" ] || [ ! -d "$PREFIX" ]; then
   echo "Error: this script must be run inside Termux." >&2
@@ -50,7 +52,7 @@ fi
 
 echo "Installing build dependencies..."
 pkg update -y
-pkg install -y libc++ clang flang cmake ninja git libhdf5 libopenblas libtbb
+pkg install -y libc++ clang flang cmake ninja git dpkg libhdf5 libopenblas libtbb
 
 if [ -d "$SRC_DIR/.git" ]; then
   echo "Using existing repository at $SRC_DIR."
@@ -84,22 +86,38 @@ rm -rf "${SRC_DIR:?}/Libs/linux-arm"
 # makes CMake skip the compiler search and fail with a missing Fortran error.
 # Clear linker flags cached by older versions of this script; the project now
 # links Android's liblog itself.
-echo "Configuring suanPan..."
-cmake -S "$SRC_DIR" -B "$BUILD_DIR" -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_Fortran_COMPILER="$FLANG_PATH" \
-  -DCMAKE_EXE_LINKER_FLAGS= \
-  -DSP_BUILD_PARALLEL=ON \
-  -DSP_ENABLE_AVX2=OFF \
-  -DSP_ENABLE_HDF5=ON \
-  -DSP_ENABLE_SYSLIB=ON \
-  -DSP_OPENBLAS_PATH="$OPENBLAS_PATH" \
+CMAKE_ARGS=(
+  -DCMAKE_BUILD_TYPE=Release
+  -DCMAKE_Fortran_COMPILER="$FLANG_PATH"
+  -DCMAKE_EXE_LINKER_FLAGS=
+  -DCMAKE_INSTALL_PREFIX="$PREFIX"
+  -DSP_BUILD_PARALLEL=ON
+  -DSP_ENABLE_AVX2=OFF
+  -DSP_ENABLE_HDF5=ON
+  -DSP_ENABLE_SYSLIB=ON
+  -DSP_OPENBLAS_PATH="$OPENBLAS_PATH"
   -DHDF5_ROOT="$PREFIX"
+)
+
+if [ "$PACKAGE" = "ON" ] || [ "$PACKAGE" = "DEB" ]; then
+  CMAKE_ARGS+=(-DBUILD_PACKAGE=DEB)
+fi
+
+echo "Configuring suanPan..."
+cmake -S "$SRC_DIR" -B "$BUILD_DIR" -G Ninja "${CMAKE_ARGS[@]}"
 
 echo "Building suanPan..."
 cmake --build "$BUILD_DIR" --target suanPan --parallel "$JOBS"
 
-echo
-echo "suanPan built successfully: $BUILD_DIR/suanPan"
+if [ "$PACKAGE" = "ON" ] || [ "$PACKAGE" = "DEB" ]; then
+  echo "Packaging suanPan..."
+  cmake --build "$BUILD_DIR" --target package --parallel "$JOBS"
+  echo
+  echo "suanPan package built successfully:"
+  find "$BUILD_DIR" -maxdepth 1 -name '*.deb' -print
+else
+  echo
+  echo "suanPan built successfully: $BUILD_DIR/suanPan"
+fi
 echo "Run it with:"
 echo "  $BUILD_DIR/suanPan -nc -f $SRC_DIR/Example/Other/MPC.supan"
