@@ -93,3 +93,10 @@ file_name="suanPan.spec.rpkg"
 if [ -f $file_name ]; then
   sed -i "s/[0-9]\.[0-9]\.[0-9]/$1\.$2\.$3/g" $file_name
 fi
+
+# termux
+for file in Termux/*/build.sh; do
+  if [ -f "$file" ]; then
+    sed -i "s/TERMUX_PKG_VERSION=\"[0-9]\.[0-9]\.[0-9]\"/TERMUX_PKG_VERSION=\"$1\.$2\.$3\"/g" "$file"
+  fi
+done
