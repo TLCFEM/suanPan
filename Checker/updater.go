@@ -19,6 +19,7 @@ package main
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bufio"
 	"compress/gzip"
 	"encoding/json"
@@ -28,6 +29,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -39,21 +41,7 @@ import (
 
 const URL = "https://github.com/TLCFEM/suanPan/releases"
 
-func main() {
-	if len(os.Args) > 2 && os.Args[1] == "--rename" {
-		originalPath := os.Args[2]
-		newPath := originalPath + ".new"
-		for i := 1; i <= 10; i++ {
-			time.Sleep(time.Duration(100*i) * time.Millisecond)
-			err := os.Rename(newPath, originalPath)
-			if err == nil {
-				break
-			}
-		}
-	} else if err := fetch(); err != nil {
-		log.Printf("Error: %v", err)
-	}
-}
+var versionPattern = regexp.MustCompile(`suanPan-v(\d+)\.(\d+)(?:\.(\d+))?`)
 
 type Asset struct {
 	Name string `json:"name"`
@@ -64,223 +52,306 @@ type Release struct {
 	Assets  []Asset `json:"assets"`
 }
 
-func fetch() error {
-	client := &http.Client{
-		Timeout: 2 * time.Second,
+func main() {
+	if len(os.Args) >= 4 && os.Args[1] == "--apply" {
+		if err := applyWithRetry(os.Args[2], os.Args[3]); err != nil {
+			log.Printf("Error: %v", err)
+			os.Exit(1)
+		}
+		return
 	}
 
-	response, err := client.Get("https://api.github.com/repos/TLCFEM/suanPan/releases/latest")
+	shouldQuit, err := run()
 	if err != nil {
-		return err
+		log.Printf("Error: %v", err)
 	}
-	defer response.Body.Close()
-
-	var release Release
-	if err := json.NewDecoder(response.Body).Decode(&release); err != nil {
-		return err
+	if shouldQuit {
+		os.Exit(1)
 	}
+}
 
+func run() (bool, error) {
 	fromMain := len(os.Args) > 1
-
+	current := [3]int{}
 	if fromMain {
-		regex, _ := regexp.Compile(`suanPan-v(\d)\.(\d)\.?(\d?)`)
-		number := regex.FindStringSubmatch(release.TagName)
-
-		newMajor, _ := strconv.Atoi(number[1])
-		newMinor, _ := strconv.Atoi(number[2])
-		newPatch := 0
-
-		if number[3] != "" {
-			newPatch, _ = strconv.Atoi(number[3])
+		packed, err := strconv.Atoi(os.Args[1])
+		if err != nil || packed < 0 {
+			return false, fmt.Errorf("invalid version %q", os.Args[1])
 		}
-
-		currentVersion, _ := strconv.Atoi(os.Args[1])
-
-		if 100*newMajor+10*newMinor+newPatch <= currentVersion {
-			return nil
-		}
-	} else {
-		fmt.Printf("Downloading the latest version.\n")
+		current = [3]int{packed / 100, (packed / 10) % 10, packed % 10}
 	}
 
-	return downloadLatestVersion(release, fromMain)
-}
-
-func isArchive(name string) bool {
-	ext := strings.ToLower(name)
-	return strings.HasSuffix(ext, ".zip") || strings.HasSuffix(ext, ".tar.gz") || strings.HasSuffix(ext, ".7z")
-}
-
-func getPackageList(release Release, platforms []string) []string {
-	var packageList []string
-	for _, asset := range release.Assets {
-		for _, platform := range platforms {
-			if strings.Contains(asset.Name, platform) && isArchive(asset.Name) {
-				packageList = append(packageList, asset.Name)
-				break
-			}
-		}
+	release, err := fetchLatestRelease()
+	if err != nil {
+		return false, err
 	}
-	sort.Strings(packageList)
-	return packageList
-}
-
-func downloadLatestVersion(release Release, fromMain bool) error {
-	cos := runtime.GOOS
-
-	if cos != "windows" && cos != "linux" && cos != "darwin" {
-		return nil
+	latest, err := parseTagVersion(release.TagName)
+	if err != nil {
+		return false, err
+	}
+	if fromMain && !newer(latest, current) {
+		return false, nil
 	}
 
 	fmt.Printf("Found new version %s, you can download it using this updater, or using package managers.\nDo you want to download now? [y/N] ", release.TagName)
-
 	reader := bufio.NewReader(os.Stdin)
-	input, err := reader.ReadString('\n')
-	if err != nil {
-		return err
+	if !readYes(reader) {
+		return false, nil
 	}
 
-	downloadSwitch := strings.TrimSpace(input)
-
-	if len(downloadSwitch) == 0 || (downloadSwitch[0] != 'y' && downloadSwitch[0] != 'Y') {
-		return nil
+	var token string
+	switch runtime.GOOS {
+	case "windows":
+		token = "win"
+	case "linux":
+		token = "linux"
+	case "darwin":
+		token = "macos"
+	default:
+		return false, nil
 	}
 
 	fmt.Printf("\nPlease note the following:\n")
 	fmt.Printf("  `amd64` represents x86_64 Intel architecture.\n")
-	fmt.Printf("  `arm64` represents ARM64/AAarch64 architecture, not applicable to Windows.\n")
-	fmt.Printf("  `mkl` uses oneMKL that has the best performance on Intel platforms.\n")
-	fmt.Printf("      Please use `mkl` version on Intel platforms.\n")
-	fmt.Printf("  `aocl` uses AMD Optimizing CPU Libraries (AOCL) that has the best performance on AMD platforms.\n")
-	fmt.Printf("      Please use `aocl` version on AMD platforms.\n")
-	fmt.Printf("  `openblas` uses OpenBLAS that is general but does not have the best performance.\n")
-	fmt.Printf("      Always prefer `mkl` and `aocl` versions if they are available.\n")
-	fmt.Printf("  `vtk` uses VTK for visualisation.\n")
-	fmt.Printf("      Visualisation may be useful when it comes to post-processing, but it requires OpenGL support. Please make sure the corresponding packages are installed.\n")
-	fmt.Printf("  `avx`/`no-avx` enables/disables AVX2, not applicable to `arm64` builds.\n")
-	fmt.Printf("      For CPUs that do not support AVX2, please use the `no-avx` version.\n")
+	fmt.Printf("  `arm64` represents ARM64/AAarch64 architecture.\n")
+	fmt.Printf("  `mkl`/`aocl`/`openblas` select the linear algebra backend.\n")
+	fmt.Printf("  `vtk` enables visualisation; `avx`/`no-avx` selects AVX2 support.\n")
 	fmt.Printf("  `mpi` enables distributed parallelism.\n")
-	fmt.Printf("  `ilp64` enables 64-bit integer for indexing (default is 32-bit), not well tested, extensive testing is welcome.\n")
+	fmt.Printf("  `ilp64` enables 64-bit integer indexing (default is 32-bit).\n")
 	fmt.Printf("\nDownload the new version:\n")
 
-	var packageArray []string
-
-	switch cos {
-	case "windows":
-		packageArray = getPackageList(release, []string{"win"})
-	case "linux":
-		packageArray = getPackageList(release, []string{"linux"})
-	case "darwin":
-		packageArray = getPackageList(release, []string{"macos"})
+	var packages []string
+	for _, asset := range release.Assets {
+		if strings.Contains(asset.Name, token) && isArchive(asset.Name) {
+			packages = append(packages, asset.Name)
+		}
 	}
-
-	for i, v := range packageArray {
-		fmt.Printf("    [%d] %s\n", i, v)
+	sort.Strings(packages)
+	for i, pkg := range packages {
+		fmt.Printf("    [%d] %s\n", i, pkg)
+	}
+	if len(packages) == 0 {
+		fmt.Printf("No suitable packages found for this platform.\n")
+		return false, nil
 	}
 
 	fmt.Printf("\nPlease select the version you want to download (leave empty to exit): ")
-
-	reader = bufio.NewReader(os.Stdin)
-	input, err = reader.ReadString('\n')
+	input, err := readLine(reader)
 	if err != nil {
-		return err
+		return false, err
+	}
+	option, err := strconv.Atoi(strings.TrimSpace(input))
+	if err != nil || option < 0 || option >= len(packages) {
+		return false, nil
 	}
 
-	input = strings.TrimSpace(input)
-
-	if input == "" {
-		return nil
-	}
-
-	downloadOption, err := strconv.Atoi(input)
-	if err != nil {
-		return err
-	}
-
-	if downloadOption >= len(packageArray) || downloadOption < 0 {
-		return nil
-	}
-
-	fileName := packageArray[downloadOption]
-	link := URL + "/download/" + release.TagName + "/" + fileName
-
+	fileName := packages[option]
 	fmt.Printf("Downloading files...\n")
-
-	response, err := http.Get(link)
+	archivePath, err := downloadFile(URL+"/download/"+release.TagName+"/"+fileName, fileName)
 	if err != nil {
-		return err
+		return false, err
+	}
+	fmt.Printf("Downloaded %s\n", archivePath)
+
+	if !isSupportedArchive(archivePath) {
+		fmt.Printf("Automatic self-update is not supported for this archive format.\nYou can manually extract the archive to overwrite the existing folder.\n")
+		return false, nil
+	}
+
+	selfPath, err := os.Executable()
+	if err != nil {
+		return false, err
+	}
+	if resolved, err := filepath.EvalSymlinks(selfPath); err == nil {
+		selfPath = resolved
+	}
+	destination := filepath.Dir(selfPath)
+	if runtime.GOOS != "windows" {
+		destination = filepath.Dir(destination)
+	}
+
+	fmt.Printf("The archive will be extracted into %s.\nDo you want to self-update now? [y/N] ", destination)
+	if !readYes(reader) {
+		fmt.Printf("You can manually extract the archive to overwrite the existing folder.\n")
+		return false, nil
+	}
+
+	stageDir, err := os.MkdirTemp(destination, ".suanpan-update-")
+	if err != nil {
+		return false, err
+	}
+	if err := extractArchive(archivePath, stageDir); err != nil {
+		os.RemoveAll(stageDir)
+		return false, err
+	}
+
+	if runtime.GOOS == "windows" {
+		if err := spawnApplyHelper(stageDir, destination); err != nil {
+			return false, err
+		}
+		fmt.Printf("The update will complete after suanPan exits.\n")
+		return true, nil
+	}
+
+	if err := applyStaged(stageDir, destination); err != nil {
+		os.RemoveAll(stageDir)
+		return false, err
+	}
+	fmt.Printf("Self-update completed.\n")
+	return false, nil
+}
+
+func fetchLatestRelease() (Release, error) {
+	client := &http.Client{Timeout: 10 * time.Second}
+	request, err := http.NewRequest(http.MethodGet, "https://api.github.com/repos/TLCFEM/suanPan/releases/latest", nil)
+	if err != nil {
+		return Release{}, err
+	}
+	request.Header.Set("User-Agent", "suanPan-updater")
+	response, err := client.Do(request)
+	if err != nil {
+		return Release{}, err
 	}
 	defer response.Body.Close()
-
-	var parentPath string
-	if cos != "windows" {
-		parentPath = filepath.Clean(filepath.Join(".", ".."))
-	} else {
-		parentPath = filepath.Clean(".")
+	if response.StatusCode != http.StatusOK {
+		return Release{}, fmt.Errorf("GitHub API returned %s", response.Status)
 	}
-	absPath, err := filepath.Abs(filepath.Join(parentPath, fileName))
-	if err != nil {
-		return err
+	var release Release
+	if err := json.NewDecoder(response.Body).Decode(&release); err != nil {
+		return Release{}, err
 	}
-
-	storage, err := os.Create(absPath)
-	if err != nil {
-		return err
+	if release.TagName == "" {
+		return Release{}, fmt.Errorf("latest release has no tag name")
 	}
-	defer storage.Close()
+	return release, nil
+}
 
-	_, err = io.Copy(storage, response.Body)
-	if err != nil {
-		return err
+func parseTagVersion(tag string) ([3]int, error) {
+	match := versionPattern.FindStringSubmatch(tag)
+	if match == nil {
+		return [3]int{}, fmt.Errorf("cannot parse version from tag %q", tag)
 	}
+	major, _ := strconv.Atoi(match[1])
+	minor, _ := strconv.Atoi(match[2])
+	patch := 0
+	if match[3] != "" {
+		patch, _ = strconv.Atoi(match[3])
+	}
+	return [3]int{major, minor, patch}, nil
+}
 
-	fmt.Printf("Downloaded %s\n", absPath)
-
-	if isArchive(absPath) {
-		if cos == "windows" || fromMain {
-			fmt.Printf("You can manually extract the archive to overwrite the existing folder.\n")
-		} else {
-			fmt.Printf("Do you want me to unpack the archive? [y/N] ")
-
-			reader := bufio.NewReader(os.Stdin)
-			input, err := reader.ReadString('\n')
-			if err != nil {
-				return err
-			}
-
-			unpackSwitch := strings.TrimSpace(input)
-
-			if len(unpackSwitch) == 0 || (unpackSwitch[0] != 'y' && unpackSwitch[0] != 'Y') {
-				return nil
-			}
-
-			fmt.Printf("Overwriting the parent folder.\n")
-			if err := unpack(absPath, parentPath); err != nil {
-				return err
-			}
-
-			selfPath, tmpPath, err := copySelf()
-			if err != nil {
-				return err
-			}
-
-			cmd := exec.Command(tmpPath, "--rename", selfPath)
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
-			cmd.Start()
+func newer(a, b [3]int) bool {
+	for i := range a {
+		if a[i] != b[i] {
+			return a[i] > b[i]
 		}
 	}
+	return false
+}
 
+func readLine(reader *bufio.Reader) (string, error) {
+	line, err := reader.ReadString('\n')
+	if err != nil && err != io.EOF {
+		return "", err
+	}
+	return line, nil
+}
+
+func readYes(reader *bufio.Reader) bool {
+	line, err := readLine(reader)
+	if err != nil {
+		return false
+	}
+	input := strings.TrimSpace(line)
+	return len(input) > 0 && (input[0] == 'y' || input[0] == 'Y')
+}
+
+func isArchive(name string) bool {
+	lower := strings.ToLower(name)
+	return strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".tar.gz") || strings.HasSuffix(lower, ".tgz") || strings.HasSuffix(lower, ".7z")
+}
+
+func isSupportedArchive(name string) bool {
+	lower := strings.ToLower(name)
+	return strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".tar.gz") || strings.HasSuffix(lower, ".tgz")
+}
+
+func downloadFile(link, fileName string) (string, error) {
+	absolutePath, err := filepath.Abs(fileName)
+	if err != nil {
+		return "", err
+	}
+	client := &http.Client{Timeout: 15 * time.Minute}
+	response, err := client.Get(link)
+	if err != nil {
+		return "", err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("download failed with %s", response.Status)
+	}
+	storage, err := os.Create(absolutePath)
+	if err != nil {
+		return "", err
+	}
+	_, copyErr := io.Copy(storage, response.Body)
+	closeErr := storage.Close()
+	if copyErr != nil {
+		os.Remove(absolutePath)
+		return "", copyErr
+	}
+	if closeErr != nil {
+		os.Remove(absolutePath)
+		return "", closeErr
+	}
+	return absolutePath, nil
+}
+
+func safePath(destination, name string) (string, string, error) {
+	cleaned := path.Clean(strings.ReplaceAll(name, "\\", "/"))
+	if cleaned == "." || cleaned == "" {
+		return "", "", nil
+	}
+	if path.IsAbs(cleaned) || cleaned == ".." || strings.HasPrefix(cleaned, "../") || (len(cleaned) > 1 && cleaned[1] == ':') {
+		return "", "", fmt.Errorf("unsafe path %q in archive", name)
+	}
+	target := filepath.Join(destination, filepath.FromSlash(cleaned))
+	rel, err := filepath.Rel(destination, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) || filepath.IsAbs(rel) {
+		return "", "", fmt.Errorf("unsafe path %q in archive", name)
+	}
+	return target, cleaned, nil
+}
+
+func validateSymlink(relative, link string) error {
+	link = strings.ReplaceAll(link, "\\", "/")
+	if path.IsAbs(link) || filepath.IsAbs(link) || (len(link) > 1 && link[1] == ':') {
+		return fmt.Errorf("unsafe symlink %q -> %q", relative, link)
+	}
+	resolved := path.Clean(path.Join(path.Dir(relative), link))
+	if resolved == ".." || strings.HasPrefix(resolved, "../") || path.IsAbs(resolved) {
+		return fmt.Errorf("unsafe symlink %q -> %q", relative, link)
+	}
 	return nil
 }
 
-func unpack(src, dest string) error {
-	file, err := os.Open(src)
+func extractArchive(archivePath, destination string) error {
+	lower := strings.ToLower(archivePath)
+	if strings.HasSuffix(lower, ".zip") {
+		return extractZip(archivePath, destination)
+	}
+	if strings.HasSuffix(lower, ".tar.gz") || strings.HasSuffix(lower, ".tgz") {
+		return extractTarGz(archivePath, destination)
+	}
+	return fmt.Errorf("unsupported archive format")
+}
+
+func extractTarGz(archivePath, destination string) error {
+	file, err := os.Open(archivePath)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
-
 	gzipReader, err := gzip.NewReader(file)
 	if err != nil {
 		return err
@@ -288,63 +359,207 @@ func unpack(src, dest string) error {
 	defer gzipReader.Close()
 
 	tarReader := tar.NewReader(gzipReader)
-
 	for {
 		header, err := tarReader.Next()
 		if err == io.EOF {
-			break
+			return nil
 		}
 		if err != nil {
 			return err
 		}
-
-		targetPath := filepath.Join(dest, header.Name)
-		if strings.HasSuffix(header.Name, "updater") {
-			targetPath = targetPath + ".new"
+		target, relative, err := safePath(destination, header.Name)
+		if err != nil {
+			return err
 		}
-
+		if target == "" {
+			continue
+		}
+		mode := header.FileInfo().Mode().Perm()
+		if mode == 0 {
+			mode = 0644
+		}
 		switch header.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(targetPath, os.FileMode(header.Mode)); err != nil {
+			if err := os.MkdirAll(target, mode|0700); err != nil {
 				return err
 			}
-		case tar.TypeReg:
-			if err := os.MkdirAll(filepath.Dir(targetPath), os.ModePerm); err != nil {
+		case tar.TypeReg, tar.TypeRegA:
+			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 				return err
 			}
-			target, err := os.OpenFile(targetPath, os.O_CREATE|os.O_RDWR, os.FileMode(header.Mode))
+			output, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
 			if err != nil {
 				return err
 			}
-			defer target.Close()
-			if _, err := io.Copy(target, tarReader); err != nil {
+			_, copyErr := io.Copy(output, tarReader)
+			closeErr := output.Close()
+			if copyErr != nil {
+				return copyErr
+			}
+			if closeErr != nil {
+				return closeErr
+			}
+			if err := os.Chmod(target, mode); err != nil {
+				return err
+			}
+		case tar.TypeSymlink:
+			if err := validateSymlink(relative, header.Linkname); err != nil {
+				return err
+			}
+			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+				return err
+			}
+			_ = os.Remove(target)
+			if err := os.Symlink(header.Linkname, target); err != nil {
 				return err
 			}
 		}
 	}
+}
 
+func extractZip(archivePath, destination string) error {
+	reader, err := zip.OpenReader(archivePath)
+	if err != nil {
+		return err
+	}
+	defer reader.Close()
+	for _, file := range reader.File {
+		target, _, err := safePath(destination, file.Name)
+		if err != nil {
+			return err
+		}
+		if target == "" {
+			continue
+		}
+		if file.FileInfo().IsDir() || strings.HasSuffix(file.Name, "/") {
+			if err := os.MkdirAll(target, 0755); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+			return err
+		}
+		input, err := file.Open()
+		if err != nil {
+			return err
+		}
+		mode := file.Mode().Perm()
+		if mode == 0 {
+			mode = 0644
+		}
+		output, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+		if err != nil {
+			input.Close()
+			return err
+		}
+		_, copyErr := io.Copy(output, input)
+		closeOutErr := output.Close()
+		closeInErr := input.Close()
+		if copyErr != nil {
+			return copyErr
+		}
+		if closeOutErr != nil {
+			return closeOutErr
+		}
+		if closeInErr != nil {
+			return closeInErr
+		}
+		if err := os.Chmod(target, mode); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
-func copySelf() (string, string, error) {
+func applyStaged(stageDir, destination string) error {
+	var failures []string
+	err := filepath.Walk(stageDir, func(current string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if current == stageDir {
+			return nil
+		}
+		relative, err := filepath.Rel(stageDir, current)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(destination, relative)
+		if info.IsDir() {
+			return os.MkdirAll(target, 0755)
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+			failures = append(failures, err.Error())
+			return nil
+		}
+		if err := os.Rename(current, target); err != nil {
+			failures = append(failures, err.Error())
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if len(failures) > 0 {
+		return fmt.Errorf("could not replace files: %s", strings.Join(failures, "; "))
+	}
+	os.RemoveAll(stageDir)
+	return nil
+}
+
+func applyWithRetry(stageDir, destination string) error {
+	var lastErr error
+	for attempt := 0; attempt < 300; attempt++ {
+		if lastErr = applyStaged(stageDir, destination); lastErr == nil {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return lastErr
+}
+
+func spawnApplyHelper(stageDir, destination string) error {
 	selfPath, err := os.Executable()
 	if err != nil {
-		return "", "", err
+		return err
 	}
-	sourceFile, err := os.Open(selfPath)
+	source, err := os.Open(selfPath)
 	if err != nil {
-		return "", "", err
+		return err
 	}
-	defer sourceFile.Close()
+	defer source.Close()
 
-	tmpPath := filepath.Join(os.TempDir(), "updater")
-	tmpFile, err := os.OpenFile(tmpPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0755)
+	pattern := "suanpan-updater-*"
+	if runtime.GOOS == "windows" {
+		pattern += ".exe"
+	}
+	temporary, err := os.CreateTemp("", pattern)
 	if err != nil {
-		return "", "", err
+		return err
 	}
-	defer tmpFile.Close()
+	temporaryPath := temporary.Name()
+	_, copyErr := io.Copy(temporary, source)
+	closeErr := temporary.Close()
+	if copyErr != nil || closeErr != nil {
+		os.Remove(temporaryPath)
+		if copyErr != nil {
+			return copyErr
+		}
+		return closeErr
+	}
+	if err := os.Chmod(temporaryPath, 0755); err != nil {
+		os.Remove(temporaryPath)
+		return err
+	}
 
-	_, err = io.Copy(tmpFile, sourceFile)
-
-	return selfPath, tmpPath, err
+	command := exec.Command(temporaryPath, "--apply", stageDir, destination)
+	if err := command.Start(); err != nil {
+		os.Remove(temporaryPath)
+		return err
+	}
+	go func() {
+		_ = command.Wait()
+	}()
+	return nil
 }

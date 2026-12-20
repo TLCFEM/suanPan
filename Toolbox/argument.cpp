@@ -117,10 +117,8 @@ namespace {
 #endif
     }
 
-    void check_version(const std::filesystem::path& path_to_executable) {
-        // ReSharper disable once CppIfCanBeReplacedByConstexprIf
-        // ReSharper disable once CppDFAUnreachableCode
-        if(0 != comm_rank) return;
+    int check_version(const std::filesystem::path& path_to_executable) {
+        if(comm_size > 1) return SUANPAN_SUCCESS;
 
         auto updater_module = path_to_executable.parent_path();
 
@@ -130,13 +128,13 @@ namespace {
         updater_module.append("updater");
 #endif
 
-        if(!exists(updater_module)) return;
+        if(!exists(updater_module)) return SUANPAN_SUCCESS;
 
         suanpan_info("Checking for updates. To skip, delete or rename updater/updater.exe, or use the '-nu' flag.\n");
 
         auto terminal = std::istringstream("\"" + updater_module.string() + "\" " + std::to_string(100 * SUANPAN_MAJOR + 10 * SUANPAN_MINOR + SUANPAN_PATCH));
 
-        execute_command(terminal);
+        return 0 == execute_command(terminal) ? SUANPAN_SUCCESS : SUANPAN_EXIT;
     }
 
     void print_header() {
@@ -260,7 +258,7 @@ namespace suanpan::cli {
             if(program.get<bool>("-t")) return test_mode();
             if(program.get<bool>("-v")) return print_version();
 
-            if(!program.get<bool>("-nu")) check_version(SUANPAN_EXE);
+            if(!program.get<bool>("-nu") && SUANPAN_EXIT == check_version(SUANPAN_EXE)) return;
 
             const auto file_in = program.present("-f").value_or("");
             const auto file_out = program.present("-o").value_or("");
@@ -298,7 +296,7 @@ namespace suanpan::cli {
             }
         }
         else {
-            check_version(SUANPAN_EXE);
+            if(SUANPAN_EXIT == check_version(SUANPAN_EXE)) return;
             print_header();
             cli_mode(std::make_shared<Bead>());
         }
