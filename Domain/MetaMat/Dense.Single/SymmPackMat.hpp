@@ -35,7 +35,7 @@
 template<sp_d T> class SymmPackMat final : public DenseMat<T> {
     static constexpr auto UPLO = 'L';
 
-    static thread_local T bin;
+    alignas(64) inline static thread_local T bin{0};
 
     const uword length; // 2n-1
 
@@ -77,8 +77,6 @@ public:
 
     [[nodiscard]] int sign_det() const override { return 1; }
 };
-
-template<sp_d T> thread_local T SymmPackMat<T>::bin = T(0);
 
 template<sp_d T> Mat<T> SymmPackMat<T>::operator*(const Mat<T>& X) const {
     auto Y = Mat<T>(arma::size(X), fill::none);

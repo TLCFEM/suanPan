@@ -35,7 +35,7 @@
 template<sp_d T> class BandMat : public DenseMat<T> {
     static constexpr auto TRAN = 'N';
 
-    static thread_local T bin;
+    alignas(64) inline static thread_local T bin{0};
 
     const uword s_band;
 
@@ -100,8 +100,6 @@ public:
         return det_sign;
     }
 };
-
-template<sp_d T> thread_local T BandMat<T>::bin = T(0);
 
 template<sp_d T> Mat<T> BandMat<T>::operator*(const Mat<T>& X) const {
     Mat<T> Y(arma::size(X));

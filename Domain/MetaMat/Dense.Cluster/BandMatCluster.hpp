@@ -38,7 +38,7 @@ template<sp_d T> class BandMatCluster : public DenseMat<T> {
     using solver_t = ezp::pgbsv<T, la_it>;
     using indexer_t = solver_t::indexer;
 
-    static thread_local T bin;
+    alignas(64) inline static thread_local T bin{0};
 
     solver_t solver;
     indexer_t indexer;
@@ -95,8 +95,6 @@ public:
 
     [[nodiscard]] int sign_det() const override { return solver.sign_det(); }
 };
-
-template<sp_d T> thread_local T BandMatCluster<T>::bin = T(0);
 
 template<sp_d T> Mat<T> BandMatCluster<T>::operator*(const Mat<T>& X) const {
     static constexpr auto TRAN = 'N';

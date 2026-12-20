@@ -2466,10 +2466,11 @@ namespace suanpan::cli {
     std::filesystem::path get_history_path() {
 #ifdef SUANPAN_WIN
         // ReSharper disable once CppDeprecatedEntity
-        auto history_path = std::filesystem::path(getenv("USERPROFILE")); // NOLINT(concurrency-mt-unsafe, clang-diagnostic-deprecated-declarations)
+        const auto* home = getenv("USERPROFILE"); // NOLINT(concurrency-mt-unsafe, clang-diagnostic-deprecated-declarations)
 #else
-        auto history_path = std::filesystem::path(getenv("HOME"));
+        const auto* home = getenv("HOME");
 #endif
+        auto history_path = nullptr == home ? std::filesystem::path() : std::filesystem::path(home);
 
         history_path.append(".suanpan-history.sp");
 

@@ -40,7 +40,7 @@ template<sp_d T> class BandSymmMatCluster final : public DenseMat<T> {
     using solver_t = ezp::ppbsv<T, la_it, UPLO>;
     using indexer_t = solver_t::indexer;
 
-    static thread_local T bin;
+    alignas(64) inline static thread_local T bin{0};
 
     solver_t solver;
     indexer_t indexer;
@@ -93,8 +93,6 @@ public:
 
     [[nodiscard]] int sign_det() const override { return solver.sign_det(); }
 };
-
-template<sp_d T> thread_local T BandSymmMatCluster<T>::bin = T(0);
 
 template<sp_d T> Mat<T> BandSymmMatCluster<T>::operator*(const Mat<T>& X) const {
     static constexpr blas_int INC = 1;
