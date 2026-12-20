@@ -246,8 +246,8 @@ Open a pull request from `dev` to `master` and merge it after CI passes. Merging
 
 ### 3. Promote the CI release
 
-1. Open the Actions tab and wait for the `Build: Stable` workflow for the release merge commit to finish. It creates a prerelease tagged `daily-YYMMDD` and uploads the platform archives.
-2. Open the repository's Releases page and edit the `daily-YYMMDD` release.
+1. Open the Actions tab and wait for the `Build: Stable` workflow for the release merge commit to finish. It creates a prerelease tagged `continuous` and uploads the platform archives.
+2. Open the repository's Releases page and edit the `continuous` release.
 3. Rename the tag to `suanPan-vX.Y.Z`.
 4. Set the release title to `suanPan vX.Y.Z`.
 5. Uncheck "Set as a pre-release" and check "Set as the latest release".
@@ -306,7 +306,7 @@ The tag triggers the Read the Docs build for that version. Confirm that the new 
 - [ ] `CHANGELOG.md` entry added
 - [ ] Release merged to `master`
 - [ ] `Build: Stable` workflow completed successfully
-- [ ] `daily-YYMMDD` release renamed to `suanPan-vX.Y.Z` with release notes
+- [ ] `continuous` release renamed to `suanPan-vX.Y.Z` with release notes
 - [ ] Fedora rpkg/COPR build triggered and green
 - [ ] Snapcraft builds triggered and promoted
 - [ ] Flatpak pull request merged

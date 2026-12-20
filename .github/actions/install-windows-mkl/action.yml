@@ -1,0 +1,27 @@
+#  Copyright (C) 2017-2027 Theodore Chang
+#
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+description: Install Intel oneAPI MKL and Fortran compiler on Windows runners.
+name: Install Windows MKL
+runs:
+  steps:
+    - name: Install Intel MKL
+      run: |
+        C:/msys64/usr/bin/wget.exe -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/22e1bcc9-3bba-4d66-8b82-96b963fff5a3/intel-onemkl-2026.2.2.9_offline.exe
+        C:/msys64/usr/bin/wget.exe -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/749d20f8-fa1d-4838-a07f-1375db9ee482/intel-fortran-compiler-2026.2.1.9_offline.exe
+        intel-onemkl-2026.2.2.9_offline.exe -s -a --silent --eula accept
+        intel-fortran-compiler-2026.2.1.9_offline.exe -s -a --silent --eula accept
+      shell: cmd
+  using: composite

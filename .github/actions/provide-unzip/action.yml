@@ -13,10 +13,9 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-name: Provide unzip
 description: Provide an `unzip` command on Windows runners, where Git for Windows no longer ships one.
+name: Provide unzip
 runs:
-  using: composite
   steps:
     - if: runner.os == 'Windows'
       name: Add unzip shim
@@ -40,3 +39,4 @@ runs:
         chmod +x "$shim_dir/unzip"
         cygpath -w "$shim_dir" >> "$GITHUB_PATH"
       shell: bash
+  using: composite

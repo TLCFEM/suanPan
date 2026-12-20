@@ -25,5 +25,6 @@
 - Job IDs are also the job display names, so they stay stable and descriptive because `needs` references them.
 - Step names use short imperative phrases such as `Checkout repository`, `Configure and build` and `Upload artifacts`.
 - Reusable workflows live in this folder and are called with `uses: ./.github/workflows/<name>.yml`.
+- Reusable actions live in `.github/actions` and are called with `uses: ./.github/actions/<name>`.
 - Actions are pinned to the latest maintained major tag so Dependabot can update them automatically. Use a `major.minor` tag when the action does not publish a major tag, and fall back to a full version only when no coarser tag exists.
 - Workflow YAML is formatted with the [CodeShack YAML Formatter](https://codeshack.io/yaml-formatter/) using two-space indentation and sorted keys. New or edited workflows should keep that style.

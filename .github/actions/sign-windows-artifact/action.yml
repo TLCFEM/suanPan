@@ -1,0 +1,46 @@
+#  Copyright (C) 2017-2027 Theodore Chang
+#
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+description: Upload an unsigned Windows executable and request SignPath signing.
+inputs:
+  artifact:
+    description: Path or glob of the executable to sign.
+    required: true
+  name:
+    description: Name of the intermediate unsigned artifact.
+    required: true
+  token:
+    description: SignPath API token.
+    required: true
+name: Sign Windows artifact
+runs:
+  steps:
+    - id: upload
+      name: Upload unsigned artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.artifact }}
+    - name: Sign executable
+      uses: signpath/github-action-submit-signing-request@v3
+      with:
+        api-token: ${{ inputs.token }}
+        github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+        organization-id: b04bac88-d6e9-4140-948d-cb95e3095cbe
+        output-artifact-directory: build/dist/bin
+        project-slug: suanPan
+        signing-policy-slug: release-signing
+        wait-for-completion: true
+  using: composite
