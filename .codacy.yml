@@ -21,3 +21,4 @@ exclude_paths:
   - 'Toolbox/**/*'
   - 'Include/**/*'
   - 'Script/**/*'
+  - 'Termux/**/*'
