@@ -325,6 +325,8 @@ namespace suanpan::cli {
                      "AVX2"
 #elif defined(SUANPAN_AVX)
                      "AVX"
+#elif defined(SUANPAN_NEON) || defined(__ARM_NEON) || defined(__ARM_NEON__) || defined(__aarch64__) || defined(_M_ARM64)
+                     "NEON"
 #else
                      "SSE"
 #endif
