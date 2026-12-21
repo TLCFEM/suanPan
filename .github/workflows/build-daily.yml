@@ -20,6 +20,34 @@ env:
   ARTIFACT: ''
   SP_TIME: ''
 jobs:
+  build-android-daily:
+    if: needs.check-latest-commit.outputs.cache-hit != 'true'
+    needs: check-latest-commit
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Build DEB package
+        run: |
+          echo "SP_TIME=$(date +%y%m%d)" >> "$GITHUB_ENV"
+          bash Script/termux-package.sh
+      - name: Package artifacts
+        run: |
+          file_name="suanPan-android-arm64-${SP_TIME}.deb"
+          echo "ARTIFACT=$file_name" >> "$GITHUB_ENV"
+          mv build-termux/*.deb "$file_name"
+      - env:
+          STATIC_HOST: ${{ secrets.STATIC_HOST }}
+          STATIC_KEY: ${{ secrets.STATIC_KEY }}
+        name: Upload artifacts over SSH
+        run: |
+          umask 077
+          trap 'rm -f key.pem' EXIT
+          printf '%s\n' "$STATIC_KEY" > key.pem
+          scp -i key.pem -o StrictHostKeyChecking=no "$ARTIFACT" "$STATIC_HOST:~/Documents/fleet/hub/suanpan/android/"
+    timeout-minutes: 180
   build-linux-daily:
     if: needs.check-latest-commit.outputs.cache-hit != 'true'
     needs: check-latest-commit
