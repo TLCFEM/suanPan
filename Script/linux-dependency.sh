@@ -141,7 +141,7 @@ else
 fi
 
 install_prebuild "HDF5-2.2.0-$RUNNER_IMAGE" install_hdf5
-install_prebuild "tbb-v2023.2.0-$RUNNER_IMAGE" install_tbb
+install_prebuild "tbb-v2023.3.0-$RUNNER_IMAGE" install_tbb
 install_prebuild "mimalloc-$RUNNER_IMAGE" install_mimalloc
 if [[ "$RUNNER_IMAGE" != *"arm"* ]]; then
   install_prebuild "aocl-$RUNNER_IMAGE" install_aocl
