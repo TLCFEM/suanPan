@@ -17,13 +17,13 @@
 
 #include "Viscosity02.h"
 
-double Viscosity02::compute_du(const double strain, const double strain_rate) const { return (damping_b + damping_d * atan(gap_b * strain_rate)) * gap_a / (1. + pow(gap_a * strain, 2.)); }
+double Viscosity02::compute_du(const double strain, const double strain_rate) const { return (damping_b + damping_d * std::atan(gap_b * strain_rate)) * gap_a / (1. + pow(gap_a * strain, 2.)); }
 
-double Viscosity02::compute_dv(const double strain, const double strain_rate) const { return (damping_c + damping_d * atan(gap_a * strain)) * gap_b / (1. + pow(gap_b * strain_rate, 2.)); }
+double Viscosity02::compute_dv(const double strain, const double strain_rate) const { return (damping_c + damping_d * std::atan(gap_a * strain)) * gap_b / (1. + pow(gap_b * strain_rate, 2.)); }
 
 double Viscosity02::compute_damping_coefficient(const double strain, const double strain_rate) const {
-    const auto factor_a = atan(gap_a * strain);
-    const auto factor_b = atan(gap_b * strain_rate);
+    const auto factor_a = std::atan(gap_a * strain);
+    const auto factor_b = std::atan(gap_b * strain_rate);
     return damping_a + damping_b * factor_a + damping_c * factor_b + damping_d * factor_a * factor_b;
 }
 
