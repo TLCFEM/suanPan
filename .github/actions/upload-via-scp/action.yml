@@ -1,0 +1,45 @@
+#  Copyright (C) 2017-2027 Theodore Chang
+#
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+description: Upload a file to a remote host over SCP.
+inputs:
+  file:
+    description: Path to the file to upload.
+    required: true
+  host:
+    description: Remote host passed as a secret.
+    required: true
+  key:
+    description: SSH private key passed as a secret.
+    required: true
+  remote-path:
+    description: Destination path on the remote host.
+    required: true
+name: Upload via SCP
+runs:
+  steps:
+    - env:
+        REMOTE_HOST: ${{ inputs.host }}
+        REMOTE_KEY: ${{ inputs.key }}
+        REMOTE_PATH: ${{ inputs.remote-path }}
+        SOURCE_FILE: ${{ inputs.file }}
+      name: Upload via SCP
+      run: |
+        umask 077
+        trap 'rm -f key.pem' EXIT
+        printf '%s\n' "$REMOTE_KEY" > key.pem
+        scp -i key.pem -o StrictHostKeyChecking=no "$SOURCE_FILE" "$REMOTE_HOST:$REMOTE_PATH"
+      shell: bash
+  using: composite
