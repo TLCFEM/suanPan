@@ -28,6 +28,7 @@
 #                             $SUANPAN_TERMUX_BUILD_DIR/termux-packages
 #   TERMUX_REPO               termux-packages repository URL
 #   TERMUX_REPO_BRANCH        termux-packages branch, defaults to master
+#   SUANPAN_TERMUX_CCACHE_DIR ccache directory, defaults to $ROOT_DIR/.ccache
 # -----------------------------------------------------------------------------
 
 set -euo pipefail
@@ -39,6 +40,9 @@ PACKAGES_DIR="${TERMUX_PACKAGES_DIR:-$BUILD_DIR/termux-packages}"
 REPO_URL="${TERMUX_REPO:-https://github.com/termux/termux-packages.git}"
 REPO_BRANCH="${TERMUX_REPO_BRANCH:-master}"
 RECIPE_DIR="$ROOT_DIR/Termux/suanpan"
+CCACHE_HOST_DIR="${SUANPAN_TERMUX_CCACHE_DIR:-$ROOT_DIR/.ccache}"
+CCACHE_HOST_BIN="$(type -P ccache || true)"
+CCACHE_TOOL_DIR="$BUILD_DIR/ccache-tool"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "Error: Docker is required to run the Termux package builder." >&2
@@ -64,6 +68,19 @@ git clone --quiet --local "$ROOT_DIR" "$PACKAGES_DIR/suanPan-src"
 git -C "$PACKAGES_DIR/suanPan-src" checkout --quiet -B termux-package-build
 
 rm -rf "$PACKAGES_DIR/output"
+
+mkdir -p "$CCACHE_HOST_DIR"
+TERMUX_DOCKER_RUN_EXTRA_ARGS="--volume $CCACHE_HOST_DIR:/home/builder/.ccache ${TERMUX_DOCKER_RUN_EXTRA_ARGS:-}"
+TERMUX_DOCKER_EXEC_EXTRA_ARGS="--env CCACHE_DIR=/home/builder/.ccache --env CCACHE_MAXSIZE=3G --env CCACHE_COMPRESS=true ${TERMUX_DOCKER_EXEC_EXTRA_ARGS:-}"
+if [ -n "$CCACHE_HOST_BIN" ]; then
+  mkdir -p "$CCACHE_TOOL_DIR"
+  install -m 0755 "$CCACHE_HOST_BIN" "$CCACHE_TOOL_DIR/ccache"
+  TERMUX_DOCKER_RUN_EXTRA_ARGS+=" --volume $CCACHE_TOOL_DIR:/home/builder/.ccache-tool:ro"
+  TERMUX_DOCKER_EXEC_EXTRA_ARGS+=" --env SUANPAN_CCACHE_BIN=/home/builder/.ccache-tool/ccache"
+else
+  echo "Warning: ccache not found on host, building without compiler cache." >&2
+fi
+export TERMUX_DOCKER_RUN_EXTRA_ARGS TERMUX_DOCKER_EXEC_EXTRA_ARGS
 
 echo "Building Termux package for $ARCH..."
 (

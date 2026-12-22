@@ -35,7 +35,15 @@ TERMUX_PKG_EXTRA_CONFIGURE_ARGS="
 termux_step_pre_configure() {
 	termux_setup_flang
 
-	rm -rf "$TERMUX_PKG_SRCDIR/Libs/linux-arm"
+	local ccache_cmd="${SUANPAN_CCACHE_BIN:-}"
+	if [ -z "$ccache_cmd" ] && command -v ccache >/dev/null 2>&1; then
+		ccache_cmd=ccache
+	fi
+	if [ -n "$ccache_cmd" ]; then
+		TERMUX_PKG_EXTRA_CONFIGURE_ARGS+=" -DCMAKE_C_COMPILER_LAUNCHER=$ccache_cmd -DCMAKE_CXX_COMPILER_LAUNCHER=$ccache_cmd"
+	fi
+
+	rm -rf "$TERMUX_PKG_SRCDIR/Libs/linux-arm" "$TERMUX_PKG_SRCDIR/Libs/linux"
 
 	local flang_prefix flang_runtime
 	flang_prefix="$(dirname "$(dirname "$(command -v flang-new)")")"
