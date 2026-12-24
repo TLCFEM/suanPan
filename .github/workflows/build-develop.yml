@@ -160,10 +160,8 @@ jobs:
           export LD_LIBRARY_PATH=/home/runner/work/suanPan/suanPan/build/dist/lib
           cd build
           bash ../Script/Coverage.sh . --concurrent-tests
-          # fastcov replaces lcov --capture/--remove: it fans gcov out over all
-          # available cores instead of processing .gcda files serially.
           wget -q -O "$RUNNER_TEMP/fastcov.py" https://raw.githubusercontent.com/RPGillespie6/fastcov/refs/heads/master/fastcov.py
-          python3 "$RUNNER_TEMP/fastcov.py" --lcov --output coverage.info --search-directory . --exclude /usr --jobs "$(nproc)" --dump-statistic
+          python3 "$RUNNER_TEMP/fastcov.py" --lcov --output coverage.info --search-directory . --exclude /usr Include Parser.cpp --jobs "$(nproc)" --dump-statistic
       - if: ${{ matrix.os == 'ubuntu-24.04-arm' && env.COVERAGE == 'ON' && matrix.aocl == 'OFF' }}
         name: Upload benchmark results
         uses: actions/upload-artifact@v7
@@ -186,6 +184,14 @@ jobs:
         with:
           files: ./build/coverage.info
           plugins: gcov
+      - if: ${{ hashFiles('./build/coverage.info') != '' }}
+        name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          file: ./build/coverage.info
+          flag-name: ${{ matrix.os }}-${{ matrix.compiler.c }}
+          format: lcov
+          parallel: true
     strategy:
       fail-fast: false
       matrix:
@@ -283,10 +289,8 @@ jobs:
           export LD_LIBRARY_PATH="/home/runner/work/suanPan/suanPan/build/dist/lib:${LD_LIBRARY_PATH:-}"
           cd build
           bash ../Script/Coverage.sh . --no-tests --mpi 2
-          # fastcov replaces lcov --capture/--remove: it fans gcov out over all
-          # available cores instead of processing .gcda files serially.
           wget -q -O "$RUNNER_TEMP/fastcov.py" https://raw.githubusercontent.com/RPGillespie6/fastcov/refs/heads/master/fastcov.py
-          python3 "$RUNNER_TEMP/fastcov.py" --lcov --output coverage.info --search-directory . --exclude /usr --jobs "$(nproc)" --dump-statistic
+          python3 "$RUNNER_TEMP/fastcov.py" --lcov --output coverage.info --search-directory . --exclude /usr Include Parser.cpp --jobs "$(nproc)" --dump-statistic
       - env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         if: ${{ hashFiles('./build/coverage.info') != '' }}
@@ -295,6 +299,14 @@ jobs:
         with:
           files: ./build/coverage.info
           plugins: gcov
+      - if: ${{ hashFiles('./build/coverage.info') != '' }}
+        name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          file: ./build/coverage.info
+          flag-name: linux-mpi
+          format: lcov
+          parallel: true
     strategy:
       matrix:
         os:
@@ -584,6 +596,19 @@ jobs:
       STATIC_HOST: ${{ secrets.STATIC_HOST }}
       STATIC_KEY: ${{ secrets.STATIC_KEY }}
     uses: ./.github/workflows/benchmark-compare.yml
+  finish-coveralls:
+    if: ${{ always() && (needs.build-linux-dev.result == 'success' || needs.build-linux-dev-mpi.result == 'success') }}
+    needs:
+      - build-linux-dev
+      - build-linux-dev-mpi
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Coveralls Finished
+        uses: coverallsapp/github-action@v2
+        with:
+          carryforward: ubuntu-24.04-gcc,ubuntu-24.04-arm-gcc,linux-mpi
+          parallel-finished: true
+    timeout-minutes: 5
   run-clang-tidy:
     needs: check-formatting
     uses: ./.github/workflows/quality-tidy.yml
