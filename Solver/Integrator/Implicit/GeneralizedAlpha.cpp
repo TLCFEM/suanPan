@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 
+bool GeneralizedAlpha::initial_condition_sensitive() const { return true; }
+
 void GeneralizedAlpha::update_parameter(const double NT) {
     if(suanpan::approx_equal(F10, NT)) return;
 
@@ -89,8 +91,6 @@ GeneralizedAlpha::GeneralizedAlpha(const unsigned T, const double AF, const doub
     if(!suanpan::approx_equal(alpha_m, AM) || !suanpan::approx_equal(alpha_f, AF))
         suanpan_error("Parameters automatically adjusted.\n");
 }
-
-bool GeneralizedAlpha::ic_sensitive() const { return true; }
 
 void GeneralizedAlpha::assemble_resistance() {
     const auto D = get_domain();

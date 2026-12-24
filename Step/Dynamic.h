@@ -33,6 +33,8 @@
 class Dynamic final : public Step {
     const Integrator::Type analysis_type;
 
+    int check_initial_condition();
+
 public:
     Dynamic(unsigned, double, Integrator::Type);
 

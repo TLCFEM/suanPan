@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 
-bool GSSE::ic_sensitive() const { return true; }
+bool GSSE::initial_condition_sensitive() const { return true; }
 
 void GSSE::update_parameter(const double NT) { DT = NT; }
 

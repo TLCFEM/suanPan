@@ -20,7 +20,7 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 
-bool GERKN::ic_sensitive() const { return true; }
+bool GERKN::initial_condition_sensitive() const { return true; }
 
 void GERKN::update_parameter(const double NT) { DT = NT; }
 

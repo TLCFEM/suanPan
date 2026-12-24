@@ -19,7 +19,6 @@
 
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
-#include <algorithm>
 
 int Integrator::process_load_impl(const bool full) {
     const auto D = database.lock();
@@ -36,8 +35,6 @@ int Integrator::process_constraint_impl(const bool full) {
     auto& W = D->get_factory();
 
     const auto code = D->process_constraint(full);
-
-    check_initial_condition();
 
     W->set_sushi(W->get_sushi() + W->get_trial_constraint_resistance());
 
@@ -80,71 +77,6 @@ int Integrator::initialize() {
 
     suanpan_error("A valid domain is required.\n");
     return SUANPAN_FAIL;
-}
-
-/**
- * Sample the external load at the beginning of a dynamic step.
- * Integrators that are sensitive to the initial acceleration use it as the
- * starting point of the recurrence, so it must satisfy the equation of motion
- * at the beginning of the step. An inconsistent initial acceleration introduces
- * an error that does not vanish with mesh refinement and reduces the convergence
- * order of the method. Since the acceleration is often left as zero, a warning is
- * emitted instead of silently modifying user input.
- *
- * The solver samples the load at the end of the first substep, whereas the
- * initial equilibrium requires the load at the beginning of the step. The load
- * is therefore sampled here and stored; the residual is checked once the solver
- * has processed the constraints for the first substep, so no evaluation is
- * performed twice.
- */
-int Integrator::prepare_initial_condition() {
-    initial_condition_pending = false;
-
-    if(!ic_sensitive()) return SUANPAN_SUCCESS;
-
-    const auto D = database.lock();
-    if(nullptr == D) return SUANPAN_SUCCESS;
-
-    auto& W = D->get_factory();
-    if(AnalysisType::DYNAMICS != W->get_analysis_type() || 0 == W->get_size()) return SUANPAN_SUCCESS;
-
-    if(SUANPAN_SUCCESS != process_load_resistance()) return SUANPAN_FAIL;
-
-    initial_load = W->get_trial_load();
-    initial_condition_pending = true;
-
-    return SUANPAN_SUCCESS;
-}
-
-/**
- * Check the consistency of the initial conditions.
- * This is called once per dynamic step, when the solver processes the
- * constraints for the first substep. At that moment, the trial displacement
- * still equals the committed one, so the committed resistance vectors together
- * with the sampled load describe the initial state. The constraints, including
- * the ones implemented by the multiplier method, have already been processed.
- */
-void Integrator::check_initial_condition() {
-    if(!initial_condition_pending) return;
-    initial_condition_pending = false;
-
-    const auto D = database.lock();
-    if(nullptr == D) return;
-
-    auto& W = D->get_factory();
-
-    // the constraint forces of the multiplier method are part of the unknowns,
-    // the initial equilibrium cannot be checked without solving for them
-    if(0 != W->get_multiplier_size()) return;
-
-    // the free dofs must satisfy the equation of motion at the beginning of the step
-    vec residual = initial_load - W->get_current_resistance() - W->get_current_damping_force() - W->get_current_nonviscous_force() - W->get_current_inertial_force() - W->get_trial_constraint_resistance();
-    for(const auto I : D->get_constrained_dof()) residual(I) = 0.;
-
-    // a relative measure is used so that the check is independent of the magnitude of the problem
-    const auto scale = std::max({1., norm(initial_load), norm(W->get_current_resistance()), norm(W->get_current_damping_force()), norm(W->get_current_nonviscous_force()), norm(W->get_current_inertial_force()), norm(W->get_trial_constraint_resistance())});
-
-    if(const auto ratio = norm(residual) / scale; ratio > 1E-8) suanpan_warning("The initial conditions are not consistent with the equation of motion (relative residual {:.3E}). The response may oscillate and/or be less accurate than the theoretical order of the integrator. Specify a consistent initial acceleration to avoid this.\n", ratio);
 }
 
 void Integrator::set_time_step_switch(const bool T) { time_step_switch = T; }

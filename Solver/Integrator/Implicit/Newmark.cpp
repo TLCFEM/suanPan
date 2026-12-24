@@ -26,7 +26,7 @@ Newmark::Newmark(const unsigned T, const double A, const double B)
     , gamma(B) {}
 
 // a first order variant is not affected as its order cannot be reduced
-bool Newmark::ic_sensitive() const { return suanpan::approx_equal(gamma, .5); }
+bool Newmark::initial_condition_sensitive() const { return suanpan::approx_equal(gamma, .5); }
 
 void Newmark::assemble_resistance() {
     const auto D = get_domain();

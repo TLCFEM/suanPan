@@ -32,7 +32,7 @@ OALTS::OALTS(const unsigned T, const double R)
 
 bool OALTS::time_independent_matrix() const { return false; }
 
-bool OALTS::ic_sensitive() const { return true; }
+bool OALTS::initial_condition_sensitive() const { return true; }
 
 void OALTS::assemble_resistance() {
     const auto D = get_domain();

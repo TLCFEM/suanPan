@@ -46,11 +46,6 @@ class Integrator : public UniqueTag {
     bool time_step_switch = true;
     bool matrix_assembled_switch = false;
 
-    // ! external load sampled at the beginning of the step, used by the initial condition check
-    vec initial_load;
-    // ! indicate the initial condition of the current step is yet to be checked
-    bool initial_condition_pending = false;
-
     std::weak_ptr<DomainBase> database;
 
 protected:
@@ -80,35 +75,12 @@ public:
     virtual int initialize();
 
     /**
-     * Indicate whether the convergence order of the integrator is sensitive to
-     * the consistency of the initial acceleration.
-     * Many integrators use the initial acceleration as the starting point of the
-     * recurrence and therefore require it to satisfy the equation of motion.
-     * If it does not, the initial error does not vanish with mesh refinement and
-     * the theoretical convergence order is not recovered. Some integrators start
-     * from the given displacement and velocity only and are immune to such an
-     * inconsistency. Override this method and return true for the sensitive ones.
+     * Indicate whether the convergence order is sensitive to the consistency of the
+     * initial acceleration. Sensitive integrators use the initial acceleration as the
+     * starting point of the recurrence and require it to satisfy the equation of
+     * motion, otherwise the theoretical order is not recovered.
      */
-    [[nodiscard]] virtual bool ic_sensitive() const { return false; }
-
-    /**
-     * Sample the external load at the beginning of a dynamic step.
-     * For sensitive integrators, the supplied initial acceleration must satisfy
-     * the equation of motion at the beginning of the step. The load is sampled
-     * here, before the time is advanced, so that the check does not have to
-     * evaluate it again.
-     */
-    [[nodiscard]] int prepare_initial_condition();
-
-    /**
-     * Check the consistency of the initial conditions of a dynamic step.
-     * This is called once per step when the constraints are processed for the
-     * first substep, so the processed constraints can be reused instead of being
-     * processed a second time. A warning is emitted if an inconsistency is detected.
-     * Models with constraints implemented by the multiplier method are not checked
-     * as the initial constraint forces are part of the unknowns.
-     */
-    void check_initial_condition();
+    [[nodiscard]] virtual bool initial_condition_sensitive() const { return false; }
 
     [[nodiscard]] virtual Type type() const { return Type::Implicit; }
 
