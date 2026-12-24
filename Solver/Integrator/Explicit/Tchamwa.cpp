@@ -24,6 +24,8 @@ Tchamwa::Tchamwa(const unsigned T, const double R)
     : ExplicitIntegrator(T)
     , PHI(2. / (1. + std::max(0., std::min(1., R)))) {}
 
+bool Tchamwa::initial_condition_sensitive() const { return false; }
+
 int Tchamwa::update_trial_status(bool) {
     const auto D = get_domain();
     auto& W = D->get_factory();

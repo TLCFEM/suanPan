@@ -31,6 +31,7 @@ modifier Rayleigh 3 .2 .002 .0 .0
 amplitude Tabular 1 EZ
 
 acceleration 2 1 .2 1 2
+initial acceleration -0.0056 1 2
 
 step dynamic 1 1
 set ini_step_size .05
@@ -47,13 +48,13 @@ analyze
 # Coordinate:
 #   0.0000e+00  1.0000e+00
 # Displacement:
-#   3.2148e-02  0.0000e+00 -4.8067e-02
+#   3.2153e-02  0.0000e+00 -4.8074e-02
 # Resistance:
-#   9.7372e+00  0.0000e+00  6.1922e-02
+#   9.7387e+00  0.0000e+00  6.1928e-02
 # Velocity:
-#   3.7761e-01  0.0000e+00 -5.7745e-01
+#   3.7759e-01  0.0000e+00 -5.7743e-01
 # Acceleration:
-#   6.7738e-01  0.0000e+00 -1.9255e+00
+#   6.7723e-01  0.0000e+00 -1.9253e+00
 peek node 2
 
 peek integrator 1

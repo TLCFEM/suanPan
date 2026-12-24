@@ -29,6 +29,7 @@ fix2 1 E 1
 amplitude Tabular 1 EZ
 
 acceleration 2 1 .2 1 2
+initial acceleration -0.0056 1 2
 
 hdf5recorder 1 Node U 2
 
@@ -47,13 +48,13 @@ analyze
 # Coordinate:
 #   0.0000e+00  1.0000e+00
 # Displacement:
-#   2.7698e-02  0.0000e+00 -4.1409e-02
+#   2.7702e-02  0.0000e+00 -4.1415e-02
 # Resistance:
-#   8.3919e+00  0.0000e+00  5.5070e-02
+#   8.3931e+00  0.0000e+00  5.5075e-02
 # Velocity:
-#   2.9794e-01  0.0000e+00 -4.4665e-01
+#   2.9792e-01  0.0000e+00 -4.4663e-01
 # Acceleration:
-#  -3.3106e-01  0.0000e+00  5.4991e-01
+#  -3.3115e-01  0.0000e+00  5.4997e-01
 peek node 2
 
 peek integrator 1

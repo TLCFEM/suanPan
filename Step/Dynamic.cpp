@@ -25,6 +25,8 @@
 #include <Solver/MPDC.h>
 #include <Solver/Newton.h>
 #include <Solver/Ramm.h>
+#include <algorithm>
+#include <limits>
 
 Dynamic::Dynamic(const unsigned T, const double P, const Integrator::Type AT)
     : Step(T, P)
@@ -92,11 +94,62 @@ int Dynamic::initialize() {
     return SUANPAN_SUCCESS;
 }
 
+/**
+ * Warn if the initial acceleration does not satisfy the equation of motion at the beginning
+ * of the step. The load and the constraints are sampled at the current time, before the time
+ * and the trial state are advanced, and are recomputed by the solver on the first iteration.
+ */
+int Dynamic::check_initial_condition() {
+    auto& G = get_integrator();
+
+    if(!G->initial_condition_sensitive()) return SUANPAN_SUCCESS;
+
+    const auto D = get_domain().lock();
+    auto& W = D->get_factory();
+
+    if(const auto analysis_type = W->get_analysis_type(); AnalysisType::DYNAMICS != analysis_type || 0 == W->get_size()) return SUANPAN_SUCCESS;
+
+    if(SUANPAN_SUCCESS != D->process_load(false)) return SUANPAN_FAIL;
+    if(SUANPAN_SUCCESS != D->process_constraint(false)) return SUANPAN_FAIL;
+
+    vec residual = W->get_trial_load() - W->get_current_resistance() - W->get_current_damping_force() - W->get_current_nonviscous_force() - W->get_current_inertial_force() - W->get_trial_constraint_resistance();
+
+    const auto& constrained_dof = D->get_constrained_dof();
+    for(const auto I : constrained_dof) residual(I) = 0.;
+
+    // the constraint forces of the multiplier method are solved for, only the part of the
+    // residual that they cannot balance indicates an inconsistent initial acceleration
+    if(const auto multiplier_size = W->get_multiplier_size(); 0 != multiplier_size) {
+        const auto& aux_border = W->get_auxiliary_stiffness();
+
+        // dofs removed from the system cannot be balanced by multipliers either
+        mat aux_kernel = mat(aux_border.t() * aux_border);
+        for(const auto I : constrained_dof) {
+            const mat row = mat(aux_border.rows(I, I));
+            aux_kernel -= row.t() * row;
+        }
+
+        vec aux_lambda;
+        if(!solve(aux_lambda, aux_kernel, vec(aux_border.t() * residual))) return SUANPAN_SUCCESS;
+
+        residual -= aux_border * aux_lambda;
+        for(const auto I : constrained_dof) residual(I) = 0.;
+    }
+
+    const auto scale = std::max({1., norm(W->get_trial_load()), norm(W->get_current_resistance()), norm(W->get_current_damping_force()), norm(W->get_current_nonviscous_force()), norm(W->get_current_inertial_force()), norm(W->get_trial_constraint_resistance())});
+
+    if(const auto ratio = norm(residual) / scale; ratio > std::numeric_limits<float>::epsilon()) suanpan_warning("The initial conditions are not consistent with the equation of motion (relative residual {:.3E}). The response may oscillate and/or be less accurate than the theoretical order of the integrator. Specify a consistent initial acceleration to avoid this.\n", ratio);
+
+    return SUANPAN_SUCCESS;
+}
+
 int Dynamic::analyze() {
     auto& S = get_solver();
     auto& G = get_integrator();
     const auto D = get_domain().lock();
     auto& W = get_factory();
+
+    if(SUANPAN_SUCCESS != check_initial_condition()) return SUANPAN_FAIL;
 
     auto remain_time = get_time_period();
     auto step_time = get_ini_step_size();

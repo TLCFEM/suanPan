@@ -74,6 +74,16 @@ public:
 
     virtual int initialize();
 
+    /**
+     * Indicate whether the convergence order is sensitive to the consistency of the
+     * initial acceleration. Sensitive integrators use the initial acceleration as the
+     * starting point of the recurrence and require it to satisfy the equation of
+     * motion, otherwise the theoretical order is not recovered. Integrators that start
+     * from the given displacement and velocity only can override this method and
+     * return false.
+     */
+    [[nodiscard]] virtual bool initial_condition_sensitive() const { return true; }
+
     [[nodiscard]] virtual Type type() const { return Type::Implicit; }
 
     // ! some multistep integrators may require fixed time step for some consecutive sub-steps

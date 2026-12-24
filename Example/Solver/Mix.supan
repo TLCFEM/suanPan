@@ -37,6 +37,7 @@ amplitude Tabular 1 EZ
 # amplitude Sine 1 10 2
 
 acceleration 2 1 .2 1 2
+initial acceleration -0.0056 1 2
 
 modifier LumpedScale 1 1
 modifier LumpedSimple 2 2
@@ -60,13 +61,13 @@ analyze
 # Coordinate:
 #   0.0000e+00  1.0000e+00
 # Displacement:
-#  -9.1020e-02 -1.7617e-03  1.2671e-01
+#  -9.1038e-02 -1.7632e-03  1.2674e-01
 # Resistance:
-#  -1.8804e+01 -1.2574e-01  3.2045e-03
+#  -1.8805e+01 -1.2590e-01  3.2010e-03
 # Velocity:
-#  -3.9430e-01 -2.8444e-02  5.3197e-01
+#  -3.9424e-01 -2.8443e-02  5.3189e-01
 # Acceleration:
-#   1.7920e+00  1.2721e-01 -1.4973e+00
+#   1.7921e+00  1.2733e-01 -1.4958e+00
 peek node 2
 
 peek integrator 1
