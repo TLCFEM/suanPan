@@ -32,6 +32,8 @@ hdf5recorder 2 Node RF1 2 4
 
 modifier ElementalLee 1 .05 1 2
 
+initial acceleration -0.0100994950252 1 2
+
 step static 1 1
 set ini_step_size .1
 set fixed_step_size 1
@@ -55,13 +57,13 @@ analyze
 # Coordinate:
 #   1.0000e+00  0.0000e+00
 # Displacement:
-#   1.0233e-02  0.0000e+00
+#   1.0258e-02  0.0000e+00
 # Resistance:
-#   8.3325e-01  0.0000e+00
+#   8.3581e-01  0.0000e+00
 # Velocity:
-#   2.5526e-03  0.0000e+00
+#   2.4680e-03  0.0000e+00
 # Acceleration:
-#  -8.4522e-03  0.0000e+00
+#  -8.4738e-03  0.0000e+00
 peek node 2
 
 save recorder 1 2

@@ -54,6 +54,8 @@ public:
     GSSE(unsigned, double, double);
     GSSE(unsigned, double);
 
+    [[nodiscard]] bool ic_sensitive() const override;
+
     int update_trial_status(bool) override;
 
     [[nodiscard]] double load_scaling_factor() const override;

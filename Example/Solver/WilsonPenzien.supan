@@ -27,6 +27,9 @@ fix 1 E 1
 
 hdf5recorder 1 Node U2 2
 
+initial acceleration -29.7029702712 2 2
+initial acceleration -163.366330791 3 2
+
 step static 1 1
 set ini_step_size .1
 
@@ -48,13 +51,13 @@ analyze
 # Coordinate:
 #   1.0000e+00  0.0000e+00
 # Displacement:
-#   1.2953e-20  1.3646e-01  2.0368e-01
+#  -5.7562e-19  1.2825e-01  1.8863e-01
 # Resistance:
-#   1.5544e-18  4.1541e+00 -4.0213e-02
+#  -6.9074e-17  4.0717e+00 -1.4952e-01
 # Velocity:
-#   5.8505e-20 -8.2125e-01 -1.5051e+00
+#   1.8171e-17 -8.5577e-01 -1.3608e+00
 # Acceleration:
-#   9.5193e-20 -3.4511e+00  1.4432e+01
+#   7.8302e-16 -2.7551e+00  1.1382e+02
 peek node 2
 
 peek integrator 1

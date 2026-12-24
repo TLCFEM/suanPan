@@ -32,6 +32,7 @@ hdf5recorder 1 Element S 3
 hdf5recorder 2 Element V 3
 
 initial displacement .012 1 2
+initial acceleration -0.01199940003 1 2
 
 step dynamic 1 6
 set ini_step_size .02
@@ -45,13 +46,13 @@ analyze
 # Coordinate:
 #   1.0000e+00  0.0000e+00
 # Displacement:
-#   9.8525e-03  0.0000e+00
+#   9.8731e-03  0.0000e+00
 # Resistance:
-#   9.8525e-01  0.0000e+00
+#   9.8731e-01  0.0000e+00
 # Velocity:
-#   2.0563e-03  0.0000e+00
+#   1.9530e-03  0.0000e+00
 # Acceleration:
-#  -1.0331e-02  0.0000e+00
+#  -1.0347e-02  0.0000e+00
 peek node 2
 
 # save recorder 1 2

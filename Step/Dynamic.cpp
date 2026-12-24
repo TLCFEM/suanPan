@@ -98,6 +98,9 @@ int Dynamic::analyze() {
     const auto D = get_domain().lock();
     auto& W = get_factory();
 
+    // sample the external load before the first time step for the initial condition check
+    if(SUANPAN_SUCCESS != G->prepare_initial_condition()) return SUANPAN_FAIL;
+
     auto remain_time = get_time_period();
     auto step_time = get_ini_step_size();
 

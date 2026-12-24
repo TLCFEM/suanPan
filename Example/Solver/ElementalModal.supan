@@ -28,6 +28,9 @@ hdf5recorder 1 Node U2 2
 
 modifier ElementalModal 1 1E4 4E-5 1
 
+initial acceleration -150 2 2
+initial acceleration -825 3 2
+
 step static 1 1
 set ini_step_size .1
 
@@ -49,13 +52,13 @@ analyze
 # Coordinate:
 #   1.0000e+00  0.0000e+00
 # Displacement:
-#   0.0000e+00  5.6456e-01  7.9110e-01
+#   0.0000e+00  5.4029e-01  7.5832e-01
 # Resistance:
-#   0.0000e+00  2.0281e+01 -2.2296e+00
+#   0.0000e+00  1.9335e+01 -2.0844e+00
 # Velocity:
-#   0.0000e+00 -4.8550e+00 -6.5563e+00
+#   0.0000e+00 -4.9971e+00 -6.7612e+00
 # Acceleration:
-#   0.0000e+00 -2.8422e+01 -4.0970e+01
+#   0.0000e+00 -2.7323e+01 -4.0725e+01
 peek node 2
 
 exit

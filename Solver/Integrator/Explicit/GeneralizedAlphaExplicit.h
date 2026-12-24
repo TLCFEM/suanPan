@@ -50,6 +50,8 @@ protected:
 public:
     GeneralizedAlphaExplicit(unsigned, double);
 
+    [[nodiscard]] bool ic_sensitive() const override;
+
     void assemble_resistance() override;
 
     [[nodiscard]] double load_scaling_factor() const override;

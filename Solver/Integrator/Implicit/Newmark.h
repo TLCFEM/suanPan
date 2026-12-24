@@ -53,6 +53,8 @@ protected:
 public:
     explicit Newmark(unsigned = 0, double = .25, double = .5);
 
+    [[nodiscard]] bool ic_sensitive() const override;
+
     void assemble_resistance() override;
     void assemble_effective_matrix() override;
 

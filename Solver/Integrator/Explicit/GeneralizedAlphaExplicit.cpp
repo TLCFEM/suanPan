@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 
+bool GeneralizedAlphaExplicit::ic_sensitive() const { return true; }
+
 void GeneralizedAlphaExplicit::update_parameter(const double NT) { DT = NT; }
 
 int GeneralizedAlphaExplicit::process_load_impl(const bool full) {

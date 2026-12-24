@@ -20,6 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 
+bool GSSSS::ic_sensitive() const { return true; }
+
 void GSSSS::update_parameter(const double NT) {
     if(suanpan::approx_equal(DT, NT)) return;
 

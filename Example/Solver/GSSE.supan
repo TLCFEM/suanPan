@@ -38,6 +38,8 @@ cload 1 1 -200 2 2
 cload 2 1 -100 2 3
 cload 3 1 -200 2 4
 
+initial acceleration -10 2 2 3 4
+
 hdf5recorder 1 Node U 2 3 4
 
 step explicitdynamic 1 1
@@ -56,13 +58,13 @@ analyze
 # Coordinate:
 #   0.0000e+00 -5.0000e+00
 # Displacement:
-#   2.5659e+00  7.9101e+00
+#   2.5656e+00  7.9104e+00
 # Resistance:
-#  -1.7488e+01 -9.0965e+01
+#  -1.8585e+01 -9.6975e+01
 # Velocity:
-#   3.3093e+00  1.5887e+00
+#   3.3086e+00  1.5897e+00
 # Acceleration:
-#   6.4989e-01 -6.6772e+00
+#   7.0588e-01 -6.3738e+00
 peek node 2 3 4
 
 peek amplitude 1

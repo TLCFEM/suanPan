@@ -51,6 +51,8 @@ protected:
 public:
     BatheExplicit(unsigned, double);
 
+    [[nodiscard]] bool ic_sensitive() const override;
+
     void update_incre_time(double) override;
 
     int update_trial_status(bool) override;

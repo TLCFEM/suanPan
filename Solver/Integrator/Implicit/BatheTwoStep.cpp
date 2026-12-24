@@ -29,6 +29,8 @@ BatheTwoStep::BatheTwoStep(const unsigned T, const double R, const double G)
 
 bool BatheTwoStep::time_independent_matrix() const { return false; }
 
+bool BatheTwoStep::ic_sensitive() const { return true; }
+
 void BatheTwoStep::assemble_resistance() {
     const auto D = get_domain();
     auto& W = D->get_factory();

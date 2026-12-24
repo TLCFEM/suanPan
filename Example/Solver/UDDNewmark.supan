@@ -29,6 +29,8 @@ fix 2 2 1 2
 hdf5recorder 1 Node U1 2
 hdf5recorder 2 Node RF1 2
 
+initial acceleration -0.0100994950252 1 2
+
 step static 1 1
 set ini_step_size .1
 set fixed_step_size 1

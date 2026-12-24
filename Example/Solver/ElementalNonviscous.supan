@@ -39,6 +39,8 @@ modifier ElementalNonviscous 1 1 8. 0 2. 0 4. 0 1. 1
 modifier ElementalNonviscous 1 1 8. 0 2. 0 4. 0 1. 0
 modifier ElementalNonviscousGroup 2 1 8. 0 2. 0 4. 0 1. 0
 
+initial acceleration -0.0100994950252 1 2
+
 step static 1 1
 set ini_step_size .1
 set fixed_step_size 1
@@ -59,13 +61,13 @@ analyze --ignore-error
 # Coordinate:
 #   1.0000e+00  0.0000e+00
 # Displacement:
-#   1.0193e-02  0.0000e+00
+#   1.0210e-02  0.0000e+00
 # Resistance:
-#   8.2925e-01  0.0000e+00
+#   8.3099e-01  0.0000e+00
 # Velocity:
-#   1.7307e-03  0.0000e+00
+#   1.6438e-03  0.0000e+00
 # Acceleration:
-#  -8.6955e-03  0.0000e+00
+#  -8.7089e-03  0.0000e+00
 peek node 2
 
 peek group 1

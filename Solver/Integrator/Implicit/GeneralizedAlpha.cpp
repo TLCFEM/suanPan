@@ -90,6 +90,8 @@ GeneralizedAlpha::GeneralizedAlpha(const unsigned T, const double AF, const doub
         suanpan_error("Parameters automatically adjusted.\n");
 }
 
+bool GeneralizedAlpha::ic_sensitive() const { return true; }
+
 void GeneralizedAlpha::assemble_resistance() {
     const auto D = get_domain();
     auto& W = D->get_factory();
