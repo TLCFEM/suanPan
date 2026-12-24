@@ -1,0 +1,57 @@
+#  Copyright (C) 2017-2027 Theodore Chang
+#
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# A TEST MODEL FOR SECTIONEXAMPLE SECTION
+# SectionExample is a developer module section that represents a square
+# elastic section. It is built when SP_BUILD_DLL_EXAMPLE is enabled.
+
+import SectionExample
+
+node 1 0 0
+
+section SectionExample 1 10 10
+
+element SingleSection2D 1 1 1
+
+fix 1 E 1
+
+displacement 1 0 1E-4 rs 1
+
+step static 1 1
+set ini_step_size .1
+set fixed_step_size 1
+set symm_mat 0
+
+converger RelIncreDisp 1 1E-10 20 1
+
+analyze
+
+peek element 1
+
+# Node 1:
+# Coordinate:
+#   0.0000e+00  0.0000e+00
+# Displacement:
+#   0.0000e+00  1.0000e-04
+# Resistance:
+#   0.0000e+00  8.3333e-01
+peek node 1
+
+# exercise the section tester to cover the full section interface
+sectiontest2d 1 1E-3 0 100
+
+reset
+clear
+exit
