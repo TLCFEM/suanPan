@@ -112,11 +112,29 @@ int Dynamic::check_initial_condition() {
     if(SUANPAN_SUCCESS != D->process_load(false)) return SUANPAN_FAIL;
     if(SUANPAN_SUCCESS != D->process_constraint(false)) return SUANPAN_FAIL;
 
-    // the initial constraint forces of the multiplier method are part of the unknowns
-    if(0 != W->get_multiplier_size()) return SUANPAN_SUCCESS;
-
     vec residual = W->get_trial_load() - W->get_current_resistance() - W->get_current_damping_force() - W->get_current_nonviscous_force() - W->get_current_inertial_force() - W->get_trial_constraint_resistance();
-    for(const auto I : D->get_constrained_dof()) residual(I) = 0.;
+
+    const auto& constrained_dof = D->get_constrained_dof();
+    for(const auto I : constrained_dof) residual(I) = 0.;
+
+    // the constraint forces of the multiplier method are solved for, only the part of the
+    // residual that they cannot balance indicates an inconsistent initial acceleration
+    if(const auto multiplier_size = W->get_multiplier_size(); 0 != multiplier_size) {
+        const auto& aux_border = W->get_auxiliary_stiffness();
+
+        // dofs removed from the system cannot be balanced by multipliers either
+        mat aux_kernel = mat(aux_border.t() * aux_border);
+        for(const auto I : constrained_dof) {
+            const mat row = mat(aux_border.rows(I, I));
+            aux_kernel -= row.t() * row;
+        }
+
+        vec aux_lambda;
+        if(!solve(aux_lambda, aux_kernel, vec(aux_border.t() * residual))) return SUANPAN_SUCCESS;
+
+        residual -= aux_border * aux_lambda;
+        for(const auto I : constrained_dof) residual(I) = 0.;
+    }
 
     const auto scale = std::max({1., norm(W->get_trial_load()), norm(W->get_current_resistance()), norm(W->get_current_damping_force()), norm(W->get_current_nonviscous_force()), norm(W->get_current_inertial_force()), norm(W->get_trial_constraint_resistance())});
 
