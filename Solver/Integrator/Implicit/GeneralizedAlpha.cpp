@@ -20,8 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 
-bool GeneralizedAlpha::initial_condition_sensitive() const { return true; }
-
 void GeneralizedAlpha::update_parameter(const double NT) {
     if(suanpan::approx_equal(F10, NT)) return;
 

@@ -66,8 +66,6 @@ protected:
 public:
     using ExplicitIntegrator::ExplicitIntegrator;
 
-    [[nodiscard]] bool initial_condition_sensitive() const override;
-
     void update_incre_time(double) override;
 
     int update_trial_status(bool) override;

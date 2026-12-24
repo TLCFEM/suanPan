@@ -43,6 +43,8 @@ protected:
 public:
     Tchamwa(unsigned, double);
 
+    [[nodiscard]] bool initial_condition_sensitive() const override;
+
     int update_trial_status(bool) override;
 
     void print() override;

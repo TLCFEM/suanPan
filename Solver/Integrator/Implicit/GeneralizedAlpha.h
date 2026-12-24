@@ -58,8 +58,6 @@ public:
     GeneralizedAlpha(unsigned, double);
     GeneralizedAlpha(unsigned, double, double);
 
-    [[nodiscard]] bool initial_condition_sensitive() const override;
-
     void assemble_resistance() override;
     void assemble_effective_matrix() override;
 

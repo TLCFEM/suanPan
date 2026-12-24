@@ -20,8 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Domain/Factory.hpp>
 
-bool GSSE::initial_condition_sensitive() const { return true; }
-
 void GSSE::update_parameter(const double NT) { DT = NT; }
 
 int GSSE::process_load_impl(const bool full) {
