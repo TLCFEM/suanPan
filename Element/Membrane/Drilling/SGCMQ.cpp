@@ -269,6 +269,7 @@ void SGCMQ::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuad.h>
 
 vtkSmartPointer<vtkCell> SGCMQ::GetCell() const { return vtkSmartPointer<vtkQuad>::New(); }
@@ -304,22 +305,15 @@ mat SGCMQ::GetData(const OutputType P) {
         return t_stress;
     }
 
-    mat A(static_cast<uword>(int_pt.size()), 9);
-    mat B(6, static_cast<uword>(int_pt.size()), fill::zeros);
+    mat int_coor(static_cast<uword>(int_pt.size()), 2);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
 
     for(uword I{0}; I < int_pt.size(); ++I) {
-        if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = suanpan::interpolation::quadratic(int_pt[I].coor);
+        if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    mat data(4, 9);
-
-    data.row(0) = suanpan::interpolation::quadratic(-1., -1.);
-    data.row(1) = suanpan::interpolation::quadratic(1., -1.);
-    data.row(2) = suanpan::interpolation::quadratic(1., 1.);
-    data.row(3) = suanpan::interpolation::quadratic(-1., 1.);
-
-    return (data * solve(A, B.t())).t();
+    return suanpan::vtk::extrapolate_quad(int_coor, int_data, m_node, 2);
 }
 
 mat SGCMQ::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node).eval().head_rows(2); }

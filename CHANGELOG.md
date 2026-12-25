@@ -22,6 +22,7 @@
 1. add `UniformDisplacement` constraint and command [#442](https://github.com/TLCFEM/suanPan/pull/442)
 2. improve `RCM` reordering to reduce bandwidth [#443](https://github.com/TLCFEM/suanPan/pull/443)
 3. use `expm1` and `log1p` for numerically stable updates in material models and response spectrum computation [#446](https://github.com/TLCFEM/suanPan/pull/446)
+4. add VTK output for `CP5`, `CP7` and `CSMQ5`/`CSMQ6`/`CSMQ7`, and make integration-point extrapolation robust for reduced and selective integration schemes
 
 ## version 4.4
 
