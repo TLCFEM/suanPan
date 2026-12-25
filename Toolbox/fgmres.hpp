@@ -39,6 +39,8 @@
 
 #pragma once
 
+#ifdef SUANPAN_MKL
+
 #include <array>
 #include <mkl_rci.h>
 #include <suanPan.h>
@@ -177,5 +179,7 @@ int fgmres_solve(const T& kernel, const vec& diagonal, double* left, double* rig
     suanpan_debug("Converged in {} iterations.\n", counter);
     return 0;
 }
+
+#endif
 
 //! @}
