@@ -35,6 +35,7 @@
 <a href="https://suanpan-manual.readthedocs.io/?badge=latest"><img src="https://readthedocs.org/projects/suanpan-manual/badge/?version=latest" alt="Documentation"/></a>
 <a href="https://doi.org/10.5281/zenodo.1285221"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.1285221.svg" alt="DOI"/></a>
 <a href="https://codecov.io/gh/TLCFEM/suanPan"><img src="https://codecov.io/gh/TLCFEM/suanPan/branch/dev/graph/badge.svg?token=65BF9DF697" alt="Coverage"/></a>
+<a href="https://coveralls.io/github/TLCFEM/suanPan?branch=dev"><img src="https://coveralls.io/repos/github/TLCFEM/suanPan/badge.svg?branch=dev" alt="Coveralls"/></a>
 <a href="https://app.codacy.com/gh/TLCFEM/suanPan/dashboard"><img src="https://app.codacy.com/project/badge/Grade/1ea08c43edf342a8b00b21e585e63503" alt="Codacy"/></a>
 <a href="https://www.codefactor.io/repository/github/tlcfem/suanpan"><img src="https://www.codefactor.io/repository/github/tlcfem/suanpan/badge" alt="CodeFactor"/></a>
 </br>
