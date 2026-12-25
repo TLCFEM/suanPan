@@ -147,6 +147,6 @@ if [[ "$RUNNER_IMAGE" != *"arm"* ]]; then
   install_prebuild "aocl-$RUNNER_IMAGE" install_aocl
 fi
 install_prebuild "OpenBLAS-0.3.34-$RUNNER_IMAGE-32" install_openblas
-install_prebuild "VTK-9.7.2-$RUNNER_IMAGE" install_vtk
+install_prebuild "VTK-9.7.3-$RUNNER_IMAGE" install_vtk
 
 echo "Dependencies for $RUNNER_IMAGE have been downloaded and extracted to $LIB_DIR."

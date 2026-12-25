@@ -108,14 +108,14 @@ parts:
     override-build: |
       case "$CRAFT_ARCH_BUILD_FOR" in
         amd64)
-          wget -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-ubuntu-24.04.tar.gz
-          tar xf VTK-9.7.2-ubuntu-24.04.tar.gz
+          wget -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.3-ubuntu-24.04.tar.gz
+          tar xf VTK-9.7.3-ubuntu-24.04.tar.gz
           wget -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/21985c73-68ae-4909-bbd5-0727107dbeef/intel-onemkl-2026.2.2.8_offline.sh
           sh ./intel-onemkl-2026.2.2.8_offline.sh -a --silent --eula accept
           ;;
         arm64)
-          wget -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-ubuntu-24.04-arm.tar.gz
-          tar xf VTK-9.7.2-ubuntu-24.04-arm.tar.gz
+          wget -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.3-ubuntu-24.04-arm.tar.gz
+          tar xf VTK-9.7.3-ubuntu-24.04-arm.tar.gz
           ;;
       esac
       craftctl default

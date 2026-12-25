@@ -26,8 +26,8 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends wget gnupg c
 RUN wget -q https://registrationcenter-download.intel.com/akdlm/IRC_NAS/21985c73-68ae-4909-bbd5-0727107dbeef/intel-onemkl-2026.2.2.8_offline.sh && sh ./intel-onemkl-2026.2.2.8_offline.sh -a --silent --eula accept && rm ./intel-onemkl-2026.2.2.8_offline.sh
 
 RUN mkdir vtk-build && cd vtk-build && \
-    wget -q https://www.vtk.org/files/release/9.7/VTK-9.7.2.tar.gz && tar xf VTK-9.7.2.tar.gz && \
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF ./VTK-9.7.2 && \
+    wget -q https://www.vtk.org/files/release/9.7/VTK-9.7.3.tar.gz && tar xf VTK-9.7.3.tar.gz && \
+    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF ./VTK-9.7.3 && \
     make install -j"$(nproc)" && cd .. && rm -r vtk-build
 
 RUN git clone --recurse-submodules -b dev --depth 1 https://github.com/TLCFEM/suanPan.git && cd suanPan && \

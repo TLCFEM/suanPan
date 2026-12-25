@@ -29,26 +29,26 @@ runs:
     - if: runner.os == 'Linux'
       name: Install VTK
       run: |
-        wget -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-${{ inputs.os }}.tar.gz
+        wget -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.3-${{ inputs.os }}.tar.gz
         case "${{ inputs.os }}" in
-          ubuntu-24.04) echo "e0f62d1da849b39437d30b79c6267bf874a1956a316c77cd771ac2045d9bda07  VTK-9.7.2-${{ inputs.os }}.tar.gz" | sha256sum -c - ;;
-          ubuntu-24.04-arm) echo "be4733b6c2a1c28103260f4f6bc18cc0744b614f5b4b0f1df1f401ad5dcfe91b  VTK-9.7.2-${{ inputs.os }}.tar.gz" | sha256sum -c - ;;
+          ubuntu-24.04) echo "e4edc30b1cdf21e09b51ec0b16772b12cdaf8049a4d1008e0e6ee663d238e304  VTK-9.7.3-${{ inputs.os }}.tar.gz" | sha256sum -c - ;;
+          ubuntu-24.04-arm) echo "08d8053455f3773d8617dda251478b54cd484a5c7a057e6551b79eed03a6676d  VTK-9.7.3-${{ inputs.os }}.tar.gz" | sha256sum -c - ;;
           *) echo "Unsupported VTK platform: ${{ inputs.os }}" >&2 && exit 1 ;;
         esac
-        tar xf VTK-9.7.2-${{ inputs.os }}.tar.gz
+        tar xf VTK-9.7.3-${{ inputs.os }}.tar.gz
       shell: bash
     - if: runner.os == 'Windows' && inputs.toolchain == 'gcc'
       name: Install VTK
       run: |
-        C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-win-gcc.7z
-        if ((Get-FileHash VTK-9.7.2-win-gcc.7z -Algorithm SHA256).Hash -ne '7368DE2AC222D5BDC30B5674B0624D2557B8B8E8E36C85FA95CBC7031AD1F06E') { throw 'VTK checksum mismatch' }
-        7z x VTK-9.7.2-win-gcc.7z -oVTK
+        C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.3-win-gcc.7z
+        if ((Get-FileHash VTK-9.7.3-win-gcc.7z -Algorithm SHA256).Hash -ne '7C314C5F71C6B0C92EBCC7E2224C0DF6015F23D8CFC5F5D60CFAD50281FCC72F') { throw 'VTK checksum mismatch' }
+        7z x VTK-9.7.3-win-gcc.7z -oVTK
       shell: pwsh
     - if: runner.os == 'Windows' && inputs.toolchain == 'msvc'
       name: Install VTK
       run: |
-        C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.2-win.7z
-        if ((Get-FileHash VTK-9.7.2-win.7z -Algorithm SHA256).Hash -ne 'F70FE0E47366C03A70A1108CC9F2F9D6874E4283E8E95635E676D7D3BD86D6A6') { throw 'VTK checksum mismatch' }
-        7z x VTK-9.7.2-win.7z
+        C:/msys64/usr/bin/wget.exe -q https://github.com/TLCFEM/prebuilds/releases/download/latest/VTK-9.7.3-win.7z
+        if ((Get-FileHash VTK-9.7.3-win.7z -Algorithm SHA256).Hash -ne '17CE829352B52989A824D9585313F891AAAC67ABDD02472A29EEB369F787E0A0') { throw 'VTK checksum mismatch' }
+        7z x VTK-9.7.3-win.7z
       shell: pwsh
   using: composite
