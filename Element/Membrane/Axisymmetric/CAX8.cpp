@@ -148,7 +148,6 @@ void CAX8::print() {
 }
 
 #ifdef SUANPAN_VTK
-#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuadraticQuad.h>
 
 vtkSmartPointer<vtkCell> CAX8::GetCell() const { return vtkSmartPointer<vtkQuadraticQuad>::New(); }
@@ -168,7 +167,7 @@ mat CAX8::GetData(const OutputType P) {
 
     // The reduced two-by-two rule only determines a bilinear field; use the
     // biquadratic basis only when the full three-by-three rule is available.
-    return suanpan::vtk::extrapolate_quad(int_coor, int_data, m_node, int_pt.size() > 4 ? 2 : 1);
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, int_pt.size() > 4 ? 2 : 1);
 }
 
 mat CAX8::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }

@@ -172,7 +172,6 @@ void Allman::print() {
 }
 
 #ifdef SUANPAN_VTK
-#include <Element/Visualisation/vtkCommon.h>
 #include <vtkTriangle.h>
 
 vtkSmartPointer<vtkCell> Allman::GetCell() const { return vtkSmartPointer<vtkTriangle>::New(); }
@@ -196,7 +195,7 @@ mat Allman::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::vtk::extrapolate_triangle(int_coor, int_data, get_coordinate(2));
+    return suanpan::extrapolation::triangle(int_coor, int_data, get_coordinate(2));
 }
 
 mat Allman::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node).eval().head_rows(2); }

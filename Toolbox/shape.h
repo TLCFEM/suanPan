@@ -44,12 +44,23 @@ namespace suanpan::interpolation {
     template<typename T> Row<T> cubic(const T X, const T Y) { return {1., X, Y, X * X, X * Y, Y * Y, X * X * X, X * X * Y, X * Y * Y, Y * Y * Y}; }
 
     template<typename T> Row<T> cubic(const Col<T>& C) { return cubic(C(0), C(1)); }
+
+    template<typename T> Mat<T> triangle(const Mat<T>& C);
+    template<typename T> Mat<T> quad(const Mat<T>& C, unsigned order);
+    template<typename T> Mat<T> hex(const Mat<T>& C);
+    template<typename T> Mat<T> hex20(const Mat<T>& C);
 } // namespace suanpan::interpolation
 
 namespace suanpan::geometry {
     template<typename T> T triangle(const Mat<T>& EC);
 
     template<typename T> T shoelace(const Mat<T>& C);
+
+    template<typename T = double> Mat<T> triangle_node(unsigned num_node = 3);
+    template<typename T = double> Mat<T> quad_node(unsigned num_node = 4);
+    template<typename T = double> Mat<T> hex_node(unsigned num_node = 8);
+    template<typename T = double> Mat<T> hex20_node();
+    template<typename T> Mat<T> triangle_parent(const Mat<T>& C, const Mat<T>& node);
 } // namespace suanpan::geometry
 
 namespace suanpan::shape {
@@ -102,6 +113,15 @@ namespace suanpan::shape {
 
     template<typename T> Mat<T> linear_stress(T X, T Y);
 } // namespace suanpan::shape
+
+namespace suanpan::extrapolation {
+    template<typename T> uvec select_basis(const Mat<T>& A);
+    template<typename T> Mat<T> fit(const Mat<T>& A_ip, const Mat<T>& A_node, const Mat<T>& int_data);
+    template<typename T> Mat<T> triangle(const Mat<T>& int_coor, const Mat<T>& int_data, const Mat<T>& node_coor);
+    template<typename T> Mat<T> quad(const Mat<T>& int_coor, const Mat<T>& int_data, unsigned num_node, unsigned order);
+    template<typename T> Mat<T> hex(const Mat<T>& int_coor, const Mat<T>& int_data);
+    template<typename T> Mat<T> hex20(const Mat<T>& int_coor, const Mat<T>& int_data);
+} // namespace suanpan::extrapolation
 
 namespace suanpan {
     template<typename T> T geometry::triangle(const Mat<T>& EC) { return .5 * (EC(0, 0) * (EC(1, 1) - EC(2, 1)) + EC(1, 0) * (EC(2, 1) - EC(0, 1)) + EC(2, 0) * (EC(0, 1) - EC(1, 1))); }
@@ -684,6 +704,213 @@ namespace suanpan {
         const auto& Y = int_pts(1);
 
         return N;
+    }
+
+    template<typename T> Mat<T> interpolation::triangle(const Mat<T>& C) {
+        Mat<T> A(C.n_rows, 6u);
+
+        for(uword I{0}; I < C.n_rows; ++I) {
+            const Col<T> c = C.row(I).t();
+            A.row(I) = shape::triangle(c, 0);
+        }
+
+        return A;
+    }
+
+    template<typename T> Mat<T> interpolation::quad(const Mat<T>& C, const unsigned order) {
+        Mat<T> A(C.n_rows, 2u == order ? 9u : 4u);
+
+        for(uword I{0}; I < C.n_rows; ++I) {
+            const Col<T> c = C.row(I).t();
+            A.row(I) = 2u == order ? interpolation::quadratic(c) : interpolation::linear(c);
+        }
+
+        return A;
+    }
+
+    template<typename T> Mat<T> interpolation::hex(const Mat<T>& C) {
+        Mat<T> A(C.n_rows, 8u);
+
+        for(uword I{0}; I < C.n_rows; ++I) {
+            const Col<T> c = C.row(I).t();
+            A.row(I) = interpolation::linear(c);
+        }
+
+        return A;
+    }
+
+    template<typename T> Mat<T> interpolation::hex20(const Mat<T>& C) {
+        Mat<T> A(C.n_rows, 20u);
+
+        for(uword I{0}; I < C.n_rows; ++I) {
+            const Col<T> c = C.row(I).t();
+            A.row(I) = shape::cube(c, 0, 20);
+        }
+
+        return A;
+    }
+
+    template<typename T> Mat<T> geometry::triangle_node(const unsigned num_node) {
+        if(num_node < 3 || num_node > 6) return {};
+
+        Mat<T> C(num_node, 2);
+
+        C.row(0) = {T(0.), T(0.)};
+        C.row(1) = {T(1.), T(0.)};
+        C.row(2) = {T(0.), T(1.)};
+
+        if(num_node > 3) C.row(3) = {T(.5), T(0.)};
+        if(num_node > 4) C.row(4) = {T(.5), T(.5)};
+        if(num_node > 5) C.row(5) = {T(0.), T(.5)};
+
+        return C;
+    }
+
+    template<typename T> Mat<T> geometry::quad_node(const unsigned num_node) {
+        if(num_node < 4 || num_node > 8) return {};
+
+        Mat<T> C(num_node, 2);
+
+        C.row(0) = {T(-1.), T(-1.)};
+        C.row(1) = {T(1.), T(-1.)};
+        C.row(2) = {T(1.), T(1.)};
+        C.row(3) = {T(-1.), T(1.)};
+
+        if(num_node > 4) C.row(4) = {T(0.), T(-1.)};
+        if(num_node > 5) C.row(5) = {T(1.), T(0.)};
+        if(num_node > 6) C.row(6) = {T(0.), T(1.)};
+        if(num_node > 7) C.row(7) = {T(-1.), T(0.)};
+
+        return C;
+    }
+
+    template<typename T> Mat<T> geometry::hex_node(const unsigned num_node) {
+        if(8 != num_node && 20 != num_node) return {};
+
+        Mat<T> C(num_node, 3);
+
+        C.row(0) = {T(-1.), T(-1.), T(-1.)};
+        C.row(1) = {T(1.), T(-1.), T(-1.)};
+        C.row(2) = {T(1.), T(1.), T(-1.)};
+        C.row(3) = {T(-1.), T(1.), T(-1.)};
+        C.row(4) = {T(-1.), T(-1.), T(1.)};
+        C.row(5) = {T(1.), T(-1.), T(1.)};
+        C.row(6) = {T(1.), T(1.), T(1.)};
+        C.row(7) = {T(-1.), T(1.), T(1.)};
+
+        if(num_node > 8) {
+            C.row(8) = {T(0.), T(-1.), T(-1.)};
+            C.row(9) = {T(1.), T(0.), T(-1.)};
+            C.row(10) = {T(0.), T(1.), T(-1.)};
+            C.row(11) = {T(-1.), T(0.), T(-1.)};
+            C.row(12) = {T(0.), T(-1.), T(1.)};
+            C.row(13) = {T(1.), T(0.), T(1.)};
+            C.row(14) = {T(0.), T(1.), T(1.)};
+            C.row(15) = {T(-1.), T(0.), T(1.)};
+            C.row(16) = {T(-1.), T(-1.), T(0.)};
+            C.row(17) = {T(1.), T(-1.), T(0.)};
+            C.row(18) = {T(1.), T(1.), T(0.)};
+            C.row(19) = {T(-1.), T(1.), T(0.)};
+        }
+
+        return C;
+    }
+
+    template<typename T> Mat<T> geometry::hex20_node() { return geometry::hex_node<T>(20); }
+
+    template<typename T> Mat<T> geometry::triangle_parent(const Mat<T>& C, const Mat<T>& node) {
+        if(0 == C.n_rows || 2 != C.n_cols || node.n_rows < 3 || 2 != node.n_cols) return {};
+
+        Mat<T> transform(3, 3);
+        transform.col(0).ones();
+        transform.cols(1, 2) = node.rows(0, 2);
+
+        Mat<T> inverse;
+        if(!inv(inverse, transform)) return {};
+
+        Mat<T> local(C.n_rows, 2);
+        for(uword I{0}; I < C.n_rows; ++I) {
+            const Col<T> parent = inverse * Col<T>{T(1.), C(I, 0), C(I, 1)};
+            local(I, 0) = parent(1);
+            local(I, 1) = parent(2);
+        }
+
+        return local;
+    }
+
+    template<typename T> uvec extrapolation::select_basis(const Mat<T>& A) {
+        std::vector<uword> keep;
+
+        if(0 == A.n_rows || 0 == A.n_cols) return {};
+
+        Mat<T> M;
+        uword current_rank{0};
+
+        for(uword J{0}; J < A.n_cols; ++J) {
+            const Mat<T> candidate = 0 == M.n_elem ? Mat<T>(A.col(J)) : join_rows(M, Mat<T>(A.col(J)));
+            const auto candidate_rank = rank(candidate);
+            if(candidate_rank <= current_rank) continue;
+            M = candidate;
+            current_rank = candidate_rank;
+            keep.emplace_back(J);
+        }
+
+        return uvec(keep);
+    }
+
+    template<typename T> Mat<T> extrapolation::fit(const Mat<T>& A_ip, const Mat<T>& A_node, const Mat<T>& int_data) {
+        if(0 == A_ip.n_rows || A_ip.n_rows != int_data.n_cols || 0 == A_node.n_rows || A_ip.n_cols != A_node.n_cols) return {};
+
+        const uvec keep = select_basis(A_ip);
+        if(0 == keep.n_elem) return {};
+
+        const Mat<T> A = A_ip.cols(keep);
+        const Mat<T> B = int_data.t();
+
+        Mat<T> X;
+        if(A.n_rows == A.n_cols) {
+            if(!solve(X, A, B)) X.reset();
+        }
+        else X = pinv(A) * B;
+        if(X.n_rows != A.n_cols || X.n_cols != B.n_cols) return {};
+
+        return (A_node.cols(keep) * X).t();
+    }
+
+    template<typename T> Mat<T> extrapolation::triangle(const Mat<T>& int_coor, const Mat<T>& int_data, const Mat<T>& node_coor) {
+        if(0 == int_coor.n_rows || 2 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols || node_coor.n_rows < 3 || 2 != node_coor.n_cols) return {};
+
+        const Mat<T> int_local = geometry::triangle_parent(int_coor, node_coor);
+        const Mat<T> node_local = geometry::triangle_parent(node_coor, node_coor);
+        if(int_local.is_empty() || node_local.is_empty()) return {};
+
+        return fit(interpolation::triangle(int_local), interpolation::triangle(node_local), int_data);
+    }
+
+    template<typename T> Mat<T> extrapolation::quad(const Mat<T>& int_coor, const Mat<T>& int_data, const unsigned num_node, const unsigned order) {
+        if(0 == int_coor.n_rows || 2 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols || 0 == num_node) return {};
+
+        return fit(interpolation::quad(int_coor, order), interpolation::quad(geometry::quad_node<T>(num_node), order), int_data);
+    }
+
+    template<typename T> Mat<T> extrapolation::hex(const Mat<T>& int_coor, const Mat<T>& int_data) {
+        if(0 == int_coor.n_rows || 3 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols) return {};
+
+        return fit(interpolation::hex(int_coor), interpolation::hex(geometry::hex_node<T>(8)), int_data);
+    }
+
+    template<typename T> Mat<T> extrapolation::hex20(const Mat<T>& int_coor, const Mat<T>& int_data) {
+        if(0 == int_coor.n_rows || 3 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols) return {};
+
+        const Mat<T> A_ip = interpolation::hex20(int_coor);
+
+        // A reduced two-by-two-by-two rule carries eight independent samples,
+        // which cannot determine the twenty serendipity modes. The trilinear
+        // field is the richest one such a rule represents, so evaluate it at
+        // all twenty nodes instead of a rank-deficient serendipity fit.
+        if(rank(A_ip) < 20) return fit(interpolation::hex(int_coor), interpolation::hex(geometry::hex20_node<T>()), int_data);
+
+        return fit(A_ip, Mat<T>(20, 20, fill::eye), int_data);
     }
 
     mat shape::stress5(const vec& C) { return stress(C, 5); }

@@ -61,8 +61,11 @@ mismatch can never index outside the node encoding.
 acceleration are taken directly from the connected nodes. Material fields are
 recorded at the integration points and extrapolated to the element nodes.
 
-`Element/Visualisation/vtkCommon.h` provides the shared extrapolation helpers.
-The basis is a full bilinear (`{1, x, y, xy}`), biquadratic
+`Toolbox/shape.h` provides the shared interpolation and extrapolation helpers:
+`suanpan::interpolation` evaluates the basis, `suanpan::geometry` holds the
+reference node coordinates and the parent-coordinate mapping, and
+`suanpan::extrapolation` performs the fit. The basis is a full bilinear
+(`{1, x, y, xy}`), biquadratic
 (`{1, x, y, x², xy, y², x²y, xy², x²y²}`), trilinear
 (`{1, x, y, z, xy, yz, zx, xyz}`), triangle
 (`{1, x, y, xy, x², y²}`) or twenty-node serendipity polynomial. Before

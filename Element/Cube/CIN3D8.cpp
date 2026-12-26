@@ -246,7 +246,6 @@ void CIN3D8::print() {
 }
 
 #ifdef SUANPAN_VTK
-#include <Element/Visualisation/vtkCommon.h>
 #include <vtkHexahedron.h>
 
 vtkSmartPointer<vtkCell> CIN3D8::GetCell() const { return vtkSmartPointer<vtkHexahedron>::New(); }
@@ -264,7 +263,7 @@ mat CIN3D8::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::vtk::extrapolate_hex(int_coor, int_data);
+    return suanpan::extrapolation::hex(int_coor, int_data);
 }
 
 mat CIN3D8::GetDeformation(const double amplifier) { return get_coordinate(3).t() + amplifier * reshape(get_current_displacement(), c_dof, c_node); }

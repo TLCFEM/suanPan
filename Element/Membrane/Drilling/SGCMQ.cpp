@@ -269,7 +269,6 @@ void SGCMQ::print() {
 }
 
 #ifdef SUANPAN_VTK
-#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuad.h>
 
 vtkSmartPointer<vtkCell> SGCMQ::GetCell() const { return vtkSmartPointer<vtkQuad>::New(); }
@@ -313,7 +312,7 @@ mat SGCMQ::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::vtk::extrapolate_quad(int_coor, int_data, m_node, 2);
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, 2);
 }
 
 mat SGCMQ::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node).eval().head_rows(2); }

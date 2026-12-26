@@ -25,8 +25,8 @@ implemented by every element. It accompanies the cell mapping documentation in
 
 The audit covers:
 
-- the shape and interpolation utilities in `Toolbox/shape.h`;
-- the shared VTK helpers in `Element/Visualisation/vtkCommon.h`;
+- the shape, interpolation and extrapolation utilities in `Toolbox/shape.h`;
+- the shared VTK cell helpers in `Element/Visualisation/vtkBase.h`;
 - `GetCell`, `GetCellPointOrder`, `GetData` and `GetDeformation` of every
   element that implements them;
 - the data association performed by `vtkBlock::add` in
@@ -43,7 +43,7 @@ explicitly so that the rotation lands in the correct slot.
 | Utility | Finding | Status |
 | --- | --- | --- |
 | `interpolation::linear(X, Y)` | Four bilinear terms `{1, x, y, xy}`. Correct. | Validated |
-| `interpolation::linear(X, Y, Z)` | The `xyz` term was missing. This also made the separate `hex_basis` in `vtkCommon.h` necessary. | Fixed |
+| `interpolation::linear(X, Y, Z)` | The `xyz` term was missing. This also made the separate `interpolation::hex` basis necessary. | Fixed |
 | `interpolation::linear(const Col&)` | Dispatches on the vector size. Two- and three-dimensional calls are now distinguished by the restored term count. | Validated |
 | `interpolation::quadratic` | Nine biquadratic terms. Correct. | Validated |
 | `interpolation::cubic` | Ten cubic terms. Correct. | Validated |
@@ -66,28 +66,33 @@ The automated checks are in `UnitTest/TestShape.cpp`: nodal Kronecker deltas,
 partition of unity, finite-difference derivative checks, interpolation term
 counts and the trilinear `xyz` term.
 
-## Shared VTK helpers
+## Shared helpers
+
+The interpolation, geometry and extrapolation utilities are in
+`Toolbox/shape.h` and are templated like the existing shape functions. The
+VTK cell helpers are in `Element/Visualisation/vtkBase.h`.
 
 | Helper | Finding | Status |
 | --- | --- | --- |
-| `make_polygon` | Allocates the point and id arrays before `vtkBase::Setup` fills them. Correct. | Validated |
-| `quad_node_coordinate` | Local coordinates for four- to eight-node quads, matching `shape::quad`. Correct. | Validated |
-| `quad_basis` | Bilinear or biquadratic basis using `interpolation`. Correct. | Validated |
-| `hex_basis` | Now delegates to `interpolation::linear`, so the polynomial is defined once. | Fixed |
-| `hex_node_coordinate` | Standard eight-node hexahedron coordinates. Correct. | Validated |
-| `select_basis` | Keeps only the columns that increase the rank at the available integration points. Correct. | Validated |
-| `extrapolate` | Square solve when possible, pseudo-inverse least squares otherwise. Validates shapes and rejects empty input. Correct. | Validated |
-| `extrapolate_quad` | Bilinear/biquadratic extrapolation for four- to eight-node quads. Correct. | Validated |
-| `extrapolate_hex` | Trilinear extrapolation for eight-node hexes. Correct. | Validated |
-| `triangle_node_coordinate`, `triangle_basis`, `triangle_local_coordinate` | Local coordinates, polynomial basis `{1, x, y, xy, x², y²}` and parent mapping for three- and six-node triangles. Correct. | Validated |
-| `extrapolate_triangle` | Quadratic recovery for triangles when six independent points are available, otherwise a reduced least-squares fit or constant replication. Correct. | Validated |
-| `hex20_node_coordinate`, `hex20_basis` | Twenty-node serendipity coordinates and nodal basis, matching `shape::cube(..., 0, 20)`. Correct. | Validated |
-| `extrapolate_hex20` | Serendipity recovery when at least twenty independent samples are available; otherwise a trilinear fit. Correct. | Validated |
+| `vtk::make_polygon` | Allocates the point and id arrays before `vtkBase::Setup` fills them. Correct. | Validated |
+| `geometry::quad_node` | Local coordinates for four- to eight-node quads, matching `shape::quad`. Correct. | Validated |
+| `interpolation::quad` | Bilinear or biquadratic basis using `interpolation::linear` and `interpolation::quadratic`. Correct. | Validated |
+| `interpolation::hex` | Now delegates to `interpolation::linear`, so the polynomial is defined once. | Fixed |
+| `geometry::hex_node` | Standard eight-node hexahedron coordinates. Correct. | Validated |
+| `extrapolation::select_basis` | Keeps only the columns that increase the rank at the available integration points. Correct. | Validated |
+| `extrapolation::fit` | Square solve when possible, pseudo-inverse least squares otherwise. Validates shapes and rejects empty input. Correct. | Validated |
+| `extrapolation::quad` | Bilinear/biquadratic extrapolation for four- to eight-node quads. Correct. | Validated |
+| `extrapolation::hex` | Trilinear extrapolation for eight-node hexes. Correct. | Validated |
+| `geometry::triangle_node`, `interpolation::triangle`, `geometry::triangle_parent` | Local coordinates, polynomial basis `{1, x, y, xy, x², y²}` and parent mapping for three- and six-node triangles. Correct. | Validated |
+| `extrapolation::triangle` | Quadratic recovery for triangles when six independent points are available, otherwise a reduced least-squares fit or constant replication. Correct. | Validated |
+| `geometry::hex20_node`, `interpolation::hex20` | Twenty-node serendipity coordinates and nodal basis, matching `shape::cube(..., 0, 20)`. Correct. | Validated |
+| `extrapolation::hex20` | Serendipity recovery when at least twenty independent samples are available; otherwise a trilinear fit. Correct. | Validated |
 | `vtkBase::Setup` | Rejects missing cells, point-count mismatches and inconsistent permutations. Correct. | Validated |
 
-The automated checks are in `UnitTest/TestVTK.cpp`: exact reproduction of
-bilinear, biquadratic and trilinear fields, reduced rules, the `xyz` term,
-triangle and serendipity extrapolation, serendipity node sets and the
+The shared helpers are covered in `UnitTest/TestShape.cpp`: exact
+reproduction of bilinear, biquadratic and trilinear fields, reduced rules, the
+`xyz` term, triangle and serendipity extrapolation, and serendipity node sets.
+`UnitTest/TestVTK.cpp` covers the element cells and data paths, including the
 `vtkBase::Setup` failure paths.
 
 ## Element audit
@@ -249,9 +254,9 @@ cmake --build /tmp/opencode/novtk --target suanPan -j12
 /tmp/opencode/novtk/suanPan -ct "[Utility.Shape]"
 ```
 
-At the time of writing, the shape checks pass with 1234 assertions, the VTK
-checks pass with 2206 assertions in 10 test cases, the complete VTK-enabled
-Catch2 suite passes with 1882697 assertions in 249 test cases, and the
-VTK-disabled suite passes with 1880491 assertions in 239 test cases. The `CP5`
-and `CP7` examples still reproduce their documented displacements after the
-midside-weight fix.
+At the time of writing, the shape checks pass with 1790 assertions in 9 test
+cases, the VTK checks pass with 1650 assertions in 7 test cases, the complete
+VTK-enabled Catch2 suite passes with 1882697 assertions in 249 test cases, and
+the VTK-disabled suite passes with 1881047 assertions in 242 test cases. The
+`CP5` and `CP7` examples still reproduce their documented displacements after
+the midside-weight fix.

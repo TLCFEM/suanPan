@@ -191,7 +191,6 @@ void CP7::print() {
 }
 
 #ifdef SUANPAN_VTK
-#include <Element/Visualisation/vtkCommon.h>
 
 vtkSmartPointer<vtkCell> CP7::GetCell() const { return suanpan::vtk::make_polygon(m_node); }
 
@@ -210,7 +209,7 @@ mat CP7::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::vtk::extrapolate_quad(int_coor, int_data, m_node, 1);
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, 1);
 }
 
 mat CP7::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }

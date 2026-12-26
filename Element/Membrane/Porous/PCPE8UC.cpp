@@ -169,7 +169,6 @@ void PCPE8UC::print() {
 }
 
 #ifdef SUANPAN_VTK
-#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuadraticQuad.h>
 
 vtkSmartPointer<vtkCell> PCPE8UC::GetCell() const { return vtkSmartPointer<vtkQuadraticQuad>::New(); }
@@ -187,7 +186,7 @@ mat PCPE8UC::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::vtk::extrapolate_quad(int_coor, int_data, m_node, 2);
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, 2);
 }
 
 mat PCPE8UC::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }

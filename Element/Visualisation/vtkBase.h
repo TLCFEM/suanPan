@@ -31,6 +31,7 @@
 #ifdef SUANPAN_VTK
 #include <vtkCell.h>
 #include <vtkPoints.h>
+#include <vtkPolygon.h>
 #include <vtkSmartPointer.h>
 #endif
 
@@ -84,5 +85,22 @@ public:
     virtual mat GetDeformation(double) { return {}; }
 #endif
 };
+
+#ifdef SUANPAN_VTK
+namespace suanpan::vtk {
+    /**
+     * Create an empty polygon cell with a fixed number of points.
+     *
+     * vtkPolygon does not know its number of points until it is told so. The
+     * number must be set before vtkBase::Setup assigns the point ids.
+     */
+    inline vtkSmartPointer<vtkPolygon> make_polygon(const unsigned num_point) {
+        auto cell = vtkSmartPointer<vtkPolygon>::New();
+        cell->GetPoints()->SetNumberOfPoints(num_point);
+        cell->GetPointIds()->SetNumberOfIds(num_point);
+        return cell;
+    }
+} // namespace suanpan::vtk
+#endif
 
 //! @}

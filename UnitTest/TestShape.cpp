@@ -17,6 +17,7 @@
 
 #include "CatchHeader.h"
 
+#include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
 TEST_CASE("Shoelace Polygon Area", "[Utility][Utility.Shape]") {
@@ -26,51 +27,6 @@ TEST_CASE("Shoelace Polygon Area", "[Utility][Utility.Shape]") {
 }
 
 namespace {
-    mat quad_node_coordinate(const unsigned num_node) {
-        mat C(num_node, 2);
-
-        C.row(0) = rowvec{-1., -1.};
-        C.row(1) = rowvec{1., -1.};
-        C.row(2) = rowvec{1., 1.};
-        C.row(3) = rowvec{-1., 1.};
-        if(num_node > 4) C.row(4) = rowvec{0., -1.};
-        if(num_node > 5) C.row(5) = rowvec{1., 0.};
-        if(num_node > 6) C.row(6) = rowvec{0., 1.};
-        if(num_node > 7) C.row(7) = rowvec{-1., 0.};
-
-        return C;
-    }
-
-    mat hex_node_coordinate(const unsigned num_node) {
-        mat C(num_node, 3);
-
-        C.row(0) = rowvec{-1., -1., -1.};
-        C.row(1) = rowvec{1., -1., -1.};
-        C.row(2) = rowvec{1., 1., -1.};
-        C.row(3) = rowvec{-1., 1., -1.};
-        C.row(4) = rowvec{-1., -1., 1.};
-        C.row(5) = rowvec{1., -1., 1.};
-        C.row(6) = rowvec{1., 1., 1.};
-        C.row(7) = rowvec{-1., 1., 1.};
-
-        if(num_node > 8) {
-            C.row(8) = rowvec{0., -1., -1.};
-            C.row(9) = rowvec{1., 0., -1.};
-            C.row(10) = rowvec{0., 1., -1.};
-            C.row(11) = rowvec{-1., 0., -1.};
-            C.row(12) = rowvec{0., -1., 1.};
-            C.row(13) = rowvec{1., 0., 1.};
-            C.row(14) = rowvec{0., 1., 1.};
-            C.row(15) = rowvec{-1., 0., 1.};
-            C.row(16) = rowvec{-1., -1., 0.};
-            C.row(17) = rowvec{1., -1., 0.};
-            C.row(18) = rowvec{1., 1., 0.};
-            C.row(19) = rowvec{-1., 1., 0.};
-        }
-
-        return C;
-    }
-
     void check_nodal_basis(const unsigned node, const unsigned num_node, const mat& value) {
         REQUIRE(value.n_rows == 1);
         REQUIRE(value.n_cols == num_node);
@@ -79,7 +35,7 @@ namespace {
     }
 
     void check_quad(const unsigned num_node) {
-        const auto coordinate = quad_node_coordinate(num_node);
+        const auto coordinate = suanpan::geometry::quad_node(num_node);
 
         for(uword I{0}; I < num_node; ++I) {
             const vec point = coordinate.row(I).t();
@@ -148,7 +104,7 @@ TEST_CASE("Quad Shape Functions", "[Utility][Utility.Shape]") {
 
 TEST_CASE("Hex Shape Functions", "[Utility][Utility.Shape]") {
     for(const auto num_node : {8u, 20u}) {
-        const auto coordinate = hex_node_coordinate(num_node);
+        const auto coordinate = suanpan::geometry::hex_node(num_node);
 
         for(uword I{0}; I < num_node; ++I) {
             const vec point = coordinate.row(I).t();
@@ -219,5 +175,263 @@ TEST_CASE("Beam Shape Functions", "[Utility][Utility.Shape]") {
         const auto end = suanpan::shape::beam(1., 1, length);
         REQUIRE(start(1) == Approx(.5 * length));
         REQUIRE(end(3) == Approx(.5 * length));
+    }
+}
+
+TEST_CASE("Quad and Hexahedron Extrapolation", "[Utility][Utility.Shape]") {
+    SECTION("Bilinear") {
+        const auto a = 1. / std::sqrt(3.);
+
+        mat ip(4, 2);
+        ip.row(0) = rowvec{-a, -a};
+        ip.row(1) = rowvec{a, -a};
+        ip.row(2) = rowvec{a, a};
+        ip.row(3) = rowvec{-a, a};
+
+        const auto field = [](const double x, const double y, const unsigned index) { return static_cast<double>(index + 1) + (index + 1) * x - static_cast<double>(index) * y + (index + 2) * x * y; };
+
+        mat data(6, 4);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), static_cast<unsigned>(J));
+
+        const auto result = suanpan::extrapolation::quad(ip, data, 8, 1);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 8);
+        REQUIRE(result.is_finite());
+
+        const auto nodes = suanpan::geometry::quad_node(8);
+        for(uword I{0}; I < nodes.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), static_cast<unsigned>(J))).margin(1E-10));
+    }
+
+    SECTION("Serendipity node sets") {
+        const auto a = 1. / std::sqrt(3.);
+
+        mat ip(4, 2);
+        ip.row(0) = rowvec{-a, -a};
+        ip.row(1) = rowvec{a, -a};
+        ip.row(2) = rowvec{a, a};
+        ip.row(3) = rowvec{-a, a};
+
+        const auto field = [](const double x, const double y, const unsigned index) { return static_cast<double>(index + 1) + (index + 1) * x - static_cast<double>(index) * y + (index + 2) * x * y; };
+
+        mat data(6, 4);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), static_cast<unsigned>(J));
+
+        for(const auto num_node : {5u, 6u, 7u}) {
+            const auto result = suanpan::extrapolation::quad(ip, data, num_node, 1);
+            REQUIRE(result.n_rows == 6);
+            REQUIRE(result.n_cols == num_node);
+            REQUIRE(result.is_finite());
+
+            const auto nodes = suanpan::geometry::quad_node(num_node);
+            for(uword I{0}; I < nodes.n_rows; ++I)
+                for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), static_cast<unsigned>(J))).margin(1E-10));
+        }
+    }
+
+    SECTION("Biquadratic") {
+        const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
+
+        mat ip(plan.n_rows, 2);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+        }
+
+        const auto field = [](const double x, const double y, const unsigned index) { return static_cast<double>(index + 1) + x + (index + 1) * y + x * x + 2. * x * y + y * y + static_cast<double>(index) * x * x * y + x * y * y + (index + 1) * x * x * y * y; };
+
+        mat data(6, plan.n_rows);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), static_cast<unsigned>(J));
+
+        const auto result = suanpan::extrapolation::quad(ip, data, 8, 2);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 8);
+        REQUIRE(result.is_finite());
+
+        const auto nodes = suanpan::geometry::quad_node(8);
+        for(uword I{0}; I < nodes.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), static_cast<unsigned>(J))).margin(1E-10));
+    }
+
+    SECTION("Reduced rule") {
+        const IntegrationPlan plan(2, 1, IntegrationPlan::Type::GAUSS);
+
+        mat ip(plan.n_rows, 2);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+        }
+
+        mat data(6, plan.n_rows, fill::ones);
+
+        const auto result = suanpan::extrapolation::quad(ip, data, 4, 2);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 4);
+        REQUIRE(result.is_finite());
+        REQUIRE(approx_equal(result, mat(6, 4, fill::ones), "absdiff", 1E-12));
+    }
+
+    SECTION("Trilinear") {
+        mat ip(8, 3);
+        const IntegrationPlan plan(3, 2, IntegrationPlan::Type::GAUSS);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+            ip(I, 2) = plan(I, 2);
+        }
+
+        const auto field = [](const double x, const double y, const double z, const unsigned index) {
+            return 1. + x + 2. * y + 3. * z + x * y + y * z + z * x + (index + 1) * x * y * z;
+        };
+
+        mat data(6, ip.n_rows);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), ip(I, 2), static_cast<unsigned>(J));
+
+        const auto result = suanpan::extrapolation::hex(ip, data);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 8);
+        REQUIRE(result.is_finite());
+
+        const auto nodes = suanpan::geometry::hex_node();
+        for(uword I{0}; I < nodes.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), nodes(I, 2), static_cast<unsigned>(J))).margin(1E-10));
+    }
+}
+
+TEST_CASE("Triangle Extrapolation", "[Utility][Utility.Shape]") {
+    SECTION("Quadratic recovery from six interior points") {
+        mat node(3, 2);
+        node.row(0) = rowvec{0., 0.};
+        node.row(1) = rowvec{2., 0.};
+        node.row(2) = rowvec{0., 3.};
+
+        const mat reference{{.1, .1}, {.6, .1}, {.1, .6}, {.2, .2}, {.35, .2}, {.2, .35}};
+
+        mat ip(reference.n_rows, 2);
+        for(uword I{0}; I < reference.n_rows; ++I) {
+            ip(I, 0) = 2. * reference(I, 0);
+            ip(I, 1) = 3. * reference(I, 1);
+        }
+
+        const auto field = [](const double x, const double y, const unsigned index) { return 1. + (index + 1) * x - static_cast<double>(index) * y + x * x + 2. * x * y - y * y; };
+
+        mat data(6, ip.n_rows);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), static_cast<unsigned>(J));
+
+        const auto result = suanpan::extrapolation::triangle(ip, data, node);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 3);
+        REQUIRE(result.is_finite());
+
+        for(uword I{0}; I < node.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(node(I, 0), node(I, 1), static_cast<unsigned>(J))).margin(1E-10));
+    }
+
+    SECTION("Constant recovery from a single centroid point") {
+        mat node(3, 2);
+        node.row(0) = rowvec{0., 0.};
+        node.row(1) = rowvec{1., 0.};
+        node.row(2) = rowvec{0., 1.};
+
+        mat ip(1, 2);
+        ip.row(0) = rowvec{1. / 3., 1. / 3.};
+
+        const vec sample = arma::regspace(1., 6.);
+        mat data(6, 1);
+        data.col(0) = sample;
+
+        const auto result = suanpan::extrapolation::triangle(ip, data, node);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 3);
+        REQUIRE(result.is_finite());
+        for(uword I{0}; I < node.n_rows; ++I) REQUIRE(approx_equal(result.col(I), sample, "absdiff", 1E-12));
+    }
+}
+
+TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
+    SECTION("Trilinear recovery from a reduced rule") {
+        const IntegrationPlan plan(3, 2, IntegrationPlan::Type::GAUSS);
+
+        mat ip(plan.n_rows, 3);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+            ip(I, 2) = plan(I, 2);
+        }
+
+        const auto field = [](const double x, const double y, const double z, const unsigned index) {
+            return 1. + (index + 1) * x - static_cast<double>(index) * y + 2. * z + x * y + y * z + z * x + (index + 1) * x * y * z;
+        };
+
+        mat data(6, ip.n_rows);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), ip(I, 2), static_cast<unsigned>(J));
+
+        const auto result = suanpan::extrapolation::hex20(ip, data);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 20);
+        REQUIRE(result.is_finite());
+
+        const auto nodes = suanpan::geometry::hex20_node();
+        for(uword I{0}; I < nodes.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), nodes(I, 2), static_cast<unsigned>(J))).margin(1E-10));
+    }
+
+    SECTION("Trilinear recovery from the fourteen-point Irons rule") {
+        const IntegrationPlan plan(3, 3, IntegrationPlan::Type::IRONS);
+
+        mat ip(plan.n_rows, 3);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+            ip(I, 2) = plan(I, 2);
+        }
+
+        const auto field = [](const double x, const double y, const double z, const unsigned index) {
+            return 1. + (index + 1) * x - static_cast<double>(index) * y + 2. * z + x * y + y * z + z * x + (index + 1) * x * y * z;
+        };
+
+        mat data(6, ip.n_rows);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), ip(I, 2), static_cast<unsigned>(J));
+
+        const auto result = suanpan::extrapolation::hex20(ip, data);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 20);
+        REQUIRE(result.is_finite());
+
+        const auto nodes = suanpan::geometry::hex20_node();
+        for(uword I{0}; I < nodes.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), nodes(I, 2), static_cast<unsigned>(J))).margin(1E-10));
+    }
+
+    SECTION("Serendipity recovery from a twenty-seven point rule") {
+        const IntegrationPlan plan(3, 3, IntegrationPlan::Type::GAUSS);
+
+        mat ip(plan.n_rows, 3);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+            ip(I, 2) = plan(I, 2);
+        }
+
+        const mat A_ip = suanpan::interpolation::hex20(ip);
+        const vec coefficient = arma::regspace(1., 20.) / 20.;
+        const vec nodal = suanpan::interpolation::hex20(suanpan::geometry::hex20_node()) * coefficient;
+
+        mat data(6, ip.n_rows);
+        for(uword J{0}; J < 6; ++J) data.row(J) = (A_ip * (coefficient * (J + 1.))).t();
+
+        const auto result = suanpan::extrapolation::hex20(ip, data);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 20);
+        REQUIRE(result.is_finite());
+
+        for(uword J{0}; J < 6; ++J) REQUIRE(approx_equal(result.row(J).t(), nodal * (J + 1.), "absdiff", 1E-10));
     }
 }

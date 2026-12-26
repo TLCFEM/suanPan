@@ -247,7 +247,6 @@ void GCMQ::print() {
 }
 
 #ifdef SUANPAN_VTK
-#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuad.h>
 
 mat GCMQ::GetData(const OutputType P) {
@@ -286,7 +285,7 @@ mat GCMQ::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::vtk::extrapolate_quad(int_coor, int_data, m_node, 2);
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, 2);
 }
 
 #endif

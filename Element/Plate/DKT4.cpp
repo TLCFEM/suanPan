@@ -199,7 +199,6 @@ void DKT4::print() {
 }
 
 #ifdef SUANPAN_VTK
-#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuad.h>
 
 vtkSmartPointer<vtkCell> DKT4::GetCell() const { return vtkSmartPointer<vtkQuad>::New(); }
@@ -231,7 +230,7 @@ mat DKT4::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::vtk::extrapolate_quad(int_coor, int_data, p_node, 1);
+    return suanpan::extrapolation::quad(int_coor, int_data, p_node, 1);
 }
 
 mat DKT4::GetDeformation(const double amplifier) { return join_cols(get_coordinate(2).t(), amplifier * reshape(get_current_displacement(), p_dof, p_node).eval().row(0)); }
