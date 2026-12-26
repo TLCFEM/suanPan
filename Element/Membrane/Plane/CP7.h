@@ -71,6 +71,15 @@ public:
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 
     void print() override;
+
+#ifdef SUANPAN_VTK
+    [[nodiscard]] vtkSmartPointer<vtkCell> GetCell() const override;
+    [[nodiscard]] uvec GetCellPointOrder() const override;
+
+    mat GetData(OutputType) override;
+
+    mat GetDeformation(double) override;
+#endif
 };
 
 //! @}

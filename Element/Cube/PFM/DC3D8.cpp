@@ -177,26 +177,15 @@ mat DC3D8::GetData(const OutputType P) {
 
     if(OutputType::DAMAGE == P) return get_current_displacement()(d_dof).t();
 
-    mat A(static_cast<uword>(int_pt.size()), 7);
-    mat B(6, static_cast<uword>(int_pt.size()), fill::zeros);
+    mat int_coor(static_cast<uword>(int_pt.size()), 3);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
 
     for(uword I{0}; I < int_pt.size(); ++I) {
-        if(auto C = int_pt[I].c_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
+        if(auto C = int_pt[I].c_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    mat data(c_node, 7);
-
-    data.row(0) = suanpan::interpolation::linear(-1., -1., -1.);
-    data.row(1) = suanpan::interpolation::linear(1., -1., -1.);
-    data.row(2) = suanpan::interpolation::linear(1., 1., -1.);
-    data.row(3) = suanpan::interpolation::linear(-1., 1., -1.);
-    data.row(4) = suanpan::interpolation::linear(-1., -1., 1.);
-    data.row(5) = suanpan::interpolation::linear(1., -1., 1.);
-    data.row(6) = suanpan::interpolation::linear(1., 1., 1.);
-    data.row(7) = suanpan::interpolation::linear(-1., 1., 1.);
-
-    return (data * solve(A, B.t())).t();
+    return suanpan::extrapolation::hex<8>(int_coor, int_data);
 }
 
 mat DC3D8::GetDeformation(const double amplifier) { return get_coordinate(3).t() + amplifier * reshape(get_current_displacement()(u_dof), 3, c_node); }

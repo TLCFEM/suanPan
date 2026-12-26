@@ -189,3 +189,29 @@ void CP7::print() {
     suanpan_info("Material:\n");
     for(const auto& I : int_pt) I.m_material->print();
 }
+
+#ifdef SUANPAN_VTK
+
+vtkSmartPointer<vtkCell> CP7::GetCell() const { return suanpan::vtk::make_polygon(m_node); }
+
+uvec CP7::GetCellPointOrder() const { return {0, 4, 1, 5, 2, 6, 3}; }
+
+mat CP7::GetData(const OutputType P) {
+    if(OutputType::A == P) return reshape(get_current_acceleration(), m_dof, m_node);
+    if(OutputType::V == P) return reshape(get_current_velocity(), m_dof, m_node);
+    if(OutputType::U == P) return reshape(get_current_displacement(), m_dof, m_node);
+
+    mat int_coor(static_cast<uword>(int_pt.size()), 2);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
+
+    for(uword I{0}; I < int_pt.size(); ++I) {
+        if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        int_coor.row(I) = int_pt[I].coor.t();
+    }
+
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, 1);
+}
+
+mat CP7::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }
+
+#endif

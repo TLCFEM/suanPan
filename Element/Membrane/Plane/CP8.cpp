@@ -201,26 +201,15 @@ mat CP8::GetData(const OutputType P) {
     if(OutputType::V == P) return reshape(get_current_velocity(), m_dof, m_node);
     if(OutputType::U == P) return reshape(get_current_displacement(), m_dof, m_node);
 
-    mat A(static_cast<uword>(int_pt.size()), 9);
-    mat B(6, static_cast<uword>(int_pt.size()), fill::zeros);
+    mat int_coor(static_cast<uword>(int_pt.size()), 2);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
 
     for(uword I{0}; I < int_pt.size(); ++I) {
-        if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
-        A.row(I) = suanpan::interpolation::quadratic(int_pt[I].coor);
+        if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    mat data(m_node, 9);
-
-    data.row(0) = suanpan::interpolation::quadratic(-1., -1.);
-    data.row(1) = suanpan::interpolation::quadratic(1., -1.);
-    data.row(2) = suanpan::interpolation::quadratic(1., 1.);
-    data.row(3) = suanpan::interpolation::quadratic(-1., 1.);
-    data.row(4) = suanpan::interpolation::quadratic(0., -1.);
-    data.row(5) = suanpan::interpolation::quadratic(1., 0.);
-    data.row(6) = suanpan::interpolation::quadratic(0., 1.);
-    data.row(7) = suanpan::interpolation::quadratic(-1., 0.);
-
-    return (data * solve(A, B.t())).t();
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, 2);
 }
 
 mat CP8::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }

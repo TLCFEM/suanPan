@@ -207,11 +207,27 @@ void B31OS::print() {
 vtkSmartPointer<vtkCell> B31OS::GetCell() const { return vtkSmartPointer<vtkLine>::New(); }
 
 mat B31OS::GetData(const OutputType P) {
-    if(OutputType::A == P) return reshape(get_current_acceleration(), b_dof, b_node);
-    if(OutputType::V == P) return reshape(get_current_velocity(), b_dof, b_node);
-    if(OutputType::U == P) return reshape(get_current_displacement(), b_dof, b_node);
+    // the seventh DOF is the warping amplitude, which has no VTK component
+    const auto remap = [&](vec&& in) -> mat {
+        const mat local = reshape(in, b_dof, b_node);
+        return local.head_rows(6);
+    };
 
-    return {};
+    if(OutputType::A == P) return remap(get_current_acceleration());
+    if(OutputType::V == P) return remap(get_current_velocity());
+    if(OutputType::U == P) return remap(get_current_displacement());
+
+    vec low, high;
+    if(!int_pt.empty()) {
+        if(const auto t_data = int_pt.front().b_section->record(P); !t_data.empty()) low = t_data[0];
+        if(const auto t_data = int_pt.back().b_section->record(P); !t_data.empty()) high = t_data[0];
+    }
+
+    mat data(6, b_node, fill::zeros);
+    data.col(0) = low.resize(6);
+    data.col(1) = high.resize(6);
+
+    return data;
 }
 
 mat B31OS::GetDeformation(const double amplifier) { return get_coordinate(3).t() + amplifier * reshape(get_current_displacement(), b_dof, b_node).eval().head_rows(3); }

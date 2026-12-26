@@ -166,7 +166,23 @@ mat Mindlin::GetData(const OutputType P) {
     if(OutputType::V == P) return remap(get_current_velocity());
     if(OutputType::U == P) return remap(get_current_displacement());
 
-    return {};
+    mat int_coor(static_cast<uword>(int_pt.size()), 2);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
+
+    for(uword I{0}; I < int_pt.size(); ++I) {
+        vec sum(6, fill::zeros);
+        auto weight = 0.;
+        for(const auto& J : int_pt[I].sec_int_pt)
+            if(const auto t_data = J.p_material->record(P); !t_data.empty()) {
+                auto sample = t_data[0];
+                sum += J.factor * sample.resize(6);
+                weight += J.factor;
+            }
+        if(weight > 0.) int_data.col(I) = sum / weight;
+        int_coor.row(I) = int_pt[I].coor.t();
+    }
+
+    return suanpan::extrapolation::quad(int_coor, int_data, p_node, 1);
 }
 
 mat Mindlin::GetDeformation(const double amplifier) { return join_cols(get_coordinate(2).t(), amplifier * reshape(get_current_displacement(), p_dof, p_node).eval().row(0)); }
