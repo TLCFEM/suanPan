@@ -22,9 +22,6 @@
 1. add `UniformDisplacement` constraint and command [#442](https://github.com/TLCFEM/suanPan/pull/442)
 2. improve `RCM` reordering to reduce bandwidth [#443](https://github.com/TLCFEM/suanPan/pull/443)
 3. use `expm1` and `log1p` for numerically stable updates in material models and response spectrum computation [#446](https://github.com/TLCFEM/suanPan/pull/446)
-4. add VTK output for `CP5`, `CP7` and `CSMQ5`/`CSMQ6`/`CSMQ7`, and make integration-point extrapolation robust for reduced and selective integration schemes
-5. fix the trilinear interpolation basis, the midside weights of the five-, six- and seven-node quadrilateral shape functions, and the Hermite beam derivatives in `Toolbox/shape.h`, correct the drilling-rotation mapping of the CSM elements and the warping slot of the three-dimensional open-section beams in VTK output, deduplicate the hexahedral VTK basis, and document the VTK element audit
-6. complete the material-data recovery of the VTK output for `CAX3`, `CAX4`, `CAX8`, `CINP4`, `CP6`, `PS`, `Allman`, `CSMT3`, `CSMT6`, `C3D20`, `CIN3D8`, `B31OS`, `MVLEM`, `DKT4`, `Mindlin`, `S4` and `SGCMS` using triangle, serendipity-hexahedron, quadrilateral and section-integration-point extrapolation; `EB21` and `EB31OS` remain intentionally kinematic only
 
 ## version 4.4
 
