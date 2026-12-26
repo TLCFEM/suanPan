@@ -60,7 +60,7 @@
 
 #pragma once
 
-#include <armadillo/arma>
+#include <suanPan.h>
 
 class IntegrationPlan final {
 public:
