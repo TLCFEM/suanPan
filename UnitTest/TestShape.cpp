@@ -425,13 +425,13 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
         const vec nodal = suanpan::interpolation::hex<20>(suanpan::geometry::hex_node(20)) * coefficient;
 
         mat data(6, ip.n_rows);
-        for(uword J{0}; J < 6; ++J) data.row(J) = (A_ip * (coefficient * (J + 1.))).t();
+        for(uword J{0}, K{1}; J < 6; ++J, ++K) data.row(J) = (A_ip * coefficient * K).t();
 
         const auto result = suanpan::extrapolation::hex<20>(ip, data);
         REQUIRE(result.n_rows == 6);
         REQUIRE(result.n_cols == 20);
         REQUIRE(result.is_finite());
 
-        for(uword J{0}; J < 6; ++J) REQUIRE(approx_equal(result.row(J).t(), nodal * (J + 1.), "absdiff", 1E-10));
+        for(uword J{0}, K{1}; J < 6; ++J, ++K) REQUIRE(approx_equal(result.row(J).t(), nodal * K, "absdiff", 1E-10));
     }
 }
