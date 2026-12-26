@@ -30,103 +30,10 @@
 
 #include <suanPan.h>
 
-namespace suanpan::interpolation {
-    template<typename T> Row<T> linear(const T X, const T Y) { return {1., X, Y, X * Y}; }
-
-    template<typename T> Row<T> linear(const T X, const T Y, const T Z) { return {1., X, Y, Z, X * Y, Y * Z, Z * X, X * Y * Z}; }
-
-    template<typename T> Row<T> linear(const Col<T>& C) { return C.size() == 2 ? linear(C(0), C(1)) : linear(C(0), C(1), C(2)); }
-
-    template<typename T> Row<T> quadratic(const T X, const T Y) { return {1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y, X * X * Y * Y}; }
-
-    template<typename T> Row<T> quadratic(const Col<T>& C) { return quadratic(C(0), C(1)); }
-
-    template<typename T> Row<T> cubic(const T X, const T Y) { return {1., X, Y, X * X, X * Y, Y * Y, X * X * X, X * X * Y, X * Y * Y, Y * Y * Y}; }
-
-    template<typename T> Row<T> cubic(const Col<T>& C) { return cubic(C(0), C(1)); }
-
-    template<typename T> Mat<T> triangle(const Mat<T>& C);
-    template<typename T> Mat<T> quad(const Mat<T>& C, unsigned order);
-    template<typename T> Mat<T> hex(const Mat<T>& C);
-    template<typename T> Mat<T> hex20(const Mat<T>& C);
-} // namespace suanpan::interpolation
-
 namespace suanpan::geometry {
-    template<typename T> T triangle(const Mat<T>& EC);
+    template<typename T> T triangle(const Mat<T>& EC) { return .5 * (EC(0, 0) * (EC(1, 1) - EC(2, 1)) + EC(1, 0) * (EC(2, 1) - EC(0, 1)) + EC(2, 0) * (EC(0, 1) - EC(1, 1))); }
 
-    template<typename T> T shoelace(const Mat<T>& C);
-
-    template<typename T = double> Mat<T> triangle_node(unsigned num_node = 3);
-    template<typename T = double> Mat<T> quad_node(unsigned num_node = 4);
-    template<typename T = double> Mat<T> hex_node(unsigned num_node = 8);
-    template<typename T = double> Mat<T> hex20_node();
-    template<typename T> Mat<T> triangle_parent(const Mat<T>& C, const Mat<T>& node);
-} // namespace suanpan::geometry
-
-namespace suanpan::shape {
-    template<typename T> Mat<T> truss(T int_pts, unsigned order = 0, unsigned num_node = 2);
-    template<typename T> Col<T> beam(T int_pts, unsigned order, double length);
-    template<typename T> Mat<T> triangle(const Col<T>& int_pts, unsigned order);
-    template<typename T> Mat<T> quad(const Mat<T>& int_pts, unsigned order, unsigned num_node = 4);
-    template<typename T> Mat<T> cube(const Mat<T>& int_pts, unsigned order, unsigned num_node = 8);
-
-    namespace plate {
-        template<typename T> Mat<T> triangle(const Col<T>& int_pts, unsigned order, unsigned num_node, const Mat<T>& nodes);
-        template<typename T> Mat<T> quad(const Col<T>& int_pts, unsigned order, unsigned num_node = 4);
-    } // namespace plate
-
-    template<typename T> Mat<T> stress(T X, T Y, unsigned S);
-
-    template<typename T> Mat<T> stress(const Col<T>& C, unsigned S);
-    template<typename T> Mat<T> stress5(const Col<T>& C);
-    template<typename T> Mat<T> stress7(const Col<T>& C);
-    template<typename T> Mat<T> stress9(const Col<T>& C);
-    template<typename T> Mat<T> stress12(const Col<T>& C);
-
-    template<typename T> Mat<T> stress5(T X, T Y);
-    template<typename T> Mat<T> stress7(T X, T Y);
-    template<typename T> Mat<T> stress9(T X, T Y);
-    template<typename T> Mat<T> stress12(T X, T Y);
-
-    inline mat stress5(const vec& C);
-    inline mat stress7(const vec& C);
-    inline mat stress9(const vec& C);
-    inline mat stress12(const vec& C);
-
-    template<typename T> Mat<T> strain(T X, T Y, T V, unsigned S);
-
-    template<typename T> Mat<T> strain(const Col<T>& C, T V, unsigned S);
-    template<typename T> Mat<T> strain5(T X, T Y, T V);
-    template<typename T> Mat<T> strain7(T X, T Y, T V);
-    template<typename T> Mat<T> strain9(T X, T Y, T V);
-    template<typename T> Mat<T> strain11(T X, T Y, T V);
-
-    template<typename T> Mat<T> strain5(const Col<T>& C, T V);
-    template<typename T> Mat<T> strain7(const Col<T>& C, T V);
-    template<typename T> Mat<T> strain9(const Col<T>& C, T V);
-    template<typename T> Mat<T> strain11(const Col<T>& C, T V);
-
-    inline mat strain5(const vec& C, double V);
-    inline mat strain7(const vec& C, double V);
-    inline mat strain9(const vec& C, double V);
-    inline mat strain11(const vec& C, double V);
-
-    template<typename T> Mat<T> linear_stress(T X, T Y);
-} // namespace suanpan::shape
-
-namespace suanpan::extrapolation {
-    template<typename T> uvec select_basis(const Mat<T>& A);
-    template<typename T> Mat<T> fit(const Mat<T>& A_ip, const Mat<T>& A_node, const Mat<T>& int_data);
-    template<typename T> Mat<T> triangle(const Mat<T>& int_coor, const Mat<T>& int_data, const Mat<T>& node_coor);
-    template<typename T> Mat<T> quad(const Mat<T>& int_coor, const Mat<T>& int_data, unsigned num_node, unsigned order);
-    template<typename T> Mat<T> hex(const Mat<T>& int_coor, const Mat<T>& int_data);
-    template<typename T> Mat<T> hex20(const Mat<T>& int_coor, const Mat<T>& int_data);
-} // namespace suanpan::extrapolation
-
-namespace suanpan {
-    template<typename T> T geometry::triangle(const Mat<T>& EC) { return .5 * (EC(0, 0) * (EC(1, 1) - EC(2, 1)) + EC(1, 0) * (EC(2, 1) - EC(0, 1)) + EC(2, 0) * (EC(0, 1) - EC(1, 1))); }
-
-    template<typename T> T geometry::shoelace(const Mat<T>& C) {
+    template<typename T> T shoelace(const Mat<T>& C) {
         suanpan_assert([&] { if(2 != C.n_cols) throw std::invalid_argument("need two columns"); });
 
         const auto S = C.n_rows;
@@ -140,7 +47,97 @@ namespace suanpan {
         return .5 * fabs(arma::dot(X.head(S), Y.tail(S)) - arma::dot(X.tail(S), Y.head(S)));
     }
 
-    template<typename T> Mat<T> shape::truss(const T int_pts, const unsigned order, const unsigned num_node) {
+    template<typename T = double> Mat<T> triangle_node(const unsigned num_node = 3) {
+        if(num_node < 3 || num_node > 6) return {};
+
+        Mat<T> C(num_node, 2);
+
+        C.row(0) = {T(0.), T(0.)};
+        C.row(1) = {T(1.), T(0.)};
+        C.row(2) = {T(0.), T(1.)};
+
+        if(num_node > 3) C.row(3) = {T(.5), T(0.)};
+        if(num_node > 4) C.row(4) = {T(.5), T(.5)};
+        if(num_node > 5) C.row(5) = {T(0.), T(.5)};
+
+        return C;
+    }
+
+    template<typename T = double> Mat<T> quad_node(const unsigned num_node = 4) {
+        if(num_node < 4 || num_node > 8) return {};
+
+        Mat<T> C(num_node, 2);
+
+        C.row(0) = {T(-1.), T(-1.)};
+        C.row(1) = {T(1.), T(-1.)};
+        C.row(2) = {T(1.), T(1.)};
+        C.row(3) = {T(-1.), T(1.)};
+
+        if(num_node > 4) C.row(4) = {T(0.), T(-1.)};
+        if(num_node > 5) C.row(5) = {T(1.), T(0.)};
+        if(num_node > 6) C.row(6) = {T(0.), T(1.)};
+        if(num_node > 7) C.row(7) = {T(-1.), T(0.)};
+
+        return C;
+    }
+
+    template<typename T = double> Mat<T> hex_node(const unsigned num_node = 8) {
+        if(8 != num_node && 20 != num_node) return {};
+
+        Mat<T> C(num_node, 3);
+
+        C.row(0) = {T(-1.), T(-1.), T(-1.)};
+        C.row(1) = {T(1.), T(-1.), T(-1.)};
+        C.row(2) = {T(1.), T(1.), T(-1.)};
+        C.row(3) = {T(-1.), T(1.), T(-1.)};
+        C.row(4) = {T(-1.), T(-1.), T(1.)};
+        C.row(5) = {T(1.), T(-1.), T(1.)};
+        C.row(6) = {T(1.), T(1.), T(1.)};
+        C.row(7) = {T(-1.), T(1.), T(1.)};
+
+        if(num_node > 8) {
+            C.row(8) = {T(0.), T(-1.), T(-1.)};
+            C.row(9) = {T(1.), T(0.), T(-1.)};
+            C.row(10) = {T(0.), T(1.), T(-1.)};
+            C.row(11) = {T(-1.), T(0.), T(-1.)};
+            C.row(12) = {T(0.), T(-1.), T(1.)};
+            C.row(13) = {T(1.), T(0.), T(1.)};
+            C.row(14) = {T(0.), T(1.), T(1.)};
+            C.row(15) = {T(-1.), T(0.), T(1.)};
+            C.row(16) = {T(-1.), T(-1.), T(0.)};
+            C.row(17) = {T(1.), T(-1.), T(0.)};
+            C.row(18) = {T(1.), T(1.), T(0.)};
+            C.row(19) = {T(-1.), T(1.), T(0.)};
+        }
+
+        return C;
+    }
+
+    template<typename T = double> Mat<T> hex20_node() { return hex_node<T>(20); }
+
+    template<typename T> Mat<T> triangle_parent(const Mat<T>& C, const Mat<T>& node) {
+        if(0 == C.n_rows || 2 != C.n_cols || node.n_rows < 3 || 2 != node.n_cols) return {};
+
+        Mat<T> transform(3, 3);
+        transform.col(0).ones();
+        transform.cols(1, 2) = node.rows(0, 2);
+
+        Mat<T> inverse;
+        if(!inv(inverse, transform)) return {};
+
+        Mat<T> local(C.n_rows, 2);
+        for(uword I{0}; I < C.n_rows; ++I) {
+            const Col<T> parent = inverse * Col<T>{T(1.), C(I, 0), C(I, 1)};
+            local(I, 0) = parent(1);
+            local(I, 1) = parent(2);
+        }
+
+        return local;
+    }
+} // namespace suanpan::geometry
+
+namespace suanpan::shape {
+    template<typename T> Mat<T> truss(const T int_pts, const unsigned order = 0, const unsigned num_node = 2) {
         Mat<T> N(1, num_node);
 
         if(const auto& X = int_pts; num_node == 2) {
@@ -168,7 +165,7 @@ namespace suanpan {
         return N;
     }
 
-    template<typename T> Col<T> shape::beam(const T int_pts, const unsigned order, const double length) {
+    template<typename T> Col<T> beam(const T int_pts, const unsigned order, const double length) {
         Col<T> N(4);
 
         const auto XP = 1. + int_pts;
@@ -201,7 +198,7 @@ namespace suanpan {
      * \param order shape function or its derivative
      * \return shape function or its derivative
      */
-    template<typename T> Mat<T> shape::triangle(const Col<T>& int_pts, const unsigned order) {
+    template<typename T> Mat<T> triangle(const Col<T>& int_pts, const unsigned order) {
         Mat<T> N;
 
         if(order != 0 && order != 1) throw std::invalid_argument("order needs to be either 0 or 1");
@@ -225,7 +222,7 @@ namespace suanpan {
         return N;
     }
 
-    template<typename T> Mat<T> shape::quad(const Mat<T>& int_pts, const unsigned order, const unsigned num_node) {
+    template<typename T> Mat<T> quad(const Mat<T>& int_pts, const unsigned order, const unsigned num_node = 4) {
         Mat<T> N;
 
         if(order != 0 && order != 1) throw std::invalid_argument("order needs to be either 0 or 1");
@@ -337,7 +334,7 @@ namespace suanpan {
         return N;
     }
 
-    template<typename T> Mat<T> shape::cube(const Mat<T>& int_pts, const unsigned order, const unsigned num_node) {
+    template<typename T> Mat<T> cube(const Mat<T>& int_pts, const unsigned order, const unsigned num_node = 8) {
         Mat<T> N;
 
         if(order == 0) N.zeros(1, num_node);
@@ -492,7 +489,103 @@ namespace suanpan {
         throw std::invalid_argument("not supported");
     }
 
-    template<typename T> Mat<T> shape::stress(const T X, const T Y, const unsigned S) {
+    namespace plate {
+        template<typename T> Mat<T> triangle(const Col<T>& int_pts, const unsigned order, const unsigned num_node, const Mat<T>& nodes) {
+            suanpan_assert([&] { if(order > 1 || (num_node != 3 && num_node != 6) || (nodes.n_cols != 2) || nodes.n_rows < 3) throw std::invalid_argument("not supported"); });
+
+            Mat<T> N;
+
+            if(order == 0) N.zeros(1, 3u * num_node);
+            else if(order == 1) N.zeros(3, 3u * num_node);
+            else throw std::invalid_argument("order needs to be either 0 or 1");
+
+            Mat<T> TEMP(3, 3);
+            TEMP.row(0).fill(1.);
+            TEMP.rows(1, 2) = nodes.rows(0, 2).t();
+
+            const Mat<T> A = inv(TEMP);
+            const Col<T> W = solve(TEMP, vec{1., int_pts(0), int_pts(1)});
+
+            const vec L = std::initializer_list<double>{W(0), W(1), W(2), W(0), W(1)};
+            const vec B = std::initializer_list<double>{A(0, 1), A(1, 1), A(2, 1), A(0, 1), A(1, 1)};
+            const vec C = std::initializer_list<double>{A(0, 2), A(1, 2), A(2, 2), A(0, 2), A(1, 2)};
+
+            const auto DA = A.cols(1, 2);
+
+            if(3 == num_node) {
+                if(0 == order) {
+                    auto IDX = 0;
+                    for(auto I = 0; I < 3; ++I) {
+                        const auto J = I + 1;
+                        const auto K = J + 1;
+                        N(IDX++) = L(I) * (1. - L(J) * L(J) - L(K) * L(K)) + L(I) * L(I) * (L(J) + L(K));
+                        N(IDX++) = B(J) * L(I) * L(K) * (L(I) + .5 * L(J)) - B(K) * L(I) * L(J) * (L(I) + .5 * L(K));
+                        N(IDX++) = C(J) * L(I) * L(K) * (L(I) + .5 * L(J)) - C(K) * L(I) * L(J) * (L(I) + .5 * L(K));
+                    }
+                }
+                else {
+                    mat DNDL(3, 3);
+                    auto IDX = 0;
+                    for(auto I = 0; I < 3; ++I) {
+                        const auto J = I + 1;
+                        const auto K = J + 1;
+
+                        DNDL(0, 0) = L(J) + L(K);
+                        DNDL(1, 1) = DNDL(2, 2) = -L(I);
+                        DNDL(0, 1) = DNDL(1, 0) = L(I) - L(J);
+                        DNDL(0, 2) = DNDL(2, 0) = L(I) - L(K);
+                        DNDL(1, 2) = DNDL(2, 1) = 0.;
+
+                        mat DD = DA.t() * DNDL * DA;
+
+                        N(0, IDX) = -2. * DD(0, 0);
+                        N(1, IDX) = -2. * DD(1, 1);
+                        N(2, IDX++) = -2. * (DD(0, 1) + DD(1, 0));
+
+                        DNDL(0, 0) = 4. * (B(J) * L(K) - B(K) * L(J));
+                        DNDL(1, 1) = DNDL(2, 2) = 0.;
+                        DNDL(0, 1) = DNDL(1, 0) = (B(J) - B(K)) * L(K) - 4 * B(K) * L(I);
+                        DNDL(0, 2) = DNDL(2, 0) = 4. * B(J) * L(I) + (B(J) - B(K)) * L(J);
+                        DNDL(1, 2) = DNDL(2, 1) = L(I) * (B(J) - B(K));
+
+                        DD = DA.t() * DNDL * DA;
+
+                        N(0, IDX) = -.5 * DD(0, 0);
+                        N(1, IDX) = -.5 * DD(1, 1);
+                        N(2, IDX++) = -.5 * (DD(0, 1) + DD(1, 0));
+
+                        DNDL(0, 0) = 4. * (C(J) * L(K) - C(K) * L(J));
+                        DNDL(0, 1) = DNDL(1, 0) = (C(J) - C(K)) * L(K) - 4 * C(K) * L(I);
+                        DNDL(0, 2) = DNDL(2, 0) = 4. * C(J) * L(I) + (C(J) - C(K)) * L(J);
+                        DNDL(1, 2) = DNDL(2, 1) = L(I) * (C(J) - C(K));
+
+                        DD = DA.t() * DNDL * DA;
+
+                        N(0, IDX) = -.5 * DD(0, 0);
+                        N(1, IDX) = -.5 * DD(1, 1);
+                        N(2, IDX++) = -.5 * (DD(0, 1) + DD(1, 0));
+                    }
+                }
+            }
+
+            return N;
+        }
+
+        template<typename T> Mat<T> quad(const Col<T>& int_pts, const unsigned order, const unsigned num_node = 4) {
+            Mat<T> N;
+
+            if(order == 0) N.zeros(1, 3u * num_node);
+            else if(order == 1) N.zeros(2, 6u * num_node);
+            else throw std::invalid_argument("order needs to be either 0 or 1");
+
+            const auto& X = int_pts(0);
+            const auto& Y = int_pts(1);
+
+            return N;
+        }
+    } // namespace plate
+
+    template<typename T> Mat<T> stress(const T X, const T Y, const unsigned S) {
         Mat<T> N(3, S, fill::zeros);
 
         for(auto I = 0; I < 3; ++I) N(I, I) = 1.;
@@ -524,25 +617,25 @@ namespace suanpan {
         return N;
     }
 
-    template<typename T> Mat<T> shape::stress(const Col<T>& C, const unsigned S) { return stress(C(0), C(1), S); }
+    template<typename T> Mat<T> stress(const Col<T>& C, const unsigned S) { return stress(C(0), C(1), S); }
 
-    template<typename T> Mat<T> shape::stress5(const Col<T>& C) { return stress(C, 5); }
+    template<typename T> Mat<T> stress5(const Col<T>& C) { return stress(C, 5); }
 
-    template<typename T> Mat<T> shape::stress7(const Col<T>& C) { return stress(C, 7); }
+    template<typename T> Mat<T> stress7(const Col<T>& C) { return stress(C, 7); }
 
-    template<typename T> Mat<T> shape::stress9(const Col<T>& C) { return stress(C, 9); }
+    template<typename T> Mat<T> stress9(const Col<T>& C) { return stress(C, 9); }
 
-    template<typename T> Mat<T> shape::stress12(const Col<T>& C) { return stress(C, 12); }
+    template<typename T> Mat<T> stress12(const Col<T>& C) { return stress(C, 12); }
 
-    template<typename T> Mat<T> shape::stress5(const T X, const T Y) { return stress(X, Y, 5); }
+    template<typename T> Mat<T> stress5(const T X, const T Y) { return stress(X, Y, 5); }
 
-    template<typename T> Mat<T> shape::stress7(const T X, const T Y) { return stress(X, Y, 7); }
+    template<typename T> Mat<T> stress7(const T X, const T Y) { return stress(X, Y, 7); }
 
-    template<typename T> Mat<T> shape::stress9(const T X, const T Y) { return stress(X, Y, 9); }
+    template<typename T> Mat<T> stress9(const T X, const T Y) { return stress(X, Y, 9); }
 
-    template<typename T> Mat<T> shape::stress12(const T X, const T Y) { return stress(X, Y, 12); }
+    template<typename T> Mat<T> stress12(const T X, const T Y) { return stress(X, Y, 12); }
 
-    template<typename T> Mat<T> shape::strain(const T X, const T Y, const T V, const unsigned S) {
+    template<typename T> Mat<T> strain(const T X, const T Y, const T V, const unsigned S) {
         Mat<T> N(3, S, fill::zeros);
 
         N(0, 0) = N(1, 1) = 1.;
@@ -586,25 +679,25 @@ namespace suanpan {
         return N;
     }
 
-    template<typename T> Mat<T> shape::strain(const Col<T>& C, const T V, const unsigned S) { return strain(C(0), C(1), V, S); }
+    template<typename T> Mat<T> strain(const Col<T>& C, const T V, const unsigned S) { return strain(C(0), C(1), V, S); }
 
-    template<typename T> Mat<T> shape::strain5(const T X, const T Y, const T V) { return strain(X, Y, V, 5); }
+    template<typename T> Mat<T> strain5(const T X, const T Y, const T V) { return strain(X, Y, V, 5); }
 
-    template<typename T> Mat<T> shape::strain7(const T X, const T Y, const T V) { return strain(X, Y, V, 7); }
+    template<typename T> Mat<T> strain7(const T X, const T Y, const T V) { return strain(X, Y, V, 7); }
 
-    template<typename T> Mat<T> shape::strain9(const T X, const T Y, const T V) { return strain(X, Y, V, 9); }
+    template<typename T> Mat<T> strain9(const T X, const T Y, const T V) { return strain(X, Y, V, 9); }
 
-    template<typename T> Mat<T> shape::strain11(const T X, const T Y, const T V) { return strain(X, Y, V, 11); }
+    template<typename T> Mat<T> strain11(const T X, const T Y, const T V) { return strain(X, Y, V, 11); }
 
-    template<typename T> Mat<T> shape::strain5(const Col<T>& C, const T V) { return strain(C, V, 5); }
+    template<typename T> Mat<T> strain5(const Col<T>& C, const T V) { return strain(C, V, 5); }
 
-    template<typename T> Mat<T> shape::strain7(const Col<T>& C, const T V) { return strain(C, V, 7); }
+    template<typename T> Mat<T> strain7(const Col<T>& C, const T V) { return strain(C, V, 7); }
 
-    template<typename T> Mat<T> shape::strain9(const Col<T>& C, const T V) { return strain(C, V, 9); }
+    template<typename T> Mat<T> strain9(const Col<T>& C, const T V) { return strain(C, V, 9); }
 
-    template<typename T> Mat<T> shape::strain11(const Col<T>& C, const T V) { return strain(C, V, 11); }
+    template<typename T> Mat<T> strain11(const Col<T>& C, const T V) { return strain(C, V, 11); }
 
-    template<typename T> Mat<T> shape::linear_stress(T X, T Y) {
+    template<typename T> Mat<T> linear_stress(T X, T Y) {
         Mat<T> N = eye(3, 9);
         N.cols(3, 5) = X * eye(3, 3);
         N.cols(6, 8) = Y * eye(3, 3);
@@ -612,101 +705,39 @@ namespace suanpan {
         return N;
     }
 
-    template<typename T> Mat<T> shape::plate::triangle(const Col<T>& int_pts, const unsigned order, const unsigned num_node, const Mat<T>& nodes) {
-        suanpan_assert([&] { if(order > 1 || (num_node != 3 && num_node != 6) || (nodes.n_cols != 2) || nodes.n_rows < 3) throw std::invalid_argument("not supported"); });
+    inline mat stress5(const vec& C) { return stress(C, 5); }
 
-        Mat<T> N;
+    inline mat stress7(const vec& C) { return stress(C, 7); }
 
-        if(order == 0) N.zeros(1, 3u * num_node);
-        else if(order == 1) N.zeros(3, 3u * num_node);
-        else throw std::invalid_argument("order needs to be either 0 or 1");
+    inline mat stress9(const vec& C) { return stress(C, 9); }
 
-        Mat<T> TEMP(3, 3);
-        TEMP.row(0).fill(1.);
-        TEMP.rows(1, 2) = nodes.rows(0, 2).t();
+    inline mat stress12(const vec& C) { return stress(C, 12); }
 
-        const Mat<T> A = inv(TEMP);
-        const Col<T> W = solve(TEMP, vec{1., int_pts(0), int_pts(1)});
+    inline mat strain5(const vec& C, const double V) { return strain(C, V, 5); }
 
-        const vec L = std::initializer_list<double>{W(0), W(1), W(2), W(0), W(1)};
-        const vec B = std::initializer_list<double>{A(0, 1), A(1, 1), A(2, 1), A(0, 1), A(1, 1)};
-        const vec C = std::initializer_list<double>{A(0, 2), A(1, 2), A(2, 2), A(0, 2), A(1, 2)};
+    inline mat strain7(const vec& C, const double V) { return strain(C, V, 7); }
 
-        const auto DA = A.cols(1, 2);
+    inline mat strain9(const vec& C, const double V) { return strain(C, V, 9); }
 
-        if(3 == num_node) {
-            if(0 == order) {
-                auto IDX = 0;
-                for(auto I = 0; I < 3; ++I) {
-                    const auto J = I + 1;
-                    const auto K = J + 1;
-                    N(IDX++) = L(I) * (1. - L(J) * L(J) - L(K) * L(K)) + L(I) * L(I) * (L(J) + L(K));
-                    N(IDX++) = B(J) * L(I) * L(K) * (L(I) + .5 * L(J)) - B(K) * L(I) * L(J) * (L(I) + .5 * L(K));
-                    N(IDX++) = C(J) * L(I) * L(K) * (L(I) + .5 * L(J)) - C(K) * L(I) * L(J) * (L(I) + .5 * L(K));
-                }
-            }
-            else {
-                mat DNDL(3, 3);
-                auto IDX = 0;
-                for(auto I = 0; I < 3; ++I) {
-                    const auto J = I + 1;
-                    const auto K = J + 1;
+    inline mat strain11(const vec& C, const double V) { return strain(C, V, 11); }
+} // namespace suanpan::shape
 
-                    DNDL(0, 0) = L(J) + L(K);
-                    DNDL(1, 1) = DNDL(2, 2) = -L(I);
-                    DNDL(0, 1) = DNDL(1, 0) = L(I) - L(J);
-                    DNDL(0, 2) = DNDL(2, 0) = L(I) - L(K);
-                    DNDL(1, 2) = DNDL(2, 1) = 0.;
+namespace suanpan::interpolation {
+    template<typename T> Row<T> linear(const T X, const T Y) { return {1., X, Y, X * Y}; }
 
-                    mat DD = DA.t() * DNDL * DA;
+    template<typename T> Row<T> linear(const T X, const T Y, const T Z) { return {1., X, Y, Z, X * Y, Y * Z, Z * X, X * Y * Z}; }
 
-                    N(0, IDX) = -2. * DD(0, 0);
-                    N(1, IDX) = -2. * DD(1, 1);
-                    N(2, IDX++) = -2. * (DD(0, 1) + DD(1, 0));
+    template<typename T> Row<T> linear(const Col<T>& C) { return C.size() == 2 ? linear(C(0), C(1)) : linear(C(0), C(1), C(2)); }
 
-                    DNDL(0, 0) = 4. * (B(J) * L(K) - B(K) * L(J));
-                    DNDL(1, 1) = DNDL(2, 2) = 0.;
-                    DNDL(0, 1) = DNDL(1, 0) = (B(J) - B(K)) * L(K) - 4 * B(K) * L(I);
-                    DNDL(0, 2) = DNDL(2, 0) = 4. * B(J) * L(I) + (B(J) - B(K)) * L(J);
-                    DNDL(1, 2) = DNDL(2, 1) = L(I) * (B(J) - B(K));
+    template<typename T> Row<T> quadratic(const T X, const T Y) { return {1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y, X * X * Y * Y}; }
 
-                    DD = DA.t() * DNDL * DA;
+    template<typename T> Row<T> quadratic(const Col<T>& C) { return quadratic(C(0), C(1)); }
 
-                    N(0, IDX) = -.5 * DD(0, 0);
-                    N(1, IDX) = -.5 * DD(1, 1);
-                    N(2, IDX++) = -.5 * (DD(0, 1) + DD(1, 0));
+    template<typename T> Row<T> cubic(const T X, const T Y) { return {1., X, Y, X * X, X * Y, Y * Y, X * X * X, X * X * Y, X * Y * Y, Y * Y * Y}; }
 
-                    DNDL(0, 0) = 4. * (C(J) * L(K) - C(K) * L(J));
-                    DNDL(0, 1) = DNDL(1, 0) = (C(J) - C(K)) * L(K) - 4 * C(K) * L(I);
-                    DNDL(0, 2) = DNDL(2, 0) = 4. * C(J) * L(I) + (C(J) - C(K)) * L(J);
-                    DNDL(1, 2) = DNDL(2, 1) = L(I) * (C(J) - C(K));
+    template<typename T> Row<T> cubic(const Col<T>& C) { return cubic(C(0), C(1)); }
 
-                    DD = DA.t() * DNDL * DA;
-
-                    N(0, IDX) = -.5 * DD(0, 0);
-                    N(1, IDX) = -.5 * DD(1, 1);
-                    N(2, IDX++) = -.5 * (DD(0, 1) + DD(1, 0));
-                }
-            }
-        }
-
-        return N;
-    }
-
-    template<typename T> Mat<T> shape::plate::quad(const Col<T>& int_pts, const unsigned order, const unsigned num_node) {
-        Mat<T> N;
-
-        if(order == 0) N.zeros(1, 3u * num_node);
-        else if(order == 1) N.zeros(2, 6u * num_node);
-        else throw std::invalid_argument("order needs to be either 0 or 1");
-
-        const auto& X = int_pts(0);
-        const auto& Y = int_pts(1);
-
-        return N;
-    }
-
-    template<typename T> Mat<T> interpolation::triangle(const Mat<T>& C) {
+    template<typename T> Mat<T> triangle(const Mat<T>& C) {
         Mat<T> A(C.n_rows, 6u);
 
         for(uword I{0}; I < C.n_rows; ++I) {
@@ -717,29 +748,29 @@ namespace suanpan {
         return A;
     }
 
-    template<typename T> Mat<T> interpolation::quad(const Mat<T>& C, const unsigned order) {
+    template<typename T> Mat<T> quad(const Mat<T>& C, const unsigned order) {
         Mat<T> A(C.n_rows, 2u == order ? 9u : 4u);
 
         for(uword I{0}; I < C.n_rows; ++I) {
             const Col<T> c = C.row(I).t();
-            A.row(I) = 2u == order ? interpolation::quadratic(c) : interpolation::linear(c);
+            A.row(I) = 2u == order ? quadratic(c) : linear(c);
         }
 
         return A;
     }
 
-    template<typename T> Mat<T> interpolation::hex(const Mat<T>& C) {
+    template<typename T> Mat<T> hex(const Mat<T>& C) {
         Mat<T> A(C.n_rows, 8u);
 
         for(uword I{0}; I < C.n_rows; ++I) {
             const Col<T> c = C.row(I).t();
-            A.row(I) = interpolation::linear(c);
+            A.row(I) = linear(c);
         }
 
         return A;
     }
 
-    template<typename T> Mat<T> interpolation::hex20(const Mat<T>& C) {
+    template<typename T> Mat<T> hex20(const Mat<T>& C) {
         Mat<T> A(C.n_rows, 20u);
 
         for(uword I{0}; I < C.n_rows; ++I) {
@@ -749,96 +780,10 @@ namespace suanpan {
 
         return A;
     }
+} // namespace suanpan::interpolation
 
-    template<typename T> Mat<T> geometry::triangle_node(const unsigned num_node) {
-        if(num_node < 3 || num_node > 6) return {};
-
-        Mat<T> C(num_node, 2);
-
-        C.row(0) = {T(0.), T(0.)};
-        C.row(1) = {T(1.), T(0.)};
-        C.row(2) = {T(0.), T(1.)};
-
-        if(num_node > 3) C.row(3) = {T(.5), T(0.)};
-        if(num_node > 4) C.row(4) = {T(.5), T(.5)};
-        if(num_node > 5) C.row(5) = {T(0.), T(.5)};
-
-        return C;
-    }
-
-    template<typename T> Mat<T> geometry::quad_node(const unsigned num_node) {
-        if(num_node < 4 || num_node > 8) return {};
-
-        Mat<T> C(num_node, 2);
-
-        C.row(0) = {T(-1.), T(-1.)};
-        C.row(1) = {T(1.), T(-1.)};
-        C.row(2) = {T(1.), T(1.)};
-        C.row(3) = {T(-1.), T(1.)};
-
-        if(num_node > 4) C.row(4) = {T(0.), T(-1.)};
-        if(num_node > 5) C.row(5) = {T(1.), T(0.)};
-        if(num_node > 6) C.row(6) = {T(0.), T(1.)};
-        if(num_node > 7) C.row(7) = {T(-1.), T(0.)};
-
-        return C;
-    }
-
-    template<typename T> Mat<T> geometry::hex_node(const unsigned num_node) {
-        if(8 != num_node && 20 != num_node) return {};
-
-        Mat<T> C(num_node, 3);
-
-        C.row(0) = {T(-1.), T(-1.), T(-1.)};
-        C.row(1) = {T(1.), T(-1.), T(-1.)};
-        C.row(2) = {T(1.), T(1.), T(-1.)};
-        C.row(3) = {T(-1.), T(1.), T(-1.)};
-        C.row(4) = {T(-1.), T(-1.), T(1.)};
-        C.row(5) = {T(1.), T(-1.), T(1.)};
-        C.row(6) = {T(1.), T(1.), T(1.)};
-        C.row(7) = {T(-1.), T(1.), T(1.)};
-
-        if(num_node > 8) {
-            C.row(8) = {T(0.), T(-1.), T(-1.)};
-            C.row(9) = {T(1.), T(0.), T(-1.)};
-            C.row(10) = {T(0.), T(1.), T(-1.)};
-            C.row(11) = {T(-1.), T(0.), T(-1.)};
-            C.row(12) = {T(0.), T(-1.), T(1.)};
-            C.row(13) = {T(1.), T(0.), T(1.)};
-            C.row(14) = {T(0.), T(1.), T(1.)};
-            C.row(15) = {T(-1.), T(0.), T(1.)};
-            C.row(16) = {T(-1.), T(-1.), T(0.)};
-            C.row(17) = {T(1.), T(-1.), T(0.)};
-            C.row(18) = {T(1.), T(1.), T(0.)};
-            C.row(19) = {T(-1.), T(1.), T(0.)};
-        }
-
-        return C;
-    }
-
-    template<typename T> Mat<T> geometry::hex20_node() { return geometry::hex_node<T>(20); }
-
-    template<typename T> Mat<T> geometry::triangle_parent(const Mat<T>& C, const Mat<T>& node) {
-        if(0 == C.n_rows || 2 != C.n_cols || node.n_rows < 3 || 2 != node.n_cols) return {};
-
-        Mat<T> transform(3, 3);
-        transform.col(0).ones();
-        transform.cols(1, 2) = node.rows(0, 2);
-
-        Mat<T> inverse;
-        if(!inv(inverse, transform)) return {};
-
-        Mat<T> local(C.n_rows, 2);
-        for(uword I{0}; I < C.n_rows; ++I) {
-            const Col<T> parent = inverse * Col<T>{T(1.), C(I, 0), C(I, 1)};
-            local(I, 0) = parent(1);
-            local(I, 1) = parent(2);
-        }
-
-        return local;
-    }
-
-    template<typename T> uvec extrapolation::select_basis(const Mat<T>& A) {
+namespace suanpan::extrapolation {
+    template<typename T> uvec select_basis(const Mat<T>& A) {
         std::vector<uword> keep;
 
         if(0 == A.n_rows || 0 == A.n_cols) return {};
@@ -858,7 +803,7 @@ namespace suanpan {
         return uvec(keep);
     }
 
-    template<typename T> Mat<T> extrapolation::fit(const Mat<T>& A_ip, const Mat<T>& A_node, const Mat<T>& int_data) {
+    template<typename T> Mat<T> fit(const Mat<T>& A_ip, const Mat<T>& A_node, const Mat<T>& int_data) {
         if(0 == A_ip.n_rows || A_ip.n_rows != int_data.n_cols || 0 == A_node.n_rows || A_ip.n_cols != A_node.n_cols) return {};
 
         const uvec keep = select_basis(A_ip);
@@ -877,7 +822,7 @@ namespace suanpan {
         return (A_node.cols(keep) * X).t();
     }
 
-    template<typename T> Mat<T> extrapolation::triangle(const Mat<T>& int_coor, const Mat<T>& int_data, const Mat<T>& node_coor) {
+    template<typename T> Mat<T> triangle(const Mat<T>& int_coor, const Mat<T>& int_data, const Mat<T>& node_coor) {
         if(0 == int_coor.n_rows || 2 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols || node_coor.n_rows < 3 || 2 != node_coor.n_cols) return {};
 
         const Mat<T> int_local = geometry::triangle_parent(int_coor, node_coor);
@@ -887,19 +832,19 @@ namespace suanpan {
         return fit(interpolation::triangle(int_local), interpolation::triangle(node_local), int_data);
     }
 
-    template<typename T> Mat<T> extrapolation::quad(const Mat<T>& int_coor, const Mat<T>& int_data, const unsigned num_node, const unsigned order) {
+    template<typename T> Mat<T> quad(const Mat<T>& int_coor, const Mat<T>& int_data, const unsigned num_node, const unsigned order) {
         if(0 == int_coor.n_rows || 2 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols || 0 == num_node) return {};
 
         return fit(interpolation::quad(int_coor, order), interpolation::quad(geometry::quad_node<T>(num_node), order), int_data);
     }
 
-    template<typename T> Mat<T> extrapolation::hex(const Mat<T>& int_coor, const Mat<T>& int_data) {
+    template<typename T> Mat<T> hex(const Mat<T>& int_coor, const Mat<T>& int_data) {
         if(0 == int_coor.n_rows || 3 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols) return {};
 
         return fit(interpolation::hex(int_coor), interpolation::hex(geometry::hex_node<T>(8)), int_data);
     }
 
-    template<typename T> Mat<T> extrapolation::hex20(const Mat<T>& int_coor, const Mat<T>& int_data) {
+    template<typename T> Mat<T> hex20(const Mat<T>& int_coor, const Mat<T>& int_data) {
         if(0 == int_coor.n_rows || 3 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols) return {};
 
         const Mat<T> A_ip = interpolation::hex20(int_coor);
@@ -912,22 +857,6 @@ namespace suanpan {
 
         return fit(A_ip, Mat<T>(20, 20, fill::eye), int_data);
     }
-
-    mat shape::stress5(const vec& C) { return stress(C, 5); }
-
-    mat shape::stress7(const vec& C) { return stress(C, 7); }
-
-    mat shape::stress9(const vec& C) { return stress(C, 9); }
-
-    mat shape::stress12(const vec& C) { return stress(C, 12); }
-
-    mat shape::strain5(const vec& C, const double V) { return strain(C, V, 5); }
-
-    mat shape::strain7(const vec& C, const double V) { return strain(C, V, 7); }
-
-    mat shape::strain9(const vec& C, const double V) { return strain(C, V, 9); }
-
-    mat shape::strain11(const vec& C, const double V) { return strain(C, V, 11); }
-} // namespace suanpan
+} // namespace suanpan::extrapolation
 
 //! @}
