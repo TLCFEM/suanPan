@@ -63,15 +63,14 @@
 #include <Section/Section.h>
 #include <Section/SectionOS/Cell3DOS.h>
 #include <Section/SectionOS/Fibre3DOS.h>
-#include <cmath>
 #include <vtkCell.h>
 
 namespace {
     mat quad_coordinate(const unsigned num_node) {
-        const double coordinate[8][2] = {{0., 0.}, {1., 0.}, {1., 1.}, {0., 1.}, {.5, 0.}, {1., .5}, {.5, 1.}, {0., .5}};
+        constexpr double coordinate[8][2] = {{0., 0.}, {1., 0.}, {1., 1.}, {0., 1.}, {.5, 0.}, {1., .5}, {.5, 1.}, {0., .5}};
 
         mat result(num_node, 2);
-        for(uword I{0}; I < num_node; ++I) {
+        for(auto I{0u}; I < num_node; ++I) {
             result(I, 0) = coordinate[I][0];
             result(I, 1) = coordinate[I][1];
         }
@@ -80,11 +79,11 @@ namespace {
     }
 
     mat hex_coordinate() {
-        const double coordinate[8][3] = {{0., 0., 0.}, {1., 0., 0.}, {1., 1., 0.}, {0., 1., 0.}, {0., 0., 1.}, {1., 0., 1.}, {1., 1., 1.}, {0., 1., 1.}};
+        constexpr double coordinate[8][3] = {{0., 0., 0.}, {1., 0., 0.}, {1., 1., 0.}, {0., 1., 0.}, {0., 0., 1.}, {1., 0., 1.}, {1., 1., 1.}, {0., 1., 1.}};
 
         mat result(8, 3);
-        for(uword I{0}; I < 8; ++I)
-            for(uword J{0}; J < 3; ++J) result(I, J) = coordinate[I][J];
+        for(auto I{0u}; I < 8u; ++I)
+            for(auto J{0u}; J < 3u; ++J) result(I, J) = coordinate[I][J];
 
         return result;
     }
@@ -94,13 +93,13 @@ namespace {
      * the same node order as C3D20 and VTK_QUADRATIC_HEXAHEDRON.
      */
     mat hex20_coordinate() {
-        const double coordinate[20][3] = {
+        constexpr double coordinate[20][3] = {
             {0., 0., 0.}, {1., 0., 0.}, {1., 1., 0.}, {0., 1., 0.}, {0., 0., 1.}, {1., 0., 1.}, {1., 1., 1.}, {0., 1., 1.}, {.5, 0., 0.}, {1., .5, 0.}, {.5, 1., 0.}, {0., .5, 0.}, {.5, 0., 1.}, {1., .5, 1.}, {.5, 1., 1.}, {0., .5, 1.}, {0., 0., .5}, {1., 0., .5}, {1., 1., .5}, {0., 1., .5}
         };
 
         mat result(20, 3);
-        for(uword I{0}; I < 20; ++I)
-            for(uword J{0}; J < 3; ++J) result(I, J) = coordinate[I][J];
+        for(auto I{0u}; I < 20u; ++I)
+            for(auto J{0u}; J < 3u; ++J) result(I, J) = coordinate[I][J];
 
         return result;
     }
@@ -124,7 +123,7 @@ namespace {
             REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
             material->set_initialized(true);
 
-            for(uword I{0}; I < coordinate.n_rows; ++I) REQUIRE(domain->insert(std::make_shared<Node>(static_cast<unsigned>(I + 1), vec(coordinate.row(I).t()))));
+            for(auto I{0u}, J{1u}; I < coordinate.n_rows; ++I, ++J) REQUIRE(domain->insert(std::make_shared<Node>(J, vec(coordinate.row(I).t()))));
         }
 
         template<typename E, typename... Args> shared_ptr<E> create(const unsigned tag, const uvec& nodes, Args&&... args) {
@@ -139,8 +138,8 @@ namespace {
          * Prescribe a linear displacement field at all nodes.
          */
         void apply_linear_field(const double ex, const double ey) {
-            for(uword I{0}; I < coordinate.n_rows; ++I) {
-                auto node = domain->get<Node>(static_cast<unsigned>(I + 1));
+            for(auto I{0u}, J{1u}; I < coordinate.n_rows; ++I, ++J) {
+                auto node = domain->get<Node>(J);
                 REQUIRE(node);
                 node->initialize(domain);
                 if(2 == dof) node->update_trial_displacement(vec{ex * coordinate(I, 0), ey * coordinate(I, 1)});
@@ -162,7 +161,7 @@ namespace {
         REQUIRE(cell);
         REQUIRE(cell->GetCellType() == type);
         REQUIRE(static_cast<uword>(cell->GetNumberOfPoints()) == expected.n_elem);
-        for(uword I{0}; I < expected.n_elem; ++I) REQUIRE(cell->GetPointId(static_cast<vtkIdType>(I)) == static_cast<vtkIdType>(expected(I)));
+        for(auto I{0u}; I < expected.n_elem; ++I) REQUIRE(cell->GetPointId(static_cast<vtkIdType>(I)) == static_cast<vtkIdType>(expected(I)));
 
         REQUIRE(!element->Setup(encoding.head(encoding.n_elem - 1u)));
     }
@@ -207,8 +206,8 @@ namespace {
     void check_drilling_remap(const shared_ptr<Element>& element, VTKFixture& fixture, const unsigned num_node) {
         constexpr double theta = 1E-3;
 
-        for(uword I{0}; I < fixture.coordinate.n_rows; ++I) {
-            auto node = fixture.domain->get<Node>(static_cast<unsigned>(I + 1));
+        for(auto I{0u}, J{1u}; I < fixture.coordinate.n_rows; ++I, ++J) {
+            auto node = fixture.domain->get<Node>(J);
             REQUIRE(node);
             node->initialize(fixture.domain);
             node->update_trial_displacement(vec{0., 0., theta});
@@ -222,7 +221,7 @@ namespace {
         REQUIRE(data.n_rows == 6);
         REQUIRE(data.n_cols == num_node);
 
-        for(uword I{0}; I < num_node; ++I) {
+        for(auto I{0u}; I < num_node; ++I) {
             REQUIRE(data(0, I) == Approx(0.).margin(1E-14));
             REQUIRE(data(1, I) == Approx(0.).margin(1E-14));
             REQUIRE(data(2, I) == Approx(0.).margin(1E-14));
