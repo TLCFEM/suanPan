@@ -22,6 +22,9 @@ Each eligible element implements `GetCell`, `GetData` and `GetDeformation` throu
 `vtkBase`. The VTK parser assigns fields to nodes by their global node tags, so
 the point order of a cell only controls connectivity, not data association.
 
+The per-element validation status, including the shape-function findings that
+back the extrapolation helpers, is recorded in [`AUDIT.md`](AUDIT.md).
+
 ## Cell mapping
 
 | Element family | Element node count | VTK cell |

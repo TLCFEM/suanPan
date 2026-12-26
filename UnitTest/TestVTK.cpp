@@ -20,20 +20,36 @@
 #ifdef SUANPAN_VTK
 
 #include <Domain/Domain.h>
+#include <Element/Beam/B21.h>
+#include <Element/Beam/B31.h>
+#include <Element/Cube/C3D20.h>
+#include <Element/Cube/C3D4.h>
 #include <Element/Cube/C3D8.h>
 #include <Element/Membrane/CSM/CSMQ.h>
 #include <Element/Membrane/CSM/CSMQ4.h>
 #include <Element/Membrane/CSM/CSMQ8.h>
+#include <Element/Membrane/CSM/CSMT3.h>
+#include <Element/Membrane/CSM/CSMT6.h>
+#include <Element/Membrane/Drilling/Allman.h>
 #include <Element/Membrane/Plane/CP3.h>
 #include <Element/Membrane/Plane/CP4.h>
 #include <Element/Membrane/Plane/CP5.h>
 #include <Element/Membrane/Plane/CP6.h>
 #include <Element/Membrane/Plane/CP7.h>
 #include <Element/Membrane/Plane/CP8.h>
+#include <Element/Plate/DKT3.h>
+#include <Element/Plate/DKT4.h>
+#include <Element/Plate/Mindlin.h>
+#include <Element/Shell/DKTS3.h>
+#include <Element/Shell/S4.h>
+#include <Element/Shell/SGCMS.h>
+#include <Element/Truss/T2D2.h>
+#include <Element/Truss/T3D2.h>
 #include <Element/Visualisation/vtkCommon.h>
 #include <Material/Material.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
+#include <Section/Section.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <cmath>
 #include <vtkCell.h>
@@ -152,6 +168,37 @@ namespace {
         REQUIRE(SUANPAN_SUCCESS == element->commit_status());
         check_data(element, dof, num_node, fixture.coordinate.n_cols);
     }
+
+    /**
+     * Elements with an in-plane drilling rotation store it in the third local
+     * slot, which must be remapped to the sixth VTK component instead of the
+     * vertical translation.
+     */
+    void check_drilling_remap(const shared_ptr<Element>& element, VTKFixture& fixture, const unsigned num_node) {
+        constexpr double theta = 1E-3;
+
+        for(uword I{0}; I < fixture.coordinate.n_rows; ++I) {
+            auto node = fixture.domain->get<Node>(static_cast<unsigned>(I + 1));
+            REQUIRE(node);
+            node->initialize(fixture.domain);
+            node->update_trial_displacement(vec{0., 0., theta});
+            node->commit_status();
+        }
+
+        REQUIRE(SUANPAN_SUCCESS == element->update_status());
+        REQUIRE(SUANPAN_SUCCESS == element->commit_status());
+
+        const auto data = element->GetData(OutputType::U);
+        REQUIRE(data.n_rows == 6);
+        REQUIRE(data.n_cols == num_node);
+
+        for(uword I{0}; I < num_node; ++I) {
+            REQUIRE(data(0, I) == Approx(0.).margin(1E-14));
+            REQUIRE(data(1, I) == Approx(0.).margin(1E-14));
+            REQUIRE(data(2, I) == Approx(0.).margin(1E-14));
+            REQUIRE(data(5, I) == Approx(theta).margin(1E-14));
+        }
+    }
 } // namespace
 
 TEST_CASE("VTK Cells for Serendipity Elements", "[VTK]") {
@@ -251,19 +298,62 @@ TEST_CASE("VTK Data for Serendipity Elements", "[VTK]") {
     SECTION("CSMQ5") {
         VTKFixture fixture(quad_coordinate(5), 3);
         const auto element = fixture.create<CSMQ5>(1, {1, 2, 3, 4, 5}, 1u);
-        run_and_check(element, fixture, 3, 5);
+        run_and_check(element, fixture, 6, 5);
     }
 
     SECTION("CSMQ6") {
         VTKFixture fixture(quad_coordinate(6), 3);
         const auto element = fixture.create<CSMQ6>(1, {1, 2, 3, 4, 5, 6}, 1u);
-        run_and_check(element, fixture, 3, 6);
+        run_and_check(element, fixture, 6, 6);
     }
 
     SECTION("CSMQ7") {
         VTKFixture fixture(quad_coordinate(7), 3);
         const auto element = fixture.create<CSMQ7>(1, {1, 2, 3, 4, 5, 6, 7}, 1u);
-        run_and_check(element, fixture, 3, 7);
+        run_and_check(element, fixture, 6, 7);
+    }
+}
+
+TEST_CASE("VTK Data Remaps Drilling Rotation", "[VTK]") {
+    SECTION("CSMQ4") {
+        VTKFixture fixture(quad_coordinate(4), 3);
+        const auto element = fixture.create<CSMQ4>(1, {1, 2, 3, 4}, 1u);
+        check_drilling_remap(element, fixture, 4);
+    }
+
+    SECTION("CSMQ5") {
+        VTKFixture fixture(quad_coordinate(5), 3);
+        const auto element = fixture.create<CSMQ5>(1, {1, 2, 3, 4, 5}, 1u);
+        check_drilling_remap(element, fixture, 5);
+    }
+
+    SECTION("CSMQ8") {
+        VTKFixture fixture(quad_coordinate(8), 3);
+        const auto element = fixture.create<CSMQ8>(1, {1, 2, 3, 4, 5, 6, 7, 8}, 1u);
+        check_drilling_remap(element, fixture, 8);
+    }
+
+    SECTION("CSMT3") {
+        mat coordinate(3, 2);
+        coordinate.row(0) = rowvec{0., 0.};
+        coordinate.row(1) = rowvec{1., 0.};
+        coordinate.row(2) = rowvec{0., 1.};
+        VTKFixture fixture(std::move(coordinate), 3);
+        const auto element = fixture.create<CSMT3>(1, {1, 2, 3}, 1u);
+        check_drilling_remap(element, fixture, 3);
+    }
+
+    SECTION("CSMT6") {
+        mat coordinate(6, 2);
+        coordinate.row(0) = rowvec{0., 0.};
+        coordinate.row(1) = rowvec{1., 0.};
+        coordinate.row(2) = rowvec{0., 1.};
+        coordinate.row(3) = rowvec{.5, 0.};
+        coordinate.row(4) = rowvec{.5, .5};
+        coordinate.row(5) = rowvec{0., .5};
+        VTKFixture fixture(std::move(coordinate), 3);
+        const auto element = fixture.create<CSMT6>(1, {1, 2, 3, 4, 5, 6}, 1u);
+        check_drilling_remap(element, fixture, 6);
     }
 }
 
@@ -337,6 +427,33 @@ TEST_CASE("VTK Quad Extrapolation", "[VTK]") {
             for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), static_cast<unsigned>(J))).margin(1E-10));
     }
 
+    SECTION("Serendipity node sets") {
+        const auto a = 1. / std::sqrt(3.);
+
+        mat ip(4, 2);
+        ip.row(0) = rowvec{-a, -a};
+        ip.row(1) = rowvec{a, -a};
+        ip.row(2) = rowvec{a, a};
+        ip.row(3) = rowvec{-a, a};
+
+        const auto field = [](const double x, const double y, const unsigned index) { return static_cast<double>(index + 1) + (index + 1) * x - static_cast<double>(index) * y + (index + 2) * x * y; };
+
+        mat data(6, 4);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), static_cast<unsigned>(J));
+
+        for(const auto num_node : {5u, 6u, 7u}) {
+            const auto result = suanpan::vtk::extrapolate_quad(ip, data, num_node, 1);
+            REQUIRE(result.n_rows == 6);
+            REQUIRE(result.n_cols == num_node);
+            REQUIRE(result.is_finite());
+
+            const auto nodes = suanpan::vtk::quad_node_coordinate(num_node);
+            for(uword I{0}; I < nodes.n_rows; ++I)
+                for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), static_cast<unsigned>(J))).margin(1E-10));
+        }
+    }
+
     SECTION("Biquadratic") {
         const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
 
@@ -405,6 +522,70 @@ TEST_CASE("VTK Quad Extrapolation", "[VTK]") {
         const auto nodes = suanpan::vtk::hex_node_coordinate();
         for(uword I{0}; I < nodes.n_rows; ++I)
             for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), nodes(I, 2), static_cast<unsigned>(J))).margin(1E-10));
+    }
+}
+
+TEST_CASE("VTK Cells for Element Families", "[VTK]") {
+    SECTION("Line elements") {
+        {
+            const shared_ptr<Element> element = std::make_shared<B21>(1, uvec{1, 2}, 1u);
+            check_cell(element, {10, 11}, VTK_LINE, {10, 11});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<B31>(1, uvec{1, 2}, 1u, 1u);
+            check_cell(element, {10, 11}, VTK_LINE, {10, 11});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<T2D2>(1, uvec{1, 2}, 1u, 1.);
+            check_cell(element, {10, 11}, VTK_LINE, {10, 11});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<T3D2>(1, uvec{1, 2}, 1u, 1.);
+            check_cell(element, {10, 11}, VTK_LINE, {10, 11});
+        }
+    }
+
+    SECTION("Plate and shell elements") {
+        {
+            const shared_ptr<Element> element = std::make_shared<DKT3>(1, uvec{1, 2, 3}, 1u, .1);
+            check_cell(element, {10, 11, 12}, VTK_TRIANGLE, {10, 11, 12});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<DKT4>(1, uvec{1, 2, 3, 4}, 1u, .1);
+            check_cell(element, {10, 11, 12, 13}, VTK_QUAD, {10, 11, 12, 13});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<Mindlin>(1, uvec{1, 2, 3, 4}, 1u, .1);
+            check_cell(element, {10, 11, 12, 13}, VTK_QUAD, {10, 11, 12, 13});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<S4>(1, uvec{1, 2, 3, 4}, 1u, .1);
+            check_cell(element, {10, 11, 12, 13}, VTK_QUAD, {10, 11, 12, 13});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<DKTS3>(1, uvec{1, 2, 3}, 1u, .1);
+            check_cell(element, {10, 11, 12}, VTK_TRIANGLE, {10, 11, 12});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<SGCMS>(1, uvec{1, 2, 3, 4}, 1u, .1);
+            check_cell(element, {10, 11, 12, 13}, VTK_QUAD, {10, 11, 12, 13});
+        }
+        {
+            const shared_ptr<Element> element = std::make_shared<Allman>(1, uvec{1, 2, 3}, 1u, .1);
+            check_cell(element, {10, 11, 12}, VTK_TRIANGLE, {10, 11, 12});
+        }
+    }
+
+    SECTION("Solid elements") {
+        {
+            const shared_ptr<Element> element = std::make_shared<C3D4>(1, uvec{1, 2, 3, 4}, 1u);
+            check_cell(element, {10, 11, 12, 13}, VTK_TETRA, {10, 11, 12, 13});
+        }
+        {
+            const auto encoding = arma::regspace<uvec>(10, 29);
+            const shared_ptr<Element> element = std::make_shared<C3D20>(1, arma::regspace<uvec>(1, 20), 1u);
+            check_cell(element, encoding, VTK_QUADRATIC_HEXAHEDRON, encoding);
+        }
     }
 }
 

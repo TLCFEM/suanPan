@@ -144,9 +144,15 @@ void EB31OS::print() {
 vtkSmartPointer<vtkCell> EB31OS::GetCell() const { return vtkSmartPointer<vtkLine>::New(); }
 
 mat EB31OS::GetData(const OutputType P) {
-    if(OutputType::A == P) return reshape(get_current_acceleration(), b_dof, b_node);
-    if(OutputType::V == P) return reshape(get_current_velocity(), b_dof, b_node);
-    if(OutputType::U == P) return reshape(get_current_displacement(), b_dof, b_node);
+    // the seventh DOF is the warping amplitude, which has no VTK component
+    const auto remap = [&](vec&& in) -> mat {
+        const mat local = reshape(in, b_dof, b_node);
+        return local.head_rows(6);
+    };
+
+    if(OutputType::A == P) return remap(get_current_acceleration());
+    if(OutputType::V == P) return remap(get_current_velocity());
+    if(OutputType::U == P) return remap(get_current_displacement());
 
     return {};
 }

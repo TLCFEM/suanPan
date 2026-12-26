@@ -23,6 +23,7 @@
 2. improve `RCM` reordering to reduce bandwidth [#443](https://github.com/TLCFEM/suanPan/pull/443)
 3. use `expm1` and `log1p` for numerically stable updates in material models and response spectrum computation [#446](https://github.com/TLCFEM/suanPan/pull/446)
 4. add VTK output for `CP5`, `CP7` and `CSMQ5`/`CSMQ6`/`CSMQ7`, and make integration-point extrapolation robust for reduced and selective integration schemes
+5. fix the trilinear interpolation basis, the midside weights of the five-, six- and seven-node quadrilateral shape functions, and the Hermite beam derivatives in `Toolbox/shape.h`, correct the drilling-rotation mapping of the CSM elements and the warping slot of the three-dimensional open-section beams in VTK output, deduplicate the hexahedral VTK basis, and document the VTK element audit
 
 ## version 4.4
 

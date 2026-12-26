@@ -85,16 +85,15 @@ namespace suanpan::vtk {
 
     /**
      * Trilinear basis evaluated at the given local coordinates, one point per
-     * row.
+     * row.  The 3D overload of suanpan::interpolation::linear provides the
+     * eight polynomial terms, so no separate hexahedral basis is kept here.
      */
     inline mat hex_basis(const mat& coor) {
         mat A(coor.n_rows, 8u);
 
         for(uword I{0}; I < coor.n_rows; ++I) {
-            const auto& X = coor(I, 0);
-            const auto& Y = coor(I, 1);
-            const auto& Z = coor(I, 2);
-            A.row(I) = {1., X, Y, Z, X * Y, Y * Z, Z * X, X * Y * Z};
+            const vec C = coor.row(I).t();
+            A.row(I) = suanpan::interpolation::linear(C);
         }
 
         return A;

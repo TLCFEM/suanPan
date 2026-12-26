@@ -33,7 +33,7 @@
 namespace suanpan::interpolation {
     template<typename T> Row<T> linear(const T X, const T Y) { return {1., X, Y, X * Y}; }
 
-    template<typename T> Row<T> linear(const T X, const T Y, const T Z) { return {1., X, Y, Z, X * Y, Y * Z, Z * X}; }
+    template<typename T> Row<T> linear(const T X, const T Y, const T Z) { return {1., X, Y, Z, X * Y, Y * Z, Z * X, X * Y * Z}; }
 
     template<typename T> Row<T> linear(const Col<T>& C) { return C.size() == 2 ? linear(C(0), C(1)) : linear(C(0), C(1), C(2)); }
 
@@ -160,11 +160,11 @@ namespace suanpan {
             N(0) = 2. * XMM * (XP + 1.);
             N(1) = length * XMM * XP;
             N(2) = 2. * XPP * (XM + 1.);
-            N(3) = length * XM * XPP;
+            N(3) = -length * XM * XPP;
         }
         else if(order == 1) {
             N(0) = -6. * XP * XM;
-            N(1) = length * XM * (3. * int_pts + 1.);
+            N(1) = -length * XM * (3. * int_pts + 1.);
             N(2) = 6. * XP * XM;
             N(3) = length * XP * (3. * int_pts - 1.);
         }
@@ -269,13 +269,13 @@ namespace suanpan {
             N *= .25;
             if(5 <= num_node) {
                 if(0 == order) {
-                    N(0, 4) = .25 * (1. - X * X) * (1. - Y);
+                    N(0, 4) = .5 * (1. - X * X) * (1. - Y);
                     N(0, 0) -= .5 * N(0, 4);
                     N(0, 1) -= .5 * N(0, 4);
                 }
                 else {
-                    N(0, 4) = -.5 * X * (1. - Y);
-                    N(1, 4) = -.25 * (1. - X * X);
+                    N(0, 4) = -X * (1. - Y);
+                    N(1, 4) = -.5 * (1. - X * X);
                     N(0, 0) -= .5 * N(0, 4);
                     N(0, 1) -= .5 * N(0, 4);
                     N(1, 0) -= .5 * N(1, 4);
@@ -284,13 +284,13 @@ namespace suanpan {
             }
             if(6 <= num_node) {
                 if(0 == order) {
-                    N(0, 5) = .25 * (1. - Y * Y) * (1. + X);
+                    N(0, 5) = .5 * (1. - Y * Y) * (1. + X);
                     N(0, 1) -= .5 * N(0, 5);
                     N(0, 2) -= .5 * N(0, 5);
                 }
                 else {
-                    N(0, 5) = .25 * (1. - Y * Y);
-                    N(1, 5) = -.5 * Y * (1. + X);
+                    N(0, 5) = .5 * (1. - Y * Y);
+                    N(1, 5) = -Y * (1. + X);
                     N(0, 1) -= .5 * N(0, 5);
                     N(0, 2) -= .5 * N(0, 5);
                     N(1, 1) -= .5 * N(1, 5);
@@ -299,13 +299,13 @@ namespace suanpan {
             }
             if(7 <= num_node) {
                 if(0 == order) {
-                    N(0, 6) = .25 * (1. - X * X) * (1. + Y);
+                    N(0, 6) = .5 * (1. - X * X) * (1. + Y);
                     N(0, 2) -= .5 * N(0, 6);
                     N(0, 3) -= .5 * N(0, 6);
                 }
                 else {
-                    N(0, 6) = -.5 * X * (1. + Y);
-                    N(1, 6) = .25 * (1. - X * X);
+                    N(0, 6) = -X * (1. + Y);
+                    N(1, 6) = .5 * (1. - X * X);
                     N(0, 2) -= .5 * N(0, 6);
                     N(0, 3) -= .5 * N(0, 6);
                     N(1, 2) -= .5 * N(1, 6);
