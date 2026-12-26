@@ -113,8 +113,6 @@ namespace suanpan::geometry {
         return C;
     }
 
-    template<typename T = double> Mat<T> hex20_node() { return hex_node<T>(20); }
-
     template<typename T> Mat<T> triangle_parent(const Mat<T>& C, const Mat<T>& node) {
         if(0 == C.n_rows || 2 != C.n_cols || node.n_rows < 3 || 2 != node.n_cols) return {};
 
@@ -853,7 +851,7 @@ namespace suanpan::extrapolation {
         // which cannot determine the twenty serendipity modes. The trilinear
         // field is the richest one such a rule represents, so evaluate it at
         // all twenty nodes instead of a rank-deficient serendipity fit.
-        if(rank(A_ip) < 20) return fit(interpolation::hex(int_coor), interpolation::hex(geometry::hex20_node<T>()), int_data);
+        if(rank(A_ip) < 20) return fit(interpolation::hex(int_coor), interpolation::hex(geometry::hex_node<T>(20)), int_data);
 
         return fit(A_ip, Mat<T>(20, 20, fill::eye), int_data);
     }

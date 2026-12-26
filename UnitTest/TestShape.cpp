@@ -377,7 +377,7 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
         REQUIRE(result.n_cols == 20);
         REQUIRE(result.is_finite());
 
-        const auto nodes = suanpan::geometry::hex20_node();
+        const auto nodes = suanpan::geometry::hex_node(20);
         for(uword I{0}; I < nodes.n_rows; ++I)
             for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), nodes(I, 2), static_cast<unsigned>(J))).margin(1E-10));
     }
@@ -405,7 +405,7 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
         REQUIRE(result.n_cols == 20);
         REQUIRE(result.is_finite());
 
-        const auto nodes = suanpan::geometry::hex20_node();
+        const auto nodes = suanpan::geometry::hex_node(20);
         for(uword I{0}; I < nodes.n_rows; ++I)
             for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), nodes(I, 2), static_cast<unsigned>(J))).margin(1E-10));
     }
@@ -422,7 +422,7 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
 
         const mat A_ip = suanpan::interpolation::hex20(ip);
         const vec coefficient = arma::regspace(1., 20.) / 20.;
-        const vec nodal = suanpan::interpolation::hex20(suanpan::geometry::hex20_node()) * coefficient;
+        const vec nodal = suanpan::interpolation::hex20(suanpan::geometry::hex_node(20)) * coefficient;
 
         mat data(6, ip.n_rows);
         for(uword J{0}; J < 6; ++J) data.row(J) = (A_ip * (coefficient * (J + 1.))).t();
