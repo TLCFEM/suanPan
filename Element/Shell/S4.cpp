@@ -248,6 +248,7 @@ void S4::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuad.h>
 
 vtkSmartPointer<vtkCell> S4::GetCell() const { return vtkSmartPointer<vtkQuad>::New(); }
@@ -257,7 +258,23 @@ mat S4::GetData(const OutputType P) {
     if(OutputType::V == P) return reshape(get_current_velocity(), s_dof, s_node);
     if(OutputType::U == P) return reshape(get_current_displacement(), s_dof, s_node);
 
-    return {};
+    mat int_coor(static_cast<uword>(int_pt.size()), 2);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
+
+    for(uword I{0}; I < int_pt.size(); ++I) {
+        vec sum(6, fill::zeros);
+        auto weight = 0.;
+        for(const auto& J : int_pt[I].sec_int_pt)
+            if(const auto t_data = J.s_material->record(P); !t_data.empty()) {
+                auto sample = t_data[0];
+                sum += J.factor * sample.resize(6);
+                weight += J.factor;
+            }
+        if(weight > 0.) int_data.col(I) = sum / weight;
+        int_coor.row(I) = int_pt[I].coor.t();
+    }
+
+    return suanpan::vtk::extrapolate_quad(int_coor, int_data, s_node, 1);
 }
 
 mat S4::GetDeformation(const double amplifier) { return get_coordinate(3).t() + amplifier * reshape(get_current_displacement(), s_dof, s_node).eval().head_rows(3); }

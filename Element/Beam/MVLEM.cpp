@@ -246,7 +246,37 @@ mat MVLEM::GetData(const OutputType P) {
     if(OutputType::V == P) return remap(get_current_velocity());
     if(OutputType::U == P) return remap(get_current_displacement());
 
-    return {};
+    // Each fibre carries the same material model through the section, so its
+    // contribution is weighted by the corresponding concrete or steel area.
+    vec weighted(6, fill::zeros);
+    auto weight = 0.;
+
+    const auto accumulate = [&](const unique_ptr<Material>& material, const double area) {
+        if(!material || area <= 0.) return;
+        if(const auto t_data = material->record(P); !t_data.empty()) {
+            auto sample = t_data[0];
+            weighted += area * sample.resize(6);
+            weight += area;
+        }
+    };
+
+    for(const auto& I : axial_spring) {
+        accumulate(I.c_material, I.c_area);
+        accumulate(I.s_material, I.s_area);
+    }
+
+    mat data(6, b_node, fill::zeros);
+    if(weight > 0.) weighted /= weight;
+
+    // The shear spring acts on the section as a whole, so its stress is not
+    // area weighted; it belongs to the transverse shear component.
+    if(shear_spring)
+        if(const auto t_data = shear_spring->record(P); !t_data.empty()) weighted(3) = t_data[0](0);
+
+    data.col(0) = weighted;
+    data.col(1) = weighted;
+
+    return data;
 }
 
 mat MVLEM::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), b_dof, b_node).eval().head_rows(2); }

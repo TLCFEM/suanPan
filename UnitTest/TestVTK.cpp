@@ -22,15 +22,23 @@
 #include <Domain/Domain.h>
 #include <Element/Beam/B21.h>
 #include <Element/Beam/B31.h>
+#include <Element/Beam/B31OS.h>
+#include <Element/Beam/MVLEM.h>
 #include <Element/Cube/C3D20.h>
 #include <Element/Cube/C3D4.h>
 #include <Element/Cube/C3D8.h>
+#include <Element/Cube/CIN3D8.h>
+#include <Element/Membrane/Axisymmetric/CAX3.h>
+#include <Element/Membrane/Axisymmetric/CAX4.h>
+#include <Element/Membrane/Axisymmetric/CAX8.h>
 #include <Element/Membrane/CSM/CSMQ.h>
 #include <Element/Membrane/CSM/CSMQ4.h>
 #include <Element/Membrane/CSM/CSMQ8.h>
 #include <Element/Membrane/CSM/CSMT3.h>
 #include <Element/Membrane/CSM/CSMT6.h>
 #include <Element/Membrane/Drilling/Allman.h>
+#include <Element/Membrane/Infinite/CINP4.h>
+#include <Element/Membrane/Mixed/PS.h>
 #include <Element/Membrane/Plane/CP3.h>
 #include <Element/Membrane/Plane/CP4.h>
 #include <Element/Membrane/Plane/CP5.h>
@@ -45,11 +53,17 @@
 #include <Element/Shell/SGCMS.h>
 #include <Element/Truss/T2D2.h>
 #include <Element/Truss/T3D2.h>
+#include <Element/Utility/B3DOSL.h>
 #include <Element/Visualisation/vtkCommon.h>
 #include <Material/Material.h>
+#include <Material/Material1D/Elastic/Elastic1D.h>
+#include <Material/Material2D/Elastic/AxisymmetricElastic.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
+#include <Material/MaterialOS/ElasticOS.h>
 #include <Section/Section.h>
+#include <Section/SectionOS/Cell3DOS.h>
+#include <Section/SectionOS/Fibre3DOS.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <cmath>
 #include <vtkCell.h>
@@ -78,6 +92,22 @@ namespace {
     }
 
     /**
+     * Unit-cube coordinates of the twenty-node serendipity hexahedron, using
+     * the same node order as C3D20 and VTK_QUADRATIC_HEXAHEDRON.
+     */
+    mat hex20_coordinate() {
+        const double coordinate[20][3] = {
+            {0., 0., 0.}, {1., 0., 0.}, {1., 1., 0.}, {0., 1., 0.}, {0., 0., 1.}, {1., 0., 1.}, {1., 1., 1.}, {0., 1., 1.}, {.5, 0., 0.}, {1., .5, 0.}, {.5, 1., 0.}, {0., .5, 0.}, {.5, 0., 1.}, {1., .5, 1.}, {.5, 1., 1.}, {0., .5, 1.}, {0., 0., .5}, {1., 0., .5}, {1., 1., .5}, {0., 1., .5}
+        };
+
+        mat result(20, 3);
+        for(uword I{0}; I < 20; ++I)
+            for(uword J{0}; J < 3; ++J) result(I, J) = coordinate[I][J];
+
+        return result;
+    }
+
+    /**
      * Build a minimal domain with one material and a set of nodes.
      */
     struct VTKFixture {
@@ -85,11 +115,12 @@ namespace {
         mat coordinate;
         unsigned dof;
 
-        explicit VTKFixture(mat&& C, const unsigned D = 2, const bool solid = false)
+        explicit VTKFixture(mat&& C, const unsigned D = 2, const bool solid = false, const PlaneType plane = PlaneType::S)
             : domain(std::make_shared<Domain>(1))
             , coordinate(std::move(C))
             , dof(D) {
-            shared_ptr<Material> material = solid ? shared_ptr<Material>(std::make_shared<IsotropicElastic3D>(1, 1000., .25, 0.)) : shared_ptr<Material>(std::make_shared<Elastic2D>(1, 1000., .25, 0., PlaneType::S));
+            shared_ptr<Material> material = solid ? shared_ptr<Material>(std::make_shared<IsotropicElastic3D>(1, 1000., .25, 0.)) : PlaneType::A == plane ? shared_ptr<Material>(std::make_shared<AxisymmetricElastic>(1, 1000., .25, 0.)) :
+                                                                                                                                                            shared_ptr<Material>(std::make_shared<Elastic2D>(1, 1000., .25, 0., plane));
 
             REQUIRE(domain->insert(material));
             REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
@@ -115,7 +146,8 @@ namespace {
                 REQUIRE(node);
                 node->initialize(domain);
                 if(2 == dof) node->update_trial_displacement(vec{ex * coordinate(I, 0), ey * coordinate(I, 1)});
-                else node->update_trial_displacement(vec{ex * coordinate(I, 0), ey * coordinate(I, 1), 0.});
+                else if(3 == dof) node->update_trial_displacement(vec{ex * coordinate(I, 0), ey * coordinate(I, 1), 0.});
+                else node->update_trial_displacement(vec{ex * coordinate(I, 0), ey * coordinate(I, 1), 0., 0., 0., 0.});
                 node->commit_status();
             }
         }
@@ -162,11 +194,11 @@ namespace {
     /**
      * Prescribe a linear field, run one element update and check all fields.
      */
-    void run_and_check(const shared_ptr<Element>& element, VTKFixture& fixture, const unsigned dof, const unsigned num_node) {
+    void run_and_check(const shared_ptr<Element>& element, VTKFixture& fixture, const unsigned dof, const unsigned num_node, const unsigned num_dim = 0) {
         fixture.apply_linear_field(1E-3, 0.);
         REQUIRE(SUANPAN_SUCCESS == element->update_status());
         REQUIRE(SUANPAN_SUCCESS == element->commit_status());
-        check_data(element, dof, num_node, fixture.coordinate.n_cols);
+        check_data(element, dof, num_node, 0 == num_dim ? fixture.coordinate.n_cols : num_dim);
     }
 
     /**
@@ -586,6 +618,382 @@ TEST_CASE("VTK Cells for Element Families", "[VTK]") {
             const shared_ptr<Element> element = std::make_shared<C3D20>(1, arma::regspace<uvec>(1, 20), 1u);
             check_cell(element, encoding, VTK_QUADRATIC_HEXAHEDRON, encoding);
         }
+    }
+}
+
+TEST_CASE("VTK Triangle Extrapolation", "[VTK]") {
+    SECTION("Quadratic recovery from six interior points") {
+        mat node(3, 2);
+        node.row(0) = rowvec{0., 0.};
+        node.row(1) = rowvec{2., 0.};
+        node.row(2) = rowvec{0., 3.};
+
+        const mat reference{{.1, .1}, {.6, .1}, {.1, .6}, {.2, .2}, {.35, .2}, {.2, .35}};
+
+        mat ip(reference.n_rows, 2);
+        for(uword I{0}; I < reference.n_rows; ++I) {
+            ip(I, 0) = 2. * reference(I, 0);
+            ip(I, 1) = 3. * reference(I, 1);
+        }
+
+        const auto field = [](const double x, const double y, const unsigned index) { return 1. + (index + 1) * x - static_cast<double>(index) * y + x * x + 2. * x * y - y * y; };
+
+        mat data(6, ip.n_rows);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), static_cast<unsigned>(J));
+
+        const auto result = suanpan::vtk::extrapolate_triangle(ip, data, node);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 3);
+        REQUIRE(result.is_finite());
+
+        for(uword I{0}; I < node.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(node(I, 0), node(I, 1), static_cast<unsigned>(J))).margin(1E-10));
+    }
+
+    SECTION("Constant recovery from a single centroid point") {
+        mat node(3, 2);
+        node.row(0) = rowvec{0., 0.};
+        node.row(1) = rowvec{1., 0.};
+        node.row(2) = rowvec{0., 1.};
+
+        mat ip(1, 2);
+        ip.row(0) = rowvec{1. / 3., 1. / 3.};
+
+        const vec sample = arma::regspace(1., 6.);
+        mat data(6, 1);
+        data.col(0) = sample;
+
+        const auto result = suanpan::vtk::extrapolate_triangle(ip, data, node);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 3);
+        REQUIRE(result.is_finite());
+        for(uword I{0}; I < node.n_rows; ++I) REQUIRE(approx_equal(result.col(I), sample, "absdiff", 1E-12));
+    }
+}
+
+TEST_CASE("VTK Hex20 Extrapolation", "[VTK]") {
+    SECTION("Trilinear recovery from a reduced rule") {
+        const IntegrationPlan plan(3, 2, IntegrationPlan::Type::GAUSS);
+
+        mat ip(plan.n_rows, 3);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+            ip(I, 2) = plan(I, 2);
+        }
+
+        const auto field = [](const double x, const double y, const double z, const unsigned index) {
+            return 1. + (index + 1) * x - static_cast<double>(index) * y + 2. * z + x * y + y * z + z * x + (index + 1) * x * y * z;
+        };
+
+        mat data(6, ip.n_rows);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), ip(I, 2), static_cast<unsigned>(J));
+
+        const auto result = suanpan::vtk::extrapolate_hex20(ip, data);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 20);
+        REQUIRE(result.is_finite());
+
+        const auto nodes = suanpan::vtk::hex20_node_coordinate();
+        for(uword I{0}; I < nodes.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), nodes(I, 2), static_cast<unsigned>(J))).margin(1E-10));
+    }
+
+    SECTION("Trilinear recovery from the fourteen-point Irons rule") {
+        const IntegrationPlan plan(3, 3, IntegrationPlan::Type::IRONS);
+
+        mat ip(plan.n_rows, 3);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+            ip(I, 2) = plan(I, 2);
+        }
+
+        const auto field = [](const double x, const double y, const double z, const unsigned index) {
+            return 1. + (index + 1) * x - static_cast<double>(index) * y + 2. * z + x * y + y * z + z * x + (index + 1) * x * y * z;
+        };
+
+        mat data(6, ip.n_rows);
+        for(uword I{0}; I < ip.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), ip(I, 2), static_cast<unsigned>(J));
+
+        const auto result = suanpan::vtk::extrapolate_hex20(ip, data);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 20);
+        REQUIRE(result.is_finite());
+
+        const auto nodes = suanpan::vtk::hex20_node_coordinate();
+        for(uword I{0}; I < nodes.n_rows; ++I)
+            for(uword J{0}; J < 6; ++J) REQUIRE(result(J, I) == Approx(field(nodes(I, 0), nodes(I, 1), nodes(I, 2), static_cast<unsigned>(J))).margin(1E-10));
+    }
+
+    SECTION("Serendipity recovery from a twenty-seven point rule") {
+        const IntegrationPlan plan(3, 3, IntegrationPlan::Type::GAUSS);
+
+        mat ip(plan.n_rows, 3);
+        for(uword I{0}; I < plan.n_rows; ++I) {
+            ip(I, 0) = plan(I, 0);
+            ip(I, 1) = plan(I, 1);
+            ip(I, 2) = plan(I, 2);
+        }
+
+        const mat A_ip = suanpan::vtk::hex20_basis(ip);
+        const vec coefficient = arma::regspace(1., 20.) / 20.;
+        const vec nodal = suanpan::vtk::hex20_basis(suanpan::vtk::hex20_node_coordinate()) * coefficient;
+
+        mat data(6, ip.n_rows);
+        for(uword J{0}; J < 6; ++J) data.row(J) = (A_ip * (coefficient * (J + 1.))).t();
+
+        const auto result = suanpan::vtk::extrapolate_hex20(ip, data);
+        REQUIRE(result.n_rows == 6);
+        REQUIRE(result.n_cols == 20);
+        REQUIRE(result.is_finite());
+
+        for(uword J{0}; J < 6; ++J) REQUIRE(approx_equal(result.row(J).t(), nodal * (J + 1.), "absdiff", 1E-10));
+    }
+}
+
+TEST_CASE("VTK Material Data for Completed Elements", "[VTK]") {
+    const auto triangle = [] {
+        mat coordinate(3, 2);
+        coordinate.row(0) = rowvec{0., 0.};
+        coordinate.row(1) = rowvec{1., 0.};
+        coordinate.row(2) = rowvec{0., 1.};
+        return coordinate;
+    };
+
+    const auto triangle6 = [] {
+        mat coordinate(6, 2);
+        coordinate.row(0) = rowvec{0., 0.};
+        coordinate.row(1) = rowvec{1., 0.};
+        coordinate.row(2) = rowvec{0., 1.};
+        coordinate.row(3) = rowvec{.5, 0.};
+        coordinate.row(4) = rowvec{.5, .5};
+        coordinate.row(5) = rowvec{0., .5};
+        return coordinate;
+    };
+
+    SECTION("CAX3") {
+        VTKFixture fixture(triangle(), 2, false, PlaneType::A);
+        const auto element = fixture.create<CAX3>(1, {1, 2, 3}, 1u);
+        run_and_check(element, fixture, 2, 3);
+    }
+
+    SECTION("CAX4") {
+        VTKFixture fixture(quad_coordinate(4), 2, false, PlaneType::A);
+        const auto element = fixture.create<CAX4>(1, {1, 2, 3, 4}, 1u);
+        run_and_check(element, fixture, 2, 4);
+    }
+
+    SECTION("CAX8 full integration") {
+        VTKFixture fixture(quad_coordinate(8), 2, false, PlaneType::A);
+        const auto element = fixture.create<CAX8>(1, {1, 2, 3, 4, 5, 6, 7, 8}, 1u, false, false);
+        run_and_check(element, fixture, 2, 8);
+    }
+
+    SECTION("CAX8 reduced integration") {
+        VTKFixture fixture(quad_coordinate(8), 2, false, PlaneType::A);
+        const auto element = fixture.create<CAX8>(1, {1, 2, 3, 4, 5, 6, 7, 8}, 1u, true, false);
+        run_and_check(element, fixture, 2, 8);
+    }
+
+    SECTION("CP6") {
+        VTKFixture fixture(triangle6());
+        const auto element = fixture.create<CP6>(1, {1, 2, 3, 4, 5, 6}, 1u);
+        run_and_check(element, fixture, 2, 6);
+    }
+
+    SECTION("PS") {
+        VTKFixture fixture(quad_coordinate(4));
+        const auto element = fixture.create<PS>(1, {1, 2, 3, 4}, 1u, 1.);
+        run_and_check(element, fixture, 2, 4);
+    }
+
+    SECTION("Allman") {
+        VTKFixture fixture(triangle(), 3);
+        const auto element = fixture.create<Allman>(1, {1, 2, 3}, 1u, .1);
+        run_and_check(element, fixture, 6, 3);
+    }
+
+    SECTION("CSMT3") {
+        VTKFixture fixture(triangle(), 3);
+        const auto element = fixture.create<CSMT3>(1, {1, 2, 3}, 1u);
+        run_and_check(element, fixture, 6, 3);
+    }
+
+    SECTION("CSMT6") {
+        VTKFixture fixture(triangle6(), 3);
+        const auto element = fixture.create<CSMT6>(1, {1, 2, 3, 4, 5, 6}, 1u);
+        run_and_check(element, fixture, 6, 6);
+    }
+
+    SECTION("CINP4") {
+        VTKFixture fixture(quad_coordinate(4));
+        const auto element = fixture.create<CINP4>(1, {1, 2, 3, 4}, 1u);
+        run_and_check(element, fixture, 2, 4);
+    }
+
+    SECTION("CIN3D8") {
+        VTKFixture fixture(hex_coordinate(), 3, true);
+        const auto element = fixture.create<CIN3D8>(1, {1, 2, 3, 4, 5, 6, 7, 8}, 1u);
+        run_and_check(element, fixture, 3, 8);
+    }
+
+    SECTION("C3D20 full integration") {
+        VTKFixture fixture(hex20_coordinate(), 3, true);
+        const auto element = fixture.create<C3D20>(1, arma::regspace<uvec>(1, 20), 1u, false, false);
+        run_and_check(element, fixture, 3, 20);
+    }
+
+    SECTION("C3D20 reduced integration") {
+        VTKFixture fixture(hex20_coordinate(), 3, true);
+        const auto element = fixture.create<C3D20>(1, arma::regspace<uvec>(1, 20), 1u, true, false);
+        run_and_check(element, fixture, 3, 20);
+    }
+
+    SECTION("DKT4") {
+        VTKFixture fixture(quad_coordinate(4), 3);
+        const auto element = fixture.create<DKT4>(1, {1, 2, 3, 4}, 1u, .1);
+        run_and_check(element, fixture, 6, 4, 3);
+    }
+
+    SECTION("Mindlin") {
+        VTKFixture fixture(quad_coordinate(4), 3);
+        const auto element = fixture.create<Mindlin>(1, {1, 2, 3, 4}, 1u, .1);
+        run_and_check(element, fixture, 6, 4, 3);
+    }
+
+    SECTION("S4") {
+        VTKFixture fixture(quad_coordinate(4), 6);
+        const auto element = fixture.create<S4>(1, {1, 2, 3, 4}, 1u, .1);
+        run_and_check(element, fixture, 6, 4, 3);
+    }
+
+    SECTION("SGCMS") {
+        VTKFixture fixture(quad_coordinate(4), 6);
+        const auto element = fixture.create<SGCMS>(1, {1, 2, 3, 4}, 1u, .1);
+        run_and_check(element, fixture, 6, 4, 3);
+    }
+}
+
+TEST_CASE("VTK Material Data for Section Elements", "[VTK]") {
+    SECTION("B31OS emits a recovered section force") {
+        auto domain = std::make_shared<Domain>(1);
+
+        auto material = std::make_shared<ElasticOS>(1, 100., .2);
+        REQUIRE(domain->insert(material));
+        REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
+        material->set_initialized(true);
+
+        const auto add_cell = [&](const unsigned tag, const double omega, const double py, const double pz, const double ea, const double eb) {
+            auto section = std::make_shared<Cell3DOS>(tag, 10., omega, py, pz, 1u, ea, eb);
+            REQUIRE(domain->insert(section));
+            REQUIRE(SUANPAN_SUCCESS == section->initialize_base(domain));
+            REQUIRE(SUANPAN_SUCCESS == section->initialize(domain));
+            section->set_initialized(true);
+        };
+        add_cell(1, 1., 1., 1., 10., 10.);
+        add_cell(2, -1., 1., 1., -10., -10.);
+
+        auto fibre = std::make_shared<Fibre3DOS>(3, uvec{1, 2});
+        REQUIRE(domain->insert(fibre));
+        REQUIRE(SUANPAN_SUCCESS == fibre->initialize_base(domain));
+        REQUIRE(SUANPAN_SUCCESS == fibre->initialize(domain));
+        fibre->set_initialized(true);
+
+        REQUIRE(domain->insert(std::make_shared<B3DOSL>(1, vec{0., 0., 1.})));
+        REQUIRE(domain->insert(std::make_shared<Node>(1, vec{0., 0., 0.})));
+        REQUIRE(domain->insert(std::make_shared<Node>(2, vec{1., 0., 0.})));
+
+        auto element = std::make_shared<B31OS>(1, uvec{1, 2}, 3u, 1u, 6u);
+        REQUIRE(domain->insert(element));
+        REQUIRE(SUANPAN_SUCCESS == element->initialize_base(domain));
+
+        for(auto I = 1u; I <= 2u; ++I) {
+            auto node = domain->get<Node>(I);
+            REQUIRE(node);
+            node->initialize(domain);
+            node->update_trial_displacement(1u == I ? vec{0., 0., 0., 0., 0., 0., 0.} : vec{1E-3, 0., 0., 0., 0., 0., 0.});
+            node->commit_status();
+        }
+
+        REQUIRE(SUANPAN_SUCCESS == element->initialize(domain));
+        REQUIRE(SUANPAN_SUCCESS == element->update_status());
+        REQUIRE(SUANPAN_SUCCESS == element->commit_status());
+
+        for(const auto type : {OutputType::U, OutputType::V, OutputType::A}) {
+            const auto data = element->GetData(type);
+            REQUIRE(data.n_rows == 6);
+            REQUIRE(data.n_cols == 2);
+            REQUIRE(data.is_finite());
+        }
+
+        const auto stress = element->GetData(OutputType::S);
+        REQUIRE(stress.n_rows == 6);
+        REQUIRE(stress.n_cols == 2);
+        REQUIRE(stress.is_finite());
+
+        const auto deformation = element->GetDeformation(0.);
+        REQUIRE(deformation.n_rows == 3);
+        REQUIRE(deformation.n_cols == 2);
+        REQUIRE(deformation.is_finite());
+    }
+
+    SECTION("MVLEM averages the fibre stresses") {
+        auto domain = std::make_shared<Domain>(1);
+
+        const auto add_material = [&](const unsigned tag, const double E) {
+            auto material = std::make_shared<Elastic1D>(tag, E);
+            REQUIRE(domain->insert(material));
+            REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
+            material->set_initialized(true);
+        };
+        add_material(1, 30000.);
+        add_material(2, 200000.);
+        add_material(3, 2000000.);
+
+        REQUIRE(domain->insert(std::make_shared<Node>(1, vec{0., 0.})));
+        REQUIRE(domain->insert(std::make_shared<Node>(2, vec{1., 0.})));
+
+        auto element = std::make_shared<MVLEM>(1, uvec{1, 2}, std::vector<double>{.4}, std::vector<double>{.2}, std::vector<double>{1.}, uvec{1}, uvec{2}, 3u, .2);
+        REQUIRE(domain->insert(element));
+        REQUIRE(SUANPAN_SUCCESS == element->initialize_base(domain));
+
+        for(auto I = 1u; I <= 2u; ++I) {
+            auto node = domain->get<Node>(I);
+            REQUIRE(node);
+            node->initialize(domain);
+            node->update_trial_displacement(vec{0., 1E-3 * (I - 1), 0.});
+            node->commit_status();
+        }
+
+        REQUIRE(SUANPAN_SUCCESS == element->initialize(domain));
+        REQUIRE(SUANPAN_SUCCESS == element->update_status());
+        REQUIRE(SUANPAN_SUCCESS == element->commit_status());
+
+        for(const auto type : {OutputType::U, OutputType::V, OutputType::A}) {
+            const auto data = element->GetData(type);
+            REQUIRE(data.n_rows == 6);
+            REQUIRE(data.n_cols == 2);
+            REQUIRE(data.is_finite());
+            // the axial DOFs occupy the first two components and the drilling
+            // rotation the sixth one; no vertical translation is present
+            REQUIRE(arma::accu(arma::abs(data.rows(uvec{2, 3, 4}))) == Approx(0.).margin(1E-14));
+        }
+
+        const auto stress = element->GetData(OutputType::S);
+        REQUIRE(stress.n_rows == 6);
+        REQUIRE(stress.n_cols == 2);
+        REQUIRE(stress.is_finite());
+        // the prescribed axial deformation produces a non-zero fibre stress
+        REQUIRE(arma::accu(arma::abs(stress.col(0))) > 1E-14);
+
+        const auto deformation = element->GetDeformation(0.);
+        REQUIRE(deformation.n_rows == 2);
+        REQUIRE(deformation.n_cols == 2);
+        REQUIRE(deformation.is_finite());
     }
 }
 

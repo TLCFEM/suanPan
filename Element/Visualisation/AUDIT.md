@@ -79,11 +79,16 @@ counts and the trilinear `xyz` term.
 | `extrapolate` | Square solve when possible, pseudo-inverse least squares otherwise. Validates shapes and rejects empty input. Correct. | Validated |
 | `extrapolate_quad` | Bilinear/biquadratic extrapolation for four- to eight-node quads. Correct. | Validated |
 | `extrapolate_hex` | Trilinear extrapolation for eight-node hexes. Correct. | Validated |
+| `triangle_node_coordinate`, `triangle_basis`, `triangle_local_coordinate` | Local coordinates, polynomial basis `{1, x, y, xy, x², y²}` and parent mapping for three- and six-node triangles. Correct. | Validated |
+| `extrapolate_triangle` | Quadratic recovery for triangles when six independent points are available, otherwise a reduced least-squares fit or constant replication. Correct. | Validated |
+| `hex20_node_coordinate`, `hex20_basis` | Twenty-node serendipity coordinates and nodal basis, matching `shape::cube(..., 0, 20)`. Correct. | Validated |
+| `extrapolate_hex20` | Serendipity recovery when at least twenty independent samples are available; otherwise a trilinear fit. Correct. | Validated |
 | `vtkBase::Setup` | Rejects missing cells, point-count mismatches and inconsistent permutations. Correct. | Validated |
 
 The automated checks are in `UnitTest/TestVTK.cpp`: exact reproduction of
 bilinear, biquadratic and trilinear fields, reduced rules, the `xyz` term,
-serendipity node sets and the `vtkBase::Setup` failure paths.
+triangle and serendipity extrapolation, serendipity node sets and the
+`vtkBase::Setup` failure paths.
 
 ## Element audit
 
@@ -104,13 +109,13 @@ The status column uses the following meaning.
 | `B21` | `vtkLine` | Rows `{0, 1, 5}` = `[ux, uy, rz]` | Section records at the two end integration points | Validated (cell), reviewed (data) |
 | `B21H` | `vtkLine` | Same as `B21` | Same as `B21` | Reviewed |
 | `B31` | `vtkLine` | Six-component reshape | Section records at the two end integration points | Validated (cell), reviewed (data) |
-| `B31OS` | `vtkLine` | First six of seven DOFs, warping dropped | None | Kinematic only |
-| `EB21` | `vtkLine` | Rows `{0, 1, 5}` | None | Kinematic only |
-| `EB31OS` | `vtkLine` | First six of seven DOFs, warping dropped | None | Kinematic only |
+| `B31OS` | `vtkLine` | First six of seven DOFs, warping dropped | Section records at the first and last integration points | Validated (cell and data) |
+| `EB21` | `vtkLine` | Rows `{0, 1, 5}` | None, property-only elastic element | Kinematic only by design |
+| `EB31OS` | `vtkLine` | First six of seven DOFs, warping dropped | None, property-only elastic element | Kinematic only by design |
 | `F21` | `vtkLine` | Rows `{0, 1, 5}` | Section records at the two end integration points | Reviewed |
 | `F21H` | `vtkLine` | Rows `{0, 1, 5}` | Section records at the two end integration points | Reviewed |
 | `F31` | `vtkLine` | Six-component reshape | Section records at the two end integration points | Reviewed |
-| `MVLEM` | `vtkLine` | Rows `{0, 1, 5}` | None | Kinematic only |
+| `MVLEM` | `vtkLine` | Rows `{0, 1, 5}` | Area-weighted fibre stress, shear spring in row 3 | Validated (cell and data) |
 | `NMB21` | `vtkLine` | Rows `{0, 1, 5}` | Section record split over the two nodes | Reviewed |
 | `NMB31` | `vtkLine` | Six-component reshape | Section record split over the two nodes | Reviewed |
 
@@ -121,8 +126,8 @@ The status column uses the following meaning.
 | `C3D4` | `vtkTetra` | Three-component reshape | Element record replicated to all nodes | Validated (cell), reviewed (data) |
 | `C3D8` | `vtkHexahedron` | Three-component reshape | Trilinear extrapolation | Validated |
 | `C3D8I` | `vtkHexahedron` | Three-component reshape | Trilinear extrapolation | Reviewed |
-| `C3D20` | `vtkQuadraticHexahedron` | Three-component reshape | None | Validated (cell), kinematic only |
-| `CIN3D8` | `vtkHexahedron` | Three-component reshape | None | Kinematic only |
+| `C3D20` | `vtkQuadraticHexahedron` | Three-component reshape | Trilinear extrapolation; both the fourteen-point full rule and the eight-point reduced rule are rank deficient for the serendipity basis | Validated (cell and data) |
+| `CIN3D8` | `vtkHexahedron` | Three-component reshape | Trilinear extrapolation | Validated (cell and data) |
 | `NonlocalC3D8` | `vtkHexahedron` | Mechanical DOFs, plus `NONLOCAL` | Trilinear extrapolation | Reviewed |
 | `DC3D4` | `vtkTetra` | Mechanical DOFs, plus `DAMAGE` | Element record replicated to all nodes | Reviewed |
 | `DC3D8` | `vtkHexahedron` | Mechanical DOFs, plus `DAMAGE` | Trilinear extrapolation | Reviewed |
@@ -139,17 +144,17 @@ used by suanPan.
 | `CP4` | `vtkQuad` | Two-component reshape | Bilinear extrapolation | Validated |
 | `CP4I` | `vtkQuad` | Two-component reshape | Bilinear fit | Reviewed |
 | `CP5` | `vtkPolygon` | Two-component reshape | Bilinear least-squares fit | Validated |
-| `CP6` | `vtkQuadraticTriangle` | Two-component reshape | None | Validated (cell), kinematic only |
+| `CP6` | `vtkQuadraticTriangle` | Two-component reshape | Quadratic triangle extrapolation | Validated (cell and data) |
 | `CP7` | `vtkPolygon` | Two-component reshape | Bilinear least-squares fit | Validated |
 | `CP8` | `vtkQuadraticQuad` | Two-component reshape | Biquadratic extrapolation | Validated |
-| `CAX3` | `vtkTriangle` | Two-component reshape | None | Kinematic only |
-| `CAX4` | `vtkQuad` | Two-component reshape | None | Kinematic only |
-| `CAX8` | `vtkQuadraticQuad` | Two-component reshape | None | Kinematic only |
-| `CSMT3` | `vtkTriangle` | Rows `{0, 1, 5}` = `[ux, uy, urz]` | None | Kinematic only |
-| `CSMT6` | `vtkQuadraticTriangle` | Rows `{0, 1, 5}` = `[ux, uy, urz]` | None | Kinematic only |
-| `CINP4` | `vtkQuad` | Two-component reshape | None | Kinematic only |
-| `PS` | `vtkQuad` | Two-component reshape | None | Kinematic only |
-| `Allman` | `vtkTriangle` | Rows `{0, 1, 5}` | None | Validated (cell), kinematic only |
+| `CAX3` | `vtkTriangle` | Two-component reshape | Quadratic triangle extrapolation | Validated (cell and data) |
+| `CAX4` | `vtkQuad` | Two-component reshape | Bilinear extrapolation | Validated (cell and data) |
+| `CAX8` | `vtkQuadraticQuad` | Two-component reshape | Biquadratic extrapolation, bilinear for the reduced rule | Validated (cell and data) |
+| `CSMT3` | `vtkTriangle` | Rows `{0, 1, 5}` = `[ux, uy, urz]` | Quadratic triangle extrapolation | Validated (cell and data) |
+| `CSMT6` | `vtkQuadraticTriangle` | Rows `{0, 1, 5}` = `[ux, uy, urz]` | Quadratic triangle extrapolation | Validated (cell and data) |
+| `CINP4` | `vtkQuad` | Two-component reshape | Bilinear extrapolation | Validated (cell and data) |
+| `PS` | `vtkQuad` | Two-component reshape | Bilinear extrapolation | Validated (cell and data) |
+| `Allman` | `vtkTriangle` | Rows `{0, 1, 5}` | Quadratic triangle extrapolation | Validated (cell and data) |
 | `GQ12` | `vtkQuad` | Rows `{0, 1, 5}` | Bilinear fit | Reviewed |
 | `QE2` | `vtkQuad` | Two-component reshape | Stress/strain recovery plus biquadratic extrapolation | Reviewed |
 | `SGCMQ` | `vtkQuad` | Rows `{0, 1, 5}` | Stress recovery plus biquadratic extrapolation | Reviewed |
@@ -176,11 +181,11 @@ by prescribing a pure drilling rotation.
 | Element | Cell | Kinematic data | Material data | Status |
 | --- | --- | --- | --- | --- |
 | `DKT3` | `vtkTriangle` | Rows `{2, 3, 4}` = `[uz, rx, ry]` | Section records averaged to all nodes | Validated (cell), reviewed (data) |
-| `DKT4` | `vtkQuad` | Rows `{2, 3, 4}` | None | Validated (cell), kinematic only |
-| `Mindlin` | `vtkQuad` | Rows `{2, 3, 4}` | None | Validated (cell), kinematic only |
+| `DKT4` | `vtkQuad` | Rows `{2, 3, 4}` | Section records averaged through the thickness and bilinearly extrapolated | Validated (cell and data) |
+| `Mindlin` | `vtkQuad` | Rows `{2, 3, 4}` | Section records averaged through the thickness and bilinearly extrapolated | Validated (cell and data) |
 | `DKTS3` | `vtkTriangle` | Six-component reshape | Section records averaged to all nodes | Validated (cell), reviewed (data) |
-| `S4` | `vtkQuad` | Six-component reshape | None | Validated (cell), kinematic only |
-| `SGCMS` | `vtkQuad` | Six-component reshape | None | Validated (cell), kinematic only |
+| `S4` | `vtkQuad` | Six-component reshape | Section records averaged through the thickness and bilinearly extrapolated | Validated (cell and data) |
+| `SGCMS` | `vtkQuad` | Six-component reshape | Section records averaged through the thickness and bilinearly extrapolated | Validated (cell and data) |
 
 The plate elements store their local DOFs as `[w, rx, ry]`. They are therefore
 remapped to `[uz, rx, ry]`; a plain reshape would place the rotation in the
@@ -211,18 +216,21 @@ Parser aliases inherit the VTK implementation of their base class, for example
 
 ## Residual limitations
 
-1. Several elements are kinematic only: `B31OS`, `EB21`, `EB31OS`, `MVLEM`,
-   `C3D20`, `CIN3D8`, `CAX3`, `CAX4`, `CAX8`, `CSMT3`, `CSMT6`, `CP6`,
-   `CINP4`, `PS`, `Allman`, `DKT4`, `Mindlin`, `S4` and `SGCMS`. Nodal recovery
-   is not implemented for them, so material fields are not emitted.
-2. `C3D20` currently uses a direct three-component reshape and has no
-   twenty-node material extrapolation. A trilinear fit would not be
-   consistent with its quadratic field, so it is left kinematic only.
+1. `EB21` and `EB31OS` are property-only elastic elements. They have no
+   section or material integration points, so their material fields remain
+   empty by design rather than by omission. Displacement, velocity and
+   acceleration are still emitted, and `B31OS` does recover its section force.
+2. Neither `C3D20` rule has enough independent samples for the twenty
+   serendipity modes: the full rule has fourteen Irons points and the reduced
+   rule eight Gauss points. The extrapolation detects the rank deficiency and
+   falls back to a trilinear fit, so it reproduces linear fields exactly but
+   not quadratic ones.
 3. `CP5` and `CP7` fit a bilinear field to their five Irons points. This is a
    least-squares choice rather than an exact nodal recovery; the biquadratic
    helper is used by the nine-point `CSMQ` family.
-4. `DKT3`, `DKT4` and `Mindlin` emit a section-average material field rather
-   than a nodal recovery.
+4. `DKT3`, `DKT4` and `Mindlin` average the section records through the
+   thickness before extrapolating in-plane, so they emit a section-average
+   material field rather than a layer-wise nodal recovery.
 5. `shape::plate::triangle` and `shape::plate::quad` are unused placeholders.
    Only the three-node `shape::plate::triangle` branch is populated, so they
    were left untouched to avoid changing dead code.
@@ -242,6 +250,8 @@ cmake --build /tmp/opencode/novtk --target suanPan -j12
 ```
 
 At the time of writing, the shape checks pass with 1234 assertions, the VTK
-checks pass with 1254 assertions, and the complete Catch2 suite passes with
-1881745 assertions in 245 test cases. The `CP5` and `CP7` examples still
-reproduce their documented displacements after the midside-weight fix.
+checks pass with 2206 assertions in 10 test cases, the complete VTK-enabled
+Catch2 suite passes with 1882697 assertions in 249 test cases, and the
+VTK-disabled suite passes with 1880491 assertions in 239 test cases. The `CP5`
+and `CP7` examples still reproduce their documented displacements after the
+midside-weight fix.

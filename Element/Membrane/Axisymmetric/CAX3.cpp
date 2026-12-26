@@ -102,7 +102,9 @@ mat CAX3::GetData(const OutputType P) {
     if(OutputType::V == P) return reshape(get_current_velocity(), m_dof, m_node);
     if(OutputType::U == P) return reshape(get_current_displacement(), m_dof, m_node);
 
-    return {};
+    vec data;
+    if(const auto t_data = m_material->record(P); !t_data.empty()) data = t_data[0];
+    return repmat(data.resize(6), 1, m_node);
 }
 
 mat CAX3::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }

@@ -148,6 +148,7 @@ void CAX8::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuadraticQuad.h>
 
 vtkSmartPointer<vtkCell> CAX8::GetCell() const { return vtkSmartPointer<vtkQuadraticQuad>::New(); }
@@ -157,7 +158,17 @@ mat CAX8::GetData(const OutputType P) {
     if(OutputType::V == P) return reshape(get_current_velocity(), m_dof, m_node);
     if(OutputType::U == P) return reshape(get_current_displacement(), m_dof, m_node);
 
-    return {};
+    mat int_coor(static_cast<uword>(int_pt.size()), 2);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
+
+    for(uword I{0}; I < int_pt.size(); ++I) {
+        if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        int_coor.row(I) = int_pt[I].coor.t();
+    }
+
+    // The reduced two-by-two rule only determines a bilinear field; use the
+    // biquadratic basis only when the full three-by-three rule is available.
+    return suanpan::vtk::extrapolate_quad(int_coor, int_data, m_node, int_pt.size() > 4 ? 2 : 1);
 }
 
 mat CAX8::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }

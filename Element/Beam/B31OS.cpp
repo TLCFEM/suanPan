@@ -217,7 +217,17 @@ mat B31OS::GetData(const OutputType P) {
     if(OutputType::V == P) return remap(get_current_velocity());
     if(OutputType::U == P) return remap(get_current_displacement());
 
-    return {};
+    vec low, high;
+    if(!int_pt.empty()) {
+        if(const auto t_data = int_pt.front().b_section->record(P); !t_data.empty()) low = t_data[0];
+        if(const auto t_data = int_pt.back().b_section->record(P); !t_data.empty()) high = t_data[0];
+    }
+
+    mat data(6, b_node, fill::zeros);
+    data.col(0) = low.resize(6);
+    data.col(1) = high.resize(6);
+
+    return data;
 }
 
 mat B31OS::GetDeformation(const double amplifier) { return get_coordinate(3).t() + amplifier * reshape(get_current_displacement(), b_dof, b_node).eval().head_rows(3); }

@@ -63,10 +63,11 @@ recorded at the integration points and extrapolated to the element nodes.
 
 `Element/Visualisation/vtkCommon.h` provides the shared extrapolation helpers.
 The basis is a full bilinear (`{1, x, y, xy}`), biquadratic
-(`{1, x, y, x², xy, y², x²y, xy², x²y²}`) or trilinear
-(`{1, x, y, z, xy, yz, zx, xyz}`) polynomial. Before fitting, the helper keeps
-only the columns that are linearly independent at the available integration
-points. This makes reduced and selective rules safe:
+(`{1, x, y, x², xy, y², x²y, xy², x²y²}`), trilinear
+(`{1, x, y, z, xy, yz, zx, xyz}`), triangle
+(`{1, x, y, xy, x², y²}`) or twenty-node serendipity polynomial. Before
+fitting, the helper keeps only the columns that are linearly independent at the
+available integration points. This makes reduced and selective rules safe:
 
 | Element | Integration | Points | Determined basis |
 | --- | --- | --- | --- |
@@ -81,6 +82,15 @@ points. This makes reduced and selective rules safe:
 | `C3D8` | full | 8 | trilinear, exactly determined |
 | `C3D8` | selective | 6 | linear |
 | `C3D8` | reduced | 1 | constant |
+| `CAX3` | single | 1 | constant |
+| `CP6`, `CSMT3`, `Allman` | full | 3 | linear, exactly determined |
+| `CSMT6` | full | 7 | quadratic triangle, overdetermined least squares |
+| `CAX4`, `CINP4`, `PS` | full | 4 | bilinear, exactly determined |
+| `CAX8` | full | 9 | biquadratic, exactly determined |
+| `CAX8` | reduced | 4 | bilinear, exactly determined |
+| `C3D20` | full | 14 | trilinear fallback, overdetermined least squares |
+| `C3D20` | reduced | 8 | trilinear, exactly determined |
+| `DKT4`, `Mindlin`, `S4`, `SGCMS` | full | 4 | bilinear, exactly determined |
 
 When the selected system is square it is solved directly, otherwise the
 pseudo-inverse provides the least-squares solution. A rule that provides more
@@ -108,8 +118,8 @@ The many parser aliases that only change the arguments of an existing class
 `SGCMQG`, `SGCMQI`, `SGCMQL`) reuse the VTK implementation of the underlying
 class.
 
-Some elements support only kinematic fields and return an empty matrix for
-material fields: `B31OS`, `EB21`, `EB31OS`, `MVLEM`, `C3D20`, `CIN3D8`,
-`CAX3`, `CAX4`, `CAX8`, `CSMT3`, `CSMT6`, `CP6`, `CINP4`, `PS`, `Allman`,
-`DKT4`, `Mindlin`, `S4` and `SGCMS`. Nodal recovery is not currently implemented
-for these elements, so only displacement, velocity and acceleration are emitted.
+`EB21` and `EB31OS` are property-only elastic elements. They have no section or
+material integration points, so they intentionally emit displacement, velocity
+and acceleration only; their material fields remain empty. Every other
+element with a geometric cell now recovers a material field, either from its
+integration points or from its section records.

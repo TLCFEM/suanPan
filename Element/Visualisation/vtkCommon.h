@@ -119,6 +119,112 @@ namespace suanpan::vtk {
     }
 
     /**
+     * Local coordinates of the standard twenty-node serendipity hexahedron.
+     * The order matches suanpan::shape::cube and VTK_QUADRATIC_HEXAHEDRON:
+     * eight corners, twelve horizontal and vertical edge midpoints.
+     */
+    inline mat hex20_node_coordinate() {
+        mat coordinate(20, 3);
+
+        coordinate.row(0) = {-1., -1., -1.};
+        coordinate.row(1) = {1., -1., -1.};
+        coordinate.row(2) = {1., 1., -1.};
+        coordinate.row(3) = {-1., 1., -1.};
+        coordinate.row(4) = {-1., -1., 1.};
+        coordinate.row(5) = {1., -1., 1.};
+        coordinate.row(6) = {1., 1., 1.};
+        coordinate.row(7) = {-1., 1., 1.};
+        coordinate.row(8) = {0., -1., -1.};
+        coordinate.row(9) = {1., 0., -1.};
+        coordinate.row(10) = {0., 1., -1.};
+        coordinate.row(11) = {-1., 0., -1.};
+        coordinate.row(12) = {0., -1., 1.};
+        coordinate.row(13) = {1., 0., 1.};
+        coordinate.row(14) = {0., 1., 1.};
+        coordinate.row(15) = {-1., 0., 1.};
+        coordinate.row(16) = {-1., -1., 0.};
+        coordinate.row(17) = {1., -1., 0.};
+        coordinate.row(18) = {1., 1., 0.};
+        coordinate.row(19) = {-1., 1., 0.};
+
+        return coordinate;
+    }
+
+    /**
+     * Twenty-node serendipity basis evaluated at the given local coordinates,
+     * one point per row.
+     */
+    inline mat hex20_basis(const mat& coor) {
+        mat A(coor.n_rows, 20u);
+
+        for(uword I{0}; I < coor.n_rows; ++I) {
+            const vec C = coor.row(I).t();
+            A.row(I) = suanpan::shape::cube(C, 0, 20);
+        }
+
+        return A;
+    }
+
+    /**
+     * Parent coordinates of the standard three-node triangle.
+     */
+    inline mat triangle_node_coordinate(const unsigned num_node) {
+        mat coordinate(num_node, 2);
+
+        coordinate.row(0) = {0., 0.};
+        coordinate.row(1) = {1., 0.};
+        coordinate.row(2) = {0., 1.};
+
+        if(num_node > 3) coordinate.row(3) = {.5, 0.};
+        if(num_node > 4) coordinate.row(4) = {.5, .5};
+        if(num_node > 5) coordinate.row(5) = {0., .5};
+
+        return coordinate;
+    }
+
+    /**
+     * Six-term triangle polynomial basis in the parent coordinates
+     * {1, x, y, xy, x^2, y^2}, one point per row.
+     */
+    inline mat triangle_basis(const mat& local) {
+        mat A(local.n_rows, 6u);
+
+        for(uword I{0}; I < local.n_rows; ++I) {
+            const vec C = local.row(I).t();
+            A.row(I) = suanpan::shape::triangle(C, 0);
+        }
+
+        return A;
+    }
+
+    /**
+     * Map global two-dimensional points to the parent coordinates of a
+     * triangle.  The first three rows of the node coordinates define the
+     * linear triangle, so midside nodes of a six-node element are mapped with
+     * the same isoparametric approximation that the element uses for its
+     * geometry.
+     */
+    inline mat triangle_local_coordinate(const mat& coor, const mat& node_coor) {
+        if(0 == coor.n_rows || 2 != coor.n_cols || node_coor.n_rows < 3 || 2 != node_coor.n_cols) return {};
+
+        mat transform(3, 3);
+        transform.col(0).ones();
+        transform.cols(1, 2) = node_coor.rows(0, 2);
+
+        mat inverse;
+        if(!inv(inverse, transform)) return {};
+
+        mat local(coor.n_rows, 2);
+        for(uword I{0}; I < coor.n_rows; ++I) {
+            const vec parent = inverse * vec{1., coor(I, 0), coor(I, 1)};
+            local(I, 0) = parent(1);
+            local(I, 1) = parent(2);
+        }
+
+        return local;
+    }
+
+    /**
      * Select the columns of a Vandermonde matrix that are linearly independent.
      *
      * Reduced and selective integration rules provide fewer points than the
@@ -200,6 +306,40 @@ namespace suanpan::vtk {
         if(0 == int_coor.n_rows || 3 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols) return {};
 
         return extrapolate(hex_basis(int_coor), hex_basis(hex_node_coordinate()), int_data);
+    }
+
+    /**
+     * Extrapolate integration point data to the twenty nodes of a serendipity
+     * hexahedron.  The targets are the nodes themselves, so their basis is the
+     * identity matrix of the nodal shape functions.
+     */
+    inline mat extrapolate_hex20(const mat& int_coor, const mat& int_data) {
+        if(0 == int_coor.n_rows || 3 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols) return {};
+
+        const mat A_ip = hex20_basis(int_coor);
+
+        // A reduced two-by-two-by-two rule carries eight independent samples,
+        // which cannot determine the twenty serendipity modes. The trilinear
+        // field is the richest one such a rule represents, so evaluate it at
+        // all twenty nodes instead of a rank-deficient serendipity fit.
+        if(rank(A_ip) < 20) return extrapolate(hex_basis(int_coor), hex_basis(hex20_node_coordinate()), int_data);
+
+        return extrapolate(A_ip, mat(eye(20, 20)), int_data);
+    }
+
+    /**
+     * Extrapolate integration point data to the nodes of a triangle.  The
+     * integration point coordinates and the node coordinates are both given in
+     * the global two-dimensional system used by the element.
+     */
+    inline mat extrapolate_triangle(const mat& int_coor, const mat& int_data, const mat& node_coor) {
+        if(0 == int_coor.n_rows || 2 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols || node_coor.n_rows < 3 || 2 != node_coor.n_cols) return {};
+
+        const mat int_local = triangle_local_coordinate(int_coor, node_coor);
+        const mat node_local = triangle_local_coordinate(node_coor, node_coor);
+        if(int_local.is_empty() || node_local.is_empty()) return {};
+
+        return extrapolate(triangle_basis(int_local), triangle_basis(node_local), int_data);
     }
 } // namespace suanpan::vtk
 

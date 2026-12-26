@@ -190,6 +190,7 @@ void CP6::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/vtkCommon.h>
 #include <vtkQuadraticTriangle.h>
 
 vtkSmartPointer<vtkCell> CP6::GetCell() const { return vtkSmartPointer<vtkQuadraticTriangle>::New(); }
@@ -199,7 +200,15 @@ mat CP6::GetData(const OutputType P) {
     if(OutputType::V == P) return reshape(get_current_velocity(), m_dof, m_node);
     if(OutputType::U == P) return reshape(get_current_displacement(), m_dof, m_node);
 
-    return {};
+    mat int_coor(static_cast<uword>(int_pt.size()), 2);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
+
+    for(uword I{0}; I < int_pt.size(); ++I) {
+        if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        int_coor.row(I) = int_pt[I].coor.t();
+    }
+
+    return suanpan::vtk::extrapolate_triangle(int_coor, int_data, get_coordinate(2));
 }
 
 mat CP6::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }

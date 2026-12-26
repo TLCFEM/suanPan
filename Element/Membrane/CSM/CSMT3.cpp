@@ -211,6 +211,7 @@ void CSMT3::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/vtkCommon.h>
 #include <vtkTriangle.h>
 
 vtkSmartPointer<vtkCell> CSMT3::GetCell() const { return vtkSmartPointer<vtkTriangle>::New(); }
@@ -226,7 +227,15 @@ mat CSMT3::GetData(const OutputType P) {
     if(OutputType::V == P) return remap(get_current_velocity());
     if(OutputType::U == P) return remap(get_current_displacement());
 
-    return {};
+    mat int_coor(static_cast<uword>(int_pt.size()), 2);
+    mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
+
+    for(uword I{0}; I < int_pt.size(); ++I) {
+        if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        int_coor.row(I) = int_pt[I].coor;
+    }
+
+    return suanpan::vtk::extrapolate_triangle(int_coor, int_data, get_coordinate(2));
 }
 
 mat CSMT3::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node).eval().head_rows(2); }
