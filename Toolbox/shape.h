@@ -757,24 +757,19 @@ namespace suanpan::interpolation {
         return A;
     }
 
-    template<typename T> Mat<T> hex(const Mat<T>& C) {
-        Mat<T> A(C.n_rows, 8u);
+    template<unsigned S, typename T> Mat<T> hex(const Mat<T>& C) {
+        Mat<T> A(C.n_rows, S);
 
-        for(uword I{0}; I < C.n_rows; ++I) {
-            const Col<T> c = C.row(I).t();
-            A.row(I) = linear(c);
-        }
-
-        return A;
-    }
-
-    template<typename T> Mat<T> hex20(const Mat<T>& C) {
-        Mat<T> A(C.n_rows, 20u);
-
-        for(uword I{0}; I < C.n_rows; ++I) {
-            const Col<T> c = C.row(I).t();
-            A.row(I) = shape::cube(c, 0, 20);
-        }
+        if constexpr(8u == S)
+            for(uword I{0}; I < C.n_rows; ++I) {
+                const Col<T> c = C.row(I).t();
+                A.row(I) = linear(c);
+            }
+        else
+            for(uword I{0}; I < C.n_rows; ++I) {
+                const Col<T> c = C.row(I).t();
+                A.row(I) = shape::cube(c, 0, S);
+            }
 
         return A;
     }
@@ -836,24 +831,20 @@ namespace suanpan::extrapolation {
         return fit(interpolation::quad(int_coor, order), interpolation::quad(geometry::quad_node<T>(num_node), order), int_data);
     }
 
-    template<typename T> Mat<T> hex(const Mat<T>& int_coor, const Mat<T>& int_data) {
+    template<unsigned S, typename T> Mat<T> hex(const Mat<T>& int_coor, const Mat<T>& int_data) {
         if(0 == int_coor.n_rows || 3 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols) return {};
 
-        return fit(interpolation::hex(int_coor), interpolation::hex(geometry::hex_node<T>(8)), int_data);
-    }
+        if constexpr(8u == S) return fit(interpolation::hex<S>(int_coor), interpolation::hex<S>(geometry::hex_node<T>(S)), int_data);
 
-    template<typename T> Mat<T> hex20(const Mat<T>& int_coor, const Mat<T>& int_data) {
-        if(0 == int_coor.n_rows || 3 != int_coor.n_cols || int_coor.n_rows != int_data.n_cols) return {};
-
-        const Mat<T> A_ip = interpolation::hex20(int_coor);
+        const Mat<T> A_ip = interpolation::hex<S>(int_coor);
 
         // A reduced two-by-two-by-two rule carries eight independent samples,
         // which cannot determine the twenty serendipity modes. The trilinear
         // field is the richest one such a rule represents, so evaluate it at
         // all twenty nodes instead of a rank-deficient serendipity fit.
-        if(rank(A_ip) < 20) return fit(interpolation::hex(int_coor), interpolation::hex(geometry::hex_node<T>(20)), int_data);
+        if(rank(A_ip) < S) return fit(interpolation::hex<8>(int_coor), interpolation::hex<8>(geometry::hex_node<T>(S)), int_data);
 
-        return fit(A_ip, Mat<T>(20, 20, fill::eye), int_data);
+        return fit(A_ip, Mat<T>(S, S, fill::eye), int_data);
     }
 } // namespace suanpan::extrapolation
 

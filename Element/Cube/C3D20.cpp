@@ -216,7 +216,7 @@ mat C3D20::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::extrapolation::hex20(int_coor, int_data);
+    return suanpan::extrapolation::hex<20>(int_coor, int_data);
 }
 
 mat C3D20::GetDeformation(const double amplifier) { return get_coordinate(3).t() + amplifier * reshape(get_current_displacement(), c_dof, c_node); }

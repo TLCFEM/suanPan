@@ -291,7 +291,7 @@ TEST_CASE("Quad and Hexahedron Extrapolation", "[Utility][Utility.Shape]") {
         for(uword I{0}; I < ip.n_rows; ++I)
             for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), ip(I, 2), static_cast<unsigned>(J));
 
-        const auto result = suanpan::extrapolation::hex(ip, data);
+        const auto result = suanpan::extrapolation::hex<8>(ip, data);
         REQUIRE(result.n_rows == 6);
         REQUIRE(result.n_cols == 8);
         REQUIRE(result.is_finite());
@@ -372,7 +372,7 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
         for(uword I{0}; I < ip.n_rows; ++I)
             for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), ip(I, 2), static_cast<unsigned>(J));
 
-        const auto result = suanpan::extrapolation::hex20(ip, data);
+        const auto result = suanpan::extrapolation::hex<20>(ip, data);
         REQUIRE(result.n_rows == 6);
         REQUIRE(result.n_cols == 20);
         REQUIRE(result.is_finite());
@@ -400,7 +400,7 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
         for(uword I{0}; I < ip.n_rows; ++I)
             for(uword J{0}; J < 6; ++J) data(J, I) = field(ip(I, 0), ip(I, 1), ip(I, 2), static_cast<unsigned>(J));
 
-        const auto result = suanpan::extrapolation::hex20(ip, data);
+        const auto result = suanpan::extrapolation::hex<20>(ip, data);
         REQUIRE(result.n_rows == 6);
         REQUIRE(result.n_cols == 20);
         REQUIRE(result.is_finite());
@@ -420,14 +420,14 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
             ip(I, 2) = plan(I, 2);
         }
 
-        const mat A_ip = suanpan::interpolation::hex20(ip);
+        const mat A_ip = suanpan::interpolation::hex<20>(ip);
         const vec coefficient = arma::regspace(1., 20.) / 20.;
-        const vec nodal = suanpan::interpolation::hex20(suanpan::geometry::hex_node(20)) * coefficient;
+        const vec nodal = suanpan::interpolation::hex<20>(suanpan::geometry::hex_node(20)) * coefficient;
 
         mat data(6, ip.n_rows);
         for(uword J{0}; J < 6; ++J) data.row(J) = (A_ip * (coefficient * (J + 1.))).t();
 
-        const auto result = suanpan::extrapolation::hex20(ip, data);
+        const auto result = suanpan::extrapolation::hex<20>(ip, data);
         REQUIRE(result.n_rows == 6);
         REQUIRE(result.n_cols == 20);
         REQUIRE(result.is_finite());
