@@ -112,7 +112,7 @@ VTK_INSTALL_DIR="$SCRIPT_DIR/../VTK"
 rm -rf "$LIB_DIR"
 mkdir -p "$LIB_DIR"
 
-install_prebuild "HDF5-2.2.0-$RUNNER_IMAGE" install_hdf5
+install_prebuild "HDF5-2.3.1-$RUNNER_IMAGE" install_hdf5
 install_prebuild "tbb-v2023.3.0-$RUNNER_IMAGE" install_tbb
 install_prebuild "OpenBLAS-0.3.34-$RUNNER_IMAGE" install_openblas
 install_prebuild "VTK-9.7.3-$RUNNER_IMAGE" install_vtk
