@@ -45,7 +45,7 @@ class CIN3D8 final : public MaterialElement3D {
     std::vector<IntegrationPoint> int_pt;
 
     static mat compute_mapping(const vec&);
-    static mat compute_n(const vec&);
+    // static mat compute_n(const vec&);
     static mat compute_dn(const vec&);
 
 public:

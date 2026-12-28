@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material2D/Material2D.h>
+#include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
 Allman::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M)
@@ -27,10 +28,10 @@ Allman::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<M
     , m_material(std::move(M))
     , strain_mat(3, m_size, fill::zeros) {}
 
-mat Allman::form_coor(const mat& C) {
+mat66 Allman::form_coor(const mat& C) {
     const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1);
 
-    mat coor(6, 6);
+    mat66 coor(fill::zeros);
 
     coor.col(0).fill(1.);
     coor(0, 1) = X1;
@@ -52,10 +53,10 @@ mat Allman::form_coor(const mat& C) {
     return coor;
 }
 
-field<mat> Allman::form_transform(const mat& C) {
+std::pair<mat::fixed<6, 9>, mat::fixed<6, 9>> Allman::form_transform(const mat& C) {
     const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1);
 
-    mat BMX(6, 9, fill::zeros), BMY(6, 9, fill::zeros);
+    mat::fixed<6, 9> BMX(fill::zeros), BMY(fill::zeros);
 
     BMX(0, 0) = BMX(1, 3) = BMX(2, 6) = 1.;
     BMX(3, 0) = BMX(3, 3) = BMX(4, 3) = BMX(4, 6) = BMX(5, 6) = BMX(5, 0) = .5;
@@ -90,9 +91,7 @@ int Allman::initialize(const shared_ptr<DomainBase>& D) {
 
     area = .5 * det(ele_coor(span(0, 2), span(0, 2)));
 
-    const auto dkt_trans = form_transform(coor);
-
-    const auto &BMX = dkt_trans(0), &BMY = dkt_trans(1);
+    const auto [BMX, BMY] = form_transform(coor);
 
     initial_stiffness.zeros(m_size, m_size);
 
@@ -110,17 +109,14 @@ int Allman::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(const auto t_density = mat_proto->get_density(); t_density > 0.) {
+    if(const auto t_density = mat_proto->get_density() * thickness * area; t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) {
-            const rowvec n_int = suanpan::shape::triangle(I.coor, 0) * inv_coor;
-            const auto t_factor = t_density * I.weight;
-            for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-                for(auto K = J, P = L; K < m_node; ++K, P += m_dof) initial_mass(L, P) += t_factor * n_int(J) * n_int(K);
-        }
-        for(unsigned I{0}, K{1}; I < m_size; I += m_dof, K += m_dof) {
-            initial_mass(K, K) = initial_mass(I, I);
-            for(auto J = I + m_dof, L = K + m_dof; J < m_size; J += m_dof, L += m_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
+        const IntegrationPlan mass_plan(2, 4, IntegrationPlan::Type::TRIANGLE);
+        for(auto Q{0u}; Q < mass_plan.n_rows; ++Q) {
+            const vec mass_coor = trans(mass_plan.coor(Q) * coor);
+            const rowvec n_int = suanpan::shape::triangle(mass_coor, 0) * inv_coor;
+            const mat nn = n_int.t() * n_int;
+            initial_mass += t_density * mass_plan.weight(Q) * (BMX.t() * nn * BMX + BMY.t() * nn * BMY);
         }
         ConstantMass(this);
     }

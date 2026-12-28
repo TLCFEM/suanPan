@@ -63,7 +63,7 @@ mat B2DL::to_global_mass_mat(const mat& l_mat) const {
         g_mat(4, 5) = g_mat(5, 4) = -(g_mat(2, 1) = g_mat(1, 2) = 22. * length);
         g_mat(2, 4) = g_mat(4, 2) = -(g_mat(5, 1) = g_mat(1, 5) = -13. * length);
         g_mat(5, 2) = g_mat(2, 5) = -.75 * (g_mat(5, 5) = g_mat(2, 2) = 4. * length * length);
-        g_mat(3, 3) = g_mat(0, 0) = 2. * (g_mat(3, 0) = g_mat(0, 3) = 140.);
+        g_mat(3, 3) = g_mat(0, 0) = 2. * (g_mat(3, 0) = g_mat(0, 3) = 70.);
 
         g_mat = trans.t() * g_mat * trans;
     }

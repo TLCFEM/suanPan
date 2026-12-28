@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material2D/Material2D.h>
+#include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
@@ -52,9 +53,9 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
 
     const mat inv_coor = inv(ele_coor);
 
-    area = .5 * det(ele_coor(span(0, 2), span(0, 2)));
+    area = .5 * std::fabs(det(ele_coor(span(0, 2), span(0, 2))));
 
-    access::rw(characteristic_length) = sqrt(area);
+    access::rw(characteristic_length) = std::sqrt(area);
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
@@ -64,23 +65,26 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(3);
     for(auto I = 0; I < 3; ++I) {
         vec coor{ele_coor(I + 3u, 1), ele_coor(I + 3u, 2)};
-        const auto& c_pt = int_pt.emplace_back(std::move(coor), area * thickness / 3., material_proto->unique_copy(), suanpan::shape::triangle(coor, 1) * inv_coor);
+        mat pnp_xy = suanpan::shape::triangle(coor, 1) * inv_coor;
+        const auto& c_pt = int_pt.emplace_back(std::move(coor), area * thickness / 3., material_proto->unique_copy(), std::move(pnp_xy));
 
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(const auto t_density = material_proto->get_density(); t_density > 0.) {
+    if(const auto density = material_proto->get_density(); density > 0.) {
+        const IntegrationPlan mass_plan(2, 4, IntegrationPlan::Type::TRIANGLE);
+
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) {
-            const rowvec n_int = suanpan::shape::triangle(I.coor, 0) * inv_coor;
-            const auto t_factor = t_density * I.weight;
-            for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-                for(auto K = J, M = L; K < m_node; ++K, M += m_dof) initial_mass(L, M) += t_factor * n_int(J) * n_int(K);
-        }
-        for(auto I = 0u, K = 1u; I < m_size; I += m_dof, K += m_dof) {
-            initial_mass(K, K) = initial_mass(I, I);
-            for(auto J = I + m_dof, L = K + m_dof; J < m_size; J += m_dof, L += m_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
+        for(auto I{0u}; I < mass_plan.n_rows; ++I) {
+            const vec coor = trans(mass_plan.coor(I) * ele_coor.head_rows(3).cols(1, 2));
+            const rowvec n_int = suanpan::shape::triangle(coor, 0) * inv_coor;
+            const auto factor = density * area * thickness * mass_plan.weight(I);
+            for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
+                for(auto K{0u}, M{0u}; K < m_node; ++K, M += m_dof) {
+                    const auto contribution = factor * n_int(J) * n_int(K);
+                    for(uword N{0}; N < static_cast<uword>(m_dof); ++N) initial_mass(L + N, M + N) += contribution;
+                }
         }
         ConstantMass(this);
     }

@@ -61,7 +61,7 @@ protected:
     static mat form_drilling_dn(const vec&, const vec&);
     static mat form_displacement_dn(const mat&, const mat&);
     static vec form_stress_mode(double, double);
-    void form_mass(double, const mat&);
+    void form_mass(double, const mat&, const mat&);
     void form_body_force(const mat&);
 
 public:

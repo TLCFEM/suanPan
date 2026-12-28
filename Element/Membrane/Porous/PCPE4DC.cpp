@@ -78,7 +78,7 @@ int PCPE4DC::initialize(const shared_ptr<DomainBase>& D) {
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
 
     initial_stiffness.zeros(m_size, m_size);
-    body_force.zeros(m_size, 2);
+    body_force.zeros(m_size, m_dof);
 
     mat meta_a(m_node, m_node, fill::zeros);
     mat meta_b(2u * m_node, 2u * m_node, fill::zeros);

@@ -125,7 +125,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
     trial_beta = current_beta.zeros(local_size);
     trial_alpha = current_alpha.zeros(local_size);
 
-    form_mass(material_proto->get_density(), diff_coor);
+    form_mass(material_proto->get_density(), ele_coor, diff_coor);
 
     form_body_force(diff_coor);
 

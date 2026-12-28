@@ -90,6 +90,9 @@ public:
 
     double operator()(unsigned, unsigned) const;
 
+    [[nodiscard]] auto coor(const unsigned idx) const { return int_pts.row(idx).head(n_cols - 1); }
+    [[nodiscard]] auto weight(const unsigned idx) const { return int_pts.tail_cols(1)[idx]; }
+
     void print() const;
 };
 

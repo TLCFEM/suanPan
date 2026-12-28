@@ -78,29 +78,29 @@ mat CIN3D8::compute_mapping(const vec& C) {
     return m.t();
 }
 
-mat CIN3D8::compute_n(const vec& C) {
-    const auto &X = C(0), &Y = C(1), &Z = C(2);
+// mat CIN3D8::compute_n(const vec& C) {
+//     const auto &X = C(0), &Y = C(1), &Z = C(2);
 
-    mat n(c_node, 1);
+//     mat n(c_node, 1);
 
-    const auto XP = 1. + X;
-    const auto XM = 1. - X;
-    const auto YP = 1. + Y;
-    const auto YM = 1. - Y;
-    const auto ZZMZ = Z * Z - Z;
-    const auto ZZM = 1. - Z * Z;
+//     const auto XP = 1. + X;
+//     const auto XM = 1. - X;
+//     const auto YP = 1. + Y;
+//     const auto YM = 1. - Y;
+//     const auto ZZMZ = Z * Z - Z;
+//     const auto ZZM = 1. - Z * Z;
 
-    n(0) = XM * YM * ZZMZ * .125;
-    n(1) = XP * YM * ZZMZ * .125;
-    n(2) = XP * YP * ZZMZ * .125;
-    n(3) = XM * YP * ZZMZ * .125;
-    n(4) = XM * YM * ZZM * .25;
-    n(5) = XP * YM * ZZM * .25;
-    n(6) = XP * YP * ZZM * .25;
-    n(7) = XM * YP * ZZM * .25;
+//     n(0) = XM * YM * ZZMZ * .125;
+//     n(1) = XP * YM * ZZMZ * .125;
+//     n(2) = XP * YP * ZZMZ * .125;
+//     n(3) = XM * YP * ZZMZ * .125;
+//     n(4) = XM * YM * ZZM * .25;
+//     n(5) = XP * YM * ZZM * .25;
+//     n(6) = XP * YP * ZZM * .25;
+//     n(7) = XM * YP * ZZM * .25;
 
-    return n;
-}
+//     return n;
+// }
 
 mat CIN3D8::compute_dn(const vec& C) {
     const auto& X = C(0);
@@ -164,33 +164,12 @@ int CIN3D8::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
         const mat jacob = compute_mapping(t_vec) * ele_coor;
-        const auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), solve(jacob, compute_dn(t_vec)));
+        mat pn_pxyz = solve(jacob, compute_dn(t_vec));
+        const auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), std::move(pn_pxyz));
 
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
     }
     trial_stiffness = current_stiffness = initial_stiffness;
-
-    if(const auto t_density = material_proto->get_density(); t_density > 0.) {
-        initial_mass.zeros(c_size, c_size);
-        for(const auto& I : int_pt) {
-            const auto n_int = compute_n(I.coor);
-            const auto t_factor = t_density * I.weight;
-            for(auto J = 0u, L = 0u; J < c_node; ++J, L += c_dof)
-                for(auto K = J, M = L; K < c_node; ++K, M += c_dof) initial_mass(L, M) += t_factor * n_int(J) * n_int(K);
-        }
-        for(unsigned I{0}, K{1}, L{2}; I < c_size; I += c_dof, K += c_dof, L += c_dof) {
-            initial_mass(K, K) = initial_mass(L, L) = initial_mass(I, I);
-            for(auto J = I + c_dof, M = J + 1, N = J + 2; J < c_size; J += c_dof, M += c_dof, N += c_dof) initial_mass(J, I) = initial_mass(K, M) = initial_mass(L, N) = initial_mass(M, K) = initial_mass(N, L) = initial_mass(I, J);
-        }
-        ConstantMass(this);
-    }
-
-    body_force.zeros(c_size, c_dof);
-    for(const auto& I : int_pt) {
-        const mat n_int = I.weight * compute_n(I.coor);
-        for(auto J = 0u, L = 0u; J < c_node; ++J, L += c_dof)
-            for(uword K{0}; K < c_dof; ++K) body_force(L + K, K) += n_int(J);
-    }
 
     return SUANPAN_SUCCESS;
 }

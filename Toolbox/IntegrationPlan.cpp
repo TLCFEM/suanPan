@@ -1988,6 +1988,30 @@ template<> void IntegrationPlan::generate<IntegrationPlan::Type::TRIANGLE>(const
         return;
     }
 
+    if(4 == O) {
+        arma::access::rw(n_rows) = 6;
+
+        int_pts.set_size(n_rows, n_cols);
+
+        constexpr double a = .445948490915965;
+        int_pts(0, 0) = int_pts(0, 1) = a;
+        int_pts(1, 0) = int_pts(1, 2) = a;
+        int_pts(2, 1) = int_pts(2, 2) = a;
+
+        int_pts(0, 2) = int_pts(1, 1) = int_pts(2, 0) = .108103018168070;
+        int_pts(0, 3) = int_pts(1, 3) = int_pts(2, 3) = .223381589678011;
+
+        constexpr double c = .091576213509771;
+        int_pts(3, 0) = int_pts(3, 1) = c;
+        int_pts(4, 0) = int_pts(4, 2) = c;
+        int_pts(5, 1) = int_pts(5, 2) = c;
+
+        int_pts(3, 2) = int_pts(4, 1) = int_pts(5, 0) = .816847572980459;
+        int_pts(3, 3) = int_pts(4, 3) = int_pts(5, 3) = .109951743655322;
+
+        return;
+    }
+
     if(5 == O) {
         arma::access::rw(n_rows) = 7;
 
@@ -1996,13 +2020,15 @@ template<> void IntegrationPlan::generate<IntegrationPlan::Type::TRIANGLE>(const
         int_pts(0, 0) = int_pts(0, 1) = int_pts(0, 2) = 1. / 3.;
         int_pts(0, 3) = .225;
 
-        int_pts(1, 1) = int_pts(1, 2) = int_pts(2, 0) = int_pts(2, 2) = int_pts(3, 0) = int_pts(3, 1) = .4701420641;
-        int_pts(1, 0) = int_pts(2, 1) = int_pts(3, 2) = .0597158717;
-        int_pts(1, 3) = int_pts(2, 3) = int_pts(3, 3) = .1323941527;
+        const double s15 = std::sqrt(15.0);
 
-        int_pts(4, 1) = int_pts(4, 2) = int_pts(5, 0) = int_pts(5, 2) = int_pts(6, 0) = int_pts(6, 1) = .1012865073;
-        int_pts(4, 0) = int_pts(5, 1) = int_pts(6, 2) = .7974269853;
-        int_pts(4, 3) = int_pts(5, 3) = int_pts(6, 3) = .1259391805;
+        int_pts(1, 1) = int_pts(1, 2) = int_pts(2, 0) = int_pts(2, 2) = int_pts(3, 0) = int_pts(3, 1) = (6. + s15) / 21.;
+        int_pts(1, 0) = int_pts(2, 1) = int_pts(3, 2) = (9. - 2. * s15) / 21.;
+        int_pts(1, 3) = int_pts(2, 3) = int_pts(3, 3) = (155. + s15) / 1200.;
+
+        int_pts(4, 1) = int_pts(4, 2) = int_pts(5, 0) = int_pts(5, 2) = int_pts(6, 0) = int_pts(6, 1) = (6. - s15) / 21.;
+        int_pts(4, 0) = int_pts(5, 1) = int_pts(6, 2) = (9. + 2. * s15) / 21.;
+        int_pts(4, 3) = int_pts(5, 3) = int_pts(6, 3) = (155. - s15) / 1200.;
 
         return;
     }

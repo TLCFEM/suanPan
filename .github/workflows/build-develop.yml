@@ -248,9 +248,11 @@ jobs:
           os: ${{ matrix.os }}
       - name: Install dependencies
         run: |
-          wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
-          echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" | sudo tee /etc/apt/sources.list.d/oneAPI.list
-          sudo apt-get update && sudo apt-get install intel-oneapi-mkl-devel intel-oneapi-mpi-devel libglvnd-dev dpkg-dev xz-utils lcov patchelf
+          sudo apt-get update && sudo apt-get install libglvnd-dev dpkg-dev xz-utils lcov patchelf
+          wget -q -O intel-mpi.sh https://registrationcenter-download.intel.com/akdlm/IRC_NAS/9e896fe7-26f2-46cc-adf3-f850403aeafb/intel-mpi-2021.20.0.182_offline.sh
+          wget -q -O intel-onemkl.sh https://registrationcenter-download.intel.com/akdlm/IRC_NAS/8bb65dac-70f7-470f-aafb-2dd600a1c1b3/intel-onemkl-2026.3.0.546_offline.sh
+          sudo sh ./intel-mpi.sh -a --silent --eula accept
+          sudo sh ./intel-onemkl.sh -a --silent --eula accept
       - name: Configure and build
         run: |
           source /opt/intel/oneapi/setvars.sh

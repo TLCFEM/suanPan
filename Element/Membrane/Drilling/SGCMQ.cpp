@@ -124,23 +124,21 @@ mat SGCMQ::form_displacement_dn(const mat& pn_pxy, const mat& pnt_pxy) {
 
 vec SGCMQ::form_stress_mode(const double X, const double Y) { return vec{0., X, Y, X * Y}; }
 
-void SGCMQ::form_mass(const double t_density, const mat& diff_coor) {
+void SGCMQ::form_mass(const double t_density, const mat& ele_coor, const mat& diff_coor) {
     if(suanpan::approx_equal(t_density, 0.)) return;
 
+    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
+
     initial_mass.zeros(m_size, m_size);
-    for(const auto& I : int_pt) {
-        const auto n_int = compute_shape_function(I.coor, 0);
-        const auto t_factor = t_density * I.factor;
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-            for(auto K = J, M = L; K < m_node; ++K, M += m_dof) initial_mass(L, M) += t_factor * n_int(J) * n_int(K);
-    }
-    for(auto I = 0u, K = 1u; I < m_size; I += m_dof, K += m_dof) {
-        initial_mass(K, K) = initial_mass(I, I);
-        for(auto J = I + m_dof, L = K + m_dof; J < m_size; J += m_dof, L += m_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
-    }
-    for(const auto& I : int_pt) {
-        const auto n_int = form_drilling_n(I.coor, diff_coor);
-        initial_mass += n_int.t() * n_int * t_density * I.factor;
+    for(unsigned I{0}; I < plan.n_rows; ++I) {
+        const vec t_vec = plan.coor(I).t();
+        const auto n = compute_shape_function(t_vec, 0);
+        const mat jacob = compute_shape_function(t_vec, 1) * ele_coor;
+
+        mat n_int = form_drilling_n(t_vec, diff_coor);
+        for(auto J{0u}, K{0u}, L{1u}; J < m_node; ++J, K += m_dof, L += m_dof) n_int(0, K) = n_int(1, L) = n(J);
+
+        initial_mass += t_density * thickness * plan.weight(I) * det(jacob) * n_int.t() * n_int;
     }
 
     ConstantMass(this);
@@ -210,7 +208,7 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     for(auto&& I : int_pt) I.poly_strain *= NT;
 
-    form_mass(mat_proto->get_density(), diff_coor);
+    form_mass(mat_proto->get_density(), ele_coor, diff_coor);
 
     form_body_force(diff_coor);
 

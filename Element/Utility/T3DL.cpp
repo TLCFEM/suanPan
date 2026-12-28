@@ -49,7 +49,12 @@ vec T3DL::to_global_vec(const vec& l_disp) const {
 
 mat T3DL::to_global_mass_mat(const mat& l_mat) const {
     mat g_mat(6, 6, fill::zeros);
-    g_mat.diag().fill(.5 * length * l_mat(0));
+
+    g_mat.diag().fill(2.);
+    g_mat.diag(3).fill(1.);
+    g_mat.diag(-3).fill(1.);
+    g_mat *= length * l_mat(0) / 6.;
+
     return g_mat;
 }
 
