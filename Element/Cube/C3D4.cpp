@@ -49,18 +49,17 @@ int C3D4::initialize(const shared_ptr<DomainBase>& D) {
 
     trial_stiffness = current_stiffness = initial_stiffness = volume * strain_mat.t() * c_material->get_initial_stiffness() * strain_mat;
 
-    const rowvec n = mean(ele_coor) * inv_coor;
-
-    if(const auto t_density = c_material->get_density() * volume; t_density > 0.) {
+    if(const auto t_density = c_material->get_density(); t_density > 0.) {
         initial_mass.zeros(c_size, c_size);
-        for(auto I = 0u, K = 0u; I < c_node; ++I, K += c_dof)
-            for(auto J = I, L = K; J < c_node; ++J, L += c_dof) initial_mass(K, L) += t_density * n(I) * n(J);
-        for(auto I = 0u, K = 1u; I < c_size; I += c_dof, K += c_dof) {
-            initial_mass(K, K) = initial_mass(I, I);
-            for(auto J = I + c_dof, L = K + c_dof; J < c_size; J += c_dof, L += c_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
-        }
+        const auto off_mass = .05 * t_density * volume;
+        for(auto K = 0u; K < c_size; K += c_dof)
+            for(auto L = 0u; L < c_size; L += c_dof)
+                for(auto D = 0u; D < c_dof; ++D) initial_mass(K + D, L + D) = off_mass;
+        initial_mass.diag().fill(2. * off_mass);
         ConstantMass(this);
     }
+
+    const rowvec n = mean(ele_coor) * inv_coor * volume;
 
     body_force.zeros(c_size, c_dof);
     for(auto J = 0u, L = 0u; J < c_node; ++J, L += c_dof)

@@ -171,21 +171,19 @@ int CP3::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness = area * thickness * strain_mat.t() * m_material->get_initial_stiffness() * strain_mat;
 
-    rowvec n = mean(ele_coor) * inv_coor;
-
     if(const auto t_density = area * thickness * m_material->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(auto I = 0u, K = 0u; I < m_node; ++I, K += m_dof)
-            for(auto J = I, L = K; J < m_node; ++J, L += m_dof) initial_mass(K, L) += t_density * n(I) * n(J);
-        for(auto I = 0u, K = 1u; I < m_size; I += m_dof, K += m_dof) {
-            initial_mass(K, K) = initial_mass(I, I);
-            for(auto J = I + m_dof, L = K + m_dof; J < m_size; J += m_dof, L += m_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
-        }
+        const auto off_mass = t_density / 12.;
+        for(auto K = 0u; K < m_size; K += m_dof)
+            for(auto L = 0u; L < m_size; L += m_dof)
+                for(auto D = 0u; D < m_dof; ++D) initial_mass(K + D, L + D) = off_mass;
+        initial_mass.diag().fill(2. * off_mass);
         ConstantMass(this);
     }
 
+    const rowvec n = mean(ele_coor) * inv_coor * area * thickness;
+
     body_force.zeros(m_size, m_dof);
-    n *= area * thickness;
     for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
         for(uword K{0}; K < m_dof; ++K) body_force(L + K, K) = n(J);
 
