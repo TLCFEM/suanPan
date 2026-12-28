@@ -51,34 +51,58 @@ int CAX4::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     const auto ele_coor = get_coordinate(2);
+    const auto iso_mapping = isoparametric_mapping(ele_coor.col(0));
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
 
     initial_stiffness.zeros(m_size, m_size);
+    body_force.zeros(m_size, m_dof);
+
+    const auto compute_gx = [&](const vec& t_vec) { return dot(vec{1., t_vec(0), t_vec(1), t_vec(0) * t_vec(1)}, iso_mapping); };
 
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
-    for(unsigned I{0}; I < plan.n_rows; ++I) {
+    for(auto I{0u}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto n = suanpan::shape::quad(t_vec, 0);
+        auto n = suanpan::shape::quad(t_vec, 0);
         const auto pn = suanpan::shape::quad(t_vec, 1);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
-        const auto gx = dot(vec{1., t_vec(0), t_vec(1), t_vec(0) * t_vec(1)}, isoparametric_mapping(ele_coor.col(0)));
-        auto& c_pt = int_pt.emplace_back(std::move(t_vec), 2. * datum::pi * gx * plan(I, 2) * det(jacob), material_proto->unique_copy());
+        const auto gx = compute_gx(t_vec);
+        auto& c_pt = int_pt.emplace_back(std::move(t_vec), datum::tau * gx * plan.weight(I) * det(jacob), material_proto->unique_copy());
 
-        for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += m_dof, L += m_dof) {
+        for(auto J{0u}, K{0u}, L{1u}; J < m_node; ++J, K += m_dof, L += m_dof) {
             c_pt.strain_mat(0, K) = c_pt.strain_mat(3, L) = pn_pxy(0, J);
             c_pt.strain_mat(3, K) = c_pt.strain_mat(1, L) = pn_pxy(1, J);
             c_pt.strain_mat(2, K) = n(J) / gx;
         }
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
+
+        n *= c_pt.weight;
+        for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
+            for(uword K{0}; K < static_cast<uword>(m_dof); ++K) body_force(L + K, K) += n(J);
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    // trial_mass = current_mass = initial_mass.zeros(m_size, m_size);
+    if(const auto density = material_proto->get_density(); density > 0.) {
+        const IntegrationPlan mass_plan(2, 3, IntegrationPlan::Type::GAUSS);
+
+        initial_mass.zeros(m_size, m_size);
+        for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
+            const vec t_vec{mass_plan(I, 0), mass_plan(I, 1)};
+            const auto n = suanpan::shape::quad(t_vec, 0);
+            const auto factor = density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad(t_vec, 1) * ele_coor) * mass_plan.weight(I);
+
+            for(unsigned J{0}, L{0}; J < m_node; ++J, L += m_dof)
+                for(unsigned K{0}, M{0}; K < m_node; ++K, M += m_dof) {
+                    const auto contribution = factor * n(J) * n(K);
+                    for(uword N{0}; N < static_cast<uword>(m_dof); ++N) initial_mass(L + N, M + N) += contribution;
+                }
+        }
+        ConstantMass(this);
+    }
 
     return SUANPAN_SUCCESS;
 }

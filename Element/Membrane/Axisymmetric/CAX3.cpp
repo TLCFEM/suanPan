@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material2D/Material2D.h>
+#include <Toolbox/IntegrationPlan.h>
 
 CAX3::CAX3(const unsigned T, uvec&& NT, const unsigned MT, const bool R)
     : MaterialElement2D(T, m_node, m_dof, std::move(NT), uvec{MT}, R, {Node::DOF::RADIAL, Node::DOF::AXIAL}) {}
@@ -43,8 +44,8 @@ int CAX3::initialize(const shared_ptr<DomainBase>& D) {
 
     inv_coor = inv(ele_coor);
 
-    access::rw(area) = .5 * det(ele_coor);
-    access::rw(weight) = 2. * datum::pi * area * r;
+    access::rw(area) = .5 * std::fabs(det(ele_coor));
+    access::rw(weight) = datum::tau * area * r;
 
     strain_mat.zeros(4, m_size);
     for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += m_dof, L += m_dof) {
@@ -54,7 +55,31 @@ int CAX3::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness = weight * strain_mat.t() * m_material->get_initial_stiffness() * strain_mat;
 
-    // trial_mass = current_mass = initial_mass.zeros(m_size, m_size);
+    const IntegrationPlan int_plan(2, 3, IntegrationPlan::Type::TRIANGLE);
+
+    body_force.zeros(m_size, m_dof);
+    for(auto I{0u}; I < int_plan.n_rows; ++I) {
+        const vec coor = trans(int_plan.coor(I) * ele_coor.cols(1, 2));
+        const rowvec n_int = rowvec{1., coor(0), coor(1)} * inv_coor;
+        const auto factor = datum::tau * area * coor(0) * int_plan.weight(I);
+        for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
+            for(uword K{0}; K < static_cast<uword>(m_dof); ++K) body_force(L + K, K) += factor * n_int(J);
+    }
+
+    if(const auto density = material_proto->get_density(); density > 0.) {
+        initial_mass.zeros(m_size, m_size);
+        for(auto I{0u}; I < int_plan.n_rows; ++I) {
+            const vec coor = trans(int_plan.coor(I) * ele_coor.cols(1, 2));
+            const rowvec n_int = rowvec{1., coor(0), coor(1)} * inv_coor;
+            const auto factor = density * datum::tau * area * coor(0) * int_plan.weight(I);
+            for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
+                for(auto K{0u}, M{0u}; K < m_node; ++K, M += m_dof) {
+                    const auto contribution = factor * n_int(J) * n_int(K);
+                    for(uword N{0}; N < static_cast<uword>(m_dof); ++N) initial_mass(L + N, M + N) += contribution;
+                }
+        }
+        ConstantMass(this);
+    }
 
     return SUANPAN_SUCCESS;
 }
