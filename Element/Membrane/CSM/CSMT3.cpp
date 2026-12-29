@@ -160,19 +160,13 @@ int CSMT3::initialize(const shared_ptr<DomainBase>& D) {
         mat t_mass(m_node, m_node, fill::ones);
         t_mass.diag().fill(2.);
         t_mass *= t_density * thickness * area / 12.;
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-            for(auto K = 0u, M = 0u; K < m_node; ++K, M += m_dof) {
-                initial_mass(L, M) = t_mass(J, K);
-                initial_mass(L + 1, M + 1) = t_mass(J, K);
-            }
+        for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
+            for(auto K{0u}, M{0u}; K < m_node; ++K, M += m_dof) initial_mass(L, M) = initial_mass(L + 1, M + 1) = t_mass(J, K);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
-        body_force(L, 0) = thickness * area / 3.;
-        body_force(L + 1, 1) = thickness * area / 3.;
-    }
+    for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof) body_force(L, 0) = body_force(L + 1, 1) = thickness * area / 3.;
 
     return SUANPAN_SUCCESS;
 }
