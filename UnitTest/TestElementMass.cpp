@@ -187,24 +187,23 @@ namespace {
         return R;
     }
 
-    vec uniform_translation(const unsigned n_node, const unsigned n_dof, const unsigned dof) {
+    vec uniform_translation(const uword n_node, const uword n_dof, const uword dof) {
         vec field(n_node * n_dof, fill::zeros);
-        for(unsigned I{0}; I < n_node; ++I) field(I * n_dof + dof) = 1.;
+        for(uword I{0}; I < n_node; ++I) field(I * n_dof + dof) = 1.;
         return field;
     }
 
-    vec uniform_rotation(const unsigned n_node, const unsigned n_dof, const vec& axis) {
+    vec uniform_rotation(const uword n_node, const uword n_dof, const vec& axis) {
         vec field(n_node * n_dof, fill::zeros);
-        for(unsigned I{0}; I < n_node; ++I) field(span(I * n_dof + 3, I * n_dof + 5)) = axis;
+        for(uword I{0}; I < n_node; ++I) field(span(I * n_dof + 3, I * n_dof + 5)) = axis;
         return field;
     }
 
     vec rigid_rotation(const std::vector<vec>& coor, const vec& axis, const vec& origin) {
-        vec field(6 * coor.size(), fill::zeros);
-        for(unsigned I{0}; I < coor.size(); ++I) {
-            const auto base = 6u * I;
-            field(span(base, base + 2)) = cross(axis, coor[I] - origin);
-            field(span(base + 3, base + 5)) = axis;
+        vec field(6u * static_cast<uword>(coor.size()), fill::zeros);
+        for(uword I{0}, J{0}; J < field.n_elem; ++I, J += 6u) {
+            field(span(J, J + 2)) = cross(axis, coor[I] - origin);
+            field(span(J + 3, J + 5)) = axis;
         }
         return field;
     }
