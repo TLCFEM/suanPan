@@ -80,7 +80,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
     // clang-format on
     const auto diff_coor = form_diff_coor(ele_coor);
 
-    const auto jacob_trans = form_transformation(suanpan::shape::quad(vec{0., 0.}, 1) * ele_coor);
+    const auto jacob_trans = form_transformation(suanpan::shape::quad<1>(vec{0., 0.}) * ele_coor);
 
     mat H(local_size, local_size, fill::zeros), HTT(local_size, local_size, fill::zeros);
 
@@ -199,7 +199,16 @@ int GCMQ::reset_status() {
     return SGCMQ::reset_status();
 }
 
-mat GCMQ::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat GCMQ::compute_shape_function(const mat& coordinate, const unsigned order) const {
+    switch(order) {
+    case 0:
+        return suanpan::shape::quad<0>(coordinate, m_node);
+    case 1:
+        return suanpan::shape::quad<1>(coordinate, m_node);
+    default:
+        throw std::invalid_argument("order needs to be either 0 or 1");
+    }
+}
 
 std::vector<vec> GCMQ::record(const OutputType P) const {
     std::vector<vec> data;

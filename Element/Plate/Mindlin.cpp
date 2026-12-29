@@ -57,8 +57,8 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
 
     // reduced integration for the Kirchhoff constraint
     vec t_vec(2, fill::zeros);
-    const auto n = suanpan::shape::quad(t_vec, 0);
-    auto pn = suanpan::shape::quad(t_vec, 1);
+    const auto n = suanpan::shape::quad<0>(t_vec);
+    auto pn = suanpan::shape::quad<1>(t_vec);
     mat jacob = pn * ele_coor;
     mat pn_pxy = solve(jacob, pn);
     mat penalty_mat(2, p_size, fill::zeros);
@@ -77,7 +77,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         int_pt.emplace_back(vec{plan(I, 0), plan(I, 1)});
 
-        pn = suanpan::shape::quad(int_pt.back().coor, 1);
+        pn = suanpan::shape::quad<1>(int_pt.back().coor);
         jacob = pn * ele_coor;
         pn_pxy = solve(jacob, pn);
         const auto det_jacob = det(jacob);
@@ -107,7 +107,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(p_size, p_size);
         for(unsigned I{0}; I < int_pt.size(); ++I) {
             const auto& t_coor = int_pt[I].coor;
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_coor, 0), plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor) * plate_inertia, p_dof);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<0>(t_coor), plan(I, 2) * det(suanpan::shape::quad<1>(t_coor) * ele_coor) * plate_inertia, p_dof);
         }
         ConstantMass(this);
     }
@@ -115,7 +115,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(p_size, p_dof);
     for(unsigned I{0}; I < int_pt.size(); ++I) {
         const auto& t_coor = int_pt[I].coor;
-        suanpan::body_force::assemble(body_force, thickness * plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor) * suanpan::shape::quad(t_coor, 0), 1);
+        suanpan::body_force::assemble(body_force, thickness * plan(I, 2) * det(suanpan::shape::quad<1>(t_coor) * ele_coor) * suanpan::shape::quad<0>(t_coor), 1);
     }
 
     return SUANPAN_SUCCESS;

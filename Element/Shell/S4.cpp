@@ -93,8 +93,8 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
 
     // reduced integration for the Kirchhoff constraint
     vec t_vec(2, fill::zeros);
-    const auto n = suanpan::shape::quad(t_vec, 0);
-    auto pn = suanpan::shape::quad(t_vec, 1);
+    const auto n = suanpan::shape::quad<0>(t_vec);
+    auto pn = suanpan::shape::quad<1>(t_vec);
     mat jacob = pn * ele_coor, pn_pxy = solve(jacob, pn);
     mat penalty_mat(2, 3u * s_node, fill::zeros);
     for(unsigned I{0}, J{0}; I < 4; ++I, J += 3) {
@@ -117,7 +117,7 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < m_plan.n_rows; ++I) {
         auto& m_ip = int_pt.emplace_back(vec{m_plan(I, 0), m_plan(I, 1)});
 
-        pn = suanpan::shape::quad(m_ip.coor, 1);
+        pn = suanpan::shape::quad<1>(m_ip.coor);
         jacob = pn * ele_coor;
         pn_pxy = solve(jacob, pn);
         const auto det_jacob = det(jacob);
@@ -185,8 +185,8 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
 
         for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
             const vec t_coor = membrane_mass_plan.coor(I).t();
-            const auto n = suanpan::shape::quad(t_coor, 0);
-            const mat jacob = suanpan::shape::quad(t_coor, 1) * ele_coor;
+            const auto n = suanpan::shape::quad<0>(t_coor);
+            const mat jacob = suanpan::shape::quad<1>(t_coor) * ele_coor;
             mat membrane_n = form_drilling_n(t_coor, diff_coor);
             for(unsigned J{0}; J < s_node; ++J) {
                 const auto base = 3u * J;
@@ -198,7 +198,7 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
         const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
         for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
             const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
-            suanpan::mass::assemble(plate_mass, suanpan::shape::quad(t_coor, 0), plate_mass_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor) * plate_inertia, 3);
+            suanpan::mass::assemble(plate_mass, suanpan::shape::quad<0>(t_coor), plate_mass_plan(I, 2) * det(suanpan::shape::quad<1>(t_coor) * ele_coor) * plate_inertia, 3);
         }
 
         const mat zero_mass(12, 12, fill::zeros);
@@ -209,8 +209,8 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(s_size, s_dof);
     for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
         const vec t_coor = membrane_mass_plan.coor(I).t();
-        const auto n = suanpan::shape::quad(t_coor, 0);
-        const mat jacob = suanpan::shape::quad(t_coor, 1) * ele_coor;
+        const auto n = suanpan::shape::quad<0>(t_coor);
+        const mat jacob = suanpan::shape::quad<1>(t_coor) * ele_coor;
         const mat drilling_n = form_drilling_n(t_coor, diff_coor);
         const auto weight = thickness * membrane_mass_plan.weight(I) * det(jacob);
         for(unsigned J{0}; J < s_node; ++J) {
@@ -223,8 +223,8 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
     }
     for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
         const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
-        const auto n = suanpan::shape::quad(t_coor, 0);
-        const auto weight = thickness * plate_mass_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
+        const auto n = suanpan::shape::quad<0>(t_coor);
+        const auto weight = thickness * plate_mass_plan(I, 2) * det(suanpan::shape::quad<1>(t_coor) * ele_coor);
         for(unsigned J{0}; J < s_node; ++J) body_force(J * s_dof + p_dof(0), 2) += weight * n(J);
     }
     transform_body_force_from_local_to_global(body_force);

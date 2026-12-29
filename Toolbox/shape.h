@@ -220,19 +220,20 @@ namespace suanpan::shape {
         return N;
     }
 
-    template<typename T> Mat<T> quad(const Mat<T>& int_pts, const unsigned order, const unsigned num_node = 4) {
-        Mat<T> N;
+    template<unsigned ORDER, typename T> Mat<T> quad(const Mat<T>& int_pts, const unsigned num_node = 4) {
+        static_assert(ORDER < 2, "order needs to be either 0 or 1");
 
-        if(order != 0 && order != 1) throw std::invalid_argument("order needs to be either 0 or 1");
         if(num_node < 4 || num_node > 8) throw std::invalid_argument("number of nodes must between 4 and 8");
 
-        N.zeros(order + 1u, num_node);
+        Mat<T> N;
+        N.zeros(ORDER + 1u, num_node);
 
         const auto& X = int_pts(0);
         const auto& Y = int_pts(1);
 
         if(const auto XP = 1. + X, XM = 1. - X, YP = 1. + Y, YM = 1. - Y; 8 == num_node) {
-            if(const auto XX = X * X, YY = Y * Y, XY = X * Y; 0 == order) {
+            const auto XX = X * X, YY = Y * Y;
+            if constexpr(0 == ORDER) {
                 N(0, 7) = .5 * XM * (1. - YY);
                 N(0, 6) = .5 * (1. - XX) * YP;
                 N(0, 5) = .5 * XP * (1. - YY);
@@ -242,7 +243,8 @@ namespace suanpan::shape {
                 N(0, 2) = .25 * XP * YP - .5 * (N(0, 5) + N(0, 6));
                 N(0, 3) = .25 * XM * YP - .5 * (N(0, 6) + N(0, 7));
             }
-            else if(1 == order) {
+            else {
+                const auto XY = X * Y;
                 const auto X2 = .5 * X;
                 const auto Y2 = .5 * Y;
                 const auto X4 = .25 * X;
@@ -269,13 +271,13 @@ namespace suanpan::shape {
             }
         }
         else {
-            if(0 == order) {
+            if constexpr(0 == ORDER) {
                 N(0, 3) = XM * YP;
                 N(0, 2) = XP * YP;
                 N(0, 1) = XP * YM;
                 N(0, 0) = XM * YM;
             }
-            else if(1 == order) {
+            else {
                 N(1, 1) = -(N(1, 2) = XP);
                 N(1, 0) = -(N(1, 3) = XM);
                 N(0, 3) = -(N(0, 2) = YP);
@@ -283,7 +285,7 @@ namespace suanpan::shape {
             }
             N *= .25;
             if(5 <= num_node) {
-                if(0 == order) {
+                if constexpr(0 == ORDER) {
                     N(0, 4) = .5 * (1. - X * X) * (1. - Y);
                     N(0, 0) -= .5 * N(0, 4);
                     N(0, 1) -= .5 * N(0, 4);
@@ -298,7 +300,7 @@ namespace suanpan::shape {
                 }
             }
             if(6 <= num_node) {
-                if(0 == order) {
+                if constexpr(0 == ORDER) {
                     N(0, 5) = .5 * (1. - Y * Y) * (1. + X);
                     N(0, 1) -= .5 * N(0, 5);
                     N(0, 2) -= .5 * N(0, 5);
@@ -313,7 +315,7 @@ namespace suanpan::shape {
                 }
             }
             if(7 <= num_node) {
-                if(0 == order) {
+                if constexpr(0 == ORDER) {
                     N(0, 6) = .5 * (1. - X * X) * (1. + Y);
                     N(0, 2) -= .5 * N(0, 6);
                     N(0, 3) -= .5 * N(0, 6);

@@ -176,7 +176,16 @@ int PCPE4DC::reset_status() {
     return code;
 }
 
-mat PCPE4DC::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat PCPE4DC::compute_shape_function(const mat& coordinate, const unsigned order) const {
+    switch(order) {
+    case 0:
+        return suanpan::shape::quad<0>(coordinate, m_node);
+    case 1:
+        return suanpan::shape::quad<1>(coordinate, m_node);
+    default:
+        throw std::invalid_argument("order needs to be either 0 or 1");
+    }
+}
 
 std::vector<vec> PCPE4DC::record(const OutputType P) const {
     std::vector<vec> data;

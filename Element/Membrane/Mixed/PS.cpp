@@ -61,7 +61,7 @@ int PS::initialize(const shared_ptr<DomainBase>& D) {
 
     access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
-    const auto jacob_trans = form_transformation(suanpan::shape::quad(vec{0., 0.}, 1) * ele_coor);
+    const auto jacob_trans = form_transformation(suanpan::shape::quad<1>(vec{0., 0.}) * ele_coor);
 
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
 
@@ -142,7 +142,16 @@ int PS::reset_status() {
     return code;
 }
 
-mat PS::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat PS::compute_shape_function(const mat& coordinate, const unsigned order) const {
+    switch(order) {
+    case 0:
+        return suanpan::shape::quad<0>(coordinate, m_node);
+    case 1:
+        return suanpan::shape::quad<1>(coordinate, m_node);
+    default:
+        throw std::invalid_argument("order needs to be either 0 or 1");
+    }
+}
 
 std::vector<vec> PS::record(const OutputType P) const {
     std::vector<vec> data;

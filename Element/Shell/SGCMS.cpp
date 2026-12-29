@@ -206,7 +206,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
 
         auto& c_ip = int_pt.emplace_back(vec{X, Y});
 
-        const auto pn = suanpan::shape::quad(c_ip.coor, 1);
+        const auto pn = suanpan::shape::quad<1>(c_ip.coor);
         const mat jacob = pn * ele_coor;
 
         const auto poly_stress = suanpan::shape::stress12(iso_mapping * vec{0., X, Y, X * Y});
@@ -243,7 +243,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
         // update membrane strain matrix first
         c_pt.BM *= NT;
 
-        const auto pn = suanpan::shape::quad(c_pt.coor, 1, 8);
+        const auto pn = suanpan::shape::quad<1>(c_pt.coor, 8);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
 
@@ -280,8 +280,8 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
 
         for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
             const vec t_coor = membrane_mass_plan.coor(I).t();
-            const auto n = suanpan::shape::quad(t_coor, 0);
-            const mat jacob = suanpan::shape::quad(t_coor, 1) * local_coor;
+            const auto n = suanpan::shape::quad<0>(t_coor);
+            const mat jacob = suanpan::shape::quad<1>(t_coor) * local_coor;
             mat membrane_n = form_drilling_n(t_coor, diff_coor);
             for(unsigned J{0}; J < s_node; ++J) {
                 const auto base = 3u * J;
@@ -293,7 +293,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
         const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
         for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
             const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
-            suanpan::mass::assemble(plate_mass, suanpan::shape::quad(t_coor, 0), plate_mass_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * local_coor) * plate_inertia, 3);
+            suanpan::mass::assemble(plate_mass, suanpan::shape::quad<0>(t_coor), plate_mass_plan(I, 2) * det(suanpan::shape::quad<1>(t_coor) * local_coor) * plate_inertia, 3);
         }
 
         const mat zero_mass(12, 12, fill::zeros);
@@ -304,8 +304,8 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(s_size, s_dof);
     for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
         const vec t_coor = membrane_mass_plan.coor(I).t();
-        const auto n = suanpan::shape::quad(t_coor, 0);
-        const mat jacob = suanpan::shape::quad(t_coor, 1) * local_coor;
+        const auto n = suanpan::shape::quad<0>(t_coor);
+        const mat jacob = suanpan::shape::quad<1>(t_coor) * local_coor;
         const mat drilling_n = form_drilling_n(t_coor, diff_coor);
         const auto weight = thickness * membrane_mass_plan.weight(I) * det(jacob);
         for(unsigned J{0}; J < s_node; ++J) {
@@ -318,8 +318,8 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
     }
     for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
         const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
-        const auto n = suanpan::shape::quad(t_coor, 0);
-        const auto weight = thickness * plate_mass_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * local_coor);
+        const auto n = suanpan::shape::quad<0>(t_coor);
+        const auto weight = thickness * plate_mass_plan(I, 2) * det(suanpan::shape::quad<1>(t_coor) * local_coor);
         for(unsigned J{0}; J < s_node; ++J) body_force(J * s_dof + p_dof(0), 2) += weight * n(J);
     }
     transform_body_force_from_local_to_global(body_force);
