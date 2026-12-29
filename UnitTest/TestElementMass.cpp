@@ -64,6 +64,12 @@ namespace {
         REQUIRE(element.initialize(D) == SUANPAN_SUCCESS);
     }
 
+    void check_plate_dof(const Element& element, const shared_ptr<Domain>& D) {
+        const std::vector<Node::DOF> expected{Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2};
+        CHECK(element.get_dof_identifier() == expected);
+        CHECK(D->get<Node>(1u)->validate_dof(expected));
+    }
+
     uvec dof_index(const unsigned n_node, const unsigned n_dof, const unsigned dof) {
         uvec index(n_node);
         for(unsigned I{0}; I < n_node; ++I) index(I) = I * n_dof + dof;
@@ -135,6 +141,7 @@ TEST_CASE("Plate consistent mass and body force", "[Element][Element.Plate]") {
 
         DKT3 element(1, uvec{1, 2, 3}, 1, thickness);
         prepare(element, D);
+        check_plate_dof(element, D);
 
         const auto& M = element.get_initial_mass();
         REQUIRE(M.n_rows == 9);
@@ -193,6 +200,7 @@ TEST_CASE("Plate consistent mass and body force", "[Element][Element.Plate]") {
 
         DKT4 element(1, uvec{1, 2, 3, 4}, 1, thickness);
         prepare(element, D);
+        check_plate_dof(element, D);
 
         const auto& M = element.get_initial_mass();
         REQUIRE(M.n_rows == 12);
@@ -248,6 +256,7 @@ TEST_CASE("Plate consistent mass and body force", "[Element][Element.Plate]") {
 
         Mindlin element(1, uvec{1, 2, 3, 4}, 1, thickness);
         prepare(element, D);
+        check_plate_dof(element, D);
 
         const auto& M = element.get_initial_mass();
         REQUIRE(M.n_rows == 12);
