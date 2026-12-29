@@ -29,6 +29,12 @@
 
 #include <Domain/Domain.h>
 #include <Domain/Node.h>
+#include <Element/Cube/Nonlocal/NonlocalC3D8.h>
+#include <Element/Cube/PFM/DC3D4.h>
+#include <Element/Cube/PFM/DC3D8.h>
+#include <Element/Membrane/Nonlocal/NonlocalCP4.h>
+#include <Element/Membrane/PFM/DCP3.h>
+#include <Element/Membrane/PFM/DCP4.h>
 #include <Element/Plate/DKT3.h>
 #include <Element/Plate/DKT4.h>
 #include <Element/Plate/Mindlin.h>
@@ -36,6 +42,9 @@
 #include <Element/Shell/S4.h>
 #include <Element/Shell/SGCMS.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
+#include <Material/Material2D/Wrapper/PlaneStress.h>
+#include <Material/Material3D/Elastic/IsotropicElastic3D.h>
+#include <Material/Material3D/Nonlocal/NonlocalIsotropicElastic3D.h>
 #include <algorithm>
 #include <cmath>
 
@@ -49,6 +58,33 @@ namespace {
 
     void add_material(const shared_ptr<Domain>& D, const double rho = density) {
         auto material = std::make_shared<Elastic2D>(1, elastic_modulus, poissons_ratio, rho);
+        REQUIRE(material->initialize(D) == SUANPAN_SUCCESS);
+        material->set_initialized(true);
+        REQUIRE(D->insert(material));
+    }
+
+    void add_material3d(const shared_ptr<Domain>& D, const double rho = density) {
+        auto material = std::make_shared<IsotropicElastic3D>(1, elastic_modulus, poissons_ratio, rho);
+        REQUIRE(material->initialize(D) == SUANPAN_SUCCESS);
+        material->set_initialized(true);
+        REQUIRE(D->insert(material));
+    }
+
+    void add_nonlocal_material2d(const shared_ptr<Domain>& D, const double rho = density) {
+        auto base = std::make_shared<NonlocalIsotropicElastic3D>(2, elastic_modulus, poissons_ratio, 1E3, 2., 1., 1., NonlocalIsotropicElastic3D::EnergyType::TOTAL, rho);
+        REQUIRE(base->initialize(D) == SUANPAN_SUCCESS);
+        base->set_initialized(true);
+        REQUIRE(D->insert(base));
+
+        auto material = std::make_shared<PlaneStress>(1, 2, 1);
+        REQUIRE(material->initialize_base(D) == SUANPAN_SUCCESS);
+        REQUIRE(material->initialize(D) == SUANPAN_SUCCESS);
+        material->set_initialized(true);
+        REQUIRE(D->insert(material));
+    }
+
+    void add_nonlocal_material3d(const shared_ptr<Domain>& D, const double rho = density) {
+        auto material = std::make_shared<NonlocalIsotropicElastic3D>(1, elastic_modulus, poissons_ratio, 1E3, 2., 1., 1., NonlocalIsotropicElastic3D::EnergyType::TOTAL, rho);
         REQUIRE(material->initialize(D) == SUANPAN_SUCCESS);
         material->set_initialized(true);
         REQUIRE(D->insert(material));
@@ -100,6 +136,27 @@ namespace {
     mat quad_mass(const double scale, const double area) {
         mat M{{4., 2., 1., 2.}, {2., 4., 2., 1.}, {1., 2., 4., 2.}, {2., 1., 2., 4.}};
         return M * (scale * area / 36.);
+    }
+
+    // consistent mass of a linear tetrahedron of volume V
+    mat tetra_mass(const double scale, const double volume) {
+        mat M(4, 4, fill::ones);
+        M.diag().fill(2.);
+        return M * (scale * volume / 20.);
+    }
+
+    // consistent mass of a unit cube with trilinear hexahedral shape functions
+    mat unit_cube_mass(const double scale) {
+        const std::vector<std::array<int, 3>> node_bits{{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}}};
+
+        mat M(8, 8);
+        for(unsigned I{0}; I < 8; ++I)
+            for(unsigned J{0}; J < 8; ++J) {
+                auto factor{1.};
+                for(unsigned K{0}; K < 3; ++K) factor *= node_bits[I][K] == node_bits[J][K] ? 2. : 1.;
+                M(I, J) = factor;
+            }
+        return M * (scale / 216.);
     }
 
     vec form_body_force(Element& element, const unsigned dof) {
@@ -628,6 +685,288 @@ TEST_CASE("Plate and shell zero density", "[Element][Element.Mass]") {
 
         CHECK(element.get_initial_mass().is_empty());
         CHECK(element.get_current_mass().is_empty());
+    }
+}
+
+TEST_CASE("Nonlocal element consistent mass and body force", "[Element][Element.Nonlocal]") {
+    SECTION("NonlocalCP4") {
+        auto D = make_domain();
+        add_nonlocal_material2d(D);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}});
+
+        NonlocalCP4 element(1, uvec{1, 2, 3, 4}, 1, thickness);
+        prepare(element, D);
+
+        const auto& M = element.get_initial_mass();
+        REQUIRE(M.n_rows == 12);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        const auto mass_per_area = density * thickness;
+        for(unsigned K{0}; K < 2; ++K) check_close(M(dof_index(4, 3, K), dof_index(4, 3, K)), quad_mass(mass_per_area, 1.), 1E-12, "translation");
+        for(unsigned I{0}; I < 4; ++I) {
+            check_zero(norm(M.row(I * 3 + 2u)));
+            check_zero(norm(M.col(I * 3 + 2u)));
+        }
+
+        for(unsigned K{0}; K < 2; ++K) {
+            const auto load = form_body_force(element, K);
+            REQUIRE(load.n_elem == 12);
+            for(unsigned I{0}; I < 4; ++I) {
+                for(unsigned L{0}; L < 2; ++L)
+                    if(L == K) CHECK(load(I * 3 + L) == Approx(thickness / 4.));
+                    else check_zero(load(I * 3 + L));
+                check_zero(load(I * 3 + 2u));
+            }
+        }
+        check_zero(norm(form_body_force(element, 2)));
+    }
+
+    SECTION("NonlocalC3D8") {
+        auto D = make_domain();
+        add_nonlocal_material3d(D);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}, vec{0., 0., 1.}, vec{1., 0., 1.}, vec{1., 1., 1.}, vec{0., 1., 1.}});
+
+        NonlocalC3D8 element(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1);
+        prepare(element, D);
+
+        const auto& M = element.get_initial_mass();
+        REQUIRE(M.n_rows == 32);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        const auto expected = unit_cube_mass(density);
+        for(unsigned K{0}; K < 3; ++K) check_close(M(dof_index(8, 4, K), dof_index(8, 4, K)), expected, 1E-12, "translation");
+        for(unsigned I{0}; I < 8; ++I) {
+            check_zero(norm(M.row(I * 4 + 3u)));
+            check_zero(norm(M.col(I * 4 + 3u)));
+        }
+
+        for(unsigned K{0}; K < 3; ++K) {
+            const auto load = form_body_force(element, K);
+            REQUIRE(load.n_elem == 32);
+            for(unsigned I{0}; I < 8; ++I) {
+                for(unsigned L{0}; L < 3; ++L)
+                    if(L == K) CHECK(load(I * 4 + L) == Approx(1. / 8.));
+                    else check_zero(load(I * 4 + L));
+                check_zero(load(I * 4 + 3u));
+            }
+        }
+        check_zero(norm(form_body_force(element, 3)));
+    }
+}
+
+TEST_CASE("Damage element consistent mass and body force", "[Element][Element.Damage]") {
+    SECTION("DCP3") {
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{0., 1., 0.}});
+
+        DCP3 element(1, uvec{1, 2, 3}, 1, 1., 1., thickness, false);
+        prepare(element, D);
+
+        const auto& M = element.get_initial_mass();
+        REQUIRE(M.n_rows == 9);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        const auto mass_per_area = density * thickness;
+        for(unsigned K{0}; K < 2; ++K) check_close(M(dof_index(3, 3, K), dof_index(3, 3, K)), triangle_mass(mass_per_area, .5), 1E-12, "translation");
+        for(unsigned I{0}; I < 3; ++I) {
+            check_zero(norm(M.row(I * 3 + 2u)));
+            check_zero(norm(M.col(I * 3 + 2u)));
+        }
+
+        for(unsigned K{0}; K < 2; ++K) {
+            const auto load = form_body_force(element, K);
+            REQUIRE(load.n_elem == 9);
+            for(unsigned I{0}; I < 3; ++I) {
+                for(unsigned L{0}; L < 2; ++L)
+                    if(L == K) CHECK(load(I * 3 + L) == Approx(thickness / 6.));
+                    else check_zero(load(I * 3 + L));
+                check_zero(load(I * 3 + 2u));
+            }
+        }
+        check_zero(norm(form_body_force(element, 2)));
+    }
+
+    SECTION("DCP4") {
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}});
+
+        DCP4 element(1, uvec{1, 2, 3, 4}, 1, 1., 1., thickness, false);
+        prepare(element, D);
+
+        const auto& M = element.get_initial_mass();
+        REQUIRE(M.n_rows == 12);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        const auto mass_per_area = density * thickness;
+        for(unsigned K{0}; K < 2; ++K) check_close(M(dof_index(4, 3, K), dof_index(4, 3, K)), quad_mass(mass_per_area, 1.), 1E-12, "translation");
+        for(unsigned I{0}; I < 4; ++I) {
+            check_zero(norm(M.row(I * 3 + 2u)));
+            check_zero(norm(M.col(I * 3 + 2u)));
+        }
+
+        for(unsigned K{0}; K < 2; ++K) {
+            const auto load = form_body_force(element, K);
+            REQUIRE(load.n_elem == 12);
+            for(unsigned I{0}; I < 4; ++I) {
+                for(unsigned L{0}; L < 2; ++L)
+                    if(L == K) CHECK(load(I * 3 + L) == Approx(thickness / 4.));
+                    else check_zero(load(I * 3 + L));
+                check_zero(load(I * 3 + 2u));
+            }
+        }
+        check_zero(norm(form_body_force(element, 2)));
+    }
+
+    SECTION("DC3D4") {
+        auto D = make_domain();
+        add_material3d(D);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{0., 1., 0.}, vec{0., 0., 1.}});
+
+        DC3D4 element(1, uvec{1, 2, 3, 4}, 1, 1., 1., false);
+        prepare(element, D);
+
+        const auto& M = element.get_initial_mass();
+        REQUIRE(M.n_rows == 16);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        const auto volume = 1. / 6.;
+        for(unsigned K{0}; K < 3; ++K) check_close(M(dof_index(4, 4, K), dof_index(4, 4, K)), tetra_mass(density, volume), 1E-12, "translation");
+        for(unsigned I{0}; I < 4; ++I) {
+            check_zero(norm(M.row(I * 4 + 3u)));
+            check_zero(norm(M.col(I * 4 + 3u)));
+        }
+
+        for(unsigned K{0}; K < 3; ++K) {
+            const auto load = form_body_force(element, K);
+            REQUIRE(load.n_elem == 16);
+            for(unsigned I{0}; I < 4; ++I) {
+                for(unsigned L{0}; L < 3; ++L)
+                    if(L == K) CHECK(load(I * 4 + L) == Approx(volume / 4.));
+                    else check_zero(load(I * 4 + L));
+                check_zero(load(I * 4 + 3u));
+            }
+        }
+        check_zero(norm(form_body_force(element, 3)));
+    }
+
+    SECTION("DC3D8") {
+        auto D = make_domain();
+        add_material3d(D);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}, vec{0., 0., 1.}, vec{1., 0., 1.}, vec{1., 1., 1.}, vec{0., 1., 1.}});
+
+        DC3D8 element(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1, 1., 1., false);
+        prepare(element, D);
+
+        const auto& M = element.get_initial_mass();
+        REQUIRE(M.n_rows == 32);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        const auto expected = unit_cube_mass(density);
+        for(unsigned K{0}; K < 3; ++K) check_close(M(dof_index(8, 4, K), dof_index(8, 4, K)), expected, 1E-12, "translation");
+        for(unsigned I{0}; I < 8; ++I) {
+            check_zero(norm(M.row(I * 4 + 3u)));
+            check_zero(norm(M.col(I * 4 + 3u)));
+        }
+
+        for(unsigned K{0}; K < 3; ++K) {
+            const auto load = form_body_force(element, K);
+            REQUIRE(load.n_elem == 32);
+            for(unsigned I{0}; I < 8; ++I) {
+                for(unsigned L{0}; L < 3; ++L)
+                    if(L == K) CHECK(load(I * 4 + L) == Approx(1. / 8.));
+                    else check_zero(load(I * 4 + L));
+                check_zero(load(I * 4 + 3u));
+            }
+        }
+        check_zero(norm(form_body_force(element, 3)));
+    }
+}
+
+TEST_CASE("Nonlocal and damage zero density", "[Element][Element.Mass]") {
+    SECTION("NonlocalCP4") {
+        auto D = make_domain();
+        add_nonlocal_material2d(D, 0.);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}});
+
+        NonlocalCP4 element(1, uvec{1, 2, 3, 4}, 1, thickness);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)) == Approx(thickness));
+    }
+
+    SECTION("NonlocalC3D8") {
+        auto D = make_domain();
+        add_nonlocal_material3d(D, 0.);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}, vec{0., 0., 1.}, vec{1., 0., 1.}, vec{1., 1., 1.}, vec{0., 1., 1.}});
+
+        NonlocalC3D8 element(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)) == Approx(1.));
+    }
+
+    SECTION("DCP3") {
+        auto D = make_domain();
+        add_material(D, 0.);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{0., 1., 0.}});
+
+        DCP3 element(1, uvec{1, 2, 3}, 1, 1., 1., thickness, false);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)) == Approx(thickness * .5));
+    }
+
+    SECTION("DCP4") {
+        auto D = make_domain();
+        add_material(D, 0.);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}});
+
+        DCP4 element(1, uvec{1, 2, 3, 4}, 1, 1., 1., thickness, false);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)) == Approx(thickness));
+    }
+
+    SECTION("DC3D4") {
+        auto D = make_domain();
+        add_material3d(D, 0.);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{0., 1., 0.}, vec{0., 0., 1.}});
+
+        DC3D4 element(1, uvec{1, 2, 3, 4}, 1, 1., 1., false);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)) == Approx(1. / 6.));
+    }
+
+    SECTION("DC3D8") {
+        auto D = make_domain();
+        add_material3d(D, 0.);
+        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}, vec{0., 0., 1.}, vec{1., 0., 1.}, vec{1., 1., 1.}, vec{0., 1., 1.}});
+
+        DC3D8 element(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1, 1., 1., false);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)) == Approx(1.));
     }
 }
 
