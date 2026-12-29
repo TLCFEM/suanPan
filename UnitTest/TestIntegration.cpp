@@ -21,7 +21,7 @@
 
 static double test_integration(const IntegrationPlan& plan, double (*func)(double)) {
     double result = 0.;
-    for(auto J = 0u; J < plan.n_rows; ++J) result += func(plan(J, 0)) * plan(J, 1);
+    for(auto J = 0u; J < plan.n_rows; ++J) result += func(plan(J, 0)) * plan.weight(J);
     return result;
 }
 

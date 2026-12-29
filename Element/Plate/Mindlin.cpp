@@ -75,7 +75,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        int_pt.emplace_back(vec{plan(I, 0), plan(I, 1)});
+        int_pt.emplace_back(plan.coor(I).t());
 
         pn = suanpan::shape::quad<Order::DER>(int_pt.back().coor);
         jacob = pn * ele_coor;
@@ -93,7 +93,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
         current_ip.reserve(num_section_ip);
         for(unsigned J{0}; J < num_section_ip; ++J) {
             const auto t_eccentricity = .5 * sec_plan(J, 0) * thickness;
-            current_ip.emplace_back(t_eccentricity, .5 * thickness * sec_plan(J, 1) * plan(I, 2) * det_jacob, mat_proto->unique_copy());
+            current_ip.emplace_back(t_eccentricity, .5 * thickness * sec_plan.weight(J) * plan.weight(I) * det_jacob, mat_proto->unique_copy());
             initial_stiffness += t_eccentricity * t_eccentricity * current_ip.back().factor * strain_mat.t() * mat_stiff * strain_mat;
         }
     }
@@ -107,7 +107,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(p_size, p_size);
         for(unsigned I{0}; I < int_pt.size(); ++I) {
             const auto& t_coor = int_pt[I].coor;
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_coor), plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * ele_coor) * plate_inertia, p_dof);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_coor), plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * ele_coor) * plate_inertia, p_dof);
         }
         ConstantMass(this);
     }
@@ -115,7 +115,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(p_size, p_dof);
     for(unsigned I{0}; I < int_pt.size(); ++I) {
         const auto& t_coor = int_pt[I].coor;
-        suanpan::body_force::assemble(body_force, thickness * plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * ele_coor) * suanpan::shape::quad<Order::FUN>(t_coor), 1);
+        suanpan::body_force::assemble(body_force, thickness * plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * ele_coor) * suanpan::shape::quad<Order::FUN>(t_coor), 1);
     }
 
     return SUANPAN_SUCCESS;

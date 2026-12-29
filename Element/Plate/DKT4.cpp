@@ -124,7 +124,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        auto& c_pt = int_pt.emplace_back(vec{plan(I, 0), plan(I, 1)});
+        auto& c_pt = int_pt.emplace_back(plan.coor(I).t());
 
         const auto pn = suanpan::shape::quad<Order::DER>(c_pt.coor, 8);
         const mat jacob = pn * ele_coor;
@@ -135,13 +135,13 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
         strain_mat.row(1) = pn_pxy.row(1) * BY;
         strain_mat.row(2) = pn_pxy.row(0) * BY + pn_pxy.row(1) * BX;
 
-        const auto t_weight = .5 * thickness * plan(I, 2) * det(jacob);
+        const auto t_weight = .5 * thickness * plan.weight(I) * det(jacob);
         auto& c_ip = c_pt.sec_int_pt;
         c_ip.clear();
         c_ip.reserve(num_section_ip);
         for(unsigned J{0}; J < num_section_ip; ++J) {
             const auto t_eccentricity = .5 * sec_plan(J, 0) * thickness;
-            c_ip.emplace_back(t_eccentricity, t_weight * sec_plan(J, 1), mat_proto->unique_copy());
+            c_ip.emplace_back(t_eccentricity, t_weight * sec_plan.weight(J), mat_proto->unique_copy());
             initial_stiffness += t_eccentricity * t_eccentricity * c_ip.back().factor * strain_mat.t() * ini_stiffness * strain_mat;
         }
     }
@@ -153,16 +153,16 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
         const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
         initial_mass.zeros(p_size, p_size);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
-            const vec t_coor{plan(I, 0), plan(I, 1)};
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_coor), plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * coor) * plate_inertia, p_dof);
+            const vec t_coor = plan.coor(I).t();
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_coor), plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * coor) * plate_inertia, p_dof);
         }
         ConstantMass(this);
     }
 
     body_force.zeros(p_size, p_dof);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        const vec t_coor{plan(I, 0), plan(I, 1)};
-        suanpan::body_force::assemble(body_force, thickness * plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * coor) * suanpan::shape::quad<Order::FUN>(t_coor), 1);
+        const vec t_coor = plan.coor(I).t();
+        suanpan::body_force::assemble(body_force, thickness * plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * coor) * suanpan::shape::quad<Order::FUN>(t_coor), 1);
     }
 
     return SUANPAN_SUCCESS;

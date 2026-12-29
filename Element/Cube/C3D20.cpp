@@ -55,10 +55,10 @@ int C3D20::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
+        vec t_vec = plan.coor(I).t();
         const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
-        const auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), solve(jacob, pn));
+        const auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan.weight(I) * det(jacob), material_proto->unique_copy(), solve(jacob, pn));
 
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
     }

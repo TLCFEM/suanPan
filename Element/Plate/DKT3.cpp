@@ -151,7 +151,7 @@ int DKT3::initialize(const shared_ptr<DomainBase>& D) {
         c_ip.reserve(num_section_ip);
         for(unsigned J{0}; J < num_section_ip; ++J) {
             const auto t_eccentricity = .5 * sec_plan(J, 0) * thickness;
-            c_ip.emplace_back(t_eccentricity, thickness * sec_plan(J, 1) * area / 6., mat_proto->unique_copy());
+            c_ip.emplace_back(t_eccentricity, thickness * sec_plan.weight(J) * area / 6., mat_proto->unique_copy());
             initial_stiffness += t_eccentricity * t_eccentricity * c_ip.back().factor * strain_mat.t() * ini_stiffness * strain_mat;
         }
     }

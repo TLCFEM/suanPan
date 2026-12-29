@@ -87,11 +87,11 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        vec t_vec{plan(I, 0), plan(I, 1)};
+        vec t_vec = plan.coor(I).t();
         const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
-        auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob) * thickness, mat_proto->unique_copy());
+        auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan.weight(I) * det(jacob) * thickness, mat_proto->unique_copy());
 
         const auto TX = 2. * plan(I, 0);
         const auto TY = 2. * plan(I, 1);

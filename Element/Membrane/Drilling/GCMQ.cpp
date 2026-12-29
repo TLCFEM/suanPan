@@ -95,7 +95,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
         vec t_vec{X, Y};
         const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
-        const auto weight = plan(I, 2) * thickness;
+        const auto weight = plan.weight(I) * thickness;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), det(jacob) * weight, material_proto->unique_copy());
 
         c_pt.poly_stress = suanpan::shape::stress12(iso_mapping * form_stress_mode(X, Y));

@@ -72,10 +72,10 @@ int PS::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        vec t_vec{plan(I, 0), plan(I, 1)};
+        vec t_vec = plan.coor(I).t();
         const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
-        auto& c_pt = int_pt.emplace_back(std::move(t_vec), thickness * plan(I, 2) * det(jacob), material_proto->unique_copy());
+        auto& c_pt = int_pt.emplace_back(std::move(t_vec), thickness * plan.weight(I) * det(jacob), material_proto->unique_copy());
 
         const mat pn_pxy = solve(jacob, pn);
         for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += m_dof, L += m_dof) {

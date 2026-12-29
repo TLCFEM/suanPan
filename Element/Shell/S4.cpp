@@ -115,7 +115,7 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.reserve(m_plan.n_rows);
     for(unsigned I{0}; I < m_plan.n_rows; ++I) {
-        auto& m_ip = int_pt.emplace_back(vec{m_plan(I, 0), m_plan(I, 1)});
+        auto& m_ip = int_pt.emplace_back(m_plan.coor(I).t());
 
         pn = suanpan::shape::quad<Order::DER>(m_ip.coor);
         jacob = pn * ele_coor;
@@ -162,7 +162,7 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
         s_ip.reserve(t_plan.n_rows);
         for(unsigned J{0}; J < t_plan.n_rows; ++J) {
             const auto t_eccentricity = .5 * t_plan(J, 0) * thickness;
-            s_ip.emplace_back(t_eccentricity, .5 * thickness * t_plan(J, 1) * m_plan(I, 2) * det_jacob, mat_proto->unique_copy());
+            s_ip.emplace_back(t_eccentricity, .5 * thickness * t_plan.weight(J) * m_plan.weight(I) * det_jacob, mat_proto->unique_copy());
             m_stiffness += m_ip.BM.t() * mat_stiff * m_ip.BM * s_ip.back().factor;
             p_stiffness += m_ip.BP.t() * mat_stiff * m_ip.BP * s_ip.back().factor * t_eccentricity * t_eccentricity;
             mp_stiffness += m_ip.BM.t() * mat_stiff * m_ip.BP * s_ip.back().factor * t_eccentricity;
@@ -197,8 +197,8 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
 
         const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
         for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
-            const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
-            suanpan::mass::assemble(plate_mass, suanpan::shape::quad<Order::FUN>(t_coor), plate_mass_plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * ele_coor) * plate_inertia, 3);
+            const vec t_coor = plate_mass_plan.coor(I).t();
+            suanpan::mass::assemble(plate_mass, suanpan::shape::quad<Order::FUN>(t_coor), plate_mass_plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * ele_coor) * plate_inertia, 3);
         }
 
         const mat zero_mass(12, 12, fill::zeros);
@@ -222,9 +222,9 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
         }
     }
     for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
-        const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
+        const vec t_coor = plate_mass_plan.coor(I).t();
         const auto n = suanpan::shape::quad<Order::FUN>(t_coor);
-        const auto weight = thickness * plate_mass_plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * ele_coor);
+        const auto weight = thickness * plate_mass_plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * ele_coor);
         for(unsigned J{0}; J < s_node; ++J) body_force(J * s_dof + p_dof(0), 2) += weight * n(J);
     }
     transform_body_force_from_local_to_global(body_force);

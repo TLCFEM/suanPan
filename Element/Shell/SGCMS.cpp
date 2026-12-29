@@ -212,7 +212,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
         const auto poly_stress = suanpan::shape::stress12(iso_mapping * vec{0., X, Y, X * Y});
         c_ip.BM = solve(mat_stiff, poly_stress);
 
-        const auto factor = det(jacob) * m_plan(I, 2) * thickness;
+        const auto factor = det(jacob) * m_plan.weight(I) * thickness;
         N += factor * poly_stress.t() * form_displacement_dn(solve(jacob, pn), solve(jacob, form_drilling_dn(c_ip.coor, diff_coor)));
         H += factor * poly_stress.t() * c_ip.BM;
         HT += factor * c_ip.BM.t() * mat_stiff * c_ip.BM;
@@ -251,13 +251,13 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
         c_pt.BP.row(1) = pn_pxy.row(1) * BY;
         c_pt.BP.row(2) = pn_pxy.row(0) * BY + pn_pxy.row(1) * BX;
 
-        const auto t_weight = .5 * thickness * m_plan(I, 2) * det(jacob);
+        const auto t_weight = .5 * thickness * m_plan.weight(I) * det(jacob);
         auto& c_ip = c_pt.sec_int_pt;
         c_ip.clear();
         c_ip.reserve(t_plan.n_rows);
         for(unsigned J{0}; J < t_plan.n_rows; ++J) {
             const auto t_eccentricity = .5 * t_plan(J, 0) * thickness;
-            c_ip.emplace_back(t_eccentricity, t_weight * t_plan(J, 1), mat_proto->unique_copy());
+            c_ip.emplace_back(t_eccentricity, t_weight * t_plan.weight(J), mat_proto->unique_copy());
             p_stiffness += c_pt.BP.t() * mat_stiff * c_pt.BP * c_ip.back().factor * pow(t_eccentricity, 2.);
             mp_stiffness += c_pt.BM.t() * mat_stiff * c_pt.BP * c_ip.back().factor * t_eccentricity;
             pm_stiffness += c_pt.BP.t() * mat_stiff * c_pt.BM * c_ip.back().factor * t_eccentricity;
@@ -292,8 +292,8 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
 
         const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
         for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
-            const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
-            suanpan::mass::assemble(plate_mass, suanpan::shape::quad<Order::FUN>(t_coor), plate_mass_plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * local_coor) * plate_inertia, 3);
+            const vec t_coor = plate_mass_plan.coor(I).t();
+            suanpan::mass::assemble(plate_mass, suanpan::shape::quad<Order::FUN>(t_coor), plate_mass_plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * local_coor) * plate_inertia, 3);
         }
 
         const mat zero_mass(12, 12, fill::zeros);
@@ -317,9 +317,9 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
         }
     }
     for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
-        const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
+        const vec t_coor = plate_mass_plan.coor(I).t();
         const auto n = suanpan::shape::quad<Order::FUN>(t_coor);
-        const auto weight = thickness * plate_mass_plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * local_coor);
+        const auto weight = thickness * plate_mass_plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * local_coor);
         for(unsigned J{0}; J < s_node; ++J) body_force(J * s_dof + p_dof(0), 2) += weight * n(J);
     }
     transform_body_force_from_local_to_global(body_force);

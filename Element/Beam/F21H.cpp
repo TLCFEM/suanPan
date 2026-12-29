@@ -70,7 +70,7 @@ int F21H::initialize(const shared_ptr<DomainBase>& D) {
         else {
             // Gauss points
             coor = plan(I - 1, 0) * elastic_length;
-            weight = .5 * plan(I - 1, 1) * elastic_length;
+            weight = .5 * plan.weight(I - 1) * elastic_length;
         }
         elastic_int_pt.emplace_back(coor, weight, section_proto->unique_copy());
         elastic_local_flexibility += elastic_int_pt[I].B.t() * elastic_section_flexibility * elastic_int_pt[I].B * weight * length;

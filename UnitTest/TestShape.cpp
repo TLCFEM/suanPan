@@ -234,11 +234,7 @@ TEST_CASE("Quad and Hexahedron Extrapolation", "[Utility][Utility.Shape]") {
     SECTION("Biquadratic") {
         const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
 
-        mat ip(plan.n_rows, 2);
-        for(auto I{0u}; I < plan.n_rows; ++I) {
-            ip(I, 0) = plan(I, 0);
-            ip(I, 1) = plan(I, 1);
-        }
+        const mat ip = plan.get_data().head_cols(plan.n_cols - 1);
 
         const auto field = [](const double x, const double y, const unsigned index) { return static_cast<double>(index + 1) + x + (index + 1) * y + x * x + 2. * x * y + y * y + static_cast<double>(index) * x * x * y + x * y * y + (index + 1) * x * x * y * y; };
 
@@ -259,11 +255,7 @@ TEST_CASE("Quad and Hexahedron Extrapolation", "[Utility][Utility.Shape]") {
     SECTION("Reduced rule") {
         const IntegrationPlan plan(2, 1, IntegrationPlan::Type::GAUSS);
 
-        mat ip(plan.n_rows, 2);
-        for(auto I{0u}; I < plan.n_rows; ++I) {
-            ip(I, 0) = plan(I, 0);
-            ip(I, 1) = plan(I, 1);
-        }
+        const mat ip = plan.get_data().head_cols(plan.n_cols - 1);
 
         mat data(6, plan.n_rows, fill::ones);
 
@@ -275,13 +267,8 @@ TEST_CASE("Quad and Hexahedron Extrapolation", "[Utility][Utility.Shape]") {
     }
 
     SECTION("Trilinear") {
-        mat ip(8, 3);
         const IntegrationPlan plan(3, 2, IntegrationPlan::Type::GAUSS);
-        for(auto I{0u}; I < plan.n_rows; ++I) {
-            ip(I, 0) = plan(I, 0);
-            ip(I, 1) = plan(I, 1);
-            ip(I, 2) = plan(I, 2);
-        }
+        const mat ip = plan.get_data().head_cols(plan.n_cols - 1);
 
         const auto field = [](const double x, const double y, const double z, const unsigned index) {
             return 1. + x + 2. * y + 3. * z + x * y + y * z + z * x + (index + 1) * x * y * z;
@@ -357,12 +344,7 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
     SECTION("Trilinear recovery from a reduced rule") {
         const IntegrationPlan plan(3, 2, IntegrationPlan::Type::GAUSS);
 
-        mat ip(plan.n_rows, 3);
-        for(auto I{0u}; I < plan.n_rows; ++I) {
-            ip(I, 0) = plan(I, 0);
-            ip(I, 1) = plan(I, 1);
-            ip(I, 2) = plan(I, 2);
-        }
+        const mat ip = plan.get_data().head_cols(plan.n_cols - 1);
 
         const auto field = [](const double x, const double y, const double z, const unsigned index) {
             return 1. + (index + 1) * x - static_cast<double>(index) * y + 2. * z + x * y + y * z + z * x + (index + 1) * x * y * z;
@@ -385,12 +367,7 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
     SECTION("Trilinear recovery from the fourteen-point Irons rule") {
         const IntegrationPlan plan(3, 3, IntegrationPlan::Type::IRONS);
 
-        mat ip(plan.n_rows, 3);
-        for(auto I{0u}; I < plan.n_rows; ++I) {
-            ip(I, 0) = plan(I, 0);
-            ip(I, 1) = plan(I, 1);
-            ip(I, 2) = plan(I, 2);
-        }
+        const mat ip = plan.get_data().head_cols(plan.n_cols - 1);
 
         const auto field = [](const double x, const double y, const double z, const unsigned index) {
             return 1. + (index + 1) * x - static_cast<double>(index) * y + 2. * z + x * y + y * z + z * x + (index + 1) * x * y * z;
@@ -413,12 +390,7 @@ TEST_CASE("Serendipity Extrapolation", "[Utility][Utility.Shape]") {
     SECTION("Serendipity recovery from a twenty-seven point rule") {
         const IntegrationPlan plan(3, 3, IntegrationPlan::Type::GAUSS);
 
-        mat ip(plan.n_rows, 3);
-        for(auto I{0u}; I < plan.n_rows; ++I) {
-            ip(I, 0) = plan(I, 0);
-            ip(I, 1) = plan(I, 1);
-            ip(I, 2) = plan(I, 2);
-        }
+        const mat ip = plan.get_data().head_cols(plan.n_cols - 1);
 
         const mat A_ip = suanpan::interpolation::hex<20>(ip);
         const vec coefficient = arma::regspace(1., 20.) / 20.;

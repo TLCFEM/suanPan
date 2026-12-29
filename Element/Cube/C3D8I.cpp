@@ -49,10 +49,10 @@ int C3D8I::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
+        vec t_vec = plan.coor(I).t();
         const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
-        auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), mat_proto->unique_copy(), solve(jacob, pn));
+        auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan.weight(I) * det(jacob), mat_proto->unique_copy(), solve(jacob, pn));
 
         for(unsigned J{0}, K{0}, L{1}, M{2}; J < c_node; ++J, K += c_dof, L += c_dof, M += c_dof) {
             c_pt.B1(0, K) = c_pt.B1(3, L) = c_pt.B1(5, M) = c_pt.pn_pxyz(0, J);

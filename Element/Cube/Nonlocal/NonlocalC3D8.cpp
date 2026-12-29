@@ -61,13 +61,13 @@ int NonlocalC3D8::initialize(const shared_ptr<DomainBase>& D) {
     const_mat.zeros(DD.n_elem, DD.n_elem);
     initial_stiffness.zeros(c_size, c_size);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
+        vec t_vec = plan.coor(I).t();
         const auto pn = suanpan::shape::cube<Order::DER>(t_vec);
         const mat jacob = pn * ele_coor;
         const auto n_mat = suanpan::shape::cube<Order::FUN>(t_vec);
         const mat pn_mat = solve(jacob, pn);
 
-        auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto, n_mat, pn_mat);
+        auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan.weight(I) * det(jacob), material_proto, n_mat, pn_mat);
 
         const_mat -= c_pt.weight * pn_mat.t() * pn_mat;
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
