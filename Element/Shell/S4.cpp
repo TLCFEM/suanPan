@@ -41,6 +41,28 @@ S4::S4(const unsigned T, uvec&& N, const unsigned M, const double TH, const bool
     : ShellBase(T, s_node, s_dof, std::move(N), uvec{M}, NL, {Node::DOF::U1, Node::DOF::U2, Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2, Node::DOF::UR3})
     , thickness(TH) {}
 
+mat S4::form_drilling_n(const vec& coor, const vec& lxy) {
+    mat poly(2, 12, fill::zeros);
+
+    auto &X = coor(0), &Y = coor(1);
+
+    auto &LX1 = lxy(0), &LX2 = lxy(1), &LX3 = lxy(2), &LX4 = lxy(3);
+    auto &LY1 = lxy(4), &LY2 = lxy(5), &LY3 = lxy(6), &LY4 = lxy(7);
+
+    const auto XX = X * X - 1., YY = Y * Y - 1., YP = 1. + Y, YM = 1. - Y, XP = 1. + X, XM = 1. - X;
+
+    poly(0, 2) = LX1 * XX * YM - LX4 * YY * XM;
+    poly(0, 5) = LX2 * YY * XP - LX1 * XX * YM;
+    poly(0, 8) = LX3 * XX * YP - LX2 * YY * XP;
+    poly(0, 11) = LX4 * YY * XM - LX3 * XX * YP;
+    poly(1, 2) = LY1 * XX * YM - LY4 * YY * XM;
+    poly(1, 5) = LY2 * YY * XP - LY1 * XX * YM;
+    poly(1, 8) = LY3 * XX * YP - LY2 * YY * XP;
+    poly(1, 11) = LY4 * YY * XM - LY3 * XX * YP;
+
+    return poly /= 16.;
+}
+
 int S4::initialize(const shared_ptr<DomainBase>& D) {
     auto& mat_proto = D->get<Material>(material_tag(0));
 
@@ -150,10 +172,25 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
     transform_from_local_to_global(initial_stiffness = reshuffle(m_stiffness, p_stiffness, mp_stiffness, pm_stiffness));
     trial_stiffness = current_stiffness = initial_stiffness;
 
+    const vec diff_coor{LX1, LX2, LX3, LX4, LY1, LY2, LY3, LY4};
+    const IntegrationPlan membrane_mass_plan(2, 3, IntegrationPlan::Type::GAUSS);
+
     if(const auto density = mat_proto->get_density(); density > 0.) {
         const auto t_mass = density * thickness;
-        const vec inertia{t_mass, t_mass, t_mass, t_mass * thickness * thickness / 12., t_mass * thickness * thickness / 12., 0.};
-        mat local_mass(s_size, s_size, fill::zeros);
+        const auto rotary = t_mass * thickness * thickness / 12.;
+
+        mat membrane_mass(12, 12, fill::zeros), plate_mass(12, 12, fill::zeros);
+
+        for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
+            const vec t_coor = membrane_mass_plan.coor(I).t();
+            const auto n = suanpan::shape::quad(t_coor, 0);
+            const mat jacob = suanpan::shape::quad(t_coor, 1) * ele_coor;
+            mat n_int = form_drilling_n(t_coor, diff_coor);
+            for(auto J{0u}, K{0u}, L{1u}; J < s_node; ++J, K += 3, L += 3) n_int(0, K) = n_int(1, L) = n(J);
+            membrane_mass += t_mass * membrane_mass_plan.weight(I) * det(jacob) * n_int.t() * n_int;
+        }
+
+        const vec plate_inertia{t_mass, rotary, rotary};
         for(unsigned I{0}; I < m_plan.n_rows; ++I) {
             const vec t_coor{m_plan(I, 0), m_plan(I, 1)};
             const auto n = suanpan::shape::quad(t_coor, 0);
@@ -161,21 +198,36 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
             for(unsigned J{0}; J < s_node; ++J)
                 for(unsigned K{0}; K < s_node; ++K) {
                     const auto factor = weight * n(J) * n(K);
-                    for(unsigned L{0}; L < s_dof; ++L) local_mass(J * s_dof + L, K * s_dof + L) += factor * inertia(L);
+                    for(unsigned L{0}; L < 3; ++L) plate_mass(J * 3 + L, K * 3 + L) += factor * plate_inertia(L);
                 }
         }
-        transform_from_local_to_global(initial_mass = local_mass);
+
+        const mat zero_mass(12, 12, fill::zeros);
+        transform_from_local_to_global(initial_mass = reshuffle(membrane_mass, plate_mass, zero_mass, zero_mass));
         ConstantMass(this);
     }
 
     body_force.zeros(s_size, s_dof);
+    for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
+        const vec t_coor = membrane_mass_plan.coor(I).t();
+        const auto n = suanpan::shape::quad(t_coor, 0);
+        const mat jacob = suanpan::shape::quad(t_coor, 1) * ele_coor;
+        const mat drilling_n = form_drilling_n(t_coor, diff_coor);
+        const auto weight = thickness * membrane_mass_plan.weight(I) * det(jacob);
+        for(unsigned J{0}; J < s_node; ++J) {
+            body_force(J * s_dof + m_dof(0), 0) += weight * n(J);
+            body_force(J * s_dof + m_dof(1), 1) += weight * n(J);
+            body_force(J * s_dof + m_dof(2), 0) += weight * drilling_n(0, 3 * J + 2);
+            body_force(J * s_dof + m_dof(2), 1) += weight * drilling_n(1, 3 * J + 2);
+        }
+    }
     for(unsigned I{0}; I < m_plan.n_rows; ++I) {
         const vec t_coor{m_plan(I, 0), m_plan(I, 1)};
         const auto n = suanpan::shape::quad(t_coor, 0);
         const auto weight = thickness * m_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
-        for(unsigned J{0}; J < s_node; ++J)
-            for(unsigned K{0}; K < 3; ++K) body_force(J * s_dof + K, K) += weight * n(J);
+        for(unsigned J{0}; J < s_node; ++J) body_force(J * s_dof + p_dof(0), 2) += weight * n(J);
     }
+    transform_body_force_from_local_to_global(body_force);
 
     return SUANPAN_SUCCESS;
 }

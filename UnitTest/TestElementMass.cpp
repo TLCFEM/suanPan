@@ -131,6 +131,46 @@ namespace {
         for(unsigned I{0}; I < n_node; ++I) field(span(I * n_dof + 3, I * n_dof + 5)) = axis;
         return field;
     }
+
+    vec rigid_rotation(const std::vector<vec>& coor, const vec& axis, const vec& origin) {
+        vec field(6 * coor.size(), fill::zeros);
+        for(unsigned I{0}; I < coor.size(); ++I) {
+            const auto base = 6u * I;
+            field(span(base, base + 2)) = cross(axis, coor[I] - origin);
+            field(span(base + 3, base + 5)) = axis;
+        }
+        return field;
+    }
+
+    vec rotational_body_force_sum(const vec& load, const unsigned n_node) {
+        vec sum(3, fill::zeros);
+        for(unsigned I{0}; I < n_node; ++I) sum += load(span(6 * I + 3, 6 * I + 5));
+        return sum;
+    }
+
+    double rotational_body_force_norm(const vec& load, const unsigned n_node) {
+        auto total = 0.;
+        for(unsigned I{0}; I < n_node; ++I) total += norm(load(span(6 * I + 3, 6 * I + 5)));
+        return total;
+    }
+
+    void check_planar_body_force(const vec& load, const unsigned n_node, const unsigned direction) {
+        for(unsigned K{0}; K < 3; ++K)
+            if(K != direction) check_zero(norm(load(dof_index(n_node, 6, K))));
+        check_zero(norm(load(dof_index(n_node, 6, 3))));
+        check_zero(norm(load(dof_index(n_node, 6, 4))));
+        const vec theta_z = load(dof_index(n_node, 6, 5));
+        if(direction < 2) {
+            CHECK(norm(theta_z) > 1E-8);
+            check_zero(accu(theta_z));
+        }
+        else check_zero(norm(theta_z));
+    }
+
+    mat flat_quad_drilling_mass() {
+        mat M{{1., -.25, -.5, -.25}, {-.25, 1., -.25, -.5}, {-.5, -.25, 1., -.25}, {-.25, -.5, -.25, 1.}};
+        return M *= 1. / 360.;
+    }
 } // namespace
 
 TEST_CASE("Plate consistent mass and body force", "[Element][Element.Plate]") {
@@ -321,7 +361,8 @@ TEST_CASE("Shell consistent mass and body force", "[Element][Element.Shell]") {
     SECTION("DKTS3") {
         auto D = make_domain();
         add_material(D);
-        add_nodes(D, {vec{0., 0., 0.}, vec{1., 0., 0.}, vec{0., 1., 0.}});
+        const std::vector<vec> coor{vec{0., 0., 0.}, vec{1., 0., 0.}, vec{0., 1., 0.}};
+        add_nodes(D, coor);
 
         DKTS3 element(1, uvec{1, 2, 3}, 1, thickness);
         prepare(element, D);
@@ -336,13 +377,21 @@ TEST_CASE("Shell consistent mass and body force", "[Element][Element.Shell]") {
         for(unsigned K{0}; K < 3; ++K) check_close(M(dof_index(3, 6, K), dof_index(3, 6, K)), triangle_mass(mass, triangle_area), 1E-12, "translation");
         check_close(M(dof_index(3, 6, 3), dof_index(3, 6, 3)), triangle_mass(rotary, triangle_area), 1E-12, "rotation x");
         check_close(M(dof_index(3, 6, 4), dof_index(3, 6, 4)), triangle_mass(rotary, triangle_area), 1E-12, "rotation y");
-        check_zero(norm(M(dof_index(3, 6, 5), dof_index(3, 6, 5))));
+
+        const mat drilling = M(dof_index(3, 6, 5), dof_index(3, 6, 5));
+        CHECK(drilling.diag().min() > 1E-4);
+        check_zero(accu(drilling));
+        CHECK(norm(M(dof_index(3, 6, 0), dof_index(3, 6, 5))) > 1E-4);
+        CHECK(norm(M(dof_index(3, 6, 1), dof_index(3, 6, 5))) > 1E-4);
+
+        const auto rotation = rigid_rotation(coor, vec{0., 0., 1.}, vec{0., 0., 0.});
+        CHECK(dot(rotation, M * rotation) == Approx(mass * triangle_area / 3.));
 
         for(unsigned K{0}; K < 3; ++K) {
             const auto load = form_body_force(element, K);
             REQUIRE(load.n_elem == 18);
-            check_zero(norm(load(dof_index(3, 6, 3 + K))));
             for(unsigned I{0}; I < 3; ++I) CHECK(load(I * 6 + K) == Approx(thickness * triangle_area / 3.));
+            check_planar_body_force(load, 3, K);
         }
     }
 
@@ -363,19 +412,26 @@ TEST_CASE("Shell consistent mass and body force", "[Element][Element.Shell]") {
         for(unsigned K{0}; K < 3; ++K) check_close(M(dof_index(4, 6, K), dof_index(4, 6, K)), quad_mass(mass, area), 1E-12, "translation");
         check_close(M(dof_index(4, 6, 3), dof_index(4, 6, 3)), quad_mass(rotary, area), 1E-12, "rotation x");
         check_close(M(dof_index(4, 6, 4), dof_index(4, 6, 4)), quad_mass(rotary, area), 1E-12, "rotation y");
-        check_zero(norm(M(dof_index(4, 6, 5), dof_index(4, 6, 5))));
+        check_close(M(dof_index(4, 6, 5), dof_index(4, 6, 5)), flat_quad_drilling_mass(), 1E-12, "drilling");
+        CHECK(norm(M(dof_index(4, 6, 0), dof_index(4, 6, 5))) > 1E-4);
+        CHECK(norm(M(dof_index(4, 6, 1), dof_index(4, 6, 5))) > 1E-4);
+
+        const auto rotation = rigid_rotation(flat_quad, vec{0., 0., 1.}, vec{0., 0., 0.});
+        CHECK(dot(rotation, M * rotation) == Approx(mass * area * 2. / 3.));
 
         for(unsigned K{0}; K < 3; ++K) {
             const auto load = form_body_force(element, K);
             REQUIRE(load.n_elem == 24);
             for(unsigned I{0}; I < 4; ++I) CHECK(load(I * 6 + K) == Approx(thickness * area / 4.));
+            check_planar_body_force(load, 4, K);
         }
     }
 
     SECTION("S4 sheared") {
         auto D = make_domain();
         add_material(D);
-        add_nodes(D, {vec{0., 0., 0.}, vec{2., 0., 0.}, vec{2.5, 1., 0.}, vec{.5, 1., 0.}});
+        const std::vector<vec> coor{vec{0., 0., 0.}, vec{2., 0., 0.}, vec{2.5, 1., 0.}, vec{.5, 1., 0.}};
+        add_nodes(D, coor);
 
         S4 element(1, uvec{1, 2, 3, 4}, 1, thickness);
         prepare(element, D);
@@ -390,19 +446,27 @@ TEST_CASE("Shell consistent mass and body force", "[Element][Element.Shell]") {
         for(unsigned K{0}; K < 3; ++K) check_close(M(dof_index(4, 6, K), dof_index(4, 6, K)), quad_mass(mass, sheared_area), 1E-12, "translation");
         check_close(M(dof_index(4, 6, 3), dof_index(4, 6, 3)), quad_mass(rotary, sheared_area), 1E-12, "rotation x");
         check_close(M(dof_index(4, 6, 4), dof_index(4, 6, 4)), quad_mass(rotary, sheared_area), 1E-12, "rotation y");
-        check_zero(norm(M(dof_index(4, 6, 5), dof_index(4, 6, 5))));
+
+        const mat drilling = M(dof_index(4, 6, 5), dof_index(4, 6, 5));
+        CHECK(drilling.diag().min() > 1E-4);
+        check_zero(accu(drilling));
+
+        const auto rotation = rigid_rotation(coor, vec{0., 0., 1.}, vec{0., 0., 0.});
+        CHECK(dot(rotation, M * rotation) == Approx(mass * 4.5));
 
         for(unsigned K{0}; K < 3; ++K) {
             const auto load = form_body_force(element, K);
             REQUIRE(load.n_elem == 24);
             for(unsigned I{0}; I < 4; ++I) CHECK(load(I * 6 + K) == Approx(thickness * sheared_area / 4.));
+            check_planar_body_force(load, 4, K);
         }
     }
 
     SECTION("S4 trapezoid") {
         auto D = make_domain();
         add_material(D);
-        add_nodes(D, {vec{0., 0., 0.}, vec{2., 0., 0.}, vec{1.5, 1., 0.}, vec{.5, 1., 0.}});
+        const std::vector<vec> coor{vec{0., 0., 0.}, vec{2., 0., 0.}, vec{1.5, 1., 0.}, vec{.5, 1., 0.}};
+        add_nodes(D, coor);
 
         S4 element(1, uvec{1, 2, 3, 4}, 1, thickness);
         prepare(element, D);
@@ -415,12 +479,19 @@ TEST_CASE("Shell consistent mass and body force", "[Element][Element.Shell]") {
 
         const auto trapezoid_area = 1.5;
         for(unsigned K{0}; K < 3; ++K) CHECK(accu(M(dof_index(4, 6, K), dof_index(4, 6, K))) == Approx(mass * trapezoid_area));
-        check_zero(norm(M(dof_index(4, 6, 5), dof_index(4, 6, 5))));
+
+        const mat drilling = M(dof_index(4, 6, 5), dof_index(4, 6, 5));
+        CHECK(drilling.diag().min() > 1E-4);
+        check_zero(accu(drilling));
+
+        const auto rotation = rigid_rotation(coor, vec{0., 0., 1.}, vec{0., 0., 0.});
+        CHECK(dot(rotation, M * rotation) == Approx(mass * 107. / 48.));
 
         for(unsigned K{0}; K < 3; ++K) {
             const auto load = form_body_force(element, K);
             REQUIRE(load.n_elem == 24);
             CHECK(accu(load(dof_index(4, 6, K))) == Approx(thickness * trapezoid_area));
+            check_planar_body_force(load, 4, K);
         }
     }
 
@@ -441,12 +512,56 @@ TEST_CASE("Shell consistent mass and body force", "[Element][Element.Shell]") {
         for(unsigned K{0}; K < 3; ++K) check_close(M(dof_index(4, 6, K), dof_index(4, 6, K)), quad_mass(mass, area), 1E-12, "translation");
         check_close(M(dof_index(4, 6, 3), dof_index(4, 6, 3)), quad_mass(rotary, area), 1E-12, "rotation x");
         check_close(M(dof_index(4, 6, 4), dof_index(4, 6, 4)), quad_mass(rotary, area), 1E-12, "rotation y");
-        check_zero(norm(M(dof_index(4, 6, 5), dof_index(4, 6, 5))));
+        check_close(M(dof_index(4, 6, 5), dof_index(4, 6, 5)), flat_quad_drilling_mass(), 1E-12, "drilling");
+        CHECK(norm(M(dof_index(4, 6, 0), dof_index(4, 6, 5))) > 1E-4);
+        CHECK(norm(M(dof_index(4, 6, 1), dof_index(4, 6, 5))) > 1E-4);
+
+        const auto rotation = rigid_rotation(flat_quad, vec{0., 0., 1.}, vec{0., 0., 0.});
+        CHECK(dot(rotation, M * rotation) == Approx(mass * area * 2. / 3.));
 
         for(unsigned K{0}; K < 3; ++K) {
             const auto load = form_body_force(element, K);
             REQUIRE(load.n_elem == 24);
             for(unsigned I{0}; I < 4; ++I) CHECK(load(I * 6 + K) == Approx(thickness * area / 4.));
+            check_planar_body_force(load, 4, K);
+        }
+    }
+
+    SECTION("SGCMS inclined") {
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, inclined_quad);
+
+        SGCMS element(1, uvec{1, 2, 3, 4}, 1, thickness);
+        prepare(element, D);
+
+        const auto& M = element.get_initial_mass();
+        const auto R = local_frame(inclined_quad);
+        const vec origin{0., 0., 0.};
+
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        for(unsigned K{0}; K < 3; ++K) {
+            const auto field = uniform_translation(4, 6, K);
+            CHECK(dot(field, M * field) == Approx(mass * area));
+        }
+
+        const auto spin = rigid_rotation(inclined_quad, R.col(2), origin);
+        CHECK(dot(spin, M * spin) == Approx(mass * area * 2. / 3.));
+        for(unsigned L{0}; L < 2; ++L) {
+            const auto tilt = rigid_rotation(inclined_quad, R.col(L), origin);
+            CHECK(dot(tilt, M * tilt) == Approx(mass * area / 3. + rotary * area));
+        }
+
+        for(unsigned K{0}; K < 3; ++K) {
+            const auto load = form_body_force(element, K);
+            for(unsigned L{0}; L < 3; ++L)
+                for(unsigned I{0}; I < 4; ++I)
+                    if(L == K) CHECK(load(I * 6 + L) == Approx(thickness * area / 4.));
+                    else check_zero(load(I * 6 + L));
+            CHECK(rotational_body_force_norm(load, 4) > 1E-4);
+            check_zero(norm(rotational_body_force_sum(load, 4)));
         }
     }
 
@@ -460,6 +575,7 @@ TEST_CASE("Shell consistent mass and body force", "[Element][Element.Shell]") {
 
         const auto& M = element.get_initial_mass();
         const auto R = local_frame(inclined_quad);
+        const vec origin{0., 0., 0.};
 
         check_symmetry(M);
         check_positive_semidefinite(M);
@@ -470,13 +586,21 @@ TEST_CASE("Shell consistent mass and body force", "[Element][Element.Shell]") {
             for(unsigned L{0}; L < 3; ++L) check_zero(dot(field, M * uniform_rotation(4, 6, R.col(L))));
         }
 
-        check_zero(dot(uniform_rotation(4, 6, R.col(2)), M * uniform_rotation(4, 6, R.col(2))));
-        CHECK(dot(uniform_rotation(4, 6, R.col(0)), M * uniform_rotation(4, 6, R.col(0))) == Approx(rotary * area));
-        CHECK(dot(uniform_rotation(4, 6, R.col(1)), M * uniform_rotation(4, 6, R.col(1))) == Approx(rotary * area));
+        const auto spin = rigid_rotation(inclined_quad, R.col(2), origin);
+        CHECK(dot(spin, M * spin) == Approx(mass * area * 2. / 3.));
+        for(unsigned L{0}; L < 2; ++L) {
+            const auto tilt = rigid_rotation(inclined_quad, R.col(L), origin);
+            CHECK(dot(tilt, M * tilt) == Approx(mass * area / 3. + rotary * area));
+        }
 
         for(unsigned K{0}; K < 3; ++K) {
             const auto load = form_body_force(element, K);
-            for(unsigned I{0}; I < 4; ++I) CHECK(load(I * 6 + K) == Approx(thickness * area / 4.));
+            for(unsigned L{0}; L < 3; ++L)
+                for(unsigned I{0}; I < 4; ++I)
+                    if(L == K) CHECK(load(I * 6 + L) == Approx(thickness * area / 4.));
+                    else check_zero(load(I * 6 + L));
+            CHECK(rotational_body_force_norm(load, 4) > 1E-4);
+            check_zero(norm(rotational_body_force_sum(load, 4)));
         }
     }
 }
