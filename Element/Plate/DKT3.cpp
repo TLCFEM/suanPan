@@ -156,6 +156,31 @@ int DKT3::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
+    const IntegrationPlan mass_plan(2, 3, IntegrationPlan::Type::TRIANGLE);
+
+    if(const auto density = mat_proto->get_density(); density > 0.) {
+        const auto t_mass = density * thickness;
+        const vec inertia{t_mass, t_mass * thickness * thickness / 12., t_mass * thickness * thickness / 12.};
+        initial_mass.zeros(p_size, p_size);
+        for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
+            const auto n = mass_plan.coor(I);
+            const auto weight = area * mass_plan.weight(I);
+            for(unsigned J{0}; J < p_node; ++J)
+                for(unsigned K{0}; K < p_node; ++K) {
+                    const auto factor = weight * n(J) * n(K);
+                    for(unsigned L{0}; L < p_dof; ++L) initial_mass(J * p_dof + L, K * p_dof + L) += factor * inertia(L);
+                }
+        }
+        ConstantMass(this);
+    }
+
+    body_force.zeros(p_size, p_dof);
+    for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
+        const auto n = mass_plan.coor(I);
+        const auto weight = thickness * area * mass_plan.weight(I);
+        for(unsigned J{0}; J < p_node; ++J) body_force(J * p_dof, 0) += weight * n(J);
+    }
+
     return SUANPAN_SUCCESS;
 }
 
