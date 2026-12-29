@@ -18,6 +18,7 @@
 #include "CSMQ8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -123,27 +124,12 @@ int CSMQ8::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) {
-            const auto n_int = compute_shape_function(I.coor, 0);
-            const auto t_factor = t_density * I.weight;
-            for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-                for(auto K = 0u, M = 0u; K < m_node; ++K, M += m_dof) {
-                    const auto t_mass = t_factor * n_int(J) * n_int(K);
-                    initial_mass(L, M) += t_mass;
-                    initial_mass(L + 1, M + 1) += t_mass;
-                }
-        }
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, 0), t_density * I.weight, 2);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const mat n_int = I.weight * compute_shape_function(I.coor, 0);
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
-            body_force(L, 0) += n_int(J);
-            body_force(L + 1, 1) += n_int(J);
-        }
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, 0), 2);
 
     return SUANPAN_SUCCESS;
 }

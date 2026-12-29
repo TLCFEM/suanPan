@@ -18,6 +18,7 @@
 #include "CP6.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -78,23 +79,13 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(auto I{0u}; I < mass_plan.n_rows; ++I) {
             const vec coor = trans(mass_plan.coor(I) * ele_coor.head_rows(3).cols(1, 2));
-            const rowvec n_int = suanpan::shape::triangle(coor, 0) * inv_coor;
-            const auto factor = density * area * thickness * mass_plan.weight(I);
-            for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
-                for(auto K{0u}, M{0u}; K < m_node; ++K, M += m_dof) {
-                    const auto contribution = factor * n_int(J) * n_int(K);
-                    for(uword N{0}; N < static_cast<uword>(m_dof); ++N) initial_mass(L + N, M + N) += contribution;
-                }
+            suanpan::mass::assemble(initial_mass, suanpan::shape::triangle(coor, 0) * inv_coor, density * area * thickness * mass_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const rowvec n_int = I.weight * suanpan::shape::triangle(I.coor, 0) * inv_coor;
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-            for(uword K{0}; K < m_dof; ++K) body_force(L + K, K) += n_int(J);
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::triangle(I.coor, 0) * inv_coor, m_dof);
 
     return SUANPAN_SUCCESS;
 }

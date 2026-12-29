@@ -18,6 +18,7 @@
 #include "CAX3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 
@@ -60,23 +61,14 @@ int CAX3::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(m_size, m_dof);
     for(auto I{0u}; I < int_plan.n_rows; ++I) {
         const vec coor = trans(int_plan.coor(I) * ele_coor.cols(1, 2));
-        const rowvec n_int = rowvec{1., coor(0), coor(1)} * inv_coor;
-        const auto factor = datum::tau * area * coor(0) * int_plan.weight(I);
-        for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
-            for(uword K{0}; K < static_cast<uword>(m_dof); ++K) body_force(L + K, K) += factor * n_int(J);
+        suanpan::body_force::assemble(body_force, datum::tau * area * coor(0) * int_plan.weight(I) * (rowvec{1., coor(0), coor(1)} * inv_coor), m_dof);
     }
 
     if(const auto density = material_proto->get_density(); density > 0.) {
         initial_mass.zeros(m_size, m_size);
         for(auto I{0u}; I < int_plan.n_rows; ++I) {
             const vec coor = trans(int_plan.coor(I) * ele_coor.cols(1, 2));
-            const rowvec n_int = rowvec{1., coor(0), coor(1)} * inv_coor;
-            const auto factor = density * datum::tau * area * coor(0) * int_plan.weight(I);
-            for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
-                for(auto K{0u}, M{0u}; K < m_node; ++K, M += m_dof) {
-                    const auto contribution = factor * n_int(J) * n_int(K);
-                    for(uword N{0}; N < static_cast<uword>(m_dof); ++N) initial_mass(L + N, M + N) += contribution;
-                }
+            suanpan::mass::assemble(initial_mass, rowvec{1., coor(0), coor(1)} * inv_coor, density * datum::tau * area * coor(0) * int_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }

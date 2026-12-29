@@ -18,6 +18,7 @@
 #include "PS.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -99,25 +100,12 @@ int PS::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) {
-            const auto n_int = compute_shape_function(I.coor, 0);
-            const auto t_factor = t_density * I.weight;
-            for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-                for(auto K = J, M = L; K < m_node; ++K, M += m_dof) initial_mass(L, M) += t_factor * n_int(J) * n_int(K);
-        }
-        for(auto I = 0u, K = 1u; I < m_size; I += m_dof, K += m_dof) {
-            initial_mass(K, K) = initial_mass(I, I);
-            for(auto J = I + m_dof, L = K + m_dof; J < m_size; J += m_dof, L += m_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
-        }
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, 0), t_density * I.weight, m_dof);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const mat n_int = I.weight * compute_shape_function(I.coor, 0);
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-            for(uword K{0}; K < m_dof; ++K) body_force(L + K, K) += n_int(J);
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, 0), m_dof);
 
     return SUANPAN_SUCCESS;
 }

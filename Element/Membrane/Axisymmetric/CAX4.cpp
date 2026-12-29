@@ -18,6 +18,7 @@
 #include "CAX4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -80,9 +81,7 @@ int CAX4::initialize(const shared_ptr<DomainBase>& D) {
         }
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
 
-        n *= c_pt.weight;
-        for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
-            for(uword K{0}; K < static_cast<uword>(m_dof); ++K) body_force(L + K, K) += n(J);
+        suanpan::body_force::assemble(body_force, n * c_pt.weight, m_dof);
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
@@ -92,14 +91,7 @@ int CAX4::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
             const vec t_vec{mass_plan(I, 0), mass_plan(I, 1)};
-            const auto n = suanpan::shape::quad(t_vec, 0);
-            const auto factor = density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad(t_vec, 1) * ele_coor) * mass_plan.weight(I);
-
-            for(unsigned J{0}, L{0}; J < m_node; ++J, L += m_dof)
-                for(unsigned K{0}, M{0}; K < m_node; ++K, M += m_dof) {
-                    const auto contribution = factor * n(J) * n(K);
-                    for(uword N{0}; N < static_cast<uword>(m_dof); ++N) initial_mass(L + N, M + N) += contribution;
-                }
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_vec, 0), density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad(t_vec, 1) * ele_coor) * mass_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }

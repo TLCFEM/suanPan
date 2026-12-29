@@ -18,6 +18,7 @@
 #include "DKT4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -153,14 +154,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(p_size, p_size);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             const vec t_coor{plan(I, 0), plan(I, 1)};
-            const auto pn = suanpan::shape::quad(t_coor, 1);
-            const auto n = suanpan::shape::quad(t_coor, 0);
-            const auto weight = plan(I, 2) * det(pn * coor);
-            for(unsigned J{0}; J < p_node; ++J)
-                for(unsigned K{0}; K < p_node; ++K) {
-                    const auto factor = weight * n(J) * n(K);
-                    for(unsigned L{0}; L < p_dof; ++L) initial_mass(J * p_dof + L, K * p_dof + L) += factor * plate_inertia(L);
-                }
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_coor, 0), plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * coor) * plate_inertia, p_dof);
         }
         ConstantMass(this);
     }
@@ -168,10 +162,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(p_size, p_dof);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         const vec t_coor{plan(I, 0), plan(I, 1)};
-        const auto pn = suanpan::shape::quad(t_coor, 1);
-        const auto n = suanpan::shape::quad(t_coor, 0);
-        const auto weight = thickness * plan(I, 2) * det(pn * coor);
-        for(unsigned J{0}; J < p_node; ++J) body_force(J * p_dof, 0) += weight * n(J);
+        suanpan::body_force::assemble(body_force, thickness * plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * coor) * suanpan::shape::quad(t_coor, 0), 1);
     }
 
     return SUANPAN_SUCCESS;

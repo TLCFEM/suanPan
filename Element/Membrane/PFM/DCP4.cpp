@@ -18,6 +18,7 @@
 #include "DCP4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -89,26 +90,13 @@ int DCP4::initialize(const shared_ptr<DomainBase>& D) {
     trial_stiffness = current_stiffness = initial_stiffness;
 
     if(const auto density = material_proto->get_density(); density > 0.) {
-        const auto mass_per_area = density * thickness;
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) {
-            const auto factor = mass_per_area * I.weight;
-            for(unsigned J{0}; J < m_node; ++J)
-                for(unsigned K{0}; K < m_node; ++K) {
-                    const auto mass = factor * I.n_mat(J) * I.n_mat(K);
-                    initial_mass(J * m_dof, K * m_dof) += mass;
-                    initial_mass(J * m_dof + 1u, K * m_dof + 1u) += mass;
-                }
-        }
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, I.n_mat, density * thickness * I.weight, 2);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const auto weight = thickness * I.weight;
-        for(unsigned J{0}; J < m_node; ++J)
-            for(unsigned K{0}; K < 2; ++K) body_force(J * m_dof + K, K) += weight * I.n_mat(J);
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, thickness * I.weight * I.n_mat, 2);
 
     return SUANPAN_SUCCESS;
 }

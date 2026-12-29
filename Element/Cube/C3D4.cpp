@@ -18,6 +18,7 @@
 #include "C3D4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
@@ -59,11 +60,8 @@ int C3D4::initialize(const shared_ptr<DomainBase>& D) {
         ConstantMass(this);
     }
 
-    const rowvec n = mean(ele_coor) * inv_coor * volume;
-
     body_force.zeros(c_size, c_dof);
-    for(auto J = 0u, L = 0u; J < c_node; ++J, L += c_dof)
-        for(uword K{0}; K < c_dof; ++K) body_force(L + K, K) = n(J);
+    suanpan::body_force::assemble(body_force, mean(ele_coor) * inv_coor * volume, c_dof);
 
     return SUANPAN_SUCCESS;
 }
