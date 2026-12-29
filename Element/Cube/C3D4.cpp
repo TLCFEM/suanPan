@@ -35,7 +35,7 @@ int C3D4::initialize(const shared_ptr<DomainBase>& D) {
     ele_coor.col(0).fill(1.);
     ele_coor.cols(1, 3) = get_coordinate(3);
 
-    access::rw(volume) = det(ele_coor) / 6.;
+    access::rw(volume) = std::fabs(det(ele_coor)) / 6.;
 
     const mat inv_coor = inv(ele_coor);
 
