@@ -70,13 +70,8 @@ int CAX3::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(auto I{0u}; I < int_plan.n_rows; ++I) {
             const vec coor = trans(int_plan.coor(I) * ele_coor.cols(1, 2));
-            const rowvec n_int = rowvec{1., coor(0), coor(1)} * inv_coor;
             const auto factor = density * datum::tau * area * coor(0) * int_plan.weight(I);
-            for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
-                for(auto K{0u}, M{0u}; K < m_node; ++K, M += m_dof) {
-                    const auto contribution = factor * n_int(J) * n_int(K);
-                    for(uword N{0}; N < static_cast<uword>(m_dof); ++N) initial_mass(L + N, M + N) += contribution;
-                }
+            suanpan::mass::assemble(initial_mass, rowvec{1., coor(0), coor(1)} * inv_coor, factor, m_dof);
         }
         ConstantMass(this);
     }

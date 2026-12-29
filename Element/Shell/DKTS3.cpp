@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/Plate/DKT3.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -195,15 +196,8 @@ int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
         }
 
         const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
-        for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
-            const auto n = plate_mass_plan.coor(I);
-            const auto weight = area * plate_mass_plan.weight(I);
-            for(unsigned J{0}; J < s_node; ++J)
-                for(unsigned K{0}; K < s_node; ++K) {
-                    const auto factor = weight * n(J) * n(K);
-                    for(unsigned L{0}; L < 3; ++L) plate_mass(J * 3 + L, K * 3 + L) += factor * plate_inertia(L);
-                }
-        }
+        for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I)
+            suanpan::mass::assemble(plate_mass, plate_mass_plan.coor(I), area * plate_mass_plan.weight(I) * plate_inertia, 3);
 
         const mat zero_mass(9, 9, fill::zeros);
         transform_from_local_to_global(initial_mass = reshuffle(membrane_mass, plate_mass, zero_mass, zero_mass));

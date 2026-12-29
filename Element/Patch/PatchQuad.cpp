@@ -92,22 +92,12 @@ int PatchQuad::initialize(const shared_ptr<DomainBase>& D) {
 
                 suanpan::body_force::assemble(body_force, t_factor * ders(0, 0), m_dof);
 
-                if(t_density > 0.) {
-                    t_factor *= t_density;
-                    for(uword M{0}; M < m_node; ++M)
-                        for(auto N = M; N < m_node; ++N) initial_mass(m_dof * M, m_dof * N) += t_factor * ders(0, 0)(M) * ders(0, 0)(N);
-                }
+                if(t_density > 0.) suanpan::mass::assemble(initial_mass, ders(0, 0), t_factor * t_density, m_dof);
             }
         }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(t_density > 0.) {
-        for(auto I = 0u, K = 1u; I < m_size; I += m_dof, K += m_dof) {
-            initial_mass(K, K) = initial_mass(I, I);
-            for(auto J = I + m_dof, L = K + m_dof; J < m_size; J += m_dof, L += m_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
-        }
-        ConstantMass(this);
-    }
+    if(t_density > 0.) ConstantMass(this);
 
     return SUANPAN_SUCCESS;
 }

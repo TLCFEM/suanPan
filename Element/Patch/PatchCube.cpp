@@ -90,20 +90,12 @@ int PatchCube::initialize(const shared_ptr<DomainBase>& D) {
 
                     suanpan::body_force::assemble(body_force, c_pt.weight * ders(0, 0, 0), c_dof);
 
-                    if(t_density > 0.)
-                        for(uword M{0}; M < c_node; ++M)
-                            for(auto N = M; N < c_node; ++N) initial_mass(c_dof * M, c_dof * N) += t_density * c_pt.weight * ders(0, 0, 0)(M) * ders(0, 0, 0)(N);
+                    if(t_density > 0.) suanpan::mass::assemble(initial_mass, ders(0, 0, 0), t_density * c_pt.weight, c_dof);
                 }
             }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(t_density > 0.) {
-        for(auto I = 0u, K = 1u, L = 2u; I < c_size; I += c_dof, K += c_dof, L += c_dof) {
-            initial_mass(K, K) = initial_mass(L, L) = initial_mass(I, I);
-            for(auto J = I + c_dof, M = J + 1, N = J + 2; J < c_size; J += c_dof, M += c_dof, N += c_dof) initial_mass(J, I) = initial_mass(K, M) = initial_mass(L, N) = initial_mass(M, K) = initial_mass(N, L) = initial_mass(I, J);
-        }
-        ConstantMass(this);
-    }
+    if(t_density > 0.) ConstantMass(this);
 
     return SUANPAN_SUCCESS;
 }

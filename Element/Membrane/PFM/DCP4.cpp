@@ -90,17 +90,8 @@ int DCP4::initialize(const shared_ptr<DomainBase>& D) {
     trial_stiffness = current_stiffness = initial_stiffness;
 
     if(const auto density = material_proto->get_density(); density > 0.) {
-        const auto mass_per_area = density * thickness;
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) {
-            const auto factor = mass_per_area * I.weight;
-            for(unsigned J{0}; J < m_node; ++J)
-                for(unsigned K{0}; K < m_node; ++K) {
-                    const auto mass = factor * I.n_mat(J) * I.n_mat(K);
-                    initial_mass(J * m_dof, K * m_dof) += mass;
-                    initial_mass(J * m_dof + 1u, K * m_dof + 1u) += mass;
-                }
-        }
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, I.n_mat, density * thickness * I.weight, 2);
         ConstantMass(this);
     }
 

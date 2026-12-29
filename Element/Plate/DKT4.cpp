@@ -154,14 +154,8 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(p_size, p_size);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             const vec t_coor{plan(I, 0), plan(I, 1)};
-            const auto pn = suanpan::shape::quad(t_coor, 1);
-            const auto n = suanpan::shape::quad(t_coor, 0);
-            const auto weight = plan(I, 2) * det(pn * coor);
-            for(unsigned J{0}; J < p_node; ++J)
-                for(unsigned K{0}; K < p_node; ++K) {
-                    const auto factor = weight * n(J) * n(K);
-                    for(unsigned L{0}; L < p_dof; ++L) initial_mass(J * p_dof + L, K * p_dof + L) += factor * plate_inertia(L);
-                }
+            const auto weight = plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * coor);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_coor, 0), weight * plate_inertia, p_dof);
         }
         ConstantMass(this);
     }

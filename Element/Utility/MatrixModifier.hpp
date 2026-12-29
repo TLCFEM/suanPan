@@ -36,6 +36,9 @@ namespace suanpan {
         inline void assemble(mat&, const mat&, uword);
     } // namespace body_force
     namespace mass {
+        inline void assemble(mat&, const mat&, double, uword);
+        inline void assemble(mat&, const mat&, const vec&, uword);
+
         struct lumped_simple {
             template<typename T> static void apply(Mat<T>&);
         };
@@ -60,6 +63,22 @@ inline void suanpan::body_force::assemble(mat& body_force, const mat& n, const u
 
     for(auto J = 0u, L = 0u; J < n.n_elem; ++J, L += step)
         for(uword K{0}; K < repeat; ++K) body_force(L + K, K) += n(J);
+}
+
+inline void suanpan::mass::assemble(mat& mass, const mat& n, const double factor, const uword repeat) {
+    const auto step = mass.n_rows / n.n_elem;
+
+    for(auto J = 0u, L = 0u; J < n.n_elem; ++J, L += step)
+        for(auto K = 0u, M = 0u; K < n.n_elem; ++K, M += step)
+            for(uword D{0}; D < repeat; ++D) mass(L + D, M + D) += factor * n(J) * n(K);
+}
+
+inline void suanpan::mass::assemble(mat& mass, const mat& n, const vec& factor, const uword repeat) {
+    const auto step = mass.n_rows / n.n_elem;
+
+    for(auto J = 0u, L = 0u; J < n.n_elem; ++J, L += step)
+        for(auto K = 0u, M = 0u; K < n.n_elem; ++K, M += step)
+            for(uword D{0}; D < repeat; ++D) mass(L + D, M + D) += factor(D) * n(J) * n(K);
 }
 
 template<typename T> void suanpan::mass::lumped_simple::apply(Mat<T>& mass) { mass = diagmat(sum(mass)); }

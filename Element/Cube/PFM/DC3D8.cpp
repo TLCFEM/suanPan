@@ -89,14 +89,7 @@ int DC3D8::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto density = material_proto->get_density(); density > 0.) {
         initial_mass.zeros(c_size, c_size);
-        for(const auto& I : int_pt) {
-            const auto factor = density * I.weight;
-            for(unsigned J{0}; J < c_node; ++J)
-                for(unsigned K{0}; K < c_node; ++K) {
-                    const auto mass = factor * I.n_mat(J) * I.n_mat(K);
-                    for(unsigned L{0}; L < 3; ++L) initial_mass(J * c_dof + L, K * c_dof + L) += mass;
-                }
-        }
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, I.n_mat, density * I.weight, 3);
         ConstantMass(this);
     }
 

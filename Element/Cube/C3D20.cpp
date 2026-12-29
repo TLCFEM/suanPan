@@ -66,16 +66,7 @@ int C3D20::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(c_size, c_size);
-        for(const auto& I : int_pt) {
-            const auto n_int = compute_shape_function(I.coor, 0);
-            const auto t_factor = t_density * I.weight;
-            for(auto J = 0u, L = 0u; J < c_node; ++J, L += c_dof)
-                for(auto K = J, M = L; K < c_node; ++K, M += c_dof) initial_mass(L, M) += t_factor * n_int(J) * n_int(K);
-        }
-        for(auto I = 0u, K = 1u, L = 2u; I < c_size; I += c_dof, K += c_dof, L += c_dof) {
-            initial_mass(K, K) = initial_mass(L, L) = initial_mass(I, I);
-            for(auto J = I + c_dof, M = J + 1, N = J + 2; J < c_size; J += c_dof, M += c_dof, N += c_dof) initial_mass(J, I) = initial_mass(K, M) = initial_mass(L, N) = initial_mass(M, K) = initial_mass(N, L) = initial_mass(I, J);
-        }
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, 0), t_density * I.weight, c_dof);
         ConstantMass(this);
     }
 
