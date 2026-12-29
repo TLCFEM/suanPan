@@ -310,7 +310,7 @@ public:
     [[nodiscard]] double get_characteristic_length() const override;
     [[nodiscard]] double get(Parameter) const override;
 
-    [[nodiscard]] mat compute_shape_function(const mat&, ShapeOrder) const override;
+    [[nodiscard]] mat compute_shape_function(const mat&, order_t) const override;
 };
 
 //! @}

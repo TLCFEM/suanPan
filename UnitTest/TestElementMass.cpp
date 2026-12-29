@@ -262,8 +262,8 @@ namespace {
         mat M(n_node, n_node, fill::zeros);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             const vec t_vec = plan.coor(I).t();
-            const auto n = suanpan::shape::quad<0>(t_vec, n_node);
-            const auto weight = scale * plan.weight(I) * det(suanpan::shape::quad<1>(t_vec, n_node) * ele_coor);
+            const auto n = suanpan::shape::quad<order_t::FUNCTION>(t_vec, n_node);
+            const auto weight = scale * plan.weight(I) * det(suanpan::shape::quad<order_t::DERIVATIVE>(t_vec, n_node) * ele_coor);
             M += weight * n.t() * n;
         }
         return M;
@@ -281,8 +281,8 @@ namespace {
         vec f(n_node, fill::zeros);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             const vec t_vec = plan.coor(I).t();
-            const auto n = suanpan::shape::quad<0>(t_vec, n_node);
-            const auto weight = thickness * plan.weight(I) * det(suanpan::shape::quad<1>(t_vec, n_node) * ele_coor);
+            const auto n = suanpan::shape::quad<order_t::FUNCTION>(t_vec, n_node);
+            const auto weight = thickness * plan.weight(I) * det(suanpan::shape::quad<order_t::DERIVATIVE>(t_vec, n_node) * ele_coor);
             for(unsigned J{0}; J < n_node; ++J) f(J) += weight * n(J);
         }
         return f;

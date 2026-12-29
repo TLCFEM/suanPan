@@ -262,7 +262,7 @@ int CP4I::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto pn = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE);
+        const auto pn = compute_shape_function(t_vec, order_t::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob) * thickness, material_proto->unique_copy(), solve(jacob, pn));
 
@@ -279,7 +279,7 @@ int CP4I::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, ShapeOrder::FUNCTION), t_density * I.weight, m_dof);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, order_t::FUNCTION), t_density * I.weight, m_dof);
         ConstantMass(this);
     }
 
@@ -334,7 +334,7 @@ int CP4I::reset_status() {
     return code;
 }
 
-mat CP4I::compute_shape_function(const mat& coordinate, const ShapeOrder order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat CP4I::compute_shape_function(const mat& coordinate, const order_t order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> CP4I::record(const OutputType P) const {
     std::vector<vec> data;

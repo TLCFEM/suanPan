@@ -134,12 +134,12 @@ namespace suanpan::geometry {
     }
 } // namespace suanpan::geometry
 
-namespace suanpan::shape {
-    enum class ShapeOrder : unsigned {
-        FUNCTION = 0,
-        DERIVATIVE = 1
-    };
+enum class order_t : unsigned {
+    FUNCTION = 0,
+    DERIVATIVE = 1
+};
 
+namespace suanpan::shape {
     template<typename T> Mat<T> truss(const T int_pts, const unsigned order = 0, const unsigned num_node = 2) {
         Mat<T> N(1, num_node);
 
@@ -225,20 +225,20 @@ namespace suanpan::shape {
         return N;
     }
 
-    template<unsigned ORDER, typename T> Mat<T> quad(const Mat<T>& int_pts, const unsigned num_node = 4) {
-        static_assert(ORDER < 2, "order needs to be either 0 or 1");
+    template<order_t ORDER, typename T> Mat<T> quad(const Mat<T>& int_pts, const unsigned num_node = 4) {
+        static_assert(order_t::FUNCTION == ORDER || order_t::DERIVATIVE == ORDER, "order needs to be either 0 or 1");
 
         if(num_node < 4 || num_node > 8) throw std::invalid_argument("number of nodes must between 4 and 8");
 
         Mat<T> N;
-        N.zeros(ORDER + 1u, num_node);
+        N.zeros(static_cast<unsigned>(ORDER) + 1u, num_node);
 
         const auto& X = int_pts(0);
         const auto& Y = int_pts(1);
 
         if(const auto XP = 1. + X, XM = 1. - X, YP = 1. + Y, YM = 1. - Y; 8 == num_node) {
             const auto XX = X * X, YY = Y * Y;
-            if constexpr(0 == ORDER) {
+            if constexpr(order_t::FUNCTION == ORDER) {
                 N(0, 7) = .5 * XM * (1. - YY);
                 N(0, 6) = .5 * (1. - XX) * YP;
                 N(0, 5) = .5 * XP * (1. - YY);
@@ -276,7 +276,7 @@ namespace suanpan::shape {
             }
         }
         else {
-            if constexpr(0 == ORDER) {
+            if constexpr(order_t::FUNCTION == ORDER) {
                 N(0, 3) = XM * YP;
                 N(0, 2) = XP * YP;
                 N(0, 1) = XP * YM;
@@ -290,7 +290,7 @@ namespace suanpan::shape {
             }
             N *= .25;
             if(5 <= num_node) {
-                if constexpr(0 == ORDER) {
+                if constexpr(order_t::FUNCTION == ORDER) {
                     N(0, 4) = .5 * (1. - X * X) * (1. - Y);
                     N(0, 0) -= .5 * N(0, 4);
                     N(0, 1) -= .5 * N(0, 4);
@@ -305,7 +305,7 @@ namespace suanpan::shape {
                 }
             }
             if(6 <= num_node) {
-                if constexpr(0 == ORDER) {
+                if constexpr(order_t::FUNCTION == ORDER) {
                     N(0, 5) = .5 * (1. - Y * Y) * (1. + X);
                     N(0, 1) -= .5 * N(0, 5);
                     N(0, 2) -= .5 * N(0, 5);
@@ -320,7 +320,7 @@ namespace suanpan::shape {
                 }
             }
             if(7 <= num_node) {
-                if constexpr(0 == ORDER) {
+                if constexpr(order_t::FUNCTION == ORDER) {
                     N(0, 6) = .5 * (1. - X * X) * (1. + Y);
                     N(0, 2) -= .5 * N(0, 6);
                     N(0, 3) -= .5 * N(0, 6);
@@ -339,15 +339,15 @@ namespace suanpan::shape {
         return N;
     }
 
-    template<typename T> Mat<T> quad(const Mat<T>& int_pts, const ShapeOrder order, const unsigned num_node = 4) {
-        return 0 == static_cast<unsigned>(order) ? quad<0>(int_pts, num_node) : quad<1>(int_pts, num_node);
+    template<typename T> Mat<T> quad(const Mat<T>& int_pts, const order_t order, const unsigned num_node = 4) {
+        return 0 == static_cast<unsigned>(order) ? quad<order_t::FUNCTION>(int_pts, num_node) : quad<order_t::DERIVATIVE>(int_pts, num_node);
     }
 
-    template<unsigned ORDER, typename T> Mat<T> cube(const Mat<T>& int_pts, const unsigned num_node = 8) {
-        static_assert(ORDER < 2, "order needs to be either 0 or 1");
+    template<order_t ORDER, typename T> Mat<T> cube(const Mat<T>& int_pts, const unsigned num_node = 8) {
+        static_assert(order_t::FUNCTION == ORDER || order_t::DERIVATIVE == ORDER, "order needs to be either 0 or 1");
 
         Mat<T> N;
-        if constexpr(0 == ORDER) N.zeros(1, num_node);
+        if constexpr(order_t::FUNCTION == ORDER) N.zeros(1, num_node);
         else N.zeros(3, num_node);
 
         const auto& X = int_pts(0);
@@ -362,7 +362,7 @@ namespace suanpan::shape {
         const auto ZM = 1. - Z;
 
         if(num_node == 8) {
-            if constexpr(0 == ORDER) {
+            if constexpr(order_t::FUNCTION == ORDER) {
                 N(0, 0) = XM * YM * ZM;
                 N(0, 1) = XP * YM * ZM;
                 N(0, 2) = XP * YP * ZM;
@@ -405,7 +405,7 @@ namespace suanpan::shape {
 
         if(num_node == 20) {
             const auto XX = XP * XM, YY = YP * YM, ZZ = ZP * ZM;
-            if constexpr(0 == ORDER) {
+            if constexpr(order_t::FUNCTION == ORDER) {
                 N(0, 0) = .125 * XM * YM * ZM * (-2. - X - Y - Z);
                 N(0, 1) = .125 * XP * YM * ZM * (-2. + X - Y - Z);
                 N(0, 2) = .125 * XP * YP * ZM * (-2. + X + Y - Z);
@@ -499,8 +499,8 @@ namespace suanpan::shape {
         throw std::invalid_argument("not supported");
     }
 
-    template<typename T> Mat<T> cube(const Mat<T>& int_pts, const ShapeOrder order, const unsigned num_node = 8) {
-        return 0 == static_cast<unsigned>(order) ? cube<0>(int_pts, num_node) : cube<1>(int_pts, num_node);
+    template<typename T> Mat<T> cube(const Mat<T>& int_pts, const order_t order, const unsigned num_node = 8) {
+        return 0 == static_cast<unsigned>(order) ? cube<order_t::FUNCTION>(int_pts, num_node) : cube<order_t::DERIVATIVE>(int_pts, num_node);
     }
 
     namespace plate {
@@ -784,7 +784,7 @@ namespace suanpan::interpolation {
         else
             for(uword I{0}; I < C.n_rows; ++I) {
                 const Col<T> c = C.row(I).t();
-                A.row(I) = shape::cube<0>(c, S);
+                A.row(I) = shape::cube<order_t::FUNCTION>(c, S);
             }
 
         return A;

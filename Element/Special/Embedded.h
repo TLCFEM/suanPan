@@ -58,7 +58,7 @@ public:
 
         vec normalised_coor(DIM, fill::zeros);
 
-        if(!host_element->is_active() || host_element->compute_shape_function(normalised_coor, ShapeOrder::FUNCTION).empty()) return SUANPAN_FAIL;
+        if(!host_element->is_active() || host_element->compute_shape_function(normalised_coor, order_t::FUNCTION).empty()) return SUANPAN_FAIL;
 
         const auto host_size = host_element->get_node_number();
 
@@ -73,7 +73,7 @@ public:
 
         auto counter = 0u;
         while(++counter <= max_iteration) {
-            const vec incre = solve((host_element->compute_shape_function(normalised_coor, ShapeOrder::DERIVATIVE) * element_coor).t(), node_coor - ((shape = host_element->compute_shape_function(normalised_coor, ShapeOrder::FUNCTION)) * element_coor).t());
+            const vec incre = solve((host_element->compute_shape_function(normalised_coor, order_t::DERIVATIVE) * element_coor).t(), node_coor - ((shape = host_element->compute_shape_function(normalised_coor, order_t::FUNCTION)) * element_coor).t());
             if(suanpan::inf_norm(incre) < 1E-14) {
                 weight.ones(get_node_number());
                 weight.tail(host_size) = -shape.t();

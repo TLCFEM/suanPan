@@ -78,8 +78,8 @@ int PCPE8UC::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(auto I = 0u; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto n = compute_shape_function(t_vec, ShapeOrder::FUNCTION);
-        const auto pn = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE);
+        const auto n = compute_shape_function(t_vec, order_t::FUNCTION);
+        const auto pn = compute_shape_function(t_vec, order_t::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob), s_mat->unique_copy());
@@ -141,7 +141,7 @@ int PCPE8UC::reset_status() {
     return code;
 }
 
-mat PCPE8UC::compute_shape_function(const mat& coordinate, const ShapeOrder order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat PCPE8UC::compute_shape_function(const mat& coordinate, const order_t order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> PCPE8UC::record(const OutputType P) const {
     std::vector<vec> data;

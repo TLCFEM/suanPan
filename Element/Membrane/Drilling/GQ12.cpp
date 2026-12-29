@@ -88,7 +88,7 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto pn = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE);
+        const auto pn = compute_shape_function(t_vec, order_t::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob) * thickness, mat_proto->unique_copy());
@@ -136,8 +136,8 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
             const vec t_vec = mass_plan.coor(I).t();
-            const auto n = compute_shape_function(t_vec, ShapeOrder::FUNCTION);
-            const mat jacob = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE) * ele_coor;
+            const auto n = compute_shape_function(t_vec, order_t::FUNCTION);
+            const mat jacob = compute_shape_function(t_vec, order_t::DERIVATIVE) * ele_coor;
             mat n_int = form_drilling_n(t_vec, diff_coor);
             for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) n_int(0, K) = n_int(1, K + 1) = n(J);
             initial_mass += t_density * thickness * mass_plan.weight(I) * det(jacob) * n_int.t() * n_int;
@@ -148,10 +148,10 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(m_size, m_dof);
     for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
         const vec t_vec = mass_plan.coor(I).t();
-        const mat jacob = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE) * ele_coor;
+        const mat jacob = compute_shape_function(t_vec, order_t::DERIVATIVE) * ele_coor;
         const mat n_drilling = form_drilling_n(t_vec, diff_coor);
         const auto t_factor = thickness * mass_plan.weight(I) * det(jacob);
-        suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, ShapeOrder::FUNCTION), 2);
+        suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, order_t::FUNCTION), 2);
         for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) {
             body_force(K + 2, 0) += t_factor * n_drilling(0, K + 2);
             body_force(K + 2, 1) += t_factor * n_drilling(1, K + 2);
@@ -193,7 +193,7 @@ int GQ12::reset_status() {
     return code;
 }
 
-mat GQ12::compute_shape_function(const mat& coordinate, const ShapeOrder order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat GQ12::compute_shape_function(const mat& coordinate, const order_t order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> GQ12::record(const OutputType P) const {
     std::vector<vec> data;

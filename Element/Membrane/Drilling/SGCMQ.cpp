@@ -133,8 +133,8 @@ void SGCMQ::form_mass(const double t_density, const mat& ele_coor, const mat& di
     initial_mass.zeros(m_size, m_size);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         const vec t_vec = plan.coor(I).t();
-        const auto n = compute_shape_function(t_vec, ShapeOrder::FUNCTION);
-        const mat jacob = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE) * ele_coor;
+        const auto n = compute_shape_function(t_vec, order_t::FUNCTION);
+        const mat jacob = compute_shape_function(t_vec, order_t::DERIVATIVE) * ele_coor;
 
         mat n_int = form_drilling_n(t_vec, diff_coor);
         for(auto J{0u}, K{0u}, L{1u}; J < m_node; ++J, K += m_dof, L += m_dof) n_int(0, K) = n_int(1, L) = n(J);
@@ -151,10 +151,10 @@ void SGCMQ::form_body_force(const mat& ele_coor, const mat& diff_coor) {
     body_force.zeros(m_size, m_dof);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         const vec t_vec = plan.coor(I).t();
-        const mat jacob = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE) * ele_coor;
+        const mat jacob = compute_shape_function(t_vec, order_t::DERIVATIVE) * ele_coor;
         const mat n_drilling = form_drilling_n(t_vec, diff_coor);
         const auto t_factor = thickness * plan.weight(I) * det(jacob);
-        suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, ShapeOrder::FUNCTION), 2);
+        suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, order_t::FUNCTION), 2);
         for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
             body_force(L + 2, 0) += t_factor * n_drilling(0, L + 2);
             body_force(L + 2, 1) += t_factor * n_drilling(1, L + 2);
@@ -195,7 +195,7 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
         const auto &X = plan(I, 0), &Y = plan(I, 1);
 
         vec t_vec{X, Y};
-        const auto pn = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE);
+        const auto pn = compute_shape_function(t_vec, order_t::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), det(jacob) * plan(I, 2) * thickness, mat_proto->unique_copy());
 
@@ -252,7 +252,7 @@ int SGCMQ::reset_status() {
     return code;
 }
 
-mat SGCMQ::compute_shape_function(const mat& coordinate, const ShapeOrder order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat SGCMQ::compute_shape_function(const mat& coordinate, const order_t order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> SGCMQ::record(const OutputType P) const {
     std::vector<vec> data;
