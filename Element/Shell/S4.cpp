@@ -150,6 +150,33 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
     transform_from_local_to_global(initial_stiffness = reshuffle(m_stiffness, p_stiffness, mp_stiffness, pm_stiffness));
     trial_stiffness = current_stiffness = initial_stiffness;
 
+    if(const auto density = mat_proto->get_density(); density > 0.) {
+        const auto t_mass = density * thickness;
+        const vec inertia{t_mass, t_mass, t_mass, t_mass * thickness * thickness / 12., t_mass * thickness * thickness / 12., 0.};
+        mat local_mass(s_size, s_size, fill::zeros);
+        for(unsigned I{0}; I < m_plan.n_rows; ++I) {
+            const vec t_coor{m_plan(I, 0), m_plan(I, 1)};
+            const auto n = suanpan::shape::quad(t_coor, 0);
+            const auto weight = m_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
+            for(unsigned J{0}; J < s_node; ++J)
+                for(unsigned K{0}; K < s_node; ++K) {
+                    const auto factor = weight * n(J) * n(K);
+                    for(unsigned L{0}; L < s_dof; ++L) local_mass(J * s_dof + L, K * s_dof + L) += factor * inertia(L);
+                }
+        }
+        transform_from_local_to_global(initial_mass = local_mass);
+        ConstantMass(this);
+    }
+
+    body_force.zeros(s_size, s_dof);
+    for(unsigned I{0}; I < m_plan.n_rows; ++I) {
+        const vec t_coor{m_plan(I, 0), m_plan(I, 1)};
+        const auto n = suanpan::shape::quad(t_coor, 0);
+        const auto weight = thickness * m_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
+        for(unsigned J{0}; J < s_node; ++J)
+            for(unsigned K{0}; K < 3; ++K) body_force(J * s_dof + K, K) += weight * n(J);
+    }
+
     return SUANPAN_SUCCESS;
 }
 
