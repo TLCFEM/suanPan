@@ -221,16 +221,21 @@ namespace {
     }
 
     void check_planar_body_force(const vec& load, const unsigned n_node, const unsigned direction) {
-        for(unsigned K{0}; K < 3; ++K)
-            if(K != direction) check_zero(norm(load(dof_index(n_node, 6, K))));
-        check_zero(norm(load(dof_index(n_node, 6, 3))));
-        check_zero(norm(load(dof_index(n_node, 6, 4))));
-        const vec theta_z = load(dof_index(n_node, 6, 5));
-        if(direction < 2) {
-            CHECK(norm(theta_z) > 1E-8);
-            check_zero(accu(theta_z));
+        REQUIRE(load.n_elem == uword{6} * n_node);
+
+        double squared[6]{}, sum_theta_z{0.};
+        for(unsigned I{0}; I < n_node; ++I) {
+            for(unsigned K{0}; K < 6u; ++K) squared[K] += load(uword{6} * I + K) * load(uword{6} * I + K);
+            sum_theta_z += load(uword{6} * I + 5);
         }
-        else check_zero(norm(theta_z));
+
+        for(unsigned K{0}; K < 5u; ++K)
+            if(K != direction) check_zero(std::sqrt(squared[K]));
+        if(direction < 2) {
+            CHECK(std::sqrt(squared[5]) > 1E-8);
+            check_zero(sum_theta_z);
+        }
+        else check_zero(std::sqrt(squared[5]));
     }
 
     mat flat_quad_drilling_mass() {
