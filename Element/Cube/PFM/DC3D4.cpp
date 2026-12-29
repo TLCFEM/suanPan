@@ -59,7 +59,20 @@ int DC3D4::initialize(const shared_ptr<DomainBase>& D) {
     initial_stiffness(d_dof, d_dof) = release_rate / characteristic_length * n_mat.t() * n_mat + release_rate * characteristic_length * pn_mat.t() * pn_mat;
     trial_stiffness = current_stiffness = initial_stiffness *= volume;
 
-    ConstantMass(this);
+    if(const auto density = c_material->get_density(); density > 0.) {
+        initial_mass.zeros(c_size, c_size);
+        const auto off_mass = .05 * density * volume;
+        for(unsigned J{0}; J < c_node; ++J)
+            for(unsigned K{0}; K < c_node; ++K) {
+                const auto mass = (J == K ? 2. : 1.) * off_mass;
+                for(unsigned L{0}; L < 3; ++L) initial_mass(J * c_dof + L, K * c_dof + L) = mass;
+            }
+        ConstantMass(this);
+    }
+
+    body_force.zeros(c_size, c_dof);
+    for(unsigned J{0}; J < c_node; ++J)
+        for(unsigned K{0}; K < 3; ++K) body_force(J * c_dof + K, K) = volume * n_mat(J);
 
     return SUANPAN_SUCCESS;
 }

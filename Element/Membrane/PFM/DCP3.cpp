@@ -59,7 +59,21 @@ int DCP3::initialize(const shared_ptr<DomainBase>& D) {
     initial_stiffness(d_dof, d_dof) = release_rate / characteristic_length * n_mat.t() * n_mat + release_rate * characteristic_length * pn_mat.t() * pn_mat;
     trial_stiffness = current_stiffness = initial_stiffness *= area * thickness;
 
-    ConstantMass(this);
+    if(const auto density = material_proto->get_density(); density > 0.) {
+        initial_mass.zeros(m_size, m_size);
+        const auto off_mass = density * thickness * area / 12.;
+        for(unsigned J{0}; J < m_node; ++J)
+            for(unsigned K{0}; K < m_node; ++K) {
+                const auto mass = (J == K ? 2. : 1.) * off_mass;
+                for(unsigned L{0}; L < 2; ++L) initial_mass(J * m_dof + L, K * m_dof + L) = mass;
+            }
+        ConstantMass(this);
+    }
+
+    body_force.zeros(m_size, m_dof);
+    const auto weight = thickness * area;
+    for(unsigned J{0}; J < m_node; ++J)
+        for(unsigned K{0}; K < 2; ++K) body_force(J * m_dof + K, K) = weight * n_mat(J);
 
     return SUANPAN_SUCCESS;
 }
