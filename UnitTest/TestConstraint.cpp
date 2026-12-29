@@ -24,12 +24,16 @@
 TEST_CASE("GroupUniformDisplacement Resolves Node Groups", "[Constraint]") {
     auto domain = std::make_shared<Domain>(1);
 
+    // 4 nodes with 2 DoF each; the reordering is a global permutation indexed by the original DoF,
+    // as constructed by Domain::reorder_dof()
+    const uvec reorder{7, 6, 5, 4, 3, 2, 1, 0};
+
     auto dof = 0u;
     for(auto tag = 1u; tag <= 4u; ++tag) {
         auto node = std::make_shared<Node>(tag, vec{static_cast<double>(tag), 0.});
         node->ensure_dof(2, {Node::DOF::U1, Node::DOF::U2});
         node->set_original_dof(dof);
-        node->set_reordered_dof(node->get_original_dof());
+        node->set_reordered_dof(reorder);
         REQUIRE(domain->insert(node));
     }
 
@@ -46,8 +50,17 @@ TEST_CASE("GroupUniformDisplacement Resolves Node Groups", "[Constraint]") {
     const auto& expected = uniform->get_node_dof();
     const auto& actual = group->get_node_dof();
 
+    // groups 1 and 2 resolve to nodes 1, 2 and 3, whose U2 is reordered from {1, 3, 5} to {6, 4, 2}
+    const uvec expected_dof{6, 4, 2};
     REQUIRE(expected.n_elem == actual.n_elem);
-    for(auto I = 0u; I < expected.n_elem; ++I) REQUIRE(expected(I) == actual(I));
+    REQUIRE(expected_dof.n_elem == actual.n_elem);
+    for(auto I = 0u; I < expected_dof.n_elem; ++I) {
+        REQUIRE(expected(I) == actual(I));
+        REQUIRE(expected_dof(I) == actual(I));
+    }
+
+    REQUIRE(2 == uniform->get_multiplier_size());
+    REQUIRE(2 == group->get_multiplier_size());
 
     auto insufficient = std::make_shared<GroupUniformDisplacement>(3, uvec{3}, Node::DOF::U2);
     REQUIRE(SUANPAN_FAIL == insufficient->initialize(domain));
