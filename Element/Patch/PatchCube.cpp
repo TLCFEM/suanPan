@@ -88,9 +88,11 @@ int PatchCube::initialize(const shared_ptr<DomainBase>& D) {
                     }
                     initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
 
-                    suanpan::body_force::assemble(body_force, c_pt.weight * ders(0, 0, 0), c_dof);
+                    const mat n = vectorise(ders(0, 0, 0));
 
-                    if(t_density > 0.) suanpan::mass::assemble(initial_mass, ders(0, 0, 0), t_density * c_pt.weight, c_dof);
+                    suanpan::body_force::assemble(body_force, c_pt.weight * n, c_dof);
+
+                    if(t_density > 0.) suanpan::mass::assemble(initial_mass, n, t_density * c_pt.weight, c_dof);
                 }
             }
     trial_stiffness = current_stiffness = initial_stiffness;

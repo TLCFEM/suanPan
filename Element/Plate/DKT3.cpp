@@ -164,8 +164,7 @@ int DKT3::initialize(const shared_ptr<DomainBase>& D) {
         const auto rotary_inertia = mass_per_area * thickness * thickness / 12.;
         const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
         initial_mass.zeros(p_size, p_size);
-        for(unsigned I{0}; I < mass_plan.n_rows; ++I)
-            suanpan::mass::assemble(initial_mass, mass_plan.coor(I), area * mass_plan.weight(I) * plate_inertia, p_dof);
+        for(unsigned I{0}; I < mass_plan.n_rows; ++I) suanpan::mass::assemble(initial_mass, mass_plan.coor(I), area * mass_plan.weight(I) * plate_inertia, p_dof);
         ConstantMass(this);
     }
 
