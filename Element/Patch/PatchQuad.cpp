@@ -81,7 +81,7 @@ int PatchQuad::initialize(const shared_ptr<DomainBase>& D) {
 
                 const mat pn_pxy = solve(jacob, pn);
 
-                auto t_factor = c_pt.weight * thickness;
+                const auto t_factor = c_pt.weight * thickness;
 
                 c_pt.strain_mat.zeros(3, m_size);
                 for(unsigned L{0}, M{0}, N{1}; L < m_node; ++L, M += m_dof, N += m_dof) {

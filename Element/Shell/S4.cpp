@@ -198,8 +198,7 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
         const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
         for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
             const vec t_coor{plate_mass_plan(I, 0), plate_mass_plan(I, 1)};
-            const auto weight = plate_mass_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
-            suanpan::mass::assemble(plate_mass, suanpan::shape::quad(t_coor, 0), weight * plate_inertia, 3);
+            suanpan::mass::assemble(plate_mass, suanpan::shape::quad(t_coor, 0), plate_mass_plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor) * plate_inertia, 3);
         }
 
         const mat zero_mass(12, 12, fill::zeros);

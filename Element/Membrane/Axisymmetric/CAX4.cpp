@@ -91,8 +91,7 @@ int CAX4::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
             const vec t_vec{mass_plan(I, 0), mass_plan(I, 1)};
-            const auto factor = density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad(t_vec, 1) * ele_coor) * mass_plan.weight(I);
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_vec, 0), factor, m_dof);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_vec, 0), density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad(t_vec, 1) * ele_coor) * mass_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }

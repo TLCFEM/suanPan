@@ -79,8 +79,7 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(auto I{0u}; I < mass_plan.n_rows; ++I) {
             const vec coor = trans(mass_plan.coor(I) * ele_coor.head_rows(3).cols(1, 2));
-            const auto factor = density * area * thickness * mass_plan.weight(I);
-            suanpan::mass::assemble(initial_mass, suanpan::shape::triangle(coor, 0) * inv_coor, factor, m_dof);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::triangle(coor, 0) * inv_coor, density * area * thickness * mass_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }

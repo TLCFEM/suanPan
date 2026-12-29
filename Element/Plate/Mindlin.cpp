@@ -107,8 +107,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(p_size, p_size);
         for(unsigned I{0}; I < int_pt.size(); ++I) {
             const auto& t_coor = int_pt[I].coor;
-            const auto weight = plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_coor, 0), weight * plate_inertia, p_dof);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_coor, 0), plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor) * plate_inertia, p_dof);
         }
         ConstantMass(this);
     }
