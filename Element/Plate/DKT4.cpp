@@ -147,8 +147,9 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     trial_stiffness = current_stiffness = initial_stiffness;
 
     if(const auto density = mat_proto->get_density(); density > 0.) {
-        const auto t_mass = density * thickness;
-        const vec inertia{t_mass, t_mass * thickness * thickness / 12., t_mass * thickness * thickness / 12.};
+        const auto mass_per_area = density * thickness;
+        const auto rotary_inertia = mass_per_area * thickness * thickness / 12.;
+        const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
         initial_mass.zeros(p_size, p_size);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             const vec t_coor{plan(I, 0), plan(I, 1)};
@@ -158,7 +159,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
             for(unsigned J{0}; J < p_node; ++J)
                 for(unsigned K{0}; K < p_node; ++K) {
                     const auto factor = weight * n(J) * n(K);
-                    for(unsigned L{0}; L < p_dof; ++L) initial_mass(J * p_dof + L, K * p_dof + L) += factor * inertia(L);
+                    for(unsigned L{0}; L < p_dof; ++L) initial_mass(J * p_dof + L, K * p_dof + L) += factor * plate_inertia(L);
                 }
         }
         ConstantMass(this);
