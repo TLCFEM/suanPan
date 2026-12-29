@@ -28,6 +28,28 @@ GQ12::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Mat
     , m_material(std::move(M))
     , strain_mat(3, m_size, fill::zeros) {}
 
+mat GQ12::form_drilling_n(const vec& coor, const vec& lxy) {
+    mat poly(2, m_size, fill::zeros);
+
+    auto &X = coor(0), &Y = coor(1);
+
+    auto &LX1 = lxy(0), &LX2 = lxy(1), &LX3 = lxy(2), &LX4 = lxy(3);
+    auto &LY1 = lxy(4), &LY2 = lxy(5), &LY3 = lxy(6), &LY4 = lxy(7);
+
+    const auto XX = X * X - 1., YY = Y * Y - 1., YP = 1. + Y, YM = 1. - Y, XP = 1. + X, XM = 1. - X;
+
+    poly(0, 2) = LX1 * XX * YM - LX4 * YY * XM;
+    poly(0, 5) = LX2 * YY * XP - LX1 * XX * YM;
+    poly(0, 8) = LX3 * XX * YP - LX2 * YY * XP;
+    poly(0, 11) = LX4 * YY * XM - LX3 * XX * YP;
+    poly(1, 2) = LY1 * XX * YM - LY4 * YY * XM;
+    poly(1, 5) = LY2 * YY * XP - LY1 * XX * YM;
+    poly(1, 8) = LY3 * XX * YP - LY2 * YY * XP;
+    poly(1, 11) = LY4 * YY * XM - LY3 * XX * YP;
+
+    return poly /= 16.;
+}
+
 GQ12::GQ12(const unsigned T, uvec&& N, const unsigned M, const double TH)
     : MaterialElement2D(T, m_node, m_dof, std::move(N), uvec{M}, false, {Node::DOF::U1, Node::DOF::U2, Node::DOF::UR3})
     , thickness(TH) {}
@@ -52,7 +74,10 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
     const auto LY3 = ele_coor(2, 0) - ele_coor(3, 0);
     const auto LY4 = ele_coor(3, 0) - ele_coor(0, 0);
 
+    const vec diff_coor{LX1, LX2, LX3, LX4, LY1, LY2, LY3, LY4};
+
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
+    const IntegrationPlan mass_plan(2, 3, IntegrationPlan::Type::GAUSS);
 
     mat pnt(2, 8);
 
@@ -108,25 +133,29 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = mat_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) {
-            const auto n_int = compute_shape_function(I.coor, 0);
-            const auto t_factor = t_density * I.weight;
-            for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-                for(auto K = 0u, M = 0u; K < m_node; ++K, M += m_dof) {
-                    const auto t_mass = t_factor * n_int(J) * n_int(K);
-                    initial_mass(L, M) += t_mass;
-                    initial_mass(L + 1, M + 1) += t_mass;
-                }
+        for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
+            const vec t_vec = mass_plan.coor(I).t();
+            const auto n = compute_shape_function(t_vec, 0);
+            const mat jacob = compute_shape_function(t_vec, 1) * ele_coor;
+            mat n_int = form_drilling_n(t_vec, diff_coor);
+            for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) n_int(0, K) = n_int(1, K + 1) = n(J);
+            initial_mass += t_density * thickness * mass_plan.weight(I) * det(jacob) * n_int.t() * n_int;
         }
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const mat n_int = I.weight * compute_shape_function(I.coor, 0);
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
-            body_force(L, 0) += n_int(J);
-            body_force(L + 1, 1) += n_int(J);
+    for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
+        const vec t_vec = mass_plan.coor(I).t();
+        const auto n = compute_shape_function(t_vec, 0);
+        const mat jacob = compute_shape_function(t_vec, 1) * ele_coor;
+        const mat n_drilling = form_drilling_n(t_vec, diff_coor);
+        const auto t_factor = thickness * mass_plan.weight(I) * det(jacob);
+        for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) {
+            body_force(K, 0) += t_factor * n(J);
+            body_force(K + 1, 1) += t_factor * n(J);
+            body_force(K + 2, 0) += t_factor * n_drilling(0, K + 2);
+            body_force(K + 2, 1) += t_factor * n_drilling(1, K + 2);
         }
     }
 

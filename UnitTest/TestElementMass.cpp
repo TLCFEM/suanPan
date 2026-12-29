@@ -396,7 +396,7 @@ namespace {
         check_translation_body_force(element, n_node, ref_force, thickness * area, label + " body force");
     }
 
-    template<typename E> void check_drilling_quad_mass_and_force(E& element, const shared_ptr<Domain>& D, const std::vector<vec>& coor, const std::string& label) {
+    template<typename E> void check_drilling_quad_mass_and_force(E& element, const shared_ptr<Domain>& D, const std::vector<vec>& coor, const double area, const std::string& label) {
         prepare(element, D);
         const auto& M = element.get_initial_mass();
         REQUIRE(M.n_rows == 12);
@@ -413,16 +413,18 @@ namespace {
         check_close(M(x, x), ref_mass, 1E-12, "U1 block");
         check_close(M(y, y), ref_mass, 1E-12, "U2 block");
         check_zero(norm(M(x, y)));
+        CHECK(norm(M(x, r)) > 1E-6);
+        CHECK(norm(M(y, r)) > 1E-6);
         CHECK(norm(M(r, r)) > 1E-6);
 
         const auto ux = uniform_translation(4, 3, 0);
         const auto uy = uniform_translation(4, 3, 1);
         const auto ur = uniform_translation(4, 3, 2);
-        CHECK(dot(ux, M * ux) == Approx(density * thickness * 1.5));
-        CHECK(dot(uy, M * uy) == Approx(density * thickness * 1.5));
+        CHECK(dot(ux, M * ux) == Approx(density * thickness * area));
+        CHECK(dot(uy, M * uy) == Approx(density * thickness * area));
         CHECK(norm(M * ur) <= 1E-10 * std::max(1., norm(M)));
 
-        check_drilling_body_force(element, 4, ref_force, thickness * 1.5, label + " body force");
+        check_drilling_body_force(element, 4, ref_force, thickness * area, label + " body force");
     }
 } // namespace
 
@@ -1175,7 +1177,7 @@ TEST_CASE("GQ12 mass and body force", "[Element][Element.Membrane]") {
         add_nodes(D, coor);
 
         GQ12 element(1, uvec{1, 2, 3, 4}, 1, thickness);
-        check_quad_membrane_mass_and_force(element, D, coor, 4, area, distorted ? "GQ12 distorted" : "GQ12");
+        check_drilling_quad_mass_and_force(element, D, coor, area, distorted ? "GQ12 distorted" : "GQ12");
     };
 
     SECTION("Square") { run(false); }
@@ -1281,13 +1283,13 @@ TEST_CASE("SGCMQ and GCMQ mass and body force", "[Element][Element.Membrane]") {
         add_material(D_I);
         add_nodes(D_I, coor);
         SGCMQ element_I(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
-        check_drilling_quad_mass_and_force(element_I, D_I, coor, "SGCMQI");
+        check_drilling_quad_mass_and_force(element_I, D_I, coor, 1.5, "SGCMQI");
 
         auto D_G = make_domain();
         add_material(D_G);
         add_nodes(D_G, coor);
         SGCMQ element_G(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'G');
-        check_drilling_quad_mass_and_force(element_G, D_G, coor, "SGCMQG");
+        check_drilling_quad_mass_and_force(element_G, D_G, coor, 1.5, "SGCMQG");
 
         check_close(element_I.get_initial_mass(), element_G.get_initial_mass(), 1E-12, "SGCMQ mass independent of scheme");
         for(unsigned K{0}; K < 3; ++K) check_close_vec(form_body_force(element_I, K), form_body_force(element_G, K), 1E-12, "SGCMQ body force independent of scheme");
@@ -1298,13 +1300,13 @@ TEST_CASE("SGCMQ and GCMQ mass and body force", "[Element][Element.Membrane]") {
         add_material(D_S);
         add_nodes(D_S, coor);
         SGCMQ sgcmq(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
-        check_drilling_quad_mass_and_force(sgcmq, D_S, coor, "SGCMQI reference");
+        check_drilling_quad_mass_and_force(sgcmq, D_S, coor, 1.5, "SGCMQI reference");
 
         auto D_G = make_domain();
         add_material(D_G);
         add_nodes(D_G, coor);
         GCMQ gcmq(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
-        check_drilling_quad_mass_and_force(gcmq, D_G, coor, "GCMQI");
+        check_drilling_quad_mass_and_force(gcmq, D_G, coor, 1.5, "GCMQI");
 
         check_close(gcmq.get_initial_mass(), sgcmq.get_initial_mass(), 1E-12, "GCMQ mass");
         for(unsigned K{0}; K < 3; ++K) check_close_vec(form_body_force(gcmq, K), form_body_force(sgcmq, K), 1E-12, "GCMQ body force");
