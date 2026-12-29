@@ -72,9 +72,9 @@ int DC3D8::initialize(const shared_ptr<DomainBase>& D) {
     auto volume{0.};
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
-        const auto pn = suanpan::shape::cube(t_vec, 1);
+        const auto pn = suanpan::shape::cube<Order::DER>(t_vec);
         const mat jacob = pn * ele_coor;
-        volume += int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), suanpan::shape::cube(t_vec, 0), solve(jacob, pn)).weight;
+        volume += int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), suanpan::shape::cube<Order::FUN>(t_vec), solve(jacob, pn)).weight;
     }
     if(characteristic_length < 0.) access::rw(characteristic_length) = std::cbrt(volume);
 

@@ -67,8 +67,8 @@ int CAX4::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(auto I{0u}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        auto n = suanpan::shape::quad(t_vec, 0);
-        const auto pn = suanpan::shape::quad(t_vec, 1);
+        auto n = suanpan::shape::quad<Order::FUN>(t_vec);
+        const auto pn = suanpan::shape::quad<Order::DER>(t_vec);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
         const auto gx = compute_gx(t_vec);
@@ -91,7 +91,7 @@ int CAX4::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
             const vec t_vec{mass_plan(I, 0), mass_plan(I, 1)};
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_vec, 0), density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad(t_vec, 1) * ele_coor) * mass_plan.weight(I), m_dof);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_vec), density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad<Order::DER>(t_vec) * ele_coor) * mass_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }

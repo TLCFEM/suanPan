@@ -126,7 +126,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         auto& c_pt = int_pt.emplace_back(vec{plan(I, 0), plan(I, 1)});
 
-        const auto pn = suanpan::shape::quad(c_pt.coor, 1, 8);
+        const auto pn = suanpan::shape::quad<Order::DER>(c_pt.coor, 8);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
 
@@ -154,7 +154,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(p_size, p_size);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             const vec t_coor{plan(I, 0), plan(I, 1)};
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad(t_coor, 0), plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * coor) * plate_inertia, p_dof);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_coor), plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * coor) * plate_inertia, p_dof);
         }
         ConstantMass(this);
     }
@@ -162,7 +162,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(p_size, p_dof);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         const vec t_coor{plan(I, 0), plan(I, 1)};
-        suanpan::body_force::assemble(body_force, thickness * plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * coor) * suanpan::shape::quad(t_coor, 0), 1);
+        suanpan::body_force::assemble(body_force, thickness * plan(I, 2) * det(suanpan::shape::quad<Order::DER>(t_coor) * coor) * suanpan::shape::quad<Order::FUN>(t_coor), 1);
     }
 
     return SUANPAN_SUCCESS;

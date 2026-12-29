@@ -262,8 +262,8 @@ namespace {
         mat M(n_node, n_node, fill::zeros);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             const vec t_vec = plan.coor(I).t();
-            const auto n = suanpan::shape::quad(t_vec, 0, n_node);
-            const auto weight = scale * plan.weight(I) * det(suanpan::shape::quad(t_vec, 1, n_node) * ele_coor);
+            const auto n = suanpan::shape::quad<Order::FUN>(t_vec, n_node);
+            const auto weight = scale * plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_vec, n_node) * ele_coor);
             M += weight * n.t() * n;
         }
         return M;
@@ -281,8 +281,8 @@ namespace {
         vec f(n_node, fill::zeros);
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             const vec t_vec = plan.coor(I).t();
-            const auto n = suanpan::shape::quad(t_vec, 0, n_node);
-            const auto weight = thickness * plan.weight(I) * det(suanpan::shape::quad(t_vec, 1, n_node) * ele_coor);
+            const auto n = suanpan::shape::quad<Order::FUN>(t_vec, n_node);
+            const auto weight = thickness * plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_vec, n_node) * ele_coor);
             for(unsigned J{0}; J < n_node; ++J) f(J) += weight * n(J);
         }
         return f;
@@ -308,7 +308,7 @@ namespace {
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             vec t_vec(2);
             for(unsigned J{0}; J < 2; ++J) t_vec(J) = coor[0](J) * plan(I, 0) + coor[1](J) * plan(I, 1) + coor[2](J) * plan(I, 2);
-            const rowvec n = suanpan::shape::triangle(t_vec, 0) * inv_coor;
+            const rowvec n = suanpan::shape::triangle<Order::FUN>(t_vec) * inv_coor;
             const auto weight = area * plan.weight(I);
             M += density * thickness * weight * n.t() * n;
             f += thickness * weight * n.t();

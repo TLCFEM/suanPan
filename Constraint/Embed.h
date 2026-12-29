@@ -32,6 +32,7 @@
 
 #include <Domain/Factory.hpp>
 #include <Element/Element.h>
+#include <Toolbox/shape.h>
 
 template<unsigned DIM> class Embed final : public Constraint {
     static constexpr unsigned max_iteration = 20u;
@@ -55,7 +56,7 @@ public:
 
         vec normalised_coor(DIM, fill::zeros);
 
-        if(t_element->compute_shape_function(normalised_coor, 0).is_empty()) return SUANPAN_FAIL;
+        if(t_element->compute_shape_function(normalised_coor, Order::FUN).is_empty()) return SUANPAN_FAIL;
 
         const auto element_coor = t_element->get_coordinate(DIM);
         const auto node_coor = t_node->initial_position(DIM);
@@ -66,7 +67,7 @@ public:
         auto counter = 0u;
         while(true) {
             if(max_iteration == ++counter) return SUANPAN_FAIL;
-            const vec incre = solve((t_element->compute_shape_function(normalised_coor, 1) * element_coor).t(), node_coor - ((shape = t_element->compute_shape_function(normalised_coor, 0)) * element_coor).t());
+            const vec incre = solve((t_element->compute_shape_function(normalised_coor, Order::DER) * element_coor).t(), node_coor - ((shape = t_element->compute_shape_function(normalised_coor, Order::FUN)) * element_coor).t());
             if(suanpan::inf_norm(incre) < tolerance) break;
             normalised_coor += incre;
         }

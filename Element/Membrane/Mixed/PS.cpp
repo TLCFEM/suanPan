@@ -61,7 +61,7 @@ int PS::initialize(const shared_ptr<DomainBase>& D) {
 
     access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
-    const auto jacob_trans = form_transformation(suanpan::shape::quad(vec{0., 0.}, 1) * ele_coor);
+    const auto jacob_trans = form_transformation(suanpan::shape::quad<Order::DER>(vec{0., 0.}) * ele_coor);
 
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
 
@@ -73,7 +73,7 @@ int PS::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto pn = compute_shape_function(t_vec, 1);
+        const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), thickness * plan(I, 2) * det(jacob), material_proto->unique_copy());
 
@@ -100,12 +100,12 @@ int PS::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, 0), t_density * I.weight, m_dof);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, Order::FUN), t_density * I.weight, m_dof);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, 0), m_dof);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, Order::FUN), m_dof);
 
     return SUANPAN_SUCCESS;
 }
@@ -142,7 +142,7 @@ int PS::reset_status() {
     return code;
 }
 
-mat PS::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat PS::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> PS::record(const OutputType P) const {
     std::vector<vec> data;

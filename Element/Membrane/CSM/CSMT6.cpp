@@ -71,8 +71,8 @@ int CSMT6::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec = ele_coor(span(0, 2), span(1, 2)).t() * vec{plan(I, 0), plan(I, 1), plan(I, 2)};
-        const rowvec n = suanpan::shape::triangle(t_vec, 0) * inv_coor;
-        const mat pnpxy = suanpan::shape::triangle(t_vec, 1) * inv_coor;
+        const rowvec n = suanpan::shape::triangle<Order::FUN>(t_vec) * inv_coor;
+        const mat pnpxy = suanpan::shape::triangle<Order::DER>(t_vec) * inv_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), area * plan(I, 3) * thickness, material_proto->unique_copy());
 
         c_pt.m_couple = std::make_unique<IsotropicCouple>(elastic_modulus, poissons_ratio, characteristic_length);
@@ -130,12 +130,12 @@ int CSMT6::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, suanpan::shape::triangle(I.coor, 0) * inv_coor, t_density * I.weight, 2);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, suanpan::shape::triangle<Order::FUN>(I.coor) * inv_coor, t_density * I.weight, 2);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::triangle(I.coor, 0) * inv_coor, 2);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::triangle<Order::FUN>(I.coor) * inv_coor, 2);
 
     return SUANPAN_SUCCESS;
 }

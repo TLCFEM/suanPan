@@ -32,6 +32,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/Element.h>
+#include <Toolbox/shape.h>
 
 template<unsigned DIM> class Embedded final : public Element {
     static constexpr unsigned max_iteration = 20u;
@@ -57,7 +58,7 @@ public:
 
         vec normalised_coor(DIM, fill::zeros);
 
-        if(!host_element->is_active() || host_element->compute_shape_function(normalised_coor, 0).empty()) return SUANPAN_FAIL;
+        if(!host_element->is_active() || host_element->compute_shape_function(normalised_coor, Order::FUN).empty()) return SUANPAN_FAIL;
 
         const auto host_size = host_element->get_node_number();
 
@@ -72,7 +73,7 @@ public:
 
         auto counter = 0u;
         while(++counter <= max_iteration) {
-            const vec incre = solve((host_element->compute_shape_function(normalised_coor, 1) * element_coor).t(), node_coor - ((shape = host_element->compute_shape_function(normalised_coor, 0)) * element_coor).t());
+            const vec incre = solve((host_element->compute_shape_function(normalised_coor, Order::DER) * element_coor).t(), node_coor - ((shape = host_element->compute_shape_function(normalised_coor, Order::FUN)) * element_coor).t());
             if(suanpan::inf_norm(incre) < 1E-14) {
                 weight.ones(get_node_number());
                 weight.tail(host_size) = -shape.t();

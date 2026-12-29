@@ -67,7 +67,7 @@ int QE2::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto pn = compute_shape_function(t_vec, 1);
+        const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
         const auto det_jacob = det(jacob);
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det_jacob * thickness, mat_proto->unique_copy());
@@ -110,12 +110,12 @@ int QE2::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = mat_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, 0), t_density * I.factor, m_dof);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, Order::FUN), t_density * I.factor, m_dof);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.factor * compute_shape_function(I.coor, 0), m_dof);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.factor * compute_shape_function(I.coor, Order::FUN), m_dof);
 
     return SUANPAN_SUCCESS;
 }
@@ -189,7 +189,7 @@ int QE2::reset_status() {
     return code;
 }
 
-mat QE2::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat QE2::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> QE2::record(const OutputType P) const {
     std::vector<vec> data;

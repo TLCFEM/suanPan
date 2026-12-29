@@ -156,7 +156,7 @@ int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < 3; ++I) {
         auto& m_ip = int_pt.emplace_back(vec{ele_coor(I + 3u, 1), ele_coor(I + 3u, 2)});
 
-        const mat pn_pxy = suanpan::shape::triangle(m_ip.coor, 1) * inv_coor;
+        const mat pn_pxy = suanpan::shape::triangle<Order::DER>(m_ip.coor) * inv_coor;
         m_ip.BM.row(0) = pn_pxy.row(0) * BMX;
         m_ip.BM.row(1) = pn_pxy.row(1) * BMY;
         m_ip.BM.row(2) = pn_pxy.row(0) * BMY + pn_pxy.row(1) * BMX;
@@ -190,7 +190,7 @@ int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
 
         for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
             const vec int_coor = trans(membrane_mass_plan.coor(I) * coor);
-            const rowvec n = suanpan::shape::triangle(int_coor, 0) * inv_coor;
+            const rowvec n = suanpan::shape::triangle<Order::FUN>(int_coor) * inv_coor;
             const mat n_outer = n.t() * n;
             membrane_mass += mass_per_area * area * membrane_mass_plan.weight(I) * (BMX.t() * n_outer * BMX + BMY.t() * n_outer * BMY);
         }
@@ -206,7 +206,7 @@ int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(s_size, s_dof);
     for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
         const vec int_coor = trans(membrane_mass_plan.coor(I) * coor);
-        const rowvec n = suanpan::shape::triangle(int_coor, 0) * inv_coor;
+        const rowvec n = suanpan::shape::triangle<Order::FUN>(int_coor) * inv_coor;
         const rowvec interp_x = n * BMX, interp_y = n * BMY;
         const auto weight = thickness * area * membrane_mass_plan.weight(I);
         for(unsigned J{0}; J < s_node; ++J)

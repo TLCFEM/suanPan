@@ -67,8 +67,8 @@ int NonlocalCP4::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        mat n_mat = suanpan::shape::quad(t_vec, 0);
-        const auto pn = suanpan::shape::quad(t_vec, 1);
+        mat n_mat = suanpan::shape::quad<Order::FUN>(t_vec);
+        const auto pn = suanpan::shape::quad<Order::DER>(t_vec);
         const mat jacob = pn * ele_coor;
         const mat pn_mat = solve(jacob, pn);
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob) * thickness, material_proto, std::move(n_mat), pn_mat);
