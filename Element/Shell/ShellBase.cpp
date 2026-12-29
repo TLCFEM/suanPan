@@ -110,6 +110,21 @@ mat& ShellBase::transform_from_local_to_global(mat& stiffness) const {
     return stiffness = global_trans * stiffness * global_trans.t();
 }
 
+mat& ShellBase::transform_body_force_from_local_to_global(mat& body_force) const {
+    suanpan_assert([&] { if(body_force.n_rows % 6 != 0 || body_force.n_cols != 6) throw std::invalid_argument("size conflicts"); });
+
+    const mat local_body_force = body_force;
+    body_force.zeros();
+    for(uword I{0}; I < body_force.n_rows; I += 6)
+        for(unsigned J{0}; J < 6; J += 3)
+            for(unsigned K{0}; K < 6; K += 3) {
+                const span row_span(I + J, I + J + 2u), col_span(K, K + 2u);
+                body_force(row_span, col_span) = trans_mat * local_body_force(row_span, col_span) * trans_mat.t();
+            }
+
+    return body_force;
+}
+
 vec ShellBase::transform_from_global_to_local(const vec& displacement) const {
     auto transformed = displacement;
     transform_from_global_to_local(transformed);

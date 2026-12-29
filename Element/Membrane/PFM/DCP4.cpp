@@ -88,18 +88,26 @@ int DCP4::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(const auto t_density = material_proto->get_density(); t_density > 0.) {
+    if(const auto density = material_proto->get_density(); density > 0.) {
+        const auto mass_per_area = density * thickness;
         initial_mass.zeros(m_size, m_size);
         for(const auto& I : int_pt) {
-            const auto t_factor = t_density * I.weight * thickness;
-            for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-                for(auto K = J, M = L; K < m_node; ++K, M += m_dof) initial_mass(L, M) += t_factor * I.n_mat(J) * I.n_mat(K);
-        }
-        for(auto I = 0u, K = 1u; I < m_size; I += m_dof, K += m_dof) {
-            initial_mass(K, K) = initial_mass(I, I);
-            for(auto J = I + m_dof, L = K + m_dof; J < m_size; J += m_dof, L += m_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
+            const auto factor = mass_per_area * I.weight;
+            for(unsigned J{0}; J < m_node; ++J)
+                for(unsigned K{0}; K < m_node; ++K) {
+                    const auto mass = factor * I.n_mat(J) * I.n_mat(K);
+                    initial_mass(J * m_dof, K * m_dof) += mass;
+                    initial_mass(J * m_dof + 1u, K * m_dof + 1u) += mass;
+                }
         }
         ConstantMass(this);
+    }
+
+    body_force.zeros(m_size, m_dof);
+    for(const auto& I : int_pt) {
+        const auto weight = thickness * I.weight;
+        for(unsigned J{0}; J < m_node; ++J)
+            for(unsigned K{0}; K < 2; ++K) body_force(J * m_dof + K, K) += weight * I.n_mat(J);
     }
 
     return SUANPAN_SUCCESS;

@@ -75,7 +75,26 @@ int NonlocalC3D8::initialize(const shared_ptr<DomainBase>& D) {
     initial_stiffness(DD, DD) += const_mat;
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    ConstantMass(this);
+    if(const auto density = material_proto->get_density(); density > 0.) {
+        initial_mass.zeros(c_size, c_size);
+        for(const auto& I : int_pt) {
+            const auto n = suanpan::shape::cube(I.coor, 0, c_node);
+            const auto factor = density * I.weight;
+            for(unsigned J{0}; J < c_node; ++J)
+                for(unsigned K{0}; K < c_node; ++K) {
+                    const auto mass = factor * n(J) * n(K);
+                    for(unsigned L{0}; L < 3; ++L) initial_mass(J * c_dof + L, K * c_dof + L) += mass;
+                }
+        }
+        ConstantMass(this);
+    }
+
+    body_force.zeros(c_size, c_dof);
+    for(const auto& I : int_pt) {
+        const auto n = suanpan::shape::cube(I.coor, 0, c_node);
+        for(unsigned J{0}; J < c_node; ++J)
+            for(unsigned K{0}; K < 3; ++K) body_force(J * c_dof + K, K) += I.weight * n(J);
+    }
 
     return SUANPAN_SUCCESS;
 }

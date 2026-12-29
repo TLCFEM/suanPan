@@ -52,6 +52,8 @@ class S4 final : public ShellBase {
 
     static constexpr unsigned s_node = 4, s_dof = 6, s_size = s_dof * s_node;
 
+    static mat form_drilling_n(const vec&, const vec&);
+
     mat penalty_stiffness;
 
     const double thickness;

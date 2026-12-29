@@ -46,6 +46,7 @@ protected:
     vec& transform_from_local_to_global(vec&) const;
     vec& transform_from_global_to_local(vec&) const;
     mat& transform_from_local_to_global(mat&) const;
+    mat& transform_body_force_from_local_to_global(mat&) const;
 
     mat transform_from_local_to_global(mat&&) const;
 

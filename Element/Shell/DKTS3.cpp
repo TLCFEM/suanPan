@@ -178,6 +178,57 @@ int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
 
     trial_stiffness = current_stiffness = initial_stiffness = transform_from_local_to_global(reshuffle(m_stiffness, p_stiffness, mp_stiffness, pm_stiffness));
 
+    const IntegrationPlan plate_mass_plan(2, 3, IntegrationPlan::Type::TRIANGLE);
+    const IntegrationPlan membrane_mass_plan(2, 4, IntegrationPlan::Type::TRIANGLE);
+
+    if(const auto density = mat_proto->get_density(); density > 0.) {
+        const auto mass_per_area = density * thickness;
+        const auto rotary_inertia = mass_per_area * thickness * thickness / 12.;
+
+        mat membrane_mass(9, 9, fill::zeros), plate_mass(9, 9, fill::zeros);
+
+        for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
+            const vec int_coor = trans(membrane_mass_plan.coor(I) * coor);
+            const rowvec n = suanpan::shape::triangle(int_coor, 0) * inv_coor;
+            const mat n_outer = n.t() * n;
+            membrane_mass += mass_per_area * area * membrane_mass_plan.weight(I) * (BMX.t() * n_outer * BMX + BMY.t() * n_outer * BMY);
+        }
+
+        const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
+        for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
+            const auto n = plate_mass_plan.coor(I);
+            const auto weight = area * plate_mass_plan.weight(I);
+            for(unsigned J{0}; J < s_node; ++J)
+                for(unsigned K{0}; K < s_node; ++K) {
+                    const auto factor = weight * n(J) * n(K);
+                    for(unsigned L{0}; L < 3; ++L) plate_mass(J * 3 + L, K * 3 + L) += factor * plate_inertia(L);
+                }
+        }
+
+        const mat zero_mass(9, 9, fill::zeros);
+        transform_from_local_to_global(initial_mass = reshuffle(membrane_mass, plate_mass, zero_mass, zero_mass));
+        ConstantMass(this);
+    }
+
+    body_force.zeros(s_size, s_dof);
+    for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
+        const vec int_coor = trans(membrane_mass_plan.coor(I) * coor);
+        const rowvec n = suanpan::shape::triangle(int_coor, 0) * inv_coor;
+        const rowvec interp_x = n * BMX, interp_y = n * BMY;
+        const auto weight = thickness * area * membrane_mass_plan.weight(I);
+        for(unsigned J{0}; J < s_node; ++J)
+            for(unsigned K{0}; K < 3; ++K) {
+                body_force(J * s_dof + m_dof(K), 0) += weight * interp_x(3 * J + K);
+                body_force(J * s_dof + m_dof(K), 1) += weight * interp_y(3 * J + K);
+            }
+    }
+    for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
+        const auto n = plate_mass_plan.coor(I);
+        const auto weight = thickness * area * plate_mass_plan.weight(I);
+        for(unsigned J{0}; J < s_node; ++J) body_force(J * s_dof + p_dof(0), 2) += weight * n(J);
+    }
+    transform_body_force_from_local_to_global(body_force);
+
     return SUANPAN_SUCCESS;
 }
 

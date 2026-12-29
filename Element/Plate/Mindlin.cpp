@@ -37,7 +37,7 @@ Mindlin::IntegrationPoint::IntegrationPoint(vec&& C)
     , strain_mat(3, p_size, fill::zeros) {}
 
 Mindlin::Mindlin(const unsigned T, uvec&& NT, const unsigned MT, const double TH, const unsigned IPN)
-    : MaterialElement2D(T, p_node, p_dof, std::move(NT), uvec{MT}, false, {Node::DOF::U1, Node::DOF::U2, Node::DOF::UR3})
+    : MaterialElement2D(T, p_node, p_dof, std::move(NT), uvec{MT}, false, {Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2})
     , thickness(TH)
     , num_section_ip(IPN) {}
 
@@ -98,6 +98,32 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     trial_stiffness = current_stiffness = initial_stiffness;
+
+    if(const auto density = mat_proto->get_density(); density > 0.) {
+        const auto mass_per_area = density * thickness;
+        const auto rotary_inertia = mass_per_area * thickness * thickness / 12.;
+        const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
+        initial_mass.zeros(p_size, p_size);
+        for(unsigned I{0}; I < int_pt.size(); ++I) {
+            const auto& t_coor = int_pt[I].coor;
+            const auto n = suanpan::shape::quad(t_coor, 0);
+            const auto weight = plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
+            for(unsigned J{0}; J < p_node; ++J)
+                for(unsigned K{0}; K < p_node; ++K) {
+                    const auto factor = weight * n(J) * n(K);
+                    for(unsigned L{0}; L < p_dof; ++L) initial_mass(J * p_dof + L, K * p_dof + L) += factor * plate_inertia(L);
+                }
+        }
+        ConstantMass(this);
+    }
+
+    body_force.zeros(p_size, p_dof);
+    for(unsigned I{0}; I < int_pt.size(); ++I) {
+        const auto& t_coor = int_pt[I].coor;
+        const auto n = suanpan::shape::quad(t_coor, 0);
+        const auto weight = thickness * plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
+        for(unsigned J{0}; J < p_node; ++J) body_force(J * p_dof, 0) += weight * n(J);
+    }
 
     return SUANPAN_SUCCESS;
 }

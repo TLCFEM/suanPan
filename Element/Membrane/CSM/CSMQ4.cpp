@@ -126,11 +126,11 @@ int CSMQ4::initialize(const shared_ptr<DomainBase>& D) {
             const auto n_int = compute_shape_function(I.coor, 0);
             const auto t_factor = t_density * I.weight;
             for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-                for(auto K = J, M = L; K < m_node; ++K, M += m_dof) initial_mass(L, M) += t_factor * n_int(J) * n_int(K);
-        }
-        for(auto I = 0u, K = 1u; I < m_size; I += m_dof, K += m_dof) {
-            initial_mass(K, K) = initial_mass(I, I);
-            for(auto J = I + m_dof, L = K + m_dof; J < m_size; J += m_dof, L += m_dof) initial_mass(J, I) = initial_mass(K, L) = initial_mass(L, K) = initial_mass(I, J);
+                for(auto K = 0u, M = 0u; K < m_node; ++K, M += m_dof) {
+                    const auto t_mass = t_factor * n_int(J) * n_int(K);
+                    initial_mass(L, M) += t_mass;
+                    initial_mass(L + 1, M + 1) += t_mass;
+                }
         }
         ConstantMass(this);
     }
@@ -138,8 +138,10 @@ int CSMQ4::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(m_size, m_dof);
     for(const auto& I : int_pt) {
         const mat n_int = I.weight * compute_shape_function(I.coor, 0);
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-            for(uword K{0}; K < m_dof; ++K) body_force(L + K, K) += n_int(J);
+        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
+            body_force(L, 0) += n_int(J);
+            body_force(L + 1, 1) += n_int(J);
+        }
     }
 
     return SUANPAN_SUCCESS;
