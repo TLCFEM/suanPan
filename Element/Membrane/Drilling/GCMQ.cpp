@@ -127,7 +127,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     form_mass(material_proto->get_density(), ele_coor, diff_coor);
 
-    form_body_force(diff_coor);
+    form_body_force(ele_coor, diff_coor);
 
     return SUANPAN_SUCCESS;
 }

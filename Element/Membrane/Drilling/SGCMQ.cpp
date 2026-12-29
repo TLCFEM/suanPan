@@ -144,15 +144,21 @@ void SGCMQ::form_mass(const double t_density, const mat& ele_coor, const mat& di
     ConstantMass(this);
 }
 
-void SGCMQ::form_body_force(const mat& diff_coor) {
+void SGCMQ::form_body_force(const mat& ele_coor, const mat& diff_coor) {
+    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
+
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const mat n_translation = I.factor * compute_shape_function(I.coor, 0);
-        const mat n_drilling = I.factor * form_drilling_n(I.coor, diff_coor);
+    for(unsigned I{0}; I < plan.n_rows; ++I) {
+        const vec t_vec = plan.coor(I).t();
+        const auto n = compute_shape_function(t_vec, 0);
+        const mat jacob = compute_shape_function(t_vec, 1) * ele_coor;
+        const mat n_drilling = form_drilling_n(t_vec, diff_coor);
+        const auto t_factor = thickness * plan.weight(I) * det(jacob);
         for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
-            for(uword K{0}; K < uword{2}; ++K) body_force(L + K, K) += n_translation(J);
-            body_force(L + 2, 0) += n_drilling(0, L + 2);
-            body_force(L + 2, 1) += n_drilling(1, L + 2);
+            body_force(L, 0) += t_factor * n(J);
+            body_force(L + 1, 1) += t_factor * n(J);
+            body_force(L + 2, 0) += t_factor * n_drilling(0, L + 2);
+            body_force(L + 2, 1) += t_factor * n_drilling(1, L + 2);
         }
     }
 }
@@ -210,7 +216,7 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     form_mass(mat_proto->get_density(), ele_coor, diff_coor);
 
-    form_body_force(diff_coor);
+    form_body_force(ele_coor, diff_coor);
 
     return SUANPAN_SUCCESS;
 }
