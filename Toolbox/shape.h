@@ -141,8 +141,6 @@ enum class Order : unsigned {
 
 namespace suanpan::shape {
     template<Order ORDER, typename T> Mat<T> truss(const T int_pts, const unsigned num_node = 2) {
-        static_assert(Order::FUN == ORDER || Order::DER == ORDER, "order needs to be either 0 or 1");
-
         Mat<T> N(1, num_node);
 
         if(const auto& X = int_pts; num_node == 2) {
@@ -171,8 +169,6 @@ namespace suanpan::shape {
     }
 
     template<Order ORDER, typename T> Col<T> beam(const T int_pts, const double length) {
-        static_assert(Order::FUN == ORDER || Order::DER == ORDER, "order needs to be either 0 or 1");
-
         Col<T> N(4);
 
         const auto XP = 1. + int_pts;
@@ -206,8 +202,6 @@ namespace suanpan::shape {
      * \return shape function or its derivative
      */
     template<Order ORDER, typename T> Mat<T> triangle(const Col<T>& int_pts) {
-        static_assert(Order::FUN == ORDER || Order::DER == ORDER, "order needs to be either 0 or 1");
-
         Mat<T> N;
 
         N.zeros(static_cast<unsigned>(ORDER) + 1u, 6);
@@ -233,8 +227,6 @@ namespace suanpan::shape {
     }
 
     template<Order ORDER, typename T> Mat<T> quad(const Mat<T>& int_pts, const unsigned num_node = 4) {
-        static_assert(Order::FUN == ORDER || Order::DER == ORDER, "order needs to be either 0 or 1");
-
         if(num_node < 4 || num_node > 8) throw std::invalid_argument("number of nodes must between 4 and 8");
 
         Mat<T> N;
@@ -347,8 +339,6 @@ namespace suanpan::shape {
     }
 
     template<Order ORDER, typename T> Mat<T> cube(const Mat<T>& int_pts, const unsigned num_node = 8) {
-        static_assert(Order::FUN == ORDER || Order::DER == ORDER, "order needs to be either 0 or 1");
-
         Mat<T> N;
         if constexpr(Order::FUN == ORDER) N.zeros(1, num_node);
         else N.zeros(3, num_node);
@@ -503,25 +493,15 @@ namespace suanpan::shape {
     }
 
     // runtime dispatchers, the order selects the template instantiation
-    template<typename T> Mat<T> truss(const T int_pts, const Order order, const unsigned num_node = 2) {
-        return order == Order::FUN ? truss<Order::FUN>(int_pts, num_node) : truss<Order::DER>(int_pts, num_node);
-    }
+    template<typename T> Mat<T> truss(const T int_pts, const Order order, const unsigned num_node = 2) { return order == Order::FUN ? truss<Order::FUN>(int_pts, num_node) : truss<Order::DER>(int_pts, num_node); }
 
-    template<typename T> Col<T> beam(const T int_pts, const Order order, const double length) {
-        return order == Order::FUN ? beam<Order::FUN>(int_pts, length) : beam<Order::DER>(int_pts, length);
-    }
+    template<typename T> Col<T> beam(const T int_pts, const Order order, const double length) { return order == Order::FUN ? beam<Order::FUN>(int_pts, length) : beam<Order::DER>(int_pts, length); }
 
-    template<typename T> Mat<T> triangle(const Col<T>& int_pts, const Order order) {
-        return order == Order::FUN ? triangle<Order::FUN>(int_pts) : triangle<Order::DER>(int_pts);
-    }
+    template<typename T> Mat<T> triangle(const Col<T>& int_pts, const Order order) { return order == Order::FUN ? triangle<Order::FUN>(int_pts) : triangle<Order::DER>(int_pts); }
 
-    template<typename T> Mat<T> quad(const Mat<T>& int_pts, const Order order, const unsigned num_node = 4) {
-        return order == Order::FUN ? quad<Order::FUN>(int_pts, num_node) : quad<Order::DER>(int_pts, num_node);
-    }
+    template<typename T> Mat<T> quad(const Mat<T>& int_pts, const Order order, const unsigned num_node = 4) { return order == Order::FUN ? quad<Order::FUN>(int_pts, num_node) : quad<Order::DER>(int_pts, num_node); }
 
-    template<typename T> Mat<T> cube(const Mat<T>& int_pts, const Order order, const unsigned num_node = 8) {
-        return order == Order::FUN ? cube<Order::FUN>(int_pts, num_node) : cube<Order::DER>(int_pts, num_node);
-    }
+    template<typename T> Mat<T> cube(const Mat<T>& int_pts, const Order order, const unsigned num_node = 8) { return order == Order::FUN ? cube<Order::FUN>(int_pts, num_node) : cube<Order::DER>(int_pts, num_node); }
 
     namespace plate {
         template<typename T> Mat<T> triangle(const Col<T>& int_pts, const unsigned order, const unsigned num_node, const Mat<T>& nodes) {
