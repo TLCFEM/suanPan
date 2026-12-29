@@ -82,7 +82,7 @@ public:
     int clear_status() override;
     int reset_status() override;
 
-    [[nodiscard]] mat compute_shape_function(const mat&, order_t) const override;
+    [[nodiscard]] mat compute_shape_function(const mat&, Order) const override;
 
     [[nodiscard]] std::vector<vec> record(OutputType) const override;
 

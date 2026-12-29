@@ -62,8 +62,8 @@ int CSMQ4::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto n = compute_shape_function(t_vec, order_t::FUNCTION);
-        const auto pn = compute_shape_function(t_vec, order_t::DERIVATIVE);
+        const auto n = compute_shape_function(t_vec, Order::FUN);
+        const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob) * thickness, material_proto->unique_copy());
 
@@ -123,12 +123,12 @@ int CSMQ4::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, order_t::FUNCTION), t_density * I.weight, 2);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, Order::FUN), t_density * I.weight, 2);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, order_t::FUNCTION), 2);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, Order::FUN), 2);
 
     return SUANPAN_SUCCESS;
 }
@@ -173,7 +173,7 @@ int CSMQ4::reset_status() {
     return code;
 }
 
-mat CSMQ4::compute_shape_function(const mat& coordinate, const order_t order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat CSMQ4::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> CSMQ4::record(const OutputType P) const {
     std::vector<vec> data;

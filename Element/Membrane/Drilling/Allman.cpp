@@ -100,7 +100,7 @@ int Allman::initialize(const shared_ptr<DomainBase>& D) {
     for(uword I{0}; I < 3; ++I) {
         auto& c_pt = int_pt.emplace_back(vec{ele_coor(I + 3, 1), ele_coor(I + 3, 2)}, area * thickness / 3., mat_proto->unique_copy());
 
-        const mat pn_pxy = suanpan::shape::triangle<order_t::DERIVATIVE>(c_pt.coor) * inv_coor;
+        const mat pn_pxy = suanpan::shape::triangle<Order::DER>(c_pt.coor) * inv_coor;
         c_pt.strain_mat.row(0) = pn_pxy.row(0) * BMX;
         c_pt.strain_mat.row(1) = pn_pxy.row(1) * BMY;
         c_pt.strain_mat.row(2) = pn_pxy.row(0) * BMY + pn_pxy.row(1) * BMX;
@@ -114,7 +114,7 @@ int Allman::initialize(const shared_ptr<DomainBase>& D) {
         const IntegrationPlan mass_plan(2, 4, IntegrationPlan::Type::TRIANGLE);
         for(auto Q{0u}; Q < mass_plan.n_rows; ++Q) {
             const vec mass_coor = trans(mass_plan.coor(Q) * coor);
-            const rowvec n_int = suanpan::shape::triangle<order_t::FUNCTION>(mass_coor) * inv_coor;
+            const rowvec n_int = suanpan::shape::triangle<Order::FUN>(mass_coor) * inv_coor;
             const mat nn = n_int.t() * n_int;
             initial_mass += t_density * mass_plan.weight(Q) * (BMX.t() * nn * BMX + BMY.t() * nn * BMY);
         }

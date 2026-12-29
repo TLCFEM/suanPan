@@ -39,21 +39,21 @@ namespace {
 
         for(auto I{0u}; I < num_node; ++I) {
             const vec point = coordinate.row(I).t();
-            check_nodal_basis(I, num_node, suanpan::shape::quad<order_t::FUNCTION>(point, num_node));
+            check_nodal_basis(I, num_node, suanpan::shape::quad<Order::FUN>(point, num_node));
         }
 
         for(const auto& point : {vec{-.3, .4}, vec{.2, -.6}, vec{.8, .7}}) {
-            const auto value = suanpan::shape::quad<order_t::FUNCTION>(point, num_node);
+            const auto value = suanpan::shape::quad<Order::FUN>(point, num_node);
             REQUIRE(value.is_finite());
             REQUIRE(arma::accu(value) == Approx(1.).margin(1E-12));
 
-            const auto grad = suanpan::shape::quad<order_t::DERIVATIVE>(point, num_node);
+            const auto grad = suanpan::shape::quad<Order::DER>(point, num_node);
             constexpr double h = 1E-6;
             for(auto D{0u}; D < 2u; ++D) {
                 vec p = point, m = point;
                 p(D) += h;
                 m(D) -= h;
-                const rowvec fd = (suanpan::shape::quad<order_t::FUNCTION>(p, num_node) - suanpan::shape::quad<order_t::FUNCTION>(m, num_node)) / (2. * h);
+                const rowvec fd = (suanpan::shape::quad<Order::FUN>(p, num_node) - suanpan::shape::quad<Order::FUN>(m, num_node)) / (2. * h);
                 for(auto J{0u}; J < num_node; ++J) REQUIRE(grad(D, J) == Approx(fd(J)).margin(1E-5));
             }
         }
@@ -108,21 +108,21 @@ TEST_CASE("Hex Shape Functions", "[Utility][Utility.Shape]") {
 
         for(auto I{0u}; I < num_node; ++I) {
             const vec point = coordinate.row(I).t();
-            check_nodal_basis(I, num_node, suanpan::shape::cube<order_t::FUNCTION>(point, num_node));
+            check_nodal_basis(I, num_node, suanpan::shape::cube<Order::FUN>(point, num_node));
         }
 
         for(const auto& point : {vec{-.2, .3, -.4}, vec{.5, -.1, .7}}) {
-            const auto value = suanpan::shape::cube<order_t::FUNCTION>(point, num_node);
+            const auto value = suanpan::shape::cube<Order::FUN>(point, num_node);
             REQUIRE(value.is_finite());
             REQUIRE(arma::accu(value) == Approx(1.).margin(1E-12));
 
-            const auto grad = suanpan::shape::cube<order_t::DERIVATIVE>(point, num_node);
+            const auto grad = suanpan::shape::cube<Order::DER>(point, num_node);
             constexpr double h = 1E-6;
             for(auto D{0u}; D < 3u; ++D) {
                 vec p = point, m = point;
                 p(D) += h;
                 m(D) -= h;
-                const rowvec fd = (suanpan::shape::cube<order_t::FUNCTION>(p, num_node) - suanpan::shape::cube<order_t::FUNCTION>(m, num_node)) / (2. * h);
+                const rowvec fd = (suanpan::shape::cube<Order::FUN>(p, num_node) - suanpan::shape::cube<Order::FUN>(m, num_node)) / (2. * h);
                 for(auto J{0u}; J < num_node; ++J) REQUIRE(grad(D, J) == Approx(fd(J)).margin(1E-5));
             }
         }
@@ -131,23 +131,23 @@ TEST_CASE("Hex Shape Functions", "[Utility][Utility.Shape]") {
 
 TEST_CASE("Truss Shape Functions", "[Utility][Utility.Shape]") {
     SECTION("Two nodes") {
-        check_nodal_basis(0, 2, suanpan::shape::truss<order_t::FUNCTION>(-1.));
-        check_nodal_basis(1, 2, suanpan::shape::truss<order_t::FUNCTION>(1.));
+        check_nodal_basis(0, 2, suanpan::shape::truss<Order::FUN>(-1.));
+        check_nodal_basis(1, 2, suanpan::shape::truss<Order::FUN>(1.));
 
-        const auto grad = suanpan::shape::truss<order_t::DERIVATIVE>(.3);
+        const auto grad = suanpan::shape::truss<Order::DER>(.3);
         REQUIRE(grad(0, 0) == Approx(-.5));
         REQUIRE(grad(0, 1) == Approx(.5));
     }
 
     SECTION("Three nodes") {
-        check_nodal_basis(0, 3, suanpan::shape::truss<order_t::FUNCTION>(-1., 3));
-        check_nodal_basis(1, 3, suanpan::shape::truss<order_t::FUNCTION>(0., 3));
-        check_nodal_basis(2, 3, suanpan::shape::truss<order_t::FUNCTION>(1., 3));
+        check_nodal_basis(0, 3, suanpan::shape::truss<Order::FUN>(-1., 3));
+        check_nodal_basis(1, 3, suanpan::shape::truss<Order::FUN>(0., 3));
+        check_nodal_basis(2, 3, suanpan::shape::truss<Order::FUN>(1., 3));
 
         constexpr double h = 1E-6;
         for(const auto x : {-0.6, 0., 0.5}) {
-            const auto grad = suanpan::shape::truss<order_t::DERIVATIVE>(x, 3);
-            const rowvec fd = (suanpan::shape::truss<order_t::FUNCTION>(x + h, 3) - suanpan::shape::truss<order_t::FUNCTION>(x - h, 3)) / (2. * h);
+            const auto grad = suanpan::shape::truss<Order::DER>(x, 3);
+            const rowvec fd = (suanpan::shape::truss<Order::FUN>(x + h, 3) - suanpan::shape::truss<Order::FUN>(x - h, 3)) / (2. * h);
             for(auto J{0u}; J < 3u; ++J) REQUIRE(grad(0, J) == Approx(fd(J)).margin(1E-5));
         }
     }
@@ -157,22 +157,22 @@ TEST_CASE("Beam Shape Functions", "[Utility][Utility.Shape]") {
     constexpr double length = 2.5;
 
     SECTION("Nodal values") {
-        REQUIRE(arma::approx_equal(suanpan::shape::beam<order_t::FUNCTION>(-1., length), Col<double>{1., 0., 0., 0.}, "absdiff", 1E-12));
-        REQUIRE(arma::approx_equal(suanpan::shape::beam<order_t::FUNCTION>(1., length), Col<double>{0., 0., 1., 0.}, "absdiff", 1E-12));
+        REQUIRE(arma::approx_equal(suanpan::shape::beam<Order::FUN>(-1., length), Col<double>{1., 0., 0., 0.}, "absdiff", 1E-12));
+        REQUIRE(arma::approx_equal(suanpan::shape::beam<Order::FUN>(1., length), Col<double>{0., 0., 1., 0.}, "absdiff", 1E-12));
     }
 
     SECTION("Derivatives") {
         constexpr double h = 1E-6;
         for(const auto x : {-1., -.4, 0., .7, 1.}) {
-            const auto grad = suanpan::shape::beam<order_t::DERIVATIVE>(x, length);
-            const Col<double> fd = (suanpan::shape::beam<order_t::FUNCTION>(x + h, length) - suanpan::shape::beam<order_t::FUNCTION>(x - h, length)) / (2. * h);
+            const auto grad = suanpan::shape::beam<Order::DER>(x, length);
+            const Col<double> fd = (suanpan::shape::beam<Order::FUN>(x + h, length) - suanpan::shape::beam<Order::FUN>(x - h, length)) / (2. * h);
             for(auto I{0u}; I < 4u; ++I) REQUIRE(grad(I) == Approx(fd(I)).margin(1E-5));
         }
     }
 
     SECTION("Nodal slopes") {
-        const auto start = suanpan::shape::beam<order_t::DERIVATIVE>(-1., length);
-        const auto end = suanpan::shape::beam<order_t::DERIVATIVE>(1., length);
+        const auto start = suanpan::shape::beam<Order::DER>(-1., length);
+        const auto end = suanpan::shape::beam<Order::DER>(1., length);
         REQUIRE(start(1) == Approx(.5 * length));
         REQUIRE(end(3) == Approx(.5 * length));
     }

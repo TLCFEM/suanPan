@@ -74,8 +74,8 @@ int DCP4::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        mat n_mat = suanpan::shape::quad<order_t::FUNCTION>(t_vec);
-        const auto pn = suanpan::shape::quad<order_t::DERIVATIVE>(t_vec);
+        mat n_mat = suanpan::shape::quad<Order::FUN>(t_vec);
+        const auto pn = suanpan::shape::quad<Order::DER>(t_vec);
         const mat jacob = pn * ele_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob), material_proto->unique_copy(), std::move(n_mat), solve(jacob, pn));
 

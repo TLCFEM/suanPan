@@ -647,4 +647,4 @@ double Element::get_characteristic_length() const { return characteristic_length
 
 double Element::get(Parameter) const { return 0.; }
 
-mat Element::compute_shape_function(const mat&, order_t) const { return {}; }
+mat Element::compute_shape_function(const mat&, Order) const { return {}; }

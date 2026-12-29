@@ -80,7 +80,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
     // clang-format on
     const auto diff_coor = form_diff_coor(ele_coor);
 
-    const auto jacob_trans = form_transformation(suanpan::shape::quad<order_t::DERIVATIVE>(vec{0., 0.}) * ele_coor);
+    const auto jacob_trans = form_transformation(suanpan::shape::quad<Order::DER>(vec{0., 0.}) * ele_coor);
 
     mat H(local_size, local_size, fill::zeros), HTT(local_size, local_size, fill::zeros);
 
@@ -93,7 +93,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
         const auto &X = plan(I, 0), &Y = plan(I, 1);
 
         vec t_vec{X, Y};
-        const auto pn = compute_shape_function(t_vec, order_t::DERIVATIVE);
+        const auto pn = compute_shape_function(t_vec, Order::DER);
         const mat jacob = pn * ele_coor;
         const auto weight = plan(I, 2) * thickness;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), det(jacob) * weight, material_proto->unique_copy());
@@ -199,7 +199,7 @@ int GCMQ::reset_status() {
     return SGCMQ::reset_status();
 }
 
-mat GCMQ::compute_shape_function(const mat& coordinate, const order_t order) const { return suanpan::shape::quad(coordinate, order, m_node); }
+mat GCMQ::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> GCMQ::record(const OutputType P) const {
     std::vector<vec> data;

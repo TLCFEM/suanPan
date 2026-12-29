@@ -37,7 +37,7 @@ class DomainBase;
 class Material;
 class Section;
 
-enum class order_t : unsigned;
+enum class Order : unsigned;
 
 class ElementBase : public UniqueTag, public vtkBase {
     virtual void update_strain_energy() = 0;
@@ -187,7 +187,7 @@ public:
 
     [[nodiscard]] virtual double get(Parameter) const = 0;
 
-    [[nodiscard]] virtual mat compute_shape_function(const mat&, order_t) const = 0;
+    [[nodiscard]] virtual mat compute_shape_function(const mat&, Order) const = 0;
 };
 
 //! @}
