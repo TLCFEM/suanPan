@@ -1911,10 +1911,10 @@ template<> void IntegrationPlan::generate<IntegrationPlan::Type::IRONS>(const un
 
         int_pts.set_size(n_rows, n_cols);
 
-        constexpr auto WB = .886426593;
-        constexpr auto WC = .335180055;
-        constexpr auto LB = .795822426;
-        constexpr auto LC = .758786911;
+        constexpr auto WB = .88642659279778391;
+        constexpr auto WC = .33518005540166207;
+        constexpr auto LB = .79582242575422146;
+        constexpr auto LC = .75878691063932813;
         for(auto I = 0; I < 6; ++I) int_pts(I, 3) = WB;
         for(auto I = 6; I < 14; ++I) int_pts(I, 3) = WC;
         int_pts(0, 0) = int_pts(2, 1) = int_pts(4, 2) = -(int_pts(1, 0) = int_pts(3, 1) = int_pts(5, 2) = LB);
