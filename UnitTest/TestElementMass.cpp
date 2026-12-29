@@ -16,7 +16,7 @@
  ******************************************************************************/
 /**
  * @file TestElementMass.cpp
- * @brief Tests for the consistent mass and body force of plate and shell elements.
+ * @brief Tests for the consistent mass and body force of plate, shell and membrane elements.
  *
  * @author tlc
  * @date 29/12/2026
@@ -32,6 +32,14 @@
 #include <Element/Cube/Nonlocal/NonlocalC3D8.h>
 #include <Element/Cube/PFM/DC3D4.h>
 #include <Element/Cube/PFM/DC3D8.h>
+#include <Element/Membrane/CSM/CSMQ.h>
+#include <Element/Membrane/CSM/CSMQ4.h>
+#include <Element/Membrane/CSM/CSMQ8.h>
+#include <Element/Membrane/CSM/CSMT3.h>
+#include <Element/Membrane/CSM/CSMT6.h>
+#include <Element/Membrane/Drilling/GCMQ.h>
+#include <Element/Membrane/Drilling/GQ12.h>
+#include <Element/Membrane/Drilling/SGCMQ.h>
 #include <Element/Membrane/Nonlocal/NonlocalCP4.h>
 #include <Element/Membrane/PFM/DCP3.h>
 #include <Element/Membrane/PFM/DCP4.h>
@@ -45,6 +53,8 @@
 #include <Material/Material2D/Wrapper/PlaneStress.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
 #include <Material/Material3D/Nonlocal/NonlocalIsotropicElastic3D.h>
+#include <Toolbox/IntegrationPlan.h>
+#include <Toolbox/shape.h>
 #include <algorithm>
 #include <cmath>
 
@@ -227,6 +237,193 @@ namespace {
     mat flat_quad_drilling_mass() {
         mat M{{1., -.25, -.5, -.25}, {-.25, 1., -.25, -.5}, {-.5, -.25, 1., -.25}, {-.25, -.5, -.25, 1.}};
         return M *= 1. / 360.;
+    }
+
+    void check_close_vec(const vec& A, const vec& B, const double tolerance, const std::string& label) {
+        INFO(label);
+        REQUIRE(A.n_elem == B.n_elem);
+        CHECK(norm(A - B) <= tolerance * std::max(1., norm(B)));
+    }
+
+    std::vector<vec> quad_nodes(const unsigned n_node, const bool distorted = false) {
+        std::vector<vec> coor = distorted ? std::vector<vec>{vec{0., 0., 0.}, vec{2., 0., 0.}, vec{1.5, 1., 0.}, vec{.5, 1., 0.}} : std::vector<vec>{vec{0., 0., 0.}, vec{1., 0., 0.}, vec{1., 1., 0.}, vec{0., 1., 0.}};
+        for(auto I{4u}; I < n_node; ++I) coor.emplace_back(.5 * (coor[I - 4u] + coor[(I - 4u + 1u) % 4u]));
+        return coor;
+    }
+
+    mat quad_reference_mass(const std::vector<vec>& coor, const unsigned n_node, const double scale) {
+        mat ele_coor(n_node, 2);
+        for(unsigned I{0}; I < n_node; ++I) {
+            ele_coor(I, 0) = coor[I](0);
+            ele_coor(I, 1) = coor[I](1);
+        }
+
+        const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
+
+        mat M(n_node, n_node, fill::zeros);
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            const vec t_vec = plan.coor(I).t();
+            const auto n = suanpan::shape::quad(t_vec, 0, n_node);
+            const auto weight = scale * plan.weight(I) * det(suanpan::shape::quad(t_vec, 1, n_node) * ele_coor);
+            M += weight * n.t() * n;
+        }
+        return M;
+    }
+
+    vec quad_reference_body_force(const std::vector<vec>& coor, const unsigned n_node, const double thickness) {
+        mat ele_coor(n_node, 2);
+        for(unsigned I{0}; I < n_node; ++I) {
+            ele_coor(I, 0) = coor[I](0);
+            ele_coor(I, 1) = coor[I](1);
+        }
+
+        const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
+
+        vec f(n_node, fill::zeros);
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            const vec t_vec = plan.coor(I).t();
+            const auto n = suanpan::shape::quad(t_vec, 0, n_node);
+            const auto weight = thickness * plan.weight(I) * det(suanpan::shape::quad(t_vec, 1, n_node) * ele_coor);
+            for(unsigned J{0}; J < n_node; ++J) f(J) += weight * n(J);
+        }
+        return f;
+    }
+
+    std::pair<mat, vec> triangle6_reference(const std::vector<vec>& coor, const double density, const double thickness) {
+        mat ele_coor(6, 6);
+        ele_coor.col(0).fill(1.);
+        for(unsigned I{0}; I < 6; ++I) {
+            ele_coor(I, 1) = coor[I](0);
+            ele_coor(I, 2) = coor[I](1);
+        }
+        ele_coor.col(3) = ele_coor.col(1) % ele_coor.col(2);
+        ele_coor.col(4) = square(ele_coor.col(1));
+        ele_coor.col(5) = square(ele_coor.col(2));
+
+        const mat inv_coor = inv(ele_coor);
+        const auto area = .5 * std::abs(det(ele_coor(span(0, 2), span(0, 2))));
+        const IntegrationPlan plan(2, 5, IntegrationPlan::Type::TRIANGLE);
+
+        mat M(6, 6, fill::zeros);
+        vec f(6, fill::zeros);
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            vec t_vec(2);
+            for(unsigned J{0}; J < 2; ++J) t_vec(J) = coor[0](J) * plan(I, 0) + coor[1](J) * plan(I, 1) + coor[2](J) * plan(I, 2);
+            const rowvec n = suanpan::shape::triangle(t_vec, 0) * inv_coor;
+            const auto weight = area * plan.weight(I);
+            M += density * thickness * weight * n.t() * n;
+            f += thickness * weight * n.t();
+        }
+        return {M, f};
+    }
+
+    void check_translation_mass(const mat& M, const unsigned n_node, const mat& reference, const double total_mass, const std::string& label) {
+        INFO(label);
+        REQUIRE(M.n_rows == 3 * n_node);
+        REQUIRE(M.n_cols == 3 * n_node);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        const auto x = dof_index(n_node, 3, 0);
+        const auto y = dof_index(n_node, 3, 1);
+        const auto r = dof_index(n_node, 3, 2);
+
+        check_close(M(x, x), reference, 1E-12, "U1 block");
+        check_close(M(y, y), reference, 1E-12, "U2 block");
+        check_zero(norm(M(x, y)));
+        check_zero(norm(M(x, r)));
+        check_zero(norm(M(y, r)));
+        check_zero(norm(M(r, r)));
+
+        const auto ux = uniform_translation(n_node, 3, 0);
+        CHECK(dot(ux, M * ux) == Approx(total_mass));
+    }
+
+    void check_translation_body_force(Element& element, const unsigned n_node, const vec& reference, const double total_load, const std::string& label) {
+        INFO(label);
+        const auto x = dof_index(n_node, 3, 0);
+        const auto y = dof_index(n_node, 3, 1);
+        const auto r = dof_index(n_node, 3, 2);
+
+        const auto fx = form_body_force(element, 0);
+        const auto fy = form_body_force(element, 1);
+        const auto fr = form_body_force(element, 2);
+        REQUIRE(fx.n_elem == 3 * n_node);
+        REQUIRE(fy.n_elem == 3 * n_node);
+        REQUIRE(fr.n_elem == 3 * n_node);
+
+        check_close_vec(fx(x), reference, 1E-12, "x force");
+        check_close_vec(fy(y), reference, 1E-12, "y force");
+        check_zero(norm(fx(y)));
+        check_zero(norm(fx(r)));
+        check_zero(norm(fy(x)));
+        check_zero(norm(fy(r)));
+        check_zero(norm(fr));
+        CHECK(accu(fx(x)) == Approx(total_load));
+        CHECK(accu(fy(y)) == Approx(total_load));
+    }
+
+    void check_drilling_body_force(Element& element, const unsigned n_node, const vec& reference, const double total_load, const std::string& label) {
+        INFO(label);
+        const auto x = dof_index(n_node, 3, 0);
+        const auto y = dof_index(n_node, 3, 1);
+        const auto r = dof_index(n_node, 3, 2);
+
+        const auto fx = form_body_force(element, 0);
+        const auto fy = form_body_force(element, 1);
+        const auto fr = form_body_force(element, 2);
+        REQUIRE(fx.n_elem == 3 * n_node);
+        REQUIRE(fy.n_elem == 3 * n_node);
+        REQUIRE(fr.n_elem == 3 * n_node);
+
+        check_close_vec(fx(x), reference, 1E-12, "x translation force");
+        check_close_vec(fy(y), reference, 1E-12, "y translation force");
+        check_zero(norm(fx(y)));
+        check_zero(norm(fy(x)));
+        check_zero(norm(fr));
+        CHECK(accu(fx(x)) == Approx(total_load));
+        CHECK(accu(fy(y)) == Approx(total_load));
+        CHECK(std::abs(accu(fx(r))) <= 1E-12);
+        CHECK(std::abs(accu(fy(r))) <= 1E-12);
+        CHECK(norm(fx(r)) > 1E-6);
+        CHECK(norm(fy(r)) > 1E-6);
+    }
+
+    template<typename E> void check_quad_membrane_mass_and_force(E& element, const shared_ptr<Domain>& D, const std::vector<vec>& coor, const unsigned n_node, const double area, const std::string& label) {
+        prepare(element, D);
+        const auto ref_mass = quad_reference_mass(coor, n_node, density * thickness);
+        const auto ref_force = quad_reference_body_force(coor, n_node, thickness);
+        check_translation_mass(element.get_initial_mass(), n_node, ref_mass, density * thickness * area, label + " mass");
+        check_translation_body_force(element, n_node, ref_force, thickness * area, label + " body force");
+    }
+
+    template<typename E> void check_drilling_quad_mass_and_force(E& element, const shared_ptr<Domain>& D, const std::vector<vec>& coor, const std::string& label) {
+        prepare(element, D);
+        const auto& M = element.get_initial_mass();
+        REQUIRE(M.n_rows == 12);
+        REQUIRE(M.n_cols == 12);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+
+        const auto x = dof_index(4, 3, 0);
+        const auto y = dof_index(4, 3, 1);
+        const auto r = dof_index(4, 3, 2);
+        const auto ref_mass = quad_reference_mass(coor, 4, density * thickness);
+        const auto ref_force = quad_reference_body_force(coor, 4, thickness);
+
+        check_close(M(x, x), ref_mass, 1E-12, "U1 block");
+        check_close(M(y, y), ref_mass, 1E-12, "U2 block");
+        check_zero(norm(M(x, y)));
+        CHECK(norm(M(r, r)) > 1E-6);
+
+        const auto ux = uniform_translation(4, 3, 0);
+        const auto uy = uniform_translation(4, 3, 1);
+        const auto ur = uniform_translation(4, 3, 2);
+        CHECK(dot(ux, M * ux) == Approx(density * thickness * 1.5));
+        CHECK(dot(uy, M * uy) == Approx(density * thickness * 1.5));
+        CHECK(norm(M * ur) <= 1E-10 * std::max(1., norm(M)));
+
+        check_drilling_body_force(element, 4, ref_force, thickness * 1.5, label + " body force");
     }
 } // namespace
 
@@ -967,6 +1164,209 @@ TEST_CASE("Nonlocal and damage zero density", "[Element][Element.Mass]") {
         CHECK(element.get_initial_mass().is_empty());
         CHECK(element.get_current_mass().is_empty());
         CHECK(accu(form_body_force(element, 0)) == Approx(1.));
+    }
+}
+
+TEST_CASE("GQ12 mass and body force", "[Element][Element.Membrane]") {
+    const auto run = [](const bool distorted) {
+        const auto coor = quad_nodes(4, distorted);
+        const auto area = distorted ? 1.5 : 1.;
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, coor);
+
+        GQ12 element(1, uvec{1, 2, 3, 4}, 1, thickness);
+        check_quad_membrane_mass_and_force(element, D, coor, 4, area, distorted ? "GQ12 distorted" : "GQ12");
+    };
+
+    SECTION("Square") { run(false); }
+    SECTION("Distorted") { run(true); }
+}
+
+TEST_CASE("CSM mass and body force", "[Element][Element.Membrane]") {
+    SECTION("CSMQ4") {
+        const auto coor = quad_nodes(4, true);
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, coor);
+
+        CSMQ4 element(1, uvec{1, 2, 3, 4}, 1, thickness);
+        check_quad_membrane_mass_and_force(element, D, coor, 4, 1.5, "CSMQ4");
+    }
+
+    SECTION("CSMQ5") {
+        const auto coor = quad_nodes(5, true);
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, coor);
+
+        CSMQ5 element(1, uvec{1, 2, 3, 4, 5}, 1, thickness);
+        check_quad_membrane_mass_and_force(element, D, coor, 5, 1.5, "CSMQ5");
+    }
+
+    SECTION("CSMQ6") {
+        const auto coor = quad_nodes(6, true);
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, coor);
+
+        CSMQ6 element(1, uvec{1, 2, 3, 4, 5, 6}, 1, thickness);
+        check_quad_membrane_mass_and_force(element, D, coor, 6, 1.5, "CSMQ6");
+    }
+
+    SECTION("CSMQ7") {
+        const auto coor = quad_nodes(7, true);
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, coor);
+
+        CSMQ7 element(1, uvec{1, 2, 3, 4, 5, 6, 7}, 1, thickness);
+        check_quad_membrane_mass_and_force(element, D, coor, 7, 1.5, "CSMQ7");
+    }
+
+    SECTION("CSMQ8") {
+        const auto coor = quad_nodes(8, true);
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, coor);
+
+        CSMQ8 element(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1, thickness);
+        check_quad_membrane_mass_and_force(element, D, coor, 8, 1.5, "CSMQ8");
+    }
+
+    SECTION("CSMT3") {
+        const std::vector<vec> coor{vec{0., 0., 0.}, vec{2., 0., 0.}, vec{1., 1., 0.}};
+        const auto area = 1.;
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, coor);
+
+        CSMT3 element(1, uvec{1, 2, 3}, 1, thickness);
+        prepare(element, D);
+
+        const auto ref_mass = triangle_mass(density * thickness, area);
+        vec ref_force(3);
+        ref_force.fill(thickness * area / 3.);
+
+        check_translation_mass(element.get_initial_mass(), 3, ref_mass, density * thickness * area, "CSMT3 mass");
+        check_translation_body_force(element, 3, ref_force, thickness * area, "CSMT3 body force");
+    }
+
+    SECTION("CSMT6") {
+        const std::vector<vec> corners{vec{0., 0., 0.}, vec{2., 0., 0.}, vec{1., 1., 0.}};
+        std::vector<vec> coor = corners;
+        for(unsigned I{0}; I < 3; ++I) coor.emplace_back(.5 * (corners[I] + corners[(I + 1) % 3]));
+        const auto area = 1.;
+        auto D = make_domain();
+        add_material(D);
+        add_nodes(D, coor);
+
+        CSMT6 element(1, uvec{1, 2, 3, 4, 5, 6}, 1, thickness);
+        prepare(element, D);
+
+        const auto [ref_mass, ref_force] = triangle6_reference(coor, density, thickness);
+
+        check_translation_mass(element.get_initial_mass(), 6, ref_mass, density * thickness * area, "CSMT6 mass");
+        check_translation_body_force(element, 6, ref_force, thickness * area, "CSMT6 body force");
+
+        for(unsigned I{0}; I < 3; ++I) check_zero(ref_force(I));
+        for(unsigned I{3}; I < 6; ++I) CHECK(ref_force(I) == Approx(thickness * area / 3.));
+    }
+}
+
+TEST_CASE("SGCMQ and GCMQ mass and body force", "[Element][Element.Membrane]") {
+    const auto coor = quad_nodes(4, true);
+
+    SECTION("SGCMQ scheme independence") {
+        auto D_I = make_domain();
+        add_material(D_I);
+        add_nodes(D_I, coor);
+        SGCMQ element_I(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
+        check_drilling_quad_mass_and_force(element_I, D_I, coor, "SGCMQI");
+
+        auto D_G = make_domain();
+        add_material(D_G);
+        add_nodes(D_G, coor);
+        SGCMQ element_G(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'G');
+        check_drilling_quad_mass_and_force(element_G, D_G, coor, "SGCMQG");
+
+        check_close(element_I.get_initial_mass(), element_G.get_initial_mass(), 1E-12, "SGCMQ mass independent of scheme");
+        for(unsigned K{0}; K < 3; ++K) check_close_vec(form_body_force(element_I, K), form_body_force(element_G, K), 1E-12, "SGCMQ body force independent of scheme");
+    }
+
+    SECTION("GCMQ") {
+        auto D_S = make_domain();
+        add_material(D_S);
+        add_nodes(D_S, coor);
+        SGCMQ sgcmq(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
+        check_drilling_quad_mass_and_force(sgcmq, D_S, coor, "SGCMQI reference");
+
+        auto D_G = make_domain();
+        add_material(D_G);
+        add_nodes(D_G, coor);
+        GCMQ gcmq(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
+        check_drilling_quad_mass_and_force(gcmq, D_G, coor, "GCMQI");
+
+        check_close(gcmq.get_initial_mass(), sgcmq.get_initial_mass(), 1E-12, "GCMQ mass");
+        for(unsigned K{0}; K < 3; ++K) check_close_vec(form_body_force(gcmq, K), form_body_force(sgcmq, K), 1E-12, "GCMQ body force");
+    }
+}
+
+TEST_CASE("Membrane zero density", "[Element][Element.Mass]") {
+    SECTION("GQ12") {
+        const auto coor = quad_nodes(4);
+        auto D = make_domain();
+        add_material(D, 0.);
+        add_nodes(D, coor);
+
+        GQ12 element(1, uvec{1, 2, 3, 4}, 1, thickness);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)(dof_index(4, 3, 0))) == Approx(thickness));
+    }
+
+    SECTION("CSMQ4") {
+        const auto coor = quad_nodes(4);
+        auto D = make_domain();
+        add_material(D, 0.);
+        add_nodes(D, coor);
+
+        CSMQ4 element(1, uvec{1, 2, 3, 4}, 1, thickness);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)(dof_index(4, 3, 0))) == Approx(thickness));
+    }
+
+    SECTION("CSMT3") {
+        const std::vector<vec> coor{vec{0., 0., 0.}, vec{2., 0., 0.}, vec{1., 1., 0.}};
+        auto D = make_domain();
+        add_material(D, 0.);
+        add_nodes(D, coor);
+
+        CSMT3 element(1, uvec{1, 2, 3}, 1, thickness);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)(dof_index(3, 3, 0))) == Approx(thickness));
+    }
+
+    SECTION("SGCMQ") {
+        const auto coor = quad_nodes(4);
+        auto D = make_domain();
+        add_material(D, 0.);
+        add_nodes(D, coor);
+
+        SGCMQ element(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+        CHECK(accu(form_body_force(element, 0)(dof_index(4, 3, 0))) == Approx(thickness));
     }
 }
 
