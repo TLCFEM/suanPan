@@ -69,14 +69,6 @@ int ElementExample::initialize(const shared_ptr<DomainBase>& D) {
 
     trial_stiffness = current_stiffness = initial_stiffness = strain_mat.t() * m_material->get_initial_stiffness() * strain_mat * area * thickness;
 
-    initial_mass.zeros(m_size, m_size);
-    const rowvec n = mean(ele_coor) * inv_coor;
-    const mat t_mass = n.t() * n * area * thickness * m_material->get_density();
-    initial_mass(uvec{1, 3, 5}, uvec{1, 3, 5}) = t_mass;
-    initial_mass(uvec{0, 2, 4}, uvec{0, 2, 4}) = t_mass;
-
-    ConstantMass(this);
-
     return SUANPAN_SUCCESS;
 }
 

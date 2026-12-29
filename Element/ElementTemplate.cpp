@@ -111,22 +111,6 @@ int ElementTemplate::initialize(const shared_ptr<DomainBase>& D) {
 
     trial_stiffness = current_stiffness = initial_stiffness = strain_mat.t() * m_material->get_initial_stiffness() * strain_mat * area * thickness;
 
-    if(const auto t_density = area * thickness * m_material->get_density(); t_density > 0.) {
-        initial_mass.zeros(m_size, m_size);
-        const rowvec n = mean(ele_coor) * inv_coor;
-        const mat t_mass = n.t() * n * t_density * area * thickness;
-        initial_mass(uvec{1, 3, 5}, uvec{1, 3, 5}) = t_mass;
-        initial_mass(uvec{0, 2, 4}, uvec{0, 2, 4}) = t_mass;
-    }
-
-    //! We use function `ConstantMass()` to indicate the mass matrix will not change
-    //! so that `trial_mass`, `current_mass` and `initial_mass` matrices can point to
-    //! the same memory location. This avoids unnecessary allocation of memory.
-    //! It is not compulsory to call `ConstantMass()`, `ConstantStiffness()` and
-    //! `ConstantDamping()` but highly recommended to do so when one or some matrices
-    //! indeed remain unchanged for the whole analysis.
-    ConstantMass(this);
-
     return SUANPAN_SUCCESS;
 }
 
