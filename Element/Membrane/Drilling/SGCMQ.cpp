@@ -18,6 +18,7 @@
 #include "SGCMQ.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -150,13 +151,11 @@ void SGCMQ::form_body_force(const mat& ele_coor, const mat& diff_coor) {
     body_force.zeros(m_size, m_dof);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         const vec t_vec = plan.coor(I).t();
-        const auto n = compute_shape_function(t_vec, 0);
         const mat jacob = compute_shape_function(t_vec, 1) * ele_coor;
         const mat n_drilling = form_drilling_n(t_vec, diff_coor);
         const auto t_factor = thickness * plan.weight(I) * det(jacob);
+        suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, 0), 2);
         for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
-            body_force(L, 0) += t_factor * n(J);
-            body_force(L + 1, 1) += t_factor * n(J);
             body_force(L + 2, 0) += t_factor * n_drilling(0, L + 2);
             body_force(L + 2, 1) += t_factor * n_drilling(1, L + 2);
         }

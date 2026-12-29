@@ -18,6 +18,7 @@
 #include "DC3D8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -100,9 +101,7 @@ int DC3D8::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(c_size, c_dof);
-    for(const auto& I : int_pt)
-        for(unsigned J{0}; J < c_node; ++J)
-            for(unsigned K{0}; K < 3; ++K) body_force(J * c_dof + K, K) += I.weight * I.n_mat(J);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * I.n_mat, 3);
 
     return SUANPAN_SUCCESS;
 }

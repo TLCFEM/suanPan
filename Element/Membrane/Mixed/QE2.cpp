@@ -18,6 +18,7 @@
 #include "QE2.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -123,11 +124,7 @@ int QE2::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const mat n_int = I.factor * compute_shape_function(I.coor, 0);
-        for(auto J = 0u, M = 0u; J < m_node; ++J, M += m_dof)
-            for(uword K{0}; K < m_dof; ++K) body_force(M + K, K) += n_int(J);
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.factor * compute_shape_function(I.coor, 0), m_dof);
 
     return SUANPAN_SUCCESS;
 }

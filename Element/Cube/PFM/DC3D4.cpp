@@ -18,6 +18,7 @@
 #include "DC3D4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/shape.h>
 
@@ -71,8 +72,7 @@ int DC3D4::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(c_size, c_dof);
-    for(unsigned J{0}; J < c_node; ++J)
-        for(unsigned K{0}; K < 3; ++K) body_force(J * c_dof + K, K) = volume * n_mat(J);
+    suanpan::body_force::assemble(body_force, volume * n_mat, 3);
 
     return SUANPAN_SUCCESS;
 }

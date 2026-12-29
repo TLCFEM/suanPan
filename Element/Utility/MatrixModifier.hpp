@@ -32,6 +32,9 @@
 #include <Element/Element.h>
 
 namespace suanpan {
+    namespace body_force {
+        inline void assemble(mat&, const mat&, uword);
+    } // namespace body_force
     namespace mass {
         struct lumped_simple {
             template<typename T> static void apply(Mat<T>&);
@@ -51,6 +54,13 @@ namespace suanpan {
         };
     } // namespace damping
 } // namespace suanpan
+
+inline void suanpan::body_force::assemble(mat& body_force, const mat& n, const uword repeat) {
+    const auto step = body_force.n_rows / n.n_elem;
+
+    for(auto J = 0u, L = 0u; J < n.n_elem; ++J, L += step)
+        for(uword K{0}; K < repeat; ++K) body_force(L + K, K) += n(J);
+}
 
 template<typename T> void suanpan::mass::lumped_simple::apply(Mat<T>& mass) { mass = diagmat(sum(mass)); }
 

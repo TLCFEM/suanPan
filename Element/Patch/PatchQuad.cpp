@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/Utility/IGA/NURBSSurface.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 
@@ -89,8 +90,7 @@ int PatchQuad::initialize(const shared_ptr<DomainBase>& D) {
                 }
                 initial_stiffness += t_factor * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
 
-                for(auto M = 0u, L = 0u; M < m_node; ++M, L += m_dof)
-                    for(uword N{0}; N < m_dof; ++N) body_force(L + N, N) += t_factor * ders(0, 0)(M);
+                suanpan::body_force::assemble(body_force, t_factor * ders(0, 0), m_dof);
 
                 if(t_density > 0.) {
                     t_factor *= t_density;

@@ -18,6 +18,7 @@
 #include "CSMT3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/shape.h>
 
@@ -166,7 +167,7 @@ int CSMT3::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(m_size, m_dof);
-    for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof) body_force(L, 0) = body_force(L + 1, 1) = thickness * area / 3.;
+    suanpan::body_force::assemble(body_force, vec(m_node, fill::value(thickness * area / 3.)), 2);
 
     return SUANPAN_SUCCESS;
 }

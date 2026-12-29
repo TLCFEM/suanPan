@@ -18,6 +18,7 @@
 #include "CAX4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -80,9 +81,7 @@ int CAX4::initialize(const shared_ptr<DomainBase>& D) {
         }
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
 
-        n *= c_pt.weight;
-        for(auto J{0u}, L{0u}; J < m_node; ++J, L += m_dof)
-            for(uword K{0}; K < static_cast<uword>(m_dof); ++K) body_force(L + K, K) += n(J);
+        suanpan::body_force::assemble(body_force, n * c_pt.weight, m_dof);
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 

@@ -18,6 +18,7 @@
 #include "CP6.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -90,11 +91,7 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const rowvec n_int = I.weight * suanpan::shape::triangle(I.coor, 0) * inv_coor;
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-            for(uword K{0}; K < m_dof; ++K) body_force(L + K, K) += n_int(J);
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::triangle(I.coor, 0) * inv_coor, m_dof);
 
     return SUANPAN_SUCCESS;
 }

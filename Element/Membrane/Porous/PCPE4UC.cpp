@@ -18,6 +18,7 @@
 #include "PCPE4UC.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -83,12 +84,11 @@ int PCPE4UC::initialize(const shared_ptr<DomainBase>& D) {
         const mat pn_pxy = solve(jacob, pn);
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob), s_mat->unique_copy());
 
+        suanpan::body_force::assemble(body_force, c_pt.weight * n, 2);
         for(auto J = 0u; J < m_node; ++J) {
             const auto K = m_dof * J, L = K + 1;
             c_pt.strain_mat(0, K) = c_pt.strain_mat(2, L) = pn_pxy(0, J);
             c_pt.strain_mat(2, K) = c_pt.strain_mat(1, L) = pn_pxy(1, J);
-            body_force(K, 0) += c_pt.weight * n(J);
-            body_force(L, 1) += c_pt.weight * n(J);
         }
 
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;

@@ -18,6 +18,7 @@
 #include "GQ12.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -147,13 +148,11 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(m_size, m_dof);
     for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
         const vec t_vec = mass_plan.coor(I).t();
-        const auto n = compute_shape_function(t_vec, 0);
         const mat jacob = compute_shape_function(t_vec, 1) * ele_coor;
         const mat n_drilling = form_drilling_n(t_vec, diff_coor);
         const auto t_factor = thickness * mass_plan.weight(I) * det(jacob);
+        suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, 0), 2);
         for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) {
-            body_force(K, 0) += t_factor * n(J);
-            body_force(K + 1, 1) += t_factor * n(J);
             body_force(K + 2, 0) += t_factor * n_drilling(0, K + 2);
             body_force(K + 2, 1) += t_factor * n_drilling(1, K + 2);
         }

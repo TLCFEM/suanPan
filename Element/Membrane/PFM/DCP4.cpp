@@ -18,6 +18,7 @@
 #include "DCP4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -104,11 +105,7 @@ int DCP4::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const auto weight = thickness * I.weight;
-        for(unsigned J{0}; J < m_node; ++J)
-            for(unsigned K{0}; K < 2; ++K) body_force(J * m_dof + K, K) += weight * I.n_mat(J);
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, thickness * I.weight * I.n_mat, 2);
 
     return SUANPAN_SUCCESS;
 }

@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/Utility/IGA/NURBSVolume.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/IntegrationPlan.h>
 
@@ -87,8 +88,7 @@ int PatchCube::initialize(const shared_ptr<DomainBase>& D) {
                     }
                     initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
 
-                    for(auto M = 0u, N = 0u; M < c_node; ++M, N += c_dof)
-                        for(uword P{0}; P < c_dof; ++P) body_force(N + P, P) += c_pt.weight * ders(0, 0, 0)(M);
+                    suanpan::body_force::assemble(body_force, c_pt.weight * ders(0, 0, 0), c_dof);
 
                     if(t_density > 0.)
                         for(uword M{0}; M < c_node; ++M)

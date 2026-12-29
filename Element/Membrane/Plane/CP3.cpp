@@ -18,6 +18,7 @@
 #include "CP3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/tensor.h>
 
@@ -181,11 +182,8 @@ int CP3::initialize(const shared_ptr<DomainBase>& D) {
         ConstantMass(this);
     }
 
-    const rowvec n = mean(ele_coor) * inv_coor * area * thickness;
-
     body_force.zeros(m_size, m_dof);
-    for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof)
-        for(uword K{0}; K < m_dof; ++K) body_force(L + K, K) = n(J);
+    suanpan::body_force::assemble(body_force, mean(ele_coor) * inv_coor * area * thickness, m_dof);
 
     return SUANPAN_SUCCESS;
 }

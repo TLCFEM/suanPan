@@ -18,6 +18,7 @@
 #include "NonlocalC3D8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -90,11 +91,7 @@ int NonlocalC3D8::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(c_size, c_dof);
-    for(const auto& I : int_pt) {
-        const auto n = suanpan::shape::cube(I.coor, 0, c_node);
-        for(unsigned J{0}; J < c_node; ++J)
-            for(unsigned K{0}; K < 3; ++K) body_force(J * c_dof + K, K) += I.weight * n(J);
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::cube(I.coor, 0, c_node), 3);
 
     return SUANPAN_SUCCESS;
 }

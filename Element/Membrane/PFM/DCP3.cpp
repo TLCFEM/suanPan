@@ -18,6 +18,7 @@
 #include "DCP3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
 const uvec DCP3::u_dof{0, 1, 3, 4, 6, 7};
@@ -71,9 +72,7 @@ int DCP3::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(m_size, m_dof);
-    const auto weight = thickness * area;
-    for(unsigned J{0}; J < m_node; ++J)
-        for(unsigned K{0}; K < 2; ++K) body_force(J * m_dof + K, K) = weight * n_mat(J);
+    suanpan::body_force::assemble(body_force, thickness * area * n_mat, 2);
 
     return SUANPAN_SUCCESS;
 }

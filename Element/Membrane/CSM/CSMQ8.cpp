@@ -18,6 +18,7 @@
 #include "CSMQ8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -137,13 +138,7 @@ int CSMQ8::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) {
-        const mat n_int = I.weight * compute_shape_function(I.coor, 0);
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
-            body_force(L, 0) += n_int(J);
-            body_force(L + 1, 1) += n_int(J);
-        }
-    }
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, 0), 2);
 
     return SUANPAN_SUCCESS;
 }

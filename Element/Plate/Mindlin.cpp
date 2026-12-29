@@ -18,6 +18,7 @@
 #include "Mindlin.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -120,9 +121,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     body_force.zeros(p_size, p_dof);
     for(unsigned I{0}; I < int_pt.size(); ++I) {
         const auto& t_coor = int_pt[I].coor;
-        const auto n = suanpan::shape::quad(t_coor, 0);
-        const auto weight = thickness * plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor);
-        for(unsigned J{0}; J < p_node; ++J) body_force(J * p_dof, 0) += weight * n(J);
+        suanpan::body_force::assemble(body_force, thickness * plan(I, 2) * det(suanpan::shape::quad(t_coor, 1) * ele_coor) * suanpan::shape::quad(t_coor, 0), 1);
     }
 
     return SUANPAN_SUCCESS;

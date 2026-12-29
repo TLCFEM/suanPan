@@ -18,6 +18,7 @@
 #include "DKT3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -176,11 +177,7 @@ int DKT3::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     body_force.zeros(p_size, p_dof);
-    for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
-        const auto n = mass_plan.coor(I);
-        const auto weight = thickness * area * mass_plan.weight(I);
-        for(unsigned J{0}; J < p_node; ++J) body_force(J * p_dof, 0) += weight * n(J);
-    }
+    for(unsigned I{0}; I < mass_plan.n_rows; ++I) suanpan::body_force::assemble(body_force, thickness * area * mass_plan.weight(I) * mass_plan.coor(I), 1);
 
     return SUANPAN_SUCCESS;
 }
