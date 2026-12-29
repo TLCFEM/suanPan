@@ -93,7 +93,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
         const auto &X = plan(I, 0), &Y = plan(I, 1);
 
         vec t_vec{X, Y};
-        const auto pn = compute_shape_function(t_vec, 1);
+        const auto pn = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         const auto weight = plan(I, 2) * thickness;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), det(jacob) * weight, material_proto->unique_copy());
@@ -199,16 +199,7 @@ int GCMQ::reset_status() {
     return SGCMQ::reset_status();
 }
 
-mat GCMQ::compute_shape_function(const mat& coordinate, const unsigned order) const {
-    switch(order) {
-    case 0:
-        return suanpan::shape::quad<0>(coordinate, m_node);
-    case 1:
-        return suanpan::shape::quad<1>(coordinate, m_node);
-    default:
-        throw std::invalid_argument("order needs to be either 0 or 1");
-    }
-}
+mat GCMQ::compute_shape_function(const mat& coordinate, const ShapeOrder order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> GCMQ::record(const OutputType P) const {
     std::vector<vec> data;

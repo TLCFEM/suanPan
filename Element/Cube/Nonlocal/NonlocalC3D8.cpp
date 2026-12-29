@@ -62,9 +62,9 @@ int NonlocalC3D8::initialize(const shared_ptr<DomainBase>& D) {
     initial_stiffness.zeros(c_size, c_size);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
-        const auto pn = suanpan::shape::cube(t_vec, 1);
+        const auto pn = suanpan::shape::cube<1>(t_vec);
         const mat jacob = pn * ele_coor;
-        const auto n_mat = suanpan::shape::cube(t_vec, 0);
+        const auto n_mat = suanpan::shape::cube<0>(t_vec);
         const mat pn_mat = solve(jacob, pn);
 
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto, n_mat, pn_mat);
@@ -78,12 +78,12 @@ int NonlocalC3D8::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto density = material_proto->get_density(); density > 0.) {
         initial_mass.zeros(c_size, c_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, suanpan::shape::cube(I.coor, 0, c_node), density * I.weight, 3);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, suanpan::shape::cube<0>(I.coor, c_node), density * I.weight, 3);
         ConstantMass(this);
     }
 
     body_force.zeros(c_size, c_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::cube(I.coor, 0, c_node), 3);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::cube<0>(I.coor, c_node), 3);
 
     return SUANPAN_SUCCESS;
 }

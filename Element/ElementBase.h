@@ -37,6 +37,10 @@ class DomainBase;
 class Material;
 class Section;
 
+namespace suanpan::shape {
+    enum class ShapeOrder : unsigned;
+}
+
 class ElementBase : public UniqueTag, public vtkBase {
     virtual void update_strain_energy() = 0;
     virtual void update_kinetic_energy() = 0;
@@ -54,6 +58,8 @@ protected:
     [[nodiscard]] virtual std::vector<shared_ptr<Section>> get_section(const shared_ptr<DomainBase>&) const = 0;
 
 public:
+    using ShapeOrder = suanpan::shape::ShapeOrder;
+
     enum class Type : std::uint8_t {
         FEM,
         DEM
@@ -185,7 +191,7 @@ public:
 
     [[nodiscard]] virtual double get(Parameter) const = 0;
 
-    [[nodiscard]] virtual mat compute_shape_function(const mat&, unsigned) const = 0;
+    [[nodiscard]] virtual mat compute_shape_function(const mat&, ShapeOrder) const = 0;
 };
 
 //! @}

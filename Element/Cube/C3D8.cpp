@@ -56,7 +56,7 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
 
     if(hourglass_control) {
         hourglass.zeros(c_size, c_size);
-        const auto pn = compute_shape_function(vec{0., 0., 0.}, 1);
+        const auto pn = compute_shape_function(vec{0., 0., 0.}, ShapeOrder::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         const mat pn_pxyz = solve(jacob, pn).t();
         mat t_hourglass(c_node, c_node, fill::zeros);
@@ -76,7 +76,7 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(auto I = 0u; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
-        const auto pn = compute_shape_function(t_vec, 1);
+        const auto pn = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         const auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), solve(jacob, pn));
 
@@ -86,12 +86,12 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(c_size, c_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, 0), t_density * I.weight, c_dof);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, ShapeOrder::FUNCTION), t_density * I.weight, c_dof);
         ConstantMass(this);
     }
 
     body_force.zeros(c_size, c_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::cube(I.coor, 0, c_node), c_dof);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::cube<0>(I.coor, c_node), c_dof);
 
     return SUANPAN_SUCCESS;
 }
@@ -191,7 +191,7 @@ int C3D8::reset_status() {
     return code;
 }
 
-mat C3D8::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::cube(coordinate, order, c_node); }
+mat C3D8::compute_shape_function(const mat& coordinate, const ShapeOrder order) const { return suanpan::shape::cube(coordinate, order, c_node); }
 
 std::vector<vec> C3D8::record(const OutputType P) const {
     std::vector<vec> data;

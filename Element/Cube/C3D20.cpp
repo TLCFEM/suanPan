@@ -56,7 +56,7 @@ int C3D20::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1), plan(I, 2)};
-        const auto pn = compute_shape_function(t_vec, 1);
+        const auto pn = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         const auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 3) * det(jacob), material_proto->unique_copy(), solve(jacob, pn));
 
@@ -66,12 +66,12 @@ int C3D20::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(c_size, c_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, 0), t_density * I.weight, c_dof);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, ShapeOrder::FUNCTION), t_density * I.weight, c_dof);
         ConstantMass(this);
     }
 
     body_force.zeros(c_size, c_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, 0), c_dof);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, ShapeOrder::FUNCTION), c_dof);
 
     return SUANPAN_SUCCESS;
 }
@@ -166,7 +166,7 @@ int C3D20::reset_status() {
     return code;
 }
 
-mat C3D20::compute_shape_function(const mat& coordinate, const unsigned order) const { return suanpan::shape::cube(coordinate, order, c_node); }
+mat C3D20::compute_shape_function(const mat& coordinate, const ShapeOrder order) const { return suanpan::shape::cube(coordinate, order, c_node); }
 
 std::vector<vec> C3D20::record(const OutputType P) const {
     std::vector<vec> data;

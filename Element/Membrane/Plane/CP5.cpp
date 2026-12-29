@@ -59,7 +59,7 @@ int CP5::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         vec t_vec{plan(I, 0), plan(I, 1)};
-        const auto pn = compute_shape_function(t_vec, 1);
+        const auto pn = compute_shape_function(t_vec, ShapeOrder::DERIVATIVE);
         const mat jacob = pn * ele_coor;
         const auto& c_pt = int_pt.emplace_back(std::move(t_vec), plan(I, 2) * det(jacob), material_proto->unique_copy(), solve(jacob, pn));
 
@@ -69,12 +69,12 @@ int CP5::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, 0), t_density * I.weight * thickness, m_dof);
+        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, ShapeOrder::FUNCTION), t_density * I.weight * thickness, m_dof);
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * thickness * compute_shape_function(I.coor, 0), m_dof);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * thickness * compute_shape_function(I.coor, ShapeOrder::FUNCTION), m_dof);
 
     return SUANPAN_SUCCESS;
 }
@@ -162,16 +162,7 @@ int CP5::reset_status() {
     return code;
 }
 
-mat CP5::compute_shape_function(const mat& coordinate, const unsigned order) const {
-    switch(order) {
-    case 0:
-        return suanpan::shape::quad<0>(coordinate, m_node);
-    case 1:
-        return suanpan::shape::quad<1>(coordinate, m_node);
-    default:
-        throw std::invalid_argument("order needs to be either 0 or 1");
-    }
-}
+mat CP5::compute_shape_function(const mat& coordinate, const ShapeOrder order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> CP5::record(const OutputType P) const {
     std::vector<vec> data;

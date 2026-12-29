@@ -108,21 +108,21 @@ TEST_CASE("Hex Shape Functions", "[Utility][Utility.Shape]") {
 
         for(auto I{0u}; I < num_node; ++I) {
             const vec point = coordinate.row(I).t();
-            check_nodal_basis(I, num_node, suanpan::shape::cube(point, 0, num_node));
+            check_nodal_basis(I, num_node, suanpan::shape::cube<0>(point, num_node));
         }
 
         for(const auto& point : {vec{-.2, .3, -.4}, vec{.5, -.1, .7}}) {
-            const auto value = suanpan::shape::cube(point, 0, num_node);
+            const auto value = suanpan::shape::cube<0>(point, num_node);
             REQUIRE(value.is_finite());
             REQUIRE(arma::accu(value) == Approx(1.).margin(1E-12));
 
-            const auto grad = suanpan::shape::cube(point, 1, num_node);
+            const auto grad = suanpan::shape::cube<1>(point, num_node);
             constexpr double h = 1E-6;
             for(auto D{0u}; D < 3u; ++D) {
                 vec p = point, m = point;
                 p(D) += h;
                 m(D) -= h;
-                const rowvec fd = (suanpan::shape::cube(p, 0, num_node) - suanpan::shape::cube(m, 0, num_node)) / (2. * h);
+                const rowvec fd = (suanpan::shape::cube<0>(p, num_node) - suanpan::shape::cube<0>(m, num_node)) / (2. * h);
                 for(auto J{0u}; J < num_node; ++J) REQUIRE(grad(D, J) == Approx(fd(J)).margin(1E-5));
             }
         }
