@@ -140,11 +140,13 @@ enum class order_t : unsigned {
 };
 
 namespace suanpan::shape {
-    template<typename T> Mat<T> truss(const T int_pts, const unsigned order = 0, const unsigned num_node = 2) {
+    template<order_t ORDER, typename T> Mat<T> truss(const T int_pts, const unsigned num_node = 2) {
+        static_assert(order_t::FUNCTION == ORDER || order_t::DERIVATIVE == ORDER, "order needs to be either 0 or 1");
+
         Mat<T> N(1, num_node);
 
         if(const auto& X = int_pts; num_node == 2) {
-            if(order == 0) {
+            if constexpr(order_t::FUNCTION == ORDER) {
                 N(0, 0) = 1. - X;
                 N(0, 1) = 1. + X;
             }
@@ -152,7 +154,7 @@ namespace suanpan::shape {
             N *= .5;
         }
         else if(num_node == 3) {
-            if(order == 0) {
+            if constexpr(order_t::FUNCTION == ORDER) {
                 const auto XX = X * X;
                 N(0, 0) = .5 * (XX - X);
                 N(0, 1) = 1. - XX;
@@ -168,7 +170,13 @@ namespace suanpan::shape {
         return N;
     }
 
-    template<typename T> Col<T> beam(const T int_pts, const unsigned order, const double length) {
+    template<typename T> Mat<T> truss(const T int_pts, const order_t order, const unsigned num_node = 2) {
+        return 0 == static_cast<unsigned>(order) ? truss<order_t::FUNCTION>(int_pts, num_node) : truss<order_t::DERIVATIVE>(int_pts, num_node);
+    }
+
+    template<order_t ORDER, typename T> Col<T> beam(const T int_pts, const double length) {
+        static_assert(order_t::FUNCTION == ORDER || order_t::DERIVATIVE == ORDER, "order needs to be either 0 or 1");
+
         Col<T> N(4);
 
         const auto XP = 1. + int_pts;
@@ -176,13 +184,13 @@ namespace suanpan::shape {
         const auto XPP = XP * XP;
         const auto XMM = XM * XM;
 
-        if(order == 0) {
+        if constexpr(order_t::FUNCTION == ORDER) {
             N(0) = 2. * XMM * (XP + 1.);
             N(1) = length * XMM * XP;
             N(2) = 2. * XPP * (XM + 1.);
             N(3) = -length * XM * XPP;
         }
-        else if(order == 1) {
+        else {
             N(0) = -6. * XP * XM;
             N(1) = -length * XM * (3. * int_pts + 1.);
             N(2) = 6. * XP * XM;
@@ -194,21 +202,28 @@ namespace suanpan::shape {
         return N;
     }
 
+    template<typename T> Col<T> beam(const T int_pts, const order_t order, const double length) {
+        return 0 == static_cast<unsigned>(order) ? beam<order_t::FUNCTION>(int_pts, length) : beam<order_t::DERIVATIVE>(int_pts, length);
+    }
+
     /**
      * \brief compute the shape function or its derivative of six node triangle in global coordinate system
+     * \tparam ORDER shape function or its derivative
      * \tparam T double/float
      * \param int_pts global coordinates of integration points
-     * \param order shape function or its derivative
      * \return shape function or its derivative
      */
-    template<typename T> Mat<T> triangle(const Col<T>& int_pts, const unsigned order) {
+    template<order_t ORDER, typename T> Mat<T> triangle(const Col<T>& int_pts) {
+        static_assert(order_t::FUNCTION == ORDER || order_t::DERIVATIVE == ORDER, "order needs to be either 0 or 1");
+
         Mat<T> N;
 
-        if(order != 0 && order != 1) throw std::invalid_argument("order needs to be either 0 or 1");
+        N.zeros(static_cast<unsigned>(ORDER) + 1u, 6);
 
-        N.zeros(order + 1u, 6);
+        const auto& X = int_pts(0);
+        const auto& Y = int_pts(1);
 
-        if(const auto &X = int_pts(0), &Y = int_pts(1); order == 0) {
+        if constexpr(order_t::FUNCTION == ORDER) {
             N(0, 0) = 1.;
             N(0, 1) = X;
             N(0, 2) = Y;
@@ -216,13 +231,17 @@ namespace suanpan::shape {
             N(0, 4) = X * X;
             N(0, 5) = Y * Y;
         }
-        else if(order == 1) {
+        else {
             N(0, 1) = N(1, 2) = 1.;
             N(0, 4) = 2. * (N(1, 3) = X);
             N(1, 5) = 2. * (N(0, 3) = Y);
         }
 
         return N;
+    }
+
+    template<typename T> Mat<T> triangle(const Col<T>& int_pts, const order_t order) {
+        return 0 == static_cast<unsigned>(order) ? triangle<order_t::FUNCTION>(int_pts) : triangle<order_t::DERIVATIVE>(int_pts);
     }
 
     template<order_t ORDER, typename T> Mat<T> quad(const Mat<T>& int_pts, const unsigned num_node = 4) {
@@ -756,7 +775,7 @@ namespace suanpan::interpolation {
 
         for(uword I{0}; I < C.n_rows; ++I) {
             const Col<T> c = C.row(I).t();
-            A.row(I) = shape::triangle(c, 0);
+            A.row(I) = shape::triangle<order_t::FUNCTION>(c);
         }
 
         return A;

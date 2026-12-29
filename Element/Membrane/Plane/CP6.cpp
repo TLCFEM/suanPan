@@ -66,7 +66,7 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.reserve(3);
     for(auto I = 0; I < 3; ++I) {
         vec coor{ele_coor(I + 3u, 1), ele_coor(I + 3u, 2)};
-        mat pnp_xy = suanpan::shape::triangle(coor, 1) * inv_coor;
+        mat pnp_xy = suanpan::shape::triangle<order_t::DERIVATIVE>(coor) * inv_coor;
         const auto& c_pt = int_pt.emplace_back(std::move(coor), area * thickness / 3., material_proto->unique_copy(), std::move(pnp_xy));
 
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
@@ -79,13 +79,13 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(auto I{0u}; I < mass_plan.n_rows; ++I) {
             const vec coor = trans(mass_plan.coor(I) * ele_coor.head_rows(3).cols(1, 2));
-            suanpan::mass::assemble(initial_mass, suanpan::shape::triangle(coor, 0) * inv_coor, density * area * thickness * mass_plan.weight(I), m_dof);
+            suanpan::mass::assemble(initial_mass, suanpan::shape::triangle<order_t::FUNCTION>(coor) * inv_coor, density * area * thickness * mass_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::triangle(I.coor, 0) * inv_coor, m_dof);
+    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::triangle<order_t::FUNCTION>(I.coor) * inv_coor, m_dof);
 
     return SUANPAN_SUCCESS;
 }

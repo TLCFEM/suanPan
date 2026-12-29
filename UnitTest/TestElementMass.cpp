@@ -308,7 +308,7 @@ namespace {
         for(unsigned I{0}; I < plan.n_rows; ++I) {
             vec t_vec(2);
             for(unsigned J{0}; J < 2; ++J) t_vec(J) = coor[0](J) * plan(I, 0) + coor[1](J) * plan(I, 1) + coor[2](J) * plan(I, 2);
-            const rowvec n = suanpan::shape::triangle(t_vec, 0) * inv_coor;
+            const rowvec n = suanpan::shape::triangle<order_t::FUNCTION>(t_vec) * inv_coor;
             const auto weight = area * plan.weight(I);
             M += density * thickness * weight * n.t() * n;
             f += thickness * weight * n.t();
