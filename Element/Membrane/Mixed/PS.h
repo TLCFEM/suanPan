@@ -45,8 +45,6 @@ class PS final : public MaterialElement2D {
 
     std::vector<IntegrationPoint> int_pt;
 
-    static mat form_transformation(const mat&);
-
 public:
     PS(
         unsigned,   // unique tag

@@ -18,6 +18,7 @@
 #include "DKT4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
@@ -37,62 +38,6 @@ DKT4::IntegrationPoint::IntegrationPoint(vec&& C)
     : coor(std::move(C))
     , strain_mat(3, p_size, fill::zeros) {}
 
-field<mat> DKT4::form_transform(const mat& C) {
-    const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &X4 = C(3, 0);
-    const auto &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1), &Y4 = C(3, 1);
-
-    const auto DX5 = X2 - X1, DX6 = X3 - X2, DX7 = X4 - X3, DX8 = X1 - X4;
-    const auto DY5 = Y2 - Y1, DY6 = Y3 - Y2, DY7 = Y4 - Y3, DY8 = Y1 - Y4;
-
-    const auto L5 = std::hypot(DX5, DY5);
-    const auto L6 = std::hypot(DX6, DY6);
-    const auto L7 = std::hypot(DX7, DY7);
-    const auto L8 = std::hypot(DX8, DY8);
-
-    const auto C5 = DY5 / L5, C6 = DY6 / L6, C7 = DY7 / L7, C8 = DY8 / L8;
-    const auto S5 = -DX5 / L5, S6 = -DX6 / L6, S7 = -DX7 / L7, S8 = -DX8 / L8;
-
-    mat BX(8, p_size, fill::zeros), BY(8, p_size, fill::zeros);
-
-    BX(0, 2) = BX(1, 5) = BX(2, 8) = BX(3, 11) = 1.;
-
-    BX(4, 0) = -(BX(4, 3) = 1.5 * S5 / L5);
-    BX(4, 4) = BX(4, 1) = -.75 * C5 * S5;
-    BX(4, 5) = BX(4, 2) = .5 * C5 * C5 - .25 * S5 * S5;
-
-    BX(5, 3) = -(BX(5, 6) = 1.5 * S6 / L6);
-    BX(5, 7) = BX(5, 4) = -.75 * C6 * S6;
-    BX(5, 8) = BX(5, 5) = .5 * C6 * C6 - .25 * S6 * S6;
-
-    BX(6, 6) = -(BX(6, 9) = 1.5 * S7 / L7);
-    BX(6, 10) = BX(6, 7) = -.75 * C7 * S7;
-    BX(6, 11) = BX(6, 8) = .5 * C7 * C7 - .25 * S7 * S7;
-
-    BX(7, 9) = -(BX(7, 0) = 1.5 * S8 / L8);
-    BX(7, 1) = BX(7, 10) = -.75 * C8 * S8;
-    BX(7, 2) = BX(7, 11) = .5 * C8 * C8 - .25 * S8 * S8;
-
-    BY(0, 1) = BY(1, 4) = BY(2, 7) = BY(3, 10) = -1.;
-
-    BY(4, 3) = -(BY(4, 0) = 1.5 * C5 / L5);
-    BY(4, 4) = BY(4, 1) = .25 * C5 * C5 - .5 * S5 * S5;
-    BY(4, 5) = BY(4, 2) = .75 * C5 * S5;
-
-    BY(5, 6) = -(BY(5, 3) = 1.5 * C6 / L6);
-    BY(5, 7) = BY(5, 4) = .25 * C6 * C6 - .5 * S6 * S6;
-    BY(5, 8) = BY(5, 5) = .75 * C6 * S6;
-
-    BY(6, 9) = -(BY(6, 6) = 1.5 * C7 / L7);
-    BY(6, 10) = BY(6, 7) = .25 * C7 * C7 - .5 * S7 * S7;
-    BY(6, 11) = BY(6, 8) = .75 * C7 * S7;
-
-    BY(7, 0) = -(BY(7, 9) = 1.5 * C8 / L8);
-    BY(7, 1) = BY(7, 10) = .25 * C8 * C8 - .5 * S8 * S8;
-    BY(7, 2) = BY(7, 11) = .75 * C8 * S8;
-
-    return {BX, BY};
-}
-
 DKT4::DKT4(const unsigned T, uvec&& NT, const unsigned MT, const double TH, const unsigned IPN)
     : MaterialElement2D(T, p_node, p_dof, std::move(NT), uvec{MT}, false, {Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2})
     , thickness(TH)
@@ -104,10 +49,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     auto& ini_stiffness = mat_proto->get_initial_stiffness();
 
     const auto coor = get_coordinate(2);
-    const auto trans_mat = form_transform(coor);
-
-    const auto& BX = trans_mat(0);
-    const auto& BY = trans_mat(1);
+    const auto [BX, BY] = suanpan::element::form_quad_plate_interpolation(coor);
 
     mat ele_coor(8, 2);
     ele_coor.rows(0, 3) = coor;

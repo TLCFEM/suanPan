@@ -18,6 +18,7 @@
 #include "S4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
@@ -41,28 +42,6 @@ S4::IntegrationPoint::IntegrationPoint(vec&& C)
 S4::S4(const unsigned T, uvec&& N, const unsigned M, const double TH, const bool NL)
     : ShellBase(T, s_node, s_dof, std::move(N), uvec{M}, NL, {Node::DOF::U1, Node::DOF::U2, Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2, Node::DOF::UR3})
     , thickness(TH) {}
-
-mat S4::form_drilling_n(const vec& coor, const vec& lxy) {
-    mat poly(2, 12, fill::zeros);
-
-    auto &X = coor(0), &Y = coor(1);
-
-    auto &LX1 = lxy(0), &LX2 = lxy(1), &LX3 = lxy(2), &LX4 = lxy(3);
-    auto &LY1 = lxy(4), &LY2 = lxy(5), &LY3 = lxy(6), &LY4 = lxy(7);
-
-    const auto XX = X * X - 1., YY = Y * Y - 1., YP = 1. + Y, YM = 1. - Y, XP = 1. + X, XM = 1. - X;
-
-    poly(0, 2) = LX1 * XX * YM - LX4 * YY * XM;
-    poly(0, 5) = LX2 * YY * XP - LX1 * XX * YM;
-    poly(0, 8) = LX3 * XX * YP - LX2 * YY * XP;
-    poly(0, 11) = LX4 * YY * XM - LX3 * XX * YP;
-    poly(1, 2) = LY1 * XX * YM - LY4 * YY * XM;
-    poly(1, 5) = LY2 * YY * XP - LY1 * XX * YM;
-    poly(1, 8) = LY3 * XX * YP - LY2 * YY * XP;
-    poly(1, 11) = LY4 * YY * XM - LY3 * XX * YP;
-
-    return poly /= 16.;
-}
 
 int S4::initialize(const shared_ptr<DomainBase>& D) {
     auto& mat_proto = D->get<Material>(material_tag(0));
@@ -187,7 +166,7 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
             const vec t_coor = membrane_mass_plan.coor(I).t();
             const auto n = suanpan::shape::quad<Order::FUN>(t_coor);
             const mat jacob = suanpan::shape::quad<Order::DER>(t_coor) * ele_coor;
-            mat membrane_n = form_drilling_n(t_coor, diff_coor);
+            mat membrane_n = suanpan::element::form_drilling_shape_function(t_coor, diff_coor);
             for(unsigned J{0}; J < s_node; ++J) {
                 const auto base = 3u * J;
                 membrane_n(0, base) = membrane_n(1, base + 1u) = n(J);
@@ -211,7 +190,7 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
         const vec t_coor = membrane_mass_plan.coor(I).t();
         const auto n = suanpan::shape::quad<Order::FUN>(t_coor);
         const mat jacob = suanpan::shape::quad<Order::DER>(t_coor) * ele_coor;
-        const mat drilling_n = form_drilling_n(t_coor, diff_coor);
+        const mat drilling_n = suanpan::element::form_drilling_shape_function(t_coor, diff_coor);
         const auto weight = thickness * membrane_mass_plan.weight(I) * det(jacob);
         for(unsigned J{0}; J < s_node; ++J) {
             const auto base = 3u * J;

@@ -52,16 +52,9 @@ class SGCMS final : public ShellBase {
 
     static constexpr unsigned s_node = 4, s_dof = 6, s_size = s_dof * s_node;
 
-    static const mat mapping;
-
     const double thickness;
 
     std::vector<IntegrationPoint> int_pt;
-
-    static field<mat> form_plate_transformation(const mat&);
-    static mat form_drilling_n(const vec&, const vec&);
-    static mat form_drilling_dn(const vec&, const vec&);
-    static mat form_displacement_dn(const mat&, const mat&);
 
 public:
     SGCMS(

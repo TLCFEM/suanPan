@@ -18,17 +18,11 @@
 #include "SGCMQ.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-
-const mat SGCMQ::mapping = [] {
-    mat t_mapping(4, 4);
-    t_mapping.fill(.25);
-    t_mapping(1, 0) = t_mapping(1, 3) = t_mapping(2, 0) = t_mapping(2, 1) = t_mapping(3, 1) = t_mapping(3, 3) = -.25;
-    return t_mapping;
-}();
 
 SGCMQ::IntegrationPoint::IntegrationPoint(vec&& C, const double F, unique_ptr<Material>&& M)
     : coor(std::move(C))
@@ -57,74 +51,6 @@ vec SGCMQ::form_diff_coor(const mat& ele_coor) const {
     return diff_coor;
 }
 
-mat SGCMQ::form_drilling_n(const vec& coor, const vec& lxy) {
-    mat poly(2, m_size, fill::zeros);
-
-    auto &X = coor(0), &Y = coor(1);
-
-    auto &LX1 = lxy(0), &LX2 = lxy(1), &LX3 = lxy(2), &LX4 = lxy(3);
-    auto &LY1 = lxy(4), &LY2 = lxy(5), &LY3 = lxy(6), &LY4 = lxy(7);
-
-    const auto XX = X * X - 1., YY = Y * Y - 1., YP = 1. + Y, YM = 1. - Y, XP = 1. + X, XM = 1. - X;
-
-    poly(0, 2) = LX1 * XX * YM - LX4 * YY * XM;
-    poly(0, 5) = LX2 * YY * XP - LX1 * XX * YM;
-    poly(0, 8) = LX3 * XX * YP - LX2 * YY * XP;
-    poly(0, 11) = LX4 * YY * XM - LX3 * XX * YP;
-    poly(1, 2) = LY1 * XX * YM - LY4 * YY * XM;
-    poly(1, 5) = LY2 * YY * XP - LY1 * XX * YM;
-    poly(1, 8) = LY3 * XX * YP - LY2 * YY * XP;
-    poly(1, 11) = LY4 * YY * XM - LY3 * XX * YP;
-
-    return poly /= 16.;
-}
-
-mat SGCMQ::form_drilling_dn(const vec& coor, const vec& lxy) {
-    mat poly(2, 8);
-
-    auto &X = coor(0), &Y = coor(1);
-
-    auto &LX1 = lxy(0), &LX2 = lxy(1), &LX3 = lxy(2), &LX4 = lxy(3);
-    auto &LY1 = lxy(4), &LY2 = lxy(5), &LY3 = lxy(6), &LY4 = lxy(7);
-
-    const auto X2 = 2. * X, Y2 = 2. * Y, XP = X + 1., XM = X - 1., YP = Y + 1., YM = Y - 1.;
-
-    poly(0, 0) = +YM * (LX4 * YP - LX1 * X2);
-    poly(0, 1) = +YM * (LX2 * YP + LX1 * X2);
-    poly(0, 2) = -YP * (LX2 * YM - LX3 * X2);
-    poly(0, 3) = -YP * (LX4 * YM + LX3 * X2);
-    poly(0, 4) = +YM * (LY4 * YP - LY1 * X2);
-    poly(0, 5) = +YM * (LY2 * YP + LY1 * X2);
-    poly(0, 6) = -YP * (LY2 * YM - LY3 * X2);
-    poly(0, 7) = -YP * (LY4 * YM + LY3 * X2);
-    poly(1, 0) = -XM * (LX1 * XP - LX4 * Y2);
-    poly(1, 1) = +XP * (LX1 * XM + LX2 * Y2);
-    poly(1, 2) = +XP * (LX3 * XM - LX2 * Y2);
-    poly(1, 3) = -XM * (LX3 * XP + LX4 * Y2);
-    poly(1, 4) = -XM * (LY1 * XP - LY4 * Y2);
-    poly(1, 5) = +XP * (LY1 * XM + LY2 * Y2);
-    poly(1, 6) = +XP * (LY3 * XM - LY2 * Y2);
-    poly(1, 7) = -XM * (LY3 * XP + LY4 * Y2);
-
-    return poly /= 16.;
-}
-
-mat SGCMQ::form_displacement_dn(const mat& pn_pxy, const mat& pnt_pxy) {
-    mat poly(3, m_size, fill::zeros);
-
-    for(unsigned J = 0, K = 0, L = 1, M = 2, N = 4; J < m_node; ++J, K += m_dof, L += m_dof, M += m_dof, ++N) {
-        poly(0, K) = poly(2, L) = pn_pxy(0, J);
-        poly(2, K) = poly(1, L) = pn_pxy(1, J);
-        poly(0, M) = pnt_pxy(0, J);
-        poly(1, M) = pnt_pxy(1, N);
-        poly(2, M) = pnt_pxy(0, N) + pnt_pxy(1, J);
-    }
-
-    return poly;
-}
-
-vec SGCMQ::form_stress_mode(const double X, const double Y) { return vec{0., X, Y, X * Y}; }
-
 void SGCMQ::form_mass(const double t_density, const mat& ele_coor, const mat& diff_coor) {
     if(suanpan::approx_equal(t_density, 0.)) return;
 
@@ -136,7 +62,7 @@ void SGCMQ::form_mass(const double t_density, const mat& ele_coor, const mat& di
         const auto n = compute_shape_function(t_vec, Order::FUN);
         const mat jacob = compute_shape_function(t_vec, Order::DER) * ele_coor;
 
-        mat n_int = form_drilling_n(t_vec, diff_coor);
+        mat n_int = suanpan::element::form_drilling_shape_function(t_vec, diff_coor);
         for(auto J{0u}, K{0u}, L{1u}; J < m_node; ++J, K += m_dof, L += m_dof) n_int(0, K) = n_int(1, L) = n(J);
 
         initial_mass += t_density * thickness * plan.weight(I) * det(jacob) * n_int.t() * n_int;
@@ -152,7 +78,7 @@ void SGCMQ::form_body_force(const mat& ele_coor, const mat& diff_coor) {
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         const vec t_vec = plan.coor(I).t();
         const mat jacob = compute_shape_function(t_vec, Order::DER) * ele_coor;
-        const mat n_drilling = form_drilling_n(t_vec, diff_coor);
+        const mat n_drilling = suanpan::element::form_drilling_shape_function(t_vec, diff_coor);
         const auto t_factor = thickness * plan.weight(I) * det(jacob);
         suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, Order::FUN), 2);
         for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
@@ -183,7 +109,7 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
     // clang-format on
     const auto diff_coor = form_diff_coor(ele_coor);
 
-    const mat iso_mapping = trans(mapping * ele_coor);
+    const mat iso_mapping = trans(suanpan::element::quad_isoparametric_mapping() * ele_coor);
 
     constexpr auto l_size = 12u;
 
@@ -199,10 +125,10 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
         const mat jacob = pn * ele_coor;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), det(jacob) * plan.weight(I) * thickness, mat_proto->unique_copy());
 
-        const auto poly_stress = suanpan::shape::stress12(iso_mapping * form_stress_mode(X, Y));
+        const auto poly_stress = suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(X, Y));
         c_pt.poly_strain = solve(mat_stiff, poly_stress);
 
-        N += c_pt.factor * poly_stress.t() * form_displacement_dn(solve(jacob, pn), solve(jacob, form_drilling_dn(c_pt.coor, diff_coor)));
+        N += c_pt.factor * poly_stress.t() * suanpan::element::form_drilling_b_matrix(solve(jacob, pn), solve(jacob, suanpan::element::form_drilling_shape_derivative(c_pt.coor, diff_coor)));
         H += c_pt.factor * poly_stress.t() * c_pt.poly_strain;
         HT += c_pt.factor * c_pt.poly_strain.t() * mat_stiff * c_pt.poly_strain;
     }

@@ -18,6 +18,7 @@
 #include "CP4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
@@ -36,174 +37,6 @@ CP4::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Mate
         strain_mat(0, J) = strain_mat(2, K) = pn_pxy(0, I);
         strain_mat(2, J) = strain_mat(1, K) = pn_pxy(1, I);
     }
-}
-
-void CP4::stack_stiffness(mat& K, const mat& D, const sp_mat& N, const double F) {
-    const auto D11 = F * D(0, 0);
-    const auto D12 = F * D(0, 1);
-    const auto D13 = F * D(0, 2);
-    const auto D21 = F * D(1, 0);
-    const auto D22 = F * D(1, 1);
-    const auto D23 = F * D(1, 2);
-    const auto D31 = F * D(2, 0);
-    const auto D32 = F * D(2, 1);
-    const auto D33 = F * D(2, 2);
-
-    const auto& NX1 = N(0, 0);
-    const auto& NY1 = N(1, 1);
-    const auto& NX2 = N(0, 2);
-    const auto& NY2 = N(1, 3);
-    const auto& NX3 = N(0, 4);
-    const auto& NY3 = N(1, 5);
-    const auto& NX4 = N(0, 6);
-    const auto& NY4 = N(1, 7);
-
-    const auto D11NX1 = D11 * NX1;
-    const auto D11NX2 = D11 * NX2;
-    const auto D11NX3 = D11 * NX3;
-    const auto D11NX4 = D11 * NX4;
-
-    const auto D12NX1 = D12 * NX1;
-    const auto D12NX2 = D12 * NX2;
-    const auto D12NX3 = D12 * NX3;
-    const auto D12NX4 = D12 * NX4;
-
-    const auto D13NX1 = D13 * NX1;
-    const auto D13NX2 = D13 * NX2;
-    const auto D13NX3 = D13 * NX3;
-    const auto D13NX4 = D13 * NX4;
-
-    const auto D21NY1 = D21 * NY1;
-    const auto D21NY2 = D21 * NY2;
-    const auto D21NY3 = D21 * NY3;
-    const auto D21NY4 = D21 * NY4;
-
-    const auto D22NY1 = D22 * NY1;
-    const auto D22NY2 = D22 * NY2;
-    const auto D22NY3 = D22 * NY3;
-    const auto D22NY4 = D22 * NY4;
-
-    const auto D23NY1 = D23 * NY1;
-    const auto D23NY2 = D23 * NY2;
-    const auto D23NY3 = D23 * NY3;
-    const auto D23NY4 = D23 * NY4;
-
-    const auto D31NX1 = D31 * NX1;
-    const auto D31NX2 = D31 * NX2;
-    const auto D31NX3 = D31 * NX3;
-    const auto D31NX4 = D31 * NX4;
-    const auto D31NY1 = D31 * NY1;
-    const auto D31NY2 = D31 * NY2;
-    const auto D31NY3 = D31 * NY3;
-    const auto D31NY4 = D31 * NY4;
-
-    const auto D32NX1 = D32 * NX1;
-    const auto D32NX2 = D32 * NX2;
-    const auto D32NX3 = D32 * NX3;
-    const auto D32NX4 = D32 * NX4;
-    const auto D32NY1 = D32 * NY1;
-    const auto D32NY2 = D32 * NY2;
-    const auto D32NY3 = D32 * NY3;
-    const auto D32NY4 = D32 * NY4;
-
-    const auto D33NX1 = D33 * NX1;
-    const auto D33NX2 = D33 * NX2;
-    const auto D33NX3 = D33 * NX3;
-    const auto D33NX4 = D33 * NX4;
-    const auto D33NY1 = D33 * NY1;
-    const auto D33NY2 = D33 * NY2;
-    const auto D33NY3 = D33 * NY3;
-    const auto D33NY4 = D33 * NY4;
-
-    const auto D11NX1D31NY1 = D11NX1 + D31NY1;
-    const auto D13NX1D33NY1 = D13NX1 + D33NY1;
-    const auto D12NX1D32NY1 = D12NX1 + D32NY1;
-    const auto D31NX1D21NY1 = D31NX1 + D21NY1;
-    const auto D33NX1D23NY1 = D33NX1 + D23NY1;
-    const auto D32NX1D22NY1 = D32NX1 + D22NY1;
-    const auto D11NX2D31NY2 = D11NX2 + D31NY2;
-    const auto D13NX2D33NY2 = D13NX2 + D33NY2;
-    const auto D12NX2D32NY2 = D12NX2 + D32NY2;
-    const auto D31NX2D21NY2 = D31NX2 + D21NY2;
-    const auto D33NX2D23NY2 = D33NX2 + D23NY2;
-    const auto D32NX2D22NY2 = D32NX2 + D22NY2;
-    const auto D11NX3D31NY3 = D11NX3 + D31NY3;
-    const auto D13NX3D33NY3 = D13NX3 + D33NY3;
-    const auto D12NX3D32NY3 = D12NX3 + D32NY3;
-    const auto D31NX3D21NY3 = D31NX3 + D21NY3;
-    const auto D33NX3D23NY3 = D33NX3 + D23NY3;
-    const auto D32NX3D22NY3 = D32NX3 + D22NY3;
-    const auto D11NX4D31NY4 = D11NX4 + D31NY4;
-    const auto D13NX4D33NY4 = D13NX4 + D33NY4;
-    const auto D12NX4D32NY4 = D12NX4 + D32NY4;
-    const auto D31NX4D21NY4 = D31NX4 + D21NY4;
-    const auto D33NX4D23NY4 = D33NX4 + D23NY4;
-    const auto D32NX4D22NY4 = D32NX4 + D22NY4;
-
-    K(0, 0) += NX1 * D11NX1D31NY1 + NY1 * D13NX1D33NY1;
-    K(0, 1) += NX1 * D13NX1D33NY1 + NY1 * D12NX1D32NY1;
-    K(0, 2) += NX2 * D11NX1D31NY1 + NY2 * D13NX1D33NY1;
-    K(0, 3) += NX2 * D13NX1D33NY1 + NY2 * D12NX1D32NY1;
-    K(0, 4) += NX3 * D11NX1D31NY1 + NY3 * D13NX1D33NY1;
-    K(0, 5) += NX3 * D13NX1D33NY1 + NY3 * D12NX1D32NY1;
-    K(0, 6) += NX4 * D11NX1D31NY1 + NY4 * D13NX1D33NY1;
-    K(0, 7) += NX4 * D13NX1D33NY1 + NY4 * D12NX1D32NY1;
-    K(1, 0) += NX1 * D31NX1D21NY1 + NY1 * D33NX1D23NY1;
-    K(1, 1) += NX1 * D33NX1D23NY1 + NY1 * D32NX1D22NY1;
-    K(1, 2) += NX2 * D31NX1D21NY1 + NY2 * D33NX1D23NY1;
-    K(1, 3) += NX2 * D33NX1D23NY1 + NY2 * D32NX1D22NY1;
-    K(1, 4) += NX3 * D31NX1D21NY1 + NY3 * D33NX1D23NY1;
-    K(1, 5) += NX3 * D33NX1D23NY1 + NY3 * D32NX1D22NY1;
-    K(1, 6) += NX4 * D31NX1D21NY1 + NY4 * D33NX1D23NY1;
-    K(1, 7) += NX4 * D33NX1D23NY1 + NY4 * D32NX1D22NY1;
-    K(2, 0) += NX1 * D11NX2D31NY2 + NY1 * D13NX2D33NY2;
-    K(2, 1) += NX1 * D13NX2D33NY2 + NY1 * D12NX2D32NY2;
-    K(2, 2) += NX2 * D11NX2D31NY2 + NY2 * D13NX2D33NY2;
-    K(2, 3) += NX2 * D13NX2D33NY2 + NY2 * D12NX2D32NY2;
-    K(2, 4) += NX3 * D11NX2D31NY2 + NY3 * D13NX2D33NY2;
-    K(2, 5) += NX3 * D13NX2D33NY2 + NY3 * D12NX2D32NY2;
-    K(2, 6) += NX4 * D11NX2D31NY2 + NY4 * D13NX2D33NY2;
-    K(2, 7) += NX4 * D13NX2D33NY2 + NY4 * D12NX2D32NY2;
-    K(3, 0) += NX1 * D31NX2D21NY2 + NY1 * D33NX2D23NY2;
-    K(3, 1) += NX1 * D33NX2D23NY2 + NY1 * D32NX2D22NY2;
-    K(3, 2) += NX2 * D31NX2D21NY2 + NY2 * D33NX2D23NY2;
-    K(3, 3) += NX2 * D33NX2D23NY2 + NY2 * D32NX2D22NY2;
-    K(3, 4) += NX3 * D31NX2D21NY2 + NY3 * D33NX2D23NY2;
-    K(3, 5) += NX3 * D33NX2D23NY2 + NY3 * D32NX2D22NY2;
-    K(3, 6) += NX4 * D31NX2D21NY2 + NY4 * D33NX2D23NY2;
-    K(3, 7) += NX4 * D33NX2D23NY2 + NY4 * D32NX2D22NY2;
-    K(4, 0) += NX1 * D11NX3D31NY3 + NY1 * D13NX3D33NY3;
-    K(4, 1) += NX1 * D13NX3D33NY3 + NY1 * D12NX3D32NY3;
-    K(4, 2) += NX2 * D11NX3D31NY3 + NY2 * D13NX3D33NY3;
-    K(4, 3) += NX2 * D13NX3D33NY3 + NY2 * D12NX3D32NY3;
-    K(4, 4) += NX3 * D11NX3D31NY3 + NY3 * D13NX3D33NY3;
-    K(4, 5) += NX3 * D13NX3D33NY3 + NY3 * D12NX3D32NY3;
-    K(4, 6) += NX4 * D11NX3D31NY3 + NY4 * D13NX3D33NY3;
-    K(4, 7) += NX4 * D13NX3D33NY3 + NY4 * D12NX3D32NY3;
-    K(5, 0) += NX1 * D31NX3D21NY3 + NY1 * D33NX3D23NY3;
-    K(5, 1) += NX1 * D33NX3D23NY3 + NY1 * D32NX3D22NY3;
-    K(5, 2) += NX2 * D31NX3D21NY3 + NY2 * D33NX3D23NY3;
-    K(5, 3) += NX2 * D33NX3D23NY3 + NY2 * D32NX3D22NY3;
-    K(5, 4) += NX3 * D31NX3D21NY3 + NY3 * D33NX3D23NY3;
-    K(5, 5) += NX3 * D33NX3D23NY3 + NY3 * D32NX3D22NY3;
-    K(5, 6) += NX4 * D31NX3D21NY3 + NY4 * D33NX3D23NY3;
-    K(5, 7) += NX4 * D33NX3D23NY3 + NY4 * D32NX3D22NY3;
-    K(6, 0) += NX1 * D11NX4D31NY4 + NY1 * D13NX4D33NY4;
-    K(6, 1) += NX1 * D13NX4D33NY4 + NY1 * D12NX4D32NY4;
-    K(6, 2) += NX2 * D11NX4D31NY4 + NY2 * D13NX4D33NY4;
-    K(6, 3) += NX2 * D13NX4D33NY4 + NY2 * D12NX4D32NY4;
-    K(6, 4) += NX3 * D11NX4D31NY4 + NY3 * D13NX4D33NY4;
-    K(6, 5) += NX3 * D13NX4D33NY4 + NY3 * D12NX4D32NY4;
-    K(6, 6) += NX4 * D11NX4D31NY4 + NY4 * D13NX4D33NY4;
-    K(6, 7) += NX4 * D13NX4D33NY4 + NY4 * D12NX4D32NY4;
-    K(7, 0) += NX1 * D31NX4D21NY4 + NY1 * D33NX4D23NY4;
-    K(7, 1) += NX1 * D33NX4D23NY4 + NY1 * D32NX4D22NY4;
-    K(7, 2) += NX2 * D31NX4D21NY4 + NY2 * D33NX4D23NY4;
-    K(7, 3) += NX2 * D33NX4D23NY4 + NY2 * D32NX4D22NY4;
-    K(7, 4) += NX3 * D31NX4D21NY4 + NY3 * D33NX4D23NY4;
-    K(7, 5) += NX3 * D33NX4D23NY4 + NY3 * D32NX4D22NY4;
-    K(7, 6) += NX4 * D31NX4D21NY4 + NY4 * D33NX4D23NY4;
-    K(7, 7) += NX4 * D33NX4D23NY4 + NY4 * D32NX4D22NY4;
 }
 
 CP4::CP4(const unsigned T, uvec&& N, const unsigned M, const double TH, const double HM, const bool R, const bool F)
@@ -331,7 +164,7 @@ int CP4::update_status() {
 
             const auto t_factor = I.weight * thickness;
 
-            stack_stiffness(trial_stiffness, I.m_material->get_trial_stiffness(), I.strain_mat, t_factor);
+            suanpan::element::accumulate_quad_stiffness(trial_stiffness, I.m_material->get_trial_stiffness(), I.strain_mat, t_factor);
             trial_resistance += t_factor * I.strain_mat.t() * I.m_material->get_trial_stress();
         }
 

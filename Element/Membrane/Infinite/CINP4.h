@@ -52,7 +52,6 @@ class CINP4 final : public MaterialElement2D {
     static mat compute_mapping(const vec&);
     static mat compute_n(const vec&);
     static mat compute_dn(const vec&);
-    static void stack_stiffness(mat&, const mat&, const mat&, double);
 
 public:
     CINP4(

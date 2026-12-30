@@ -18,30 +18,11 @@
 #include "GCMQ.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
-
-mat GCMQ::form_transformation(const mat& jacobian) {
-    mat trans_mat(3, 3);
-
-    trans_mat(0, 0) = jacobian(0, 0) * jacobian(0, 0);
-    trans_mat(1, 0) = jacobian(0, 1) * jacobian(0, 1);
-    trans_mat(2, 0) = jacobian(0, 0) * jacobian(0, 1);
-
-    trans_mat(0, 1) = jacobian(1, 0) * jacobian(1, 0);
-    trans_mat(1, 1) = jacobian(1, 1) * jacobian(1, 1);
-    trans_mat(2, 1) = jacobian(1, 0) * jacobian(1, 1);
-
-    trans_mat(0, 2) = 2. * jacobian(0, 0) * jacobian(1, 0);
-    trans_mat(1, 2) = 2. * jacobian(1, 0) * jacobian(1, 1);
-    trans_mat(2, 2) = jacobian(0, 0) * jacobian(1, 1) + jacobian(0, 1) * jacobian(1, 0);
-
-    trans_mat *= det(jacobian);
-
-    return trans_mat;
-}
 
 mat GCMQ::form_enhanced_strain(const vec& coor) {
     mat poly(3, enhanced_mode, fill::zeros);
@@ -74,13 +55,15 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
-    access::rw(iso_mapping) = trans(mapping * ele_coor);
+    access::rw(iso_mapping) = trans(suanpan::element::quad_isoparametric_mapping() * ele_coor);
     // clang-format off
     const IntegrationPlan plan(2, scheme == 'I' ? 2 : 3, scheme == 'I' ? IntegrationPlan::Type::IRONS : scheme == 'L' ? IntegrationPlan::Type::LOBATTO : IntegrationPlan::Type::GAUSS);
     // clang-format on
     const auto diff_coor = form_diff_coor(ele_coor);
 
-    const auto jacob_trans = form_transformation(suanpan::shape::quad<Order::DER>(vec{0., 0.}) * ele_coor);
+    const mat jacobian = suanpan::shape::quad<Order::DER>(vec{0., 0.}) * ele_coor;
+    auto jacob_trans = suanpan::element::form_strain_transformation(jacobian);
+    jacob_trans *= det(jacobian);
 
     mat H(local_size, local_size, fill::zeros), HTT(local_size, local_size, fill::zeros);
 
@@ -98,11 +81,11 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
         const auto weight = plan.weight(I) * thickness;
         auto& c_pt = int_pt.emplace_back(std::move(t_vec), det(jacob) * weight, material_proto->unique_copy());
 
-        c_pt.poly_stress = suanpan::shape::stress12(iso_mapping * form_stress_mode(X, Y));
+        c_pt.poly_stress = suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(X, Y));
         c_pt.poly_strain = solve(mat_stiffness, c_pt.poly_stress);
 
         M += weight * c_pt.poly_stress.t() * jacob_trans * form_enhanced_strain(c_pt.coor);
-        N += c_pt.factor * c_pt.poly_stress.t() * form_displacement_dn(solve(jacob, pn), solve(jacob, form_drilling_dn(c_pt.coor, diff_coor)));
+        N += c_pt.factor * c_pt.poly_stress.t() * suanpan::element::form_drilling_b_matrix(solve(jacob, pn), solve(jacob, suanpan::element::form_drilling_shape_derivative(c_pt.coor, diff_coor)));
         H += c_pt.factor * c_pt.poly_stress.t() * c_pt.poly_strain;
         HTT += c_pt.factor * c_pt.poly_strain.t() * mat_stiffness * c_pt.poly_strain;
     }
@@ -262,18 +245,18 @@ mat GCMQ::GetData(const OutputType P) {
 
     if(OutputType::S == P) {
         mat t_stress(6, m_node, fill::zeros);
-        t_stress(uvec{0, 1, 3}, uvec{0}) = suanpan::shape::stress12(iso_mapping * form_stress_mode(-1., -1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{1}) = suanpan::shape::stress12(iso_mapping * form_stress_mode(1., -1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{2}) = suanpan::shape::stress12(iso_mapping * form_stress_mode(1., 1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{3}) = suanpan::shape::stress12(iso_mapping * form_stress_mode(-1., 1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{0}) = suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(-1., -1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{1}) = suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(1., -1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{2}) = suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(1., 1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{3}) = suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(-1., 1.)) * current_alpha;
         return t_stress;
     }
     if(OutputType::E == P) {
         mat t_strain(6, m_node, fill::zeros);
-        t_strain(uvec{0, 1, 3}, uvec{0}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * form_stress_mode(-1., -1.)) * current_beta);
-        t_strain(uvec{0, 1, 3}, uvec{1}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * form_stress_mode(1., -1.)) * current_beta);
-        t_strain(uvec{0, 1, 3}, uvec{2}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * form_stress_mode(1., 1.)) * current_beta);
-        t_strain(uvec{0, 1, 3}, uvec{3}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * form_stress_mode(-1., 1.)) * current_beta);
+        t_strain(uvec{0, 1, 3}, uvec{0}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(-1., -1.)) * current_beta);
+        t_strain(uvec{0, 1, 3}, uvec{1}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(1., -1.)) * current_beta);
+        t_strain(uvec{0, 1, 3}, uvec{2}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(1., 1.)) * current_beta);
+        t_strain(uvec{0, 1, 3}, uvec{3}) = solve(mat_stiffness, suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(-1., 1.)) * current_beta);
         return t_strain;
     }
 

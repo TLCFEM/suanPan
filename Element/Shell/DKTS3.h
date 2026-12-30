@@ -57,9 +57,6 @@ class DKTS3 final : public ShellBase {
 
     std::vector<IntegrationPoint> int_pt;
 
-    static mat form_coor(const mat&);
-    static field<mat> form_transform(const mat&);
-
 public:
     DKTS3(
         unsigned,     // tag

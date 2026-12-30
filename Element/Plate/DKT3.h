@@ -57,9 +57,6 @@ class DKT3 final : public MaterialElement2D {
 
     std::vector<IntegrationPoint> int_pt;
 
-    static mat form_coor(const mat&);
-    static field<mat> form_transform(const mat&);
-
 public:
     DKT3(
         unsigned,    // element tag
