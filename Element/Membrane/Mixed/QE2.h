@@ -45,8 +45,6 @@ class QE2 final : public MaterialElement2D {
 
     static constexpr unsigned m_node = 4, m_dof = 2, m_size = m_dof * m_node;
 
-    static mat mapping;
-
     const double thickness;
 
     std::vector<IntegrationPoint> int_pt;
@@ -62,8 +60,6 @@ class QE2 final : public MaterialElement2D {
     vec trial_beta, current_beta;                  // stress
 
     vec pre_disp;
-
-    static vec form_stress_mode(double, double);
 
 public:
     QE2(

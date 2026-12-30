@@ -18,6 +18,7 @@
 #include "PS.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
@@ -27,24 +28,6 @@ PS::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Mater
     : coor(std::move(C))
     , weight(W)
     , m_material(std::move(M)) {}
-
-mat PS::form_transformation(const mat& jacobian) {
-    mat trans_mat(3, 3);
-
-    trans_mat(0, 0) = jacobian(0, 0) * jacobian(0, 0);
-    trans_mat(1, 0) = jacobian(0, 1) * jacobian(0, 1);
-    trans_mat(2, 0) = jacobian(0, 0) * jacobian(0, 1);
-
-    trans_mat(0, 1) = jacobian(1, 0) * jacobian(1, 0);
-    trans_mat(1, 1) = jacobian(1, 1) * jacobian(1, 1);
-    trans_mat(2, 1) = jacobian(1, 0) * jacobian(1, 1);
-
-    trans_mat(0, 2) = 2. * jacobian(0, 0) * jacobian(1, 0);
-    trans_mat(1, 2) = 2. * jacobian(1, 0) * jacobian(1, 1);
-    trans_mat(2, 2) = jacobian(0, 0) * jacobian(1, 1) + jacobian(0, 1) * jacobian(1, 0);
-
-    return trans_mat;
-}
 
 PS::PS(const unsigned T, uvec&& N, const unsigned M, const double TH)
     : MaterialElement2D(T, m_node, m_dof, std::move(N), uvec{M}, false, {Node::DOF::U1, Node::DOF::U2})
@@ -61,7 +44,7 @@ int PS::initialize(const shared_ptr<DomainBase>& D) {
 
     access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
-    const auto jacob_trans = form_transformation(suanpan::shape::quad<Order::DER>(vec{0., 0.}) * ele_coor);
+    const auto jacob_trans = suanpan::element::form_strain_transformation(suanpan::shape::quad<Order::DER>(vec{0., 0.}) * ele_coor);
 
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
 

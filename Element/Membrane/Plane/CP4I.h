@@ -46,7 +46,6 @@ class CP4I final : public MaterialElement2D {
 
     std::vector<IntegrationPoint> int_pt;
 
-    static void stack_stiffness(mat&, const mat&, const mat&, double);
     static void stack_stiffness_incompatible(mat&, const mat&, const mat&, double);
 
 public:

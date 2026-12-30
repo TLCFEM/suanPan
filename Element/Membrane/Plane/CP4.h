@@ -59,8 +59,6 @@ class CP4 final : public MaterialElement2D {
 
     mat hourglass;
 
-    static void stack_stiffness(mat&, const mat&, const sp_mat&, double);
-
 public:
     CP4(
         unsigned, // tag

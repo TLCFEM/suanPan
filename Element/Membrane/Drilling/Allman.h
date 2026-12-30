@@ -47,9 +47,6 @@ class Allman final : public MaterialElement2D {
 
     std::vector<IntegrationPoint> int_pt;
 
-    static mat66 form_coor(const mat&);
-    static std::pair<mat::fixed<6, 9>, mat::fixed<6, 9>> form_transform(const mat&);
-
 public:
     Allman(
         unsigned,   // tag

@@ -53,7 +53,6 @@ class GCMQ final : public SGCMQ {
 
     vec pre_disp;
 
-    static mat form_transformation(const mat&);
     static mat form_enhanced_strain(const vec&);
 
 public:

@@ -30,6 +30,7 @@ target_sources(${PROJECT_NAME} PRIVATE
         Element.cpp
         ElementParser.cpp
         ElementTemplate.cpp
+        ElementUtility.cpp
         MaterialElement.cpp
         SectionElement.cpp
 )

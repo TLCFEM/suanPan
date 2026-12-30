@@ -57,8 +57,6 @@ class DKT4 final : public MaterialElement2D {
 
     std::vector<IntegrationPoint> int_pt;
 
-    static field<mat> form_transform(const mat&);
-
 public:
     DKT4(
         unsigned,    // element tag

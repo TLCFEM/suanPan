@@ -18,17 +18,11 @@
 #include "SGCMS.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-
-const mat SGCMS::mapping = [] {
-    mat t_mapping(4, 4);
-    t_mapping.fill(.25);
-    t_mapping(1, 0) = t_mapping(1, 3) = t_mapping(2, 0) = t_mapping(2, 1) = t_mapping(3, 1) = t_mapping(3, 3) = -.25;
-    return t_mapping;
-}();
 
 SGCMS::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)
@@ -43,128 +37,6 @@ SGCMS::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const 
 SGCMS::IntegrationPoint::IntegrationPoint(vec&& C)
     : coor(std::move(C))
     , BP(3, 12, fill::zeros) {}
-
-field<mat> SGCMS::form_plate_transformation(const mat& C) {
-    const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &X4 = C(3, 0);
-    const auto &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1), &Y4 = C(3, 1);
-
-    const auto DX5 = X2 - X1, DX6 = X3 - X2, DX7 = X4 - X3, DX8 = X1 - X4;
-    const auto DY5 = Y2 - Y1, DY6 = Y3 - Y2, DY7 = Y4 - Y3, DY8 = Y1 - Y4;
-
-    const auto L5 = std::hypot(DX5, DY5);
-    const auto L6 = std::hypot(DX6, DY6);
-    const auto L7 = std::hypot(DX7, DY7);
-    const auto L8 = std::hypot(DX8, DY8);
-
-    const auto C5 = DY5 / L5, C6 = DY6 / L6, C7 = DY7 / L7, C8 = DY8 / L8;
-    const auto S5 = -DX5 / L5, S6 = -DX6 / L6, S7 = -DX7 / L7, S8 = -DX8 / L8;
-
-    mat BX(8, 12, fill::zeros), BY(8, 12, fill::zeros);
-
-    BX(0, 2) = BX(1, 5) = BX(2, 8) = BX(3, 11) = 1.;
-
-    BX(4, 0) = -(BX(4, 3) = 1.5 * S5 / L5);
-    BX(4, 4) = BX(4, 1) = -.75 * C5 * S5;
-    BX(4, 5) = BX(4, 2) = .5 * C5 * C5 - .25 * S5 * S5;
-
-    BX(5, 3) = -(BX(5, 6) = 1.5 * S6 / L6);
-    BX(5, 7) = BX(5, 4) = -.75 * C6 * S6;
-    BX(5, 8) = BX(5, 5) = .5 * C6 * C6 - .25 * S6 * S6;
-
-    BX(6, 6) = -(BX(6, 9) = 1.5 * S7 / L7);
-    BX(6, 10) = BX(6, 7) = -.75 * C7 * S7;
-    BX(6, 11) = BX(6, 8) = .5 * C7 * C7 - .25 * S7 * S7;
-
-    BX(7, 9) = -(BX(7, 0) = 1.5 * S8 / L8);
-    BX(7, 1) = BX(7, 10) = -.75 * C8 * S8;
-    BX(7, 2) = BX(7, 11) = .5 * C8 * C8 - .25 * S8 * S8;
-
-    BY(0, 1) = BY(1, 4) = BY(2, 7) = BY(3, 10) = -1.;
-
-    BY(4, 3) = -(BY(4, 0) = 1.5 * C5 / L5);
-    BY(4, 4) = BY(4, 1) = .25 * C5 * C5 - .5 * S5 * S5;
-    BY(4, 5) = BY(4, 2) = .75 * C5 * S5;
-
-    BY(5, 6) = -(BY(5, 3) = 1.5 * C6 / L6);
-    BY(5, 7) = BY(5, 4) = .25 * C6 * C6 - .5 * S6 * S6;
-    BY(5, 8) = BY(5, 5) = .75 * C6 * S6;
-
-    BY(6, 9) = -(BY(6, 6) = 1.5 * C7 / L7);
-    BY(6, 10) = BY(6, 7) = .25 * C7 * C7 - .5 * S7 * S7;
-    BY(6, 11) = BY(6, 8) = .75 * C7 * S7;
-
-    BY(7, 0) = -(BY(7, 9) = 1.5 * C8 / L8);
-    BY(7, 1) = BY(7, 10) = .25 * C8 * C8 - .5 * S8 * S8;
-    BY(7, 2) = BY(7, 11) = .75 * C8 * S8;
-
-    return {BX, BY};
-}
-
-mat SGCMS::form_drilling_n(const vec& coor, const vec& lxy) {
-    mat poly(2, 12, fill::zeros);
-
-    auto &X = coor(0), &Y = coor(1);
-
-    auto &LX1 = lxy(0), &LX2 = lxy(1), &LX3 = lxy(2), &LX4 = lxy(3);
-    auto &LY1 = lxy(4), &LY2 = lxy(5), &LY3 = lxy(6), &LY4 = lxy(7);
-
-    const auto XX = X * X - 1., YY = Y * Y - 1., YP = 1. + Y, YM = 1. - Y, XP = 1. + X, XM = 1. - X;
-
-    poly(0, 2) = LX1 * XX * YM - LX4 * YY * XM;
-    poly(0, 5) = LX2 * YY * XP - LX1 * XX * YM;
-    poly(0, 8) = LX3 * XX * YP - LX2 * YY * XP;
-    poly(0, 11) = LX4 * YY * XM - LX3 * XX * YP;
-    poly(1, 2) = LY1 * XX * YM - LY4 * YY * XM;
-    poly(1, 5) = LY2 * YY * XP - LY1 * XX * YM;
-    poly(1, 8) = LY3 * XX * YP - LY2 * YY * XP;
-    poly(1, 11) = LY4 * YY * XM - LY3 * XX * YP;
-
-    return poly /= 16.;
-}
-
-mat SGCMS::form_drilling_dn(const vec& coor, const vec& lxy) {
-    mat poly(2, 8);
-
-    auto &X = coor(0), &Y = coor(1);
-
-    auto &LX1 = lxy(0), &LX2 = lxy(1), &LX3 = lxy(2), &LX4 = lxy(3);
-    auto &LY1 = lxy(4), &LY2 = lxy(5), &LY3 = lxy(6), &LY4 = lxy(7);
-
-    const auto X2 = 2. * X, Y2 = 2. * Y, XP = X + 1., XM = X - 1., YP = Y + 1., YM = Y - 1.;
-
-    poly(0, 0) = +YM * (LX4 * YP - LX1 * X2);
-    poly(0, 1) = +YM * (LX2 * YP + LX1 * X2);
-    poly(0, 2) = -YP * (LX2 * YM - LX3 * X2);
-    poly(0, 3) = -YP * (LX4 * YM + LX3 * X2);
-    poly(0, 4) = +YM * (LY4 * YP - LY1 * X2);
-    poly(0, 5) = +YM * (LY2 * YP + LY1 * X2);
-    poly(0, 6) = -YP * (LY2 * YM - LY3 * X2);
-    poly(0, 7) = -YP * (LY4 * YM + LY3 * X2);
-    poly(1, 0) = -XM * (LX1 * XP - LX4 * Y2);
-    poly(1, 1) = +XP * (LX1 * XM + LX2 * Y2);
-    poly(1, 2) = +XP * (LX3 * XM - LX2 * Y2);
-    poly(1, 3) = -XM * (LX3 * XP + LX4 * Y2);
-    poly(1, 4) = -XM * (LY1 * XP - LY4 * Y2);
-    poly(1, 5) = +XP * (LY1 * XM + LY2 * Y2);
-    poly(1, 6) = +XP * (LY3 * XM - LY2 * Y2);
-    poly(1, 7) = -XM * (LY3 * XP + LY4 * Y2);
-
-    return poly /= 16.;
-}
-
-mat SGCMS::form_displacement_dn(const mat& pn_pxy, const mat& pnt_pxy) {
-    mat poly(3, 12, fill::zeros);
-
-    for(unsigned J = 0, K = 0, L = 1, M = 2, N = 4; J < s_node; ++J, K += 3, L += 3, M += 3, ++N) {
-        poly(0, K) = poly(2, L) = pn_pxy(0, J);
-        poly(2, K) = poly(1, L) = pn_pxy(1, J);
-        poly(0, M) = pnt_pxy(0, J);
-        poly(1, M) = pnt_pxy(1, N);
-        poly(2, M) = pnt_pxy(0, N) + pnt_pxy(1, J);
-    }
-
-    return poly;
-}
 
 SGCMS::SGCMS(const unsigned T, uvec&& N, const unsigned M, const double TH, const bool NL)
     : ShellBase(T, s_node, s_dof, std::move(N), uvec{M}, NL, {Node::DOF::U1, Node::DOF::U2, Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2, Node::DOF::UR3})
@@ -195,7 +67,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
     diff_coor(6) = ele_coor(2, 0) - ele_coor(3, 0);
     diff_coor(7) = ele_coor(3, 0) - ele_coor(0, 0);
 
-    const mat iso_mapping = trans(mapping * ele_coor);
+    const mat iso_mapping = trans(suanpan::element::quad_isoparametric_mapping() * ele_coor);
 
     mat N(12, 12, fill::zeros), H(12, 12, fill::zeros), HT(12, 12, fill::zeros);
 
@@ -209,11 +81,11 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
         const auto pn = suanpan::shape::quad<Order::DER>(c_ip.coor);
         const mat jacob = pn * ele_coor;
 
-        const auto poly_stress = suanpan::shape::stress12(iso_mapping * vec{0., X, Y, X * Y});
+        const auto poly_stress = suanpan::shape::stress12(iso_mapping * suanpan::element::form_stress_mode(X, Y));
         c_ip.BM = solve(mat_stiff, poly_stress);
 
         const auto factor = det(jacob) * m_plan.weight(I) * thickness;
-        N += factor * poly_stress.t() * form_displacement_dn(solve(jacob, pn), solve(jacob, form_drilling_dn(c_ip.coor, diff_coor)));
+        N += factor * poly_stress.t() * suanpan::element::form_drilling_b_matrix(solve(jacob, pn), solve(jacob, suanpan::element::form_drilling_shape_derivative(c_ip.coor, diff_coor)));
         H += factor * poly_stress.t() * c_ip.BM;
         HT += factor * c_ip.BM.t() * mat_stiff * c_ip.BM;
     }
@@ -223,8 +95,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
     //
     // plate action
     //
-    const auto trans = form_plate_transformation(ele_coor);
-    const auto &BX = trans(0), &BY = trans(1);
+    const auto [BX, BY] = suanpan::element::form_quad_plate_interpolation(ele_coor);
 
     ele_coor.resize(8, 2);
     ele_coor.row(4) = .5 * (ele_coor.row(0) + ele_coor.row(1));
@@ -282,7 +153,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
             const vec t_coor = membrane_mass_plan.coor(I).t();
             const auto n = suanpan::shape::quad<Order::FUN>(t_coor);
             const mat jacob = suanpan::shape::quad<Order::DER>(t_coor) * local_coor;
-            mat membrane_n = form_drilling_n(t_coor, diff_coor);
+            mat membrane_n = suanpan::element::form_drilling_shape_function(t_coor, diff_coor);
             for(unsigned J{0}; J < s_node; ++J) {
                 const auto base = 3u * J;
                 membrane_n(0, base) = membrane_n(1, base + 1u) = n(J);
@@ -306,7 +177,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
         const vec t_coor = membrane_mass_plan.coor(I).t();
         const auto n = suanpan::shape::quad<Order::FUN>(t_coor);
         const mat jacob = suanpan::shape::quad<Order::DER>(t_coor) * local_coor;
-        const mat drilling_n = form_drilling_n(t_coor, diff_coor);
+        const mat drilling_n = suanpan::element::form_drilling_shape_function(t_coor, diff_coor);
         const auto weight = thickness * membrane_mass_plan.weight(I) * det(jacob);
         for(unsigned J{0}; J < s_node; ++J) {
             const auto base = 3u * J;

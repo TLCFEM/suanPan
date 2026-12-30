@@ -18,6 +18,7 @@
 #include "DKT3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
@@ -37,78 +38,6 @@ DKT3::IntegrationPoint::IntegrationPoint(vec&& C)
     : coor(std::move(C))
     , strain_mat(3, p_size, fill::zeros) {}
 
-mat DKT3::form_coor(const mat& C) {
-    const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0);
-    const auto &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1);
-
-    mat coor(6, 6);
-
-    coor.col(0).fill(1.);
-    coor(0, 1) = X1;
-    coor(1, 1) = X2;
-    coor(2, 1) = X3;
-    coor(3, 1) = .5 * (X1 + X2);
-    coor(4, 1) = .5 * (X2 + X3);
-    coor(5, 1) = .5 * (X3 + X1);
-    coor(0, 2) = Y1;
-    coor(1, 2) = Y2;
-    coor(2, 2) = Y3;
-    coor(3, 2) = .5 * (Y1 + Y2);
-    coor(4, 2) = .5 * (Y2 + Y3);
-    coor(5, 2) = .5 * (Y3 + Y1);
-    coor.col(3) = coor.col(1) % coor.col(2);
-    coor.col(4) = square(coor.col(1));
-    coor.col(5) = square(coor.col(2));
-
-    return coor;
-}
-
-field<mat> DKT3::form_transform(const mat& C) {
-    const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1);
-
-    const auto DX4 = X2 - X1, DX5 = X3 - X2, DX6 = X1 - X3;
-    const auto DY4 = Y2 - Y1, DY5 = Y3 - Y2, DY6 = Y1 - Y3;
-
-    const auto L4 = std::hypot(DX4, DY4);
-    const auto L5 = std::hypot(DX5, DY5);
-    const auto L6 = std::hypot(DX6, DY6);
-
-    const auto C4 = DY4 / L4, C5 = DY5 / L5, C6 = DY6 / L6;
-    const auto S4 = -DX4 / L4, S5 = -DX5 / L5, S6 = -DX6 / L6;
-
-    mat BX(6, p_size, fill::zeros), BY(6, p_size, fill::zeros);
-
-    BX(0, 2) = BX(1, 5) = BX(2, 8) = 1.;
-
-    BX(3, 0) = -(BX(3, 3) = 1.5 * S4 / L4);
-    BX(3, 4) = BX(3, 1) = -.75 * C4 * S4;
-    BX(3, 5) = BX(3, 2) = .5 * C4 * C4 - .25 * S4 * S4;
-
-    BX(4, 3) = -(BX(4, 6) = 1.5 * S5 / L5);
-    BX(4, 4) = BX(4, 7) = -.75 * C5 * S5;
-    BX(4, 5) = BX(4, 8) = .5 * C5 * C5 - .25 * S5 * S5;
-
-    BX(5, 6) = -(BX(5, 0) = 1.5 * S6 / L6);
-    BX(5, 1) = BX(5, 7) = -.75 * C6 * S6;
-    BX(5, 2) = BX(5, 8) = .5 * C6 * C6 - .25 * S6 * S6;
-
-    BY(0, 1) = BY(1, 4) = BY(2, 7) = -1.;
-
-    BY(3, 3) = -(BY(3, 0) = 1.5 * C4 / L4);
-    BY(3, 1) = BY(3, 4) = .25 * C4 * C4 - .5 * S4 * S4;
-    BY(3, 2) = BY(3, 5) = .75 * C4 * S4;
-
-    BY(4, 6) = -(BY(4, 3) = 1.5 * C5 / L5);
-    BY(4, 4) = BY(4, 7) = .25 * C5 * C5 - .5 * S5 * S5;
-    BY(4, 5) = BY(4, 8) = .75 * C5 * S5;
-
-    BY(5, 0) = -(BY(5, 6) = 1.5 * C6 / L6);
-    BY(5, 1) = BY(5, 7) = .25 * C6 * C6 - .5 * S6 * S6;
-    BY(5, 2) = BY(5, 8) = .75 * C6 * S6;
-
-    return {BX, BY};
-}
-
 DKT3::DKT3(const unsigned T, uvec&& NT, const unsigned MT, const double TH, const unsigned IPN)
     : MaterialElement2D(T, p_node, p_dof, std::move(NT), uvec{MT}, false, {Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2})
     , thickness(TH)
@@ -120,15 +49,12 @@ int DKT3::initialize(const shared_ptr<DomainBase>& D) {
     auto& ini_stiffness = mat_proto->get_initial_stiffness();
 
     const auto coor = get_coordinate(2);
-    const auto ele_coor = form_coor(coor);
-    const auto trans_mat = form_transform(coor);
+    const auto ele_coor = suanpan::element::form_triangle_coordinate_matrix(coor);
+    const auto [BX, BY] = suanpan::element::form_triangle_plate_interpolation(coor);
 
     const auto area = .5 * det(ele_coor(span(0, 2), span(0, 2)));
 
     const mat inv_coor = inv(ele_coor);
-
-    const auto& BX = trans_mat(0);
-    const auto& BY = trans_mat(1);
 
     const IntegrationPlan sec_plan(1, num_section_ip, IntegrationPlan::Type::GAUSS);
 

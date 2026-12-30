@@ -47,8 +47,6 @@ class SGCMQ : public MaterialElement2D {
 protected:
     static constexpr unsigned m_node = 4, m_dof = 3, m_size = m_dof * m_node;
 
-    static const mat mapping;
-
     const double thickness;
     const double objective_length;
 
@@ -57,10 +55,6 @@ protected:
     std::vector<IntegrationPoint> int_pt;
 
     [[nodiscard]] vec form_diff_coor(const mat&) const;
-    static mat form_drilling_n(const vec&, const vec&);
-    static mat form_drilling_dn(const vec&, const vec&);
-    static mat form_displacement_dn(const mat&, const mat&);
-    static vec form_stress_mode(double, double);
     void form_mass(double, const mat&, const mat&);
     void form_body_force(const mat&, const mat&);
 

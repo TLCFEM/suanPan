@@ -53,8 +53,6 @@ class GQ12 final : public MaterialElement2D {
 
     const double thickness;
 
-    static mat form_drilling_n(const vec&, const vec&);
-
     std::vector<IntegrationPoint> int_pt;
 
 public:

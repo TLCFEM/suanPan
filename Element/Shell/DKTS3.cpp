@@ -18,6 +18,7 @@
 #include "DKTS3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Plate/DKT3.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
@@ -39,91 +40,6 @@ DKTS3::IntegrationPoint::IntegrationPoint(vec&& C)
     , BM(3, s_size / 2, fill::zeros)
     , BP(3, s_size / 2, fill::zeros) {}
 
-mat DKTS3::form_coor(const mat& C) {
-    const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1);
-
-    mat coor(6, 6);
-
-    coor.col(0).fill(1.);
-    coor(0, 1) = X1;
-    coor(1, 1) = X2;
-    coor(2, 1) = X3;
-    coor(3, 1) = .5 * (X1 + X2);
-    coor(4, 1) = .5 * (X2 + X3);
-    coor(5, 1) = .5 * (X3 + X1);
-    coor(0, 2) = Y1;
-    coor(1, 2) = Y2;
-    coor(2, 2) = Y3;
-    coor(3, 2) = .5 * (Y1 + Y2);
-    coor(4, 2) = .5 * (Y2 + Y3);
-    coor(5, 2) = .5 * (Y3 + Y1);
-    coor.col(3) = coor.col(1) % coor.col(2);
-    coor.col(4) = square(coor.col(1));
-    coor.col(5) = square(coor.col(2));
-
-    return coor;
-}
-
-field<mat> DKTS3::form_transform(const mat& C) {
-    const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1);
-
-    const auto DX4 = X2 - X1, DX5 = X3 - X2, DX6 = X1 - X3;
-    const auto DY4 = Y2 - Y1, DY5 = Y3 - Y2, DY6 = Y1 - Y3;
-
-    const auto L4 = std::hypot(DX4, DY4);
-    const auto L5 = std::hypot(DX5, DY5);
-    const auto L6 = std::hypot(DX6, DY6);
-
-    const auto C4 = DY4 / L4, C5 = DY5 / L5, C6 = DY6 / L6;
-    const auto S4 = -DX4 / L4, S5 = -DX5 / L5, S6 = -DX6 / L6;
-
-    mat BMX(6, 9, fill::zeros), BMY(6, 9, fill::zeros);
-
-    BMX(0, 0) = BMX(1, 3) = BMX(2, 6) = 1.;
-    BMX(3, 0) = BMX(3, 3) = BMX(4, 3) = BMX(4, 6) = BMX(5, 6) = BMX(5, 0) = .5;
-    BMX(3, 2) = -(BMX(3, 5) = .125 * DY4);
-    BMX(4, 5) = -(BMX(4, 8) = .125 * DY5);
-    BMX(5, 8) = -(BMX(5, 2) = .125 * DY6);
-
-    BMY(0, 1) = BMY(1, 4) = BMY(2, 7) = 1.;
-    BMY(3, 1) = BMY(3, 4) = BMY(4, 4) = BMY(4, 7) = BMY(5, 7) = BMY(5, 1) = .5;
-    BMY(3, 5) = -(BMY(3, 2) = .125 * DX4);
-    BMY(4, 8) = -(BMY(4, 5) = .125 * DX5);
-    BMY(5, 2) = -(BMY(5, 8) = .125 * DX6);
-
-    mat BPX(6, 9, fill::zeros), BPY(6, 9, fill::zeros);
-
-    BPX(0, 2) = BPX(1, 5) = BPX(2, 8) = 1.;
-
-    BPX(3, 0) = -(BPX(3, 3) = 1.5 * S4 / L4);
-    BPX(3, 4) = BPX(3, 1) = -.75 * C4 * S4;
-    BPX(3, 5) = BPX(3, 2) = .5 * C4 * C4 - .25 * S4 * S4;
-
-    BPX(4, 3) = -(BPX(4, 6) = 1.5 * S5 / L5);
-    BPX(4, 4) = BPX(4, 7) = -.75 * C5 * S5;
-    BPX(4, 5) = BPX(4, 8) = .5 * C5 * C5 - .25 * S5 * S5;
-
-    BPX(5, 6) = -(BPX(5, 0) = 1.5 * S6 / L6);
-    BPX(5, 1) = BPX(5, 7) = -.75 * C6 * S6;
-    BPX(5, 2) = BPX(5, 8) = .5 * C6 * C6 - .25 * S6 * S6;
-
-    BPY(0, 1) = BPY(1, 4) = BPY(2, 7) = -1.;
-
-    BPY(3, 3) = -(BPY(3, 0) = 1.5 * C4 / L4);
-    BPY(3, 1) = BPY(3, 4) = .25 * C4 * C4 - .5 * S4 * S4;
-    BPY(3, 2) = BPY(3, 5) = .75 * C4 * S4;
-
-    BPY(4, 6) = -(BPY(4, 3) = 1.5 * C5 / L5);
-    BPY(4, 4) = BPY(4, 7) = .25 * C5 * C5 - .5 * S5 * S5;
-    BPY(4, 5) = BPY(4, 8) = .75 * C5 * S5;
-
-    BPY(5, 0) = -(BPY(5, 6) = 1.5 * C6 / L6);
-    BPY(5, 1) = BPY(5, 7) = .25 * C6 * C6 - .5 * S6 * S6;
-    BPY(5, 2) = BPY(5, 8) = .75 * C6 * S6;
-
-    return {BMX, BMY, BPX, BPY};
-}
-
 DKTS3::DKTS3(const unsigned T, uvec&& N, const unsigned M, const double TH, const unsigned IP, const bool NL)
     : ShellBase(T, s_node, s_dof, std::move(N), uvec{M}, NL, {Node::DOF::U1, Node::DOF::U2, Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2, Node::DOF::UR3})
     , thickness(TH)
@@ -137,14 +53,13 @@ int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
     direction_cosine(); // compute transformation matrix between global and local
 
     const auto coor = get_local_coordinate();
-    const auto ele_coor = form_coor(coor);
-    const auto dkt_trans = form_transform(coor);
+    const auto ele_coor = suanpan::element::form_triangle_coordinate_matrix(coor);
+    const auto [BMX, BMY] = suanpan::element::form_triangle_membrane_interpolation(coor);
+    const auto [BPX, BPY] = suanpan::element::form_triangle_plate_interpolation(coor);
 
     const auto area = .5 * det(ele_coor(span(0, 2), span(0, 2)));
 
     const mat inv_coor = inv(ele_coor);
-
-    const auto &BMX = dkt_trans(0), &BMY = dkt_trans(1), &BPX = dkt_trans(2), &BPY = dkt_trans(3);
 
     // along thickness
     const IntegrationPlan t_plan(1, num_ip, IntegrationPlan::Type::GAUSS);

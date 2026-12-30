@@ -18,17 +18,11 @@
 #include "QE2.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-
-mat QE2::mapping = [] {
-    mat t_mapping(4, 4);
-    t_mapping.fill(.25);
-    t_mapping(1, 0) = t_mapping(1, 3) = t_mapping(2, 0) = t_mapping(2, 1) = t_mapping(3, 1) = t_mapping(3, 3) = -.25;
-    return t_mapping;
-}();
 
 QE2::IntegrationPoint::IntegrationPoint(vec&& C, const double F, unique_ptr<Material>&& M)
     : coor(std::move(C))
@@ -36,8 +30,6 @@ QE2::IntegrationPoint::IntegrationPoint(vec&& C, const double F, unique_ptr<Mate
     , m_material(std::move(M))
     , B(3, m_size, fill::zeros)
     , BI(3, 2, fill::zeros) {}
-
-vec QE2::form_stress_mode(const double X, const double Y) { return vec{0., X, Y, X * Y}; }
 
 QE2::QE2(const unsigned T, uvec&& N, const unsigned M, const double TH)
     : MaterialElement2D(T, m_node, m_dof, std::move(N), uvec{M}, false, {Node::DOF::U1, Node::DOF::U2})
@@ -54,7 +46,7 @@ int QE2::initialize(const shared_ptr<DomainBase>& D) {
 
     access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
-    access::rw(iso_mapping) = trans(mapping * ele_coor);
+    access::rw(iso_mapping) = trans(suanpan::element::quad_isoparametric_mapping() * ele_coor);
 
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
 
@@ -74,7 +66,7 @@ int QE2::initialize(const shared_ptr<DomainBase>& D) {
 
         const auto &X = c_pt.coor(0), &Y = c_pt.coor(1);
 
-        c_pt.A = solve(mat_stiffness, c_pt.P = suanpan::shape::stress7(iso_mapping * form_stress_mode(X, Y)));
+        c_pt.A = solve(mat_stiffness, c_pt.P = suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(X, Y)));
 
         const mat pn_pxy = solve(jacob, pn);
         for(auto J = 0u, K = 0u, M = 1u; J < m_node; ++J, K += m_dof, M += m_dof) {
@@ -238,18 +230,18 @@ mat QE2::GetData(const OutputType P) {
 
     if(OutputType::S == P) {
         mat t_stress(6, m_node, fill::zeros);
-        t_stress(uvec{0, 1, 3}, uvec{0}) = suanpan::shape::stress7(iso_mapping * form_stress_mode(-1., -1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{1}) = suanpan::shape::stress7(iso_mapping * form_stress_mode(1., -1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{2}) = suanpan::shape::stress7(iso_mapping * form_stress_mode(1., 1.)) * current_alpha;
-        t_stress(uvec{0, 1, 3}, uvec{3}) = suanpan::shape::stress7(iso_mapping * form_stress_mode(-1., 1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{0}) = suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(-1., -1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{1}) = suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(1., -1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{2}) = suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(1., 1.)) * current_alpha;
+        t_stress(uvec{0, 1, 3}, uvec{3}) = suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(-1., 1.)) * current_alpha;
         return t_stress;
     }
     if(OutputType::E == P) {
         mat t_stress(6, m_node, fill::zeros);
-        t_stress(uvec{0, 1, 3}, uvec{0}) = solve(mat_stiffness, suanpan::shape::stress7(iso_mapping * form_stress_mode(-1., -1.)) * current_beta);
-        t_stress(uvec{0, 1, 3}, uvec{1}) = solve(mat_stiffness, suanpan::shape::stress7(iso_mapping * form_stress_mode(1., -1.)) * current_beta);
-        t_stress(uvec{0, 1, 3}, uvec{2}) = solve(mat_stiffness, suanpan::shape::stress7(iso_mapping * form_stress_mode(1., 1.)) * current_beta);
-        t_stress(uvec{0, 1, 3}, uvec{3}) = solve(mat_stiffness, suanpan::shape::stress7(iso_mapping * form_stress_mode(-1., 1.)) * current_beta);
+        t_stress(uvec{0, 1, 3}, uvec{0}) = solve(mat_stiffness, suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(-1., -1.)) * current_beta);
+        t_stress(uvec{0, 1, 3}, uvec{1}) = solve(mat_stiffness, suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(1., -1.)) * current_beta);
+        t_stress(uvec{0, 1, 3}, uvec{2}) = solve(mat_stiffness, suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(1., 1.)) * current_beta);
+        t_stress(uvec{0, 1, 3}, uvec{3}) = solve(mat_stiffness, suanpan::shape::stress7(iso_mapping * suanpan::element::form_stress_mode(-1., 1.)) * current_beta);
         return t_stress;
     }
 

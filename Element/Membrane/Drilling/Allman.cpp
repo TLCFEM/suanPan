@@ -18,6 +18,7 @@
 #include "Allman.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -27,51 +28,6 @@ Allman::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<M
     , weight(W)
     , m_material(std::move(M))
     , strain_mat(3, m_size, fill::zeros) {}
-
-mat66 Allman::form_coor(const mat& C) {
-    const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1);
-
-    mat66 coor(fill::zeros);
-
-    coor.col(0).fill(1.);
-    coor(0, 1) = X1;
-    coor(1, 1) = X2;
-    coor(2, 1) = X3;
-    coor(3, 1) = .5 * (X1 + X2);
-    coor(4, 1) = .5 * (X2 + X3);
-    coor(5, 1) = .5 * (X3 + X1);
-    coor(0, 2) = Y1;
-    coor(1, 2) = Y2;
-    coor(2, 2) = Y3;
-    coor(3, 2) = .5 * (Y1 + Y2);
-    coor(4, 2) = .5 * (Y2 + Y3);
-    coor(5, 2) = .5 * (Y3 + Y1);
-    coor.col(3) = coor.col(1) % coor.col(2);
-    coor.col(4) = square(coor.col(1));
-    coor.col(5) = square(coor.col(2));
-
-    return coor;
-}
-
-std::pair<mat::fixed<6, 9>, mat::fixed<6, 9>> Allman::form_transform(const mat& C) {
-    const auto &X1 = C(0, 0), &X2 = C(1, 0), &X3 = C(2, 0), &Y1 = C(0, 1), &Y2 = C(1, 1), &Y3 = C(2, 1);
-
-    mat::fixed<6, 9> BMX(fill::zeros), BMY(fill::zeros);
-
-    BMX(0, 0) = BMX(1, 3) = BMX(2, 6) = 1.;
-    BMX(3, 0) = BMX(3, 3) = BMX(4, 3) = BMX(4, 6) = BMX(5, 6) = BMX(5, 0) = .5;
-    BMX(3, 2) = -(BMX(3, 5) = .125 * (Y2 - Y1));
-    BMX(4, 5) = -(BMX(4, 8) = .125 * (Y3 - Y2));
-    BMX(5, 8) = -(BMX(5, 2) = .125 * (Y1 - Y3));
-
-    BMY(0, 1) = BMY(1, 4) = BMY(2, 7) = 1.;
-    BMY(3, 1) = BMY(3, 4) = BMY(4, 4) = BMY(4, 7) = BMY(5, 7) = BMY(5, 1) = .5;
-    BMY(3, 5) = -(BMY(3, 2) = .125 * (X2 - X1));
-    BMY(4, 8) = -(BMY(4, 5) = .125 * (X3 - X2));
-    BMY(5, 2) = -(BMY(5, 8) = .125 * (X1 - X3));
-
-    return {BMX, BMY};
-}
 
 Allman::Allman(const unsigned T, uvec&& NT, const unsigned MT, const double TH)
     : MaterialElement2D(T, m_node, m_dof, std::move(NT), uvec{MT}, false, {Node::DOF::U1, Node::DOF::U2, Node::DOF::UR3})
@@ -85,13 +41,13 @@ int Allman::initialize(const shared_ptr<DomainBase>& D) {
     auto& mat_stiff = mat_proto->get_initial_stiffness();
 
     const auto coor = get_coordinate(2);
-    const auto ele_coor = form_coor(coor);
+    const auto ele_coor = suanpan::element::form_triangle_coordinate_matrix(coor);
 
     const mat inv_coor = inv(ele_coor);
 
     area = .5 * det(ele_coor(span(0, 2), span(0, 2)));
 
-    const auto [BMX, BMY] = form_transform(coor);
+    const auto [BMX, BMY] = suanpan::element::form_triangle_membrane_interpolation(coor);
 
     initial_stiffness.zeros(m_size, m_size);
 
