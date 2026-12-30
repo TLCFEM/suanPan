@@ -22,6 +22,18 @@
 1. add `UniformDisplacement` constraint and command [#442](https://github.com/TLCFEM/suanPan/pull/442)
 2. improve `RCM` reordering to reduce bandwidth [#443](https://github.com/TLCFEM/suanPan/pull/443)
 3. use `expm1` and `log1p` for numerically stable updates in material models and response spectrum computation [#446](https://github.com/TLCFEM/suanPan/pull/446)
+4. fix tensor edge cases and improve dual basis computation [#447](https://github.com/TLCFEM/suanPan/pull/447)
+5. add group-based `GroupUniformDisplacement` constraint [#451](https://github.com/TLCFEM/suanPan/pull/451)
+6. update `Armadillo` to version `15.8.1` [#452](https://github.com/TLCFEM/suanPan/pull/452), `VTK` to `9.7.3`, `HDF5` to `2.3.1` and `TBB` to `2023.3.0`
+7. add Android/Termux build support and Termux `DEB` packaging, and report `NEON` instruction set in ARM version information [#453](https://github.com/TLCFEM/suanPan/pull/453) [#454](https://github.com/TLCFEM/suanPan/pull/454)
+8. extend `reset` command to reset warning and error counters in addition to model state [#455](https://github.com/TLCFEM/suanPan/pull/455)
+9. report coarse-grained runtime statistics including preprocessing and postprocessing stages
+10. add initial condition consistency check and warning for dynamic integrators [#456](https://github.com/TLCFEM/suanPan/pull/456)
+11. complete and harden `VTK` element visualisation with support for additional elements and correct cell point ordering [#457](https://github.com/TLCFEM/suanPan/pull/457)
+12. complete consistent mass and body force formulations for solid, membrane, plate and shell elements, including axisymmetric elements and exact mass matrices for `C3D4` and `CP3` [#461](https://github.com/TLCFEM/suanPan/pull/461) [#462](https://github.com/TLCFEM/suanPan/pull/462)
+13. fix miscellaneous element and integration issues, including mass matrices in `Allman`, `SGCMQ`, `CIN3D8`, `CP6`, `T2DL`, `T3DL` and `B2DL`, and volume and shape function assembly in `C3D4` and `PatchCube`
+14. resume progressive analysis from completed steps
+15. improve self-updater and exit `suanPan` when an update is pending
 
 ## version 4.4
 
