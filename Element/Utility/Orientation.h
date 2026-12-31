@@ -44,6 +44,8 @@ protected:
 
     double length = 0., inclination = 0.;
 
+    // Columns are local unit axes in global coordinates (only x for trusses and planar beams).
+    // For a full basis Q, local components are Q.t() * global and global components are Q * local.
     mat direction_cosine;
 
     void check_element_ptr() const;

@@ -41,11 +41,8 @@ vec T2DL::to_local_vec(const vec& g_disp) const { return vec{dot(direction_cosin
 vec T2DL::to_global_vec(const vec& l_disp) const {
     vec g_vec(4);
 
-    g_vec(0) = -(g_vec(2) = l_disp(0) * direction_cosine(0));
-    g_vec(1) = -(g_vec(3) = l_disp(0) * direction_cosine(1));
-
-    // g_vec(JS) = l_disp(0) * direction_cosine;
-    // g_vec(IS) = -g_vec(JS);
+    g_vec(JS) = l_disp(0) * direction_cosine;
+    g_vec(IS) = -g_vec(JS);
 
     return g_vec;
 }

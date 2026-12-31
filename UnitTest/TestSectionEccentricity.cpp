@@ -29,8 +29,12 @@
 
 #include <Domain/Domain.h>
 #include <Domain/Node.h>
+#include <Element/Beam/B21.h>
 #include <Element/Beam/B31.h>
 #include <Element/Beam/B31OS.h>
+#include <Element/Truss/T2D2.h>
+#include <Element/Truss/T3D2.h>
+#include <Element/Utility/B3DOSC.h>
 #include <Element/Utility/B3DOSL.h>
 #include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
@@ -46,10 +50,10 @@
 namespace {
     constexpr double elastic_modulus = 2E5;
 
-    shared_ptr<Domain> make_domain() {
+    shared_ptr<Domain> make_domain(const double density = 0.) {
         auto domain = std::make_shared<Domain>(0);
 
-        auto material = std::make_shared<Elastic1D>(1, elastic_modulus);
+        auto material = std::make_shared<Elastic1D>(1, elastic_modulus, density);
         REQUIRE(domain->insert(material));
         REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
         material->set_initialized(true);
@@ -625,23 +629,57 @@ TEST_CASE("Shell Section Eccentricity", "[Section][Section.Shell]") {
     REQUIRE(arma::approx_equal(section.get_trial_plate_stress(), plate * curvature, "reldiff", 1E-12));
 }
 
+TEST_CASE("Axial projection of inclined trusses and planar beams", "[Section][Orientation]") {
+    const auto corotational = GENERATE(false, true);
+    const auto check = [&](Element& element, const vec& axis, const unsigned dof) {
+        const auto domain = make_domain(6.);
+        make_section(domain, 1, "Rectangle2D 1 1 1 1 4")->set_initialized(true);
+        REQUIRE(domain->insert(std::make_shared<Node>(1, vec(axis.n_elem, fill::zeros))));
+        REQUIRE(domain->insert(std::make_shared<Node>(2, vec(axis))));
+        REQUIRE(SUANPAN_SUCCESS == element.initialize_base(domain));
+        for(unsigned i = 1; i <= 2; ++i) domain->get<Node>(i)->initialize(domain);
+        REQUIRE(SUANPAN_SUCCESS == element.initialize(domain));
+
+        vec extension(dof, fill::zeros);
+        extension.head(axis.n_elem) = .001 * axis;
+        const vec displacement = join_cols(vec(dof, fill::zeros), extension);
+        const vec expected = elastic_modulus * join_cols(-extension, extension);
+        domain->get<Node>(2u)->update_trial_displacement(vec(extension));
+        REQUIRE(SUANPAN_SUCCESS == element.update_status());
+        REQUIRE(arma::approx_equal(element.get_initial_stiffness() * displacement, expected, "absdiff", 1E-8));
+        REQUIRE(arma::approx_equal(element.get_trial_resistance(), expected, "absdiff", 1E-8));
+        REQUIRE(arma::approx_equal(element.get_initial_mass() * displacement, join_cols(extension, 2. * extension), "absdiff", 1E-12));
+    };
+
+    B21 beam(1, {1, 2}, 1, 6, corotational);
+    T2D2 planar(1, {1, 2}, 1, 1., corotational, false, false);
+    T3D2 spatial(1, {1, 2}, 1, 1., corotational, false, false);
+    check(beam, {.6, .8}, 3);
+    check(planar, {.6, .8}, 2);
+    check(spatial, {.36, .48, .8}, 3);
+}
+
 TEST_CASE("Section Eccentricity: Axial extension and bending of a spatial beam", "[Section][Section.Eccentricity]") {
-    const vec axis{1., 0., 0.};
+    const auto corotational = GENERATE(false, true);
+    const auto axis = GENERATE(vec({1., 0., 0.}), vec({.6, .8, 0.}), vec({.36, .48, .8}));
     const vec vertical{0., 0., 1.};
-    const vec lateral = cross(vertical, axis);
+    const vec lateral = normalise(cross(vertical, axis));
+    const vec local_z = cross(axis, lateral);
     for(const bool open : {false, true}) {
-        CAPTURE(open);
-        const auto domain = open ? make_os_domain() : make_domain();
+        CAPTURE(open, axis, corotational);
+        const auto domain = open ? make_os_domain() : make_domain(6.);
         const auto section = make_section(domain, 1, open ? "Cell3DOS 1 1 0 0 0 1 2 3" : "Cell3D 1 1 1 2 3");
         section->set_initialized(true);
         shared_ptr<Element> beam;
         if(open) {
-            REQUIRE(domain->insert(std::make_shared<B3DOSL>(1, vec(vertical))));
-            beam = std::make_shared<B31OS>(1, uvec{1, 2}, 1, 1);
+            if(corotational) REQUIRE(domain->insert(std::make_shared<B3DOSC>(1, vec(vertical))));
+            else REQUIRE(domain->insert(std::make_shared<B3DOSL>(1, vec(vertical))));
+            beam = std::make_shared<B31OS>(1, uvec{1, 2}, 1, 1, 6, corotational);
         }
         else {
-            REQUIRE(domain->insert(std::make_shared<B3DL>(1, vec(vertical))));
-            beam = std::make_shared<B31>(1, uvec{1, 2}, 1, 1);
+            if(corotational) REQUIRE(domain->insert(std::make_shared<B3DC>(1, vec(vertical))));
+            else REQUIRE(domain->insert(std::make_shared<B3DL>(1, vec(vertical))));
+            beam = std::make_shared<B31>(1, uvec{1, 2}, 1, 1, 6, corotational);
         }
         REQUIRE(domain->insert(std::make_shared<Node>(1, vec(3, fill::zeros))));
         REQUIRE(domain->insert(std::make_shared<Node>(2, vec(axis))));
@@ -650,18 +688,18 @@ TEST_CASE("Section Eccentricity: Axial extension and bending of a spatial beam",
         const auto dof = open ? 7u : 6u;
         vec displacement(2 * dof, fill::zeros);
         displacement.subvec(dof, dof + 2) = .001 * axis;
-        for(unsigned i = 0; i < 2; ++i) {
-            const auto node = domain->get<Node>(i + 1);
-            node->initialize(domain);
-            node->update_trial_displacement(displacement.subvec(i * dof, (i + 1) * dof - 1));
-        }
+        for(unsigned i = 1; i <= 2; ++i) domain->get<Node>(i)->initialize(domain);
         REQUIRE(SUANPAN_SUCCESS == beam->initialize(domain));
+        const auto orientation = domain->get_orientation(1)->unique_copy();
+        orientation->set_element_ptr(beam.get());
+        REQUIRE(arma::approx_equal(orientation->get_transformation(), join_rows(axis, lateral, local_z), "absdiff", 1E-12));
+        domain->get<Node>(2u)->update_trial_displacement(displacement.tail(dof));
         REQUIRE(SUANPAN_SUCCESS == beam->update_status());
         // The moment of the axial force about the reference axis is r x F.
         const vec force = .001 * elastic_modulus * axis;
         vec end(dof, fill::zeros);
         end.head(3) = force;
-        end.subvec(3, 5) = cross(2. * lateral + 3. * vertical, force);
+        end.subvec(3, 5) = cross(2. * lateral + 3. * local_z, force);
         const vec expected = join_cols(-end, end);
         REQUIRE(arma::approx_equal(beam->get_initial_stiffness() * displacement, expected, "absdiff", 1E-8));
         REQUIRE(arma::approx_equal(beam->get_trial_resistance(), expected, "absdiff", 1E-8));
@@ -685,5 +723,13 @@ TEST_CASE("Section Eccentricity: Axial extension and bending of a spatial beam",
         const auto positive = axial_force(1.);
         const auto negative = axial_force(-1.);
         REQUIRE(Approx(3. * elastic_modulus * curvature) == .5 * (positive - negative));
+
+        if(!open) {
+            // Unit length and area, density 6. The axial mass column has weights 1 and 2.
+            vec inertia(12, fill::zeros);
+            inertia.head(3) = .001 * axis;
+            inertia.subvec(6, 8) = .002 * axis;
+            REQUIRE(arma::approx_equal(beam->get_initial_mass() * displacement, inertia, "absdiff", 1E-12));
+        }
     }
 }
