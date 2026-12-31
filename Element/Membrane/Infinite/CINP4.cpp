@@ -54,24 +54,6 @@ mat CINP4::compute_mapping(const vec& XY) {
     return pm_pxy;
 }
 
-mat CINP4::compute_n(const vec& XY) {
-    const auto& S = XY(0);
-    const auto& T = XY(1);
-
-    mat n(4, 1);
-
-    const auto PS = 1. + S;
-    const auto MS = 1. - S;
-    const auto TT = T * T;
-
-    n(0) = .25 * MS * (TT - T);
-    n(1) = .25 * PS * (TT - T);
-    n(2) = .5 * PS * (1. - TT);
-    n(3) = .5 * MS * (1. - TT);
-
-    return n;
-}
-
 mat CINP4::compute_dn(const vec& XY) {
     const auto& S = XY(0);
     const auto& T = XY(1);
@@ -100,6 +82,11 @@ CINP4::CINP4(const unsigned T, uvec&& N, const unsigned M, const double TH)
 
 int CINP4::initialize(const shared_ptr<DomainBase>& D) {
     auto& material_proto = D->get<Material>(material_tag(0));
+
+    if(PlaneType::A == material_proto->get_plane_type()) {
+        suanpan_warning("Element {} is assigned with an inconsistent material.\n", get_tag());
+        return SUANPAN_FAIL;
+    }
 
     if(PlaneType::E == material_proto->get_plane_type()) suanpan::hacker(thickness) = 1.;
 
