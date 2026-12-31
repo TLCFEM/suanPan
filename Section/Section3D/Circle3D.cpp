@@ -36,7 +36,7 @@ int Circle3D::initialize(const shared_ptr<DomainBase>& D) {
     const IntegrationPlan plan(1, int_pt_num, IntegrationPlan::Type::GAUSS);
 
     int_pt.clear();
-    int_pt.reserve(2u * pairs * plan.n_rows);
+    int_pt.reserve(std::size_t{2} * pairs * plan.n_rows);
     for(unsigned I{0}; I < pairs; ++I) {
         const auto angle = datum::pi * I / pairs;
         for(unsigned J{0}; J < plan.n_rows; ++J) {
