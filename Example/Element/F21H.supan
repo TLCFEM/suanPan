@@ -46,9 +46,9 @@ analyze
 # Coordinate:
 #   1.0000e+01  0.0000e+00
 # Displacement:
-#   7.6299e-18  1.2676e+00  1.4342e-01
+#   7.9373e-18  1.2676e+00  1.4342e-01
 # Resistance:
-#   2.8078e-15  1.0000e+00  1.3636e-14
+#   2.6068e-15  1.0000e+00  8.7371e-15
 peek node 2
 
 peek element 1

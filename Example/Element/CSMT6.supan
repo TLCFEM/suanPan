@@ -52,7 +52,7 @@ analyze
 # Displacement:
 #   7.4536e-01 -2.7547e-01 -1.4696e+00
 # Resistance:
-#   2.0000e+00  5.4384e-13 -1.9798e-10
+#   2.0000e+00  5.3901e-13 -1.9798e-10
 peek node 2 3
 
 peek element 1
