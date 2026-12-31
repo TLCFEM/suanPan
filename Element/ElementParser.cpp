@@ -1505,6 +1505,18 @@ namespace {
         return_obj = std::make_unique<MVLEM>(tag, std::move(node_tag), B, H, R, CT, ST, shear_tag, c_height);
     }
 
+    bool validate_pcpe_parameters(const double alpha, const double n) {
+        if(!std::isfinite(n) || n <= 0. || n >= 1.) {
+            suanpan_error("Porosity must be in the range (0, 1).\n");
+            return false;
+        }
+        if(!std::isfinite(alpha) || alpha < n || alpha > 1.) {
+            suanpan_error("Alpha must be in the range [porosity, 1].\n");
+            return false;
+        }
+        return true;
+    }
+
     template<unsigned node> void new_pcpedc(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(node);
         if(!get_input(command, node_tag)) {
@@ -1526,6 +1538,12 @@ namespace {
         double alpha, n, k;
         if(!get_input(command, alpha, n, k)) {
             suanpan_error("A valid parameter is required.\n");
+            return;
+        }
+
+        if(!validate_pcpe_parameters(alpha, n)) return;
+        if(!std::isfinite(k) || k <= 0.) {
+            suanpan_error("Positive permeability is required.\n");
             return;
         }
 
@@ -1556,6 +1574,8 @@ namespace {
             suanpan_error("A valid parameter is required.\n");
             return;
         }
+
+        if(!validate_pcpe_parameters(alpha, n)) return;
 
         if(4 == node) return_obj = std::make_unique<PCPE4UC>(tag, std::move(node_tag), solid_tag, fluid_tag, alpha, n);
         else if(8 == node) return_obj = std::make_unique<PCPE8UC>(tag, std::move(node_tag), solid_tag, fluid_tag, alpha, n);

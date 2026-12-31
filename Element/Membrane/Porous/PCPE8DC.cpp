@@ -56,18 +56,35 @@ int PCPE8DC::initialize(const shared_ptr<DomainBase>& D) {
     const auto ks = s_mat->get(Material::Parameter::BULK);
     const auto kf = f_mat->get(Material::Parameter::BULK);
 
-    if(suanpan::approx_equal(ks, 0.) || suanpan::approx_equal(kf, 0.)) {
-        suanpan_error("A zero bulk modulus is detected.\n");
+    if(!std::isfinite(ks) || ks <= 0. || !std::isfinite(kf) || kf <= 0.) {
+        suanpan_error("Positive bulk moduli are required.\n");
         return SUANPAN_FAIL;
     }
 
     q = ks * kf / (porosity * ks + (alpha - porosity) * kf);
+    if(!std::isfinite(q) || q <= 0.) {
+        suanpan_error("A positive Biot modulus is required.\n");
+        return SUANPAN_FAIL;
+    }
 
-    // compute density ratio
-    const auto s_density = (1. - porosity) * s_mat->get_density();
-    const auto f_density = porosity * f_mat->get_density();
-    const auto s_ratio = s_density / (s_density + f_density);
-    const auto f_ratio = f_density / (s_density + f_density);
+    // validate phase densities and compute density ratio
+    const auto s_rho = s_mat->get_density();
+    const auto f_rho = f_mat->get_density();
+    if(!std::isfinite(s_rho) || s_rho < 0. || !std::isfinite(f_rho) || f_rho < 0.) {
+        suanpan_error("Non-negative phase densities are required.\n");
+        return SUANPAN_FAIL;
+    }
+
+    const auto s_density = (1. - porosity) * s_rho;
+    const auto f_density = porosity * f_rho;
+    const auto total_density = s_density + f_density;
+    if(!std::isfinite(total_density) || total_density <= 0.) {
+        suanpan_error("A positive total phase density is required.\n");
+        return SUANPAN_FAIL;
+    }
+
+    const auto s_ratio = s_density / total_density;
+    const auto f_ratio = f_density / total_density;
 
     const auto ele_coor = get_coordinate(2);
 
@@ -99,8 +116,8 @@ int PCPE8DC::initialize(const shared_ptr<DomainBase>& D) {
             c_pt.strain_mat(2, K) = c_pt.strain_mat(1, L) = pn_pxy(1, J);
             body_force(M, 0) += c_pt.weight * s_ratio * n(J);
             body_force(N, 1) += c_pt.weight * s_ratio * n(J);
-            body_force(O, 0) += c_pt.weight * f_ratio * n(J);
-            body_force(P, 1) += c_pt.weight * f_ratio * n(J);
+            body_force(O, 2) += c_pt.weight * f_ratio * n(J);
+            body_force(P, 3) += c_pt.weight * f_ratio * n(J);
         }
 
         initial_stiffness(s_dof, s_dof) += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
@@ -213,11 +230,14 @@ mat PCPE8DC::GetData(const OutputType P) {
     if(OutputType::V == P) return resize(reshape(get_current_velocity()(s_dof), 2, m_node), 6, m_node);
     if(OutputType::U == P) return resize(reshape(get_current_displacement()(s_dof), 2, m_node), 6, m_node);
 
+    const auto t_disp = get_current_displacement();
+
     mat int_coor(static_cast<uword>(int_pt.size()), 2);
     mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
 
     for(uword I{0}; I < int_pt.size(); ++I) {
-        if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        if(OutputType::PP == P) int_data(0, I) = q * suanpan::tensor::trace<2>(int_pt[I].strain_mat * ((porosity - alpha) * t_disp(s_dof) - porosity * t_disp(f_dof)));
+        else if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
