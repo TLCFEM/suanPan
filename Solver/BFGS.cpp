@@ -106,28 +106,32 @@ int BFGS::analyze() {
             hist_alpha.reserve(hist_s.size());
             // complete residual increment
             hist_y.back() -= residual = G->get_force_residual();
-            // commit current factor after obtaining residual
-            hist_rho.emplace_back(dot(hist_s.back(), hist_y.back()));
-            // copy current residual to ninja
-            samurai = residual;
+            // commit current factor only if the curvature condition holds, otherwise discard the pair
+            if(const auto curvature = dot(hist_s.back(), hist_y.back()); curvature > datum::eps * norm(hist_s.back()) * norm(hist_y.back())) hist_rho.emplace_back(curvature);
+            else {
+                hist_s.pop_back();
+                hist_y.pop_back();
+            }
+            // copy current residual to the right hand side
+            auto target = residual;
             // perform two-step recursive loop
             // right side loop
-            for(auto J = static_cast<int>(hist_rho.size()) - 1; J >= 0; --J) samurai -= hist_alpha.emplace_back(dot(hist_s[J], samurai)) / hist_rho[J] * hist_y[J];
+            for(auto J = static_cast<int>(hist_rho.size()) - 1; J >= 0; --J) target -= hist_alpha.emplace_back(dot(hist_s[J], target)) / hist_rho[J] * hist_y[J];
             // apply the Hessian from the factorization in the first iteration
-            samurai = G->solve(samurai);
+            if(SUANPAN_SUCCESS != G->solve(samurai, target)) return SUANPAN_FAIL;
             // left side loop
             for(size_t I = 0, J = hist_rho.size() - 1; I < hist_rho.size(); ++I, --J) samurai += (hist_alpha[J] - dot(hist_y[I], samurai)) / hist_rho[I] * hist_s[I];
 
             D->update<Statistics::SolveSystem>(t_clock);
         }
 
-        // commit current displacement increment
-        hist_s.emplace_back(samurai);  // complete
-        hist_y.emplace_back(residual); // part of residual increment
-
         t_clock.tic();
         // avoid machine error accumulation
         G->erase_machine_error(samurai);
+
+        // commit current displacement increment as it is actually applied
+        hist_s.emplace_back(samurai);  // complete
+        hist_y.emplace_back(residual); // part of residual increment
 
         // exit if converged
         const auto converged = C->is_converged(counter);
@@ -164,7 +168,7 @@ int BFGS::analyze() {
         }
 
         // check if the maximum record number is hit (L-BFGS)
-        if(counter > max_storage) {
+        if(hist_s.size() > max_storage) {
             hist_s.pop_front();
             hist_y.pop_front();
             hist_rho.pop_front();
