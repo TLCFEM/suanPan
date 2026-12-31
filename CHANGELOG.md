@@ -34,6 +34,8 @@
 13. fix miscellaneous element and integration issues, including mass matrices in `Allman`, `SGCMQ`, `CIN3D8`, `CP6`, `T2DL`, `T3DL` and `B2DL`, and volume and shape function assembly in `C3D4` and `PatchCube`
 14. resume progressive analysis from completed steps
 15. improve self-updater and exit `suanPan` when an update is pending
+16. fix the recentering of asymmetric `ISection2DC` and `ISection3DC` sections, where the bottom flange contribution was added instead of subtracted, and recenter catalogue I-sections of `US2DC`/`US3DC` consistently
+17. fix the initial plate stiffness of `Homogeneous` shell sections being reset to the membrane stiffness, and add section eccentricity tests
 
 ## version 4.4
 

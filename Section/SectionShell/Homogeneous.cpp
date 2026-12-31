@@ -51,7 +51,7 @@ int Homogeneous::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     trial_membrane_stiffness = current_membrane_stiffness = initial_membrane_stiffness;
-    trial_plate_stiffness = current_membrane_stiffness = initial_membrane_stiffness;
+    trial_plate_stiffness = current_plate_stiffness = initial_plate_stiffness;
 
     return SUANPAN_SUCCESS;
 }

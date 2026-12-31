@@ -1,0 +1,444 @@
+/*******************************************************************************
+ * Copyright (C) 2017-2027 Theodore Chang
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ ******************************************************************************/
+/**
+ * @file TestSectionEccentricity.cpp
+ * @brief Tests for the section eccentricity, its sign convention and the recentering of catalogue sections.
+ *
+ * @author tlc
+ * @date 31/12/2026
+ * @version 0.1.0
+ * @addtogroup UnitTest
+ * @{
+ */
+
+#include "CatchHeader.h"
+
+#include <Domain/Domain.h>
+#include <Material/Material1D/Elastic/Elastic1D.h>
+#include <Material/Material2D/Elastic/Elastic2D.h>
+#include <Material/MaterialOS/ElasticOS.h>
+#include <Section/Section.h>
+#include <Section/SectionParser.h>
+#include <Section/SectionShell/Homogeneous.h>
+#include <cmath>
+#include <sstream>
+
+namespace {
+    constexpr double elastic_modulus = 2E5;
+
+    shared_ptr<Domain> make_domain() {
+        auto domain = std::make_shared<Domain>(0);
+
+        auto material = std::make_shared<Elastic1D>(1, elastic_modulus);
+        REQUIRE(domain->insert(material));
+        REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
+        material->set_initialized(true);
+
+        return domain;
+    }
+
+    shared_ptr<Domain> make_os_domain() {
+        auto domain = std::make_shared<Domain>(0);
+
+        auto material = std::make_shared<ElasticOS>(1, elastic_modulus, .3);
+        REQUIRE(domain->insert(material));
+        REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
+        material->set_initialized(true);
+
+        return domain;
+    }
+
+    shared_ptr<Section> make_section(const shared_ptr<DomainBase>& D, const unsigned tag, const std::string& command) {
+        auto stream = std::istringstream(command);
+        suanpan::parser::create_new_section(D, stream);
+
+        const auto& section = D->get_section(tag);
+        REQUIRE(section);
+        REQUIRE(SUANPAN_SUCCESS == section->initialize_base(D));
+        REQUIRE(SUANPAN_SUCCESS == section->initialize(D));
+
+        return section;
+    }
+
+    //! Reference centroid of an I-shape measured from the web mid-height, positive towards the bottom flange.
+    double reference_barycenter(const double top_width, const double top_thickness, const double bottom_width, const double bottom_thickness, const double web_height, const double web_thickness) {
+        const auto top_flange_area = top_width * top_thickness;
+        const auto bottom_flange_area = bottom_width * bottom_thickness;
+        return -.5 * (top_flange_area * (top_thickness + web_height) - bottom_flange_area * (bottom_thickness + web_height)) / (top_flange_area + bottom_flange_area + web_height * web_thickness);
+    }
+
+    //! Magnitude of an off-diagonal term relative to the associated diagonal scale.
+    double relative_coupling(const double off_diagonal, const double diagonal) { return std::abs(off_diagonal) / std::abs(diagonal); }
+
+    //! Magnitude of the coupling term of a two dimensional section.
+    double relative_coupling(const mat& K) { return relative_coupling(K(0, 1), K(1, 1)); }
+
+    //! Magnitude of the bending resistance produced by a purely axial deformation.
+    double relative_coupling(const vec& R) { return relative_coupling(R(1), R(0)); }
+} // namespace
+
+TEST_CASE("Section Eccentricity: I-Section Recentering", "[Section][Section.Eccentricity]") {
+    SECTION("Doubly symmetric I-section recenters to the web mid-height") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "ISection2DC 1 100 8.5 100 8.5 183 5.6 1 6");
+
+        REQUIRE(2 == section->get_eccentricity().n_elem);
+        REQUIRE(Approx(0.).margin(1E-12) == section->get_eccentricity()(0));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(2 == K.n_rows);
+        REQUIRE(K(0, 0) > 0.);
+        REQUIRE(K(1, 1) > 0.);
+        REQUIRE(relative_coupling(K) < 1E-10);
+
+        // a pure axial deformation must not produce a bending resistance
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(vec{1E-3, 0.}));
+        REQUIRE(relative_coupling(section->get_trial_resistance()) < 1E-10);
+    }
+
+    SECTION("Singly symmetric I-section recenters to the centroid") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "ISection2DC 1 200 25 100 25 150 25 1 6");
+
+        // A_top = 5000, A_bottom = 2500, h = 150: yc = -(5000 - 2500) * 175 / (2 * 11250)
+        REQUIRE(Approx(-19.444444444444443).epsilon(1E-12) == section->get_eccentricity()(0));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(relative_coupling(K) < 1E-10);
+
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(vec{1E-3, 0.}));
+        REQUIRE(relative_coupling(section->get_trial_resistance()) < 1E-10);
+    }
+
+    SECTION("Flanges of unequal thickness") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "ISection2DC 1 200 25 100 10 150 25 1 6");
+
+        // A_top = 5000 with t = 25, A_bottom = 1000 with t = 10, h = 150
+        REQUIRE(Approx(-36.666666666666664).epsilon(1E-12) == section->get_eccentricity()(0));
+        REQUIRE(relative_coupling(section->get_initial_stiffness()) < 1E-10);
+    }
+
+    SECTION("Doubly symmetric section recenters to zero for any integration point number") {
+        for(const auto int_pt : {2u, 6u, 20u}) {
+            const auto domain = make_domain();
+            const auto section = make_section(domain, int_pt, "ISection2DC " + std::to_string(int_pt) + " 100 8.5 100 8.5 183 5.6 1 " + std::to_string(int_pt));
+
+            REQUIRE(Approx(0.).margin(1E-12) == section->get_eccentricity()(0));
+            REQUIRE(relative_coupling(section->get_initial_stiffness()) < 1E-10);
+        }
+    }
+
+    SECTION("Recentered section is identical to an explicitly offset section") {
+        const auto domain = make_domain();
+        const auto recentered = make_section(domain, 1, "ISection2DC 1 200 25 100 25 150 25 1 6");
+        const auto offset = make_section(domain, 2, "ISection2D 2 200 25 100 25 150 25 1 6 -19.444444444444443");
+
+        REQUIRE(arma::approx_equal(recentered->get_eccentricity(), offset->get_eccentricity(), "absdiff", 1E-12));
+        REQUIRE(arma::approx_equal(recentered->get_initial_stiffness(), offset->get_initial_stiffness(), "reldiff", 1E-12));
+        REQUIRE(Approx(recentered->get_area()) == offset->get_area());
+    }
+
+    SECTION("Eccentricity follows the parallel axis theorem") {
+        const auto domain = make_domain();
+        const auto centred = make_section(domain, 1, "ISection2DC 1 200 25 100 25 150 25 1 6");
+        const auto reference = make_section(domain, 2, "ISection2D 2 200 25 100 25 150 25 1 6");
+
+        const auto yc = centred->get_eccentricity()(0);
+        const auto area = centred->get_area();
+
+        REQUIRE(Approx(0.).margin(1E-12) == reference->get_eccentricity()(0));
+        REQUIRE(Approx(area) == reference->get_area());
+
+        const auto K0 = reference->get_initial_stiffness();
+        const auto Kc = centred->get_initial_stiffness();
+
+        // the coupling term is E * A * (e - yc), with e = 0 here
+        REQUIRE(Approx(-elastic_modulus * area * yc).epsilon(1E-12) == K0(0, 1));
+        // the bending stiffness grows by E * A * yc^2 when the reference axis is moved back to the web mid-height
+        REQUIRE(Approx(elastic_modulus * area * yc * yc).epsilon(1E-12) == K0(1, 1) - Kc(1, 1));
+    }
+
+    SECTION("Without recentering the reference axis stays at the web mid-height") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "ISection2D 1 200 25 100 25 150 25 1 6");
+
+        REQUIRE(Approx(0.).margin(1E-12) == section->get_eccentricity()(0));
+
+        // A = 11250, yc = -19.4444: K(0, 1) = -E * A * yc
+        REQUIRE(Approx(4.375E10).epsilon(1E-12) == section->get_initial_stiffness()(0, 1));
+
+        // an axial deformation of 1E-3 hence produces a bending resistance of 4.375E7
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(vec{1E-3, 0.}));
+        REQUIRE(Approx(4.375E7).epsilon(1E-12) == section->get_trial_resistance()(1));
+    }
+
+    SECTION("T-section is the degenerate I-section") {
+        const auto domain = make_domain();
+        const auto tee = make_section(domain, 1, "TSection2DC 1 200 25 100 25 1 6");
+        const auto degenerate = make_section(domain, 2, "ISection2DC 2 200 25 0 0 100 25 1 6");
+
+        // A_flange = 5000, A_web = 2500, h = 100
+        REQUIRE(Approx(-41.666666666666664).epsilon(1E-12) == tee->get_eccentricity()(0));
+
+        REQUIRE(Approx(tee->get_area()) == degenerate->get_area());
+        REQUIRE(arma::approx_equal(tee->get_eccentricity(), degenerate->get_eccentricity(), "absdiff", 1E-12));
+        REQUIRE(arma::approx_equal(tee->get_initial_stiffness(), degenerate->get_initial_stiffness(), "absdiff", 1E-6));
+        REQUIRE(relative_coupling(tee->get_initial_stiffness()) < 1E-10);
+    }
+
+    SECTION("3D I-section recenters about the major axis only") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "ISection3DC 1 200 25 100 25 150 25 1 6");
+
+        const auto eccentricity = section->get_eccentricity();
+
+        REQUIRE(2 == eccentricity.n_elem);
+        REQUIRE(Approx(reference_barycenter(200., 25., 100., 25., 150., 25.)).epsilon(1E-12) == eccentricity(0));
+        REQUIRE(Approx(0.).margin(1E-12) == eccentricity(1));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(3 == K.n_rows);
+        REQUIRE(relative_coupling(K(0, 1), K(1, 1)) < 1E-10);
+        REQUIRE(relative_coupling(K(0, 2), K(2, 2)) < 1E-10);
+        REQUIRE(relative_coupling(K(1, 2), std::sqrt(K(1, 1) * K(2, 2))) < 1E-10);
+
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(vec{1E-3, 0., 0.}));
+
+        const auto R = section->get_trial_resistance();
+
+        REQUIRE(relative_coupling(R(1), R(0)) < 1E-10);
+        REQUIRE(relative_coupling(R(2), R(0)) < 1E-10);
+    }
+
+    SECTION("3D I-section keeps an explicit lateral offset") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "ISection3D 1 200 25 100 25 150 25 1 6 -19.444444444444443 7.");
+
+        const auto eccentricity = section->get_eccentricity();
+
+        REQUIRE(Approx(-19.444444444444443).epsilon(1E-12) == eccentricity(0));
+        REQUIRE(Approx(7.).epsilon(1E-12) == eccentricity(1));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(relative_coupling(K(0, 1), K(1, 1)) < 1E-10);
+        // A = 11250, the lateral arm is coor_z - eccentricity(1)
+        REQUIRE(Approx(-elastic_modulus * 11250. * 7.).epsilon(1E-12) == K(0, 2));
+    }
+}
+
+TEST_CASE("Section Eccentricity: Catalogue Sections", "[Section][Section.Eccentricity]") {
+    SECTION("US2DC recenters catalogue I-shapes") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "US2DC W14X90 1 1");
+
+        REQUIRE(Approx(0.).margin(1E-12) == section->get_eccentricity()(0));
+        // A = 2 * 14.5 * 0.71 + 12.58 * 0.44
+        REQUIRE(Approx(26.1252).epsilon(1E-12) == section->get_area());
+        REQUIRE(relative_coupling(section->get_initial_stiffness()) < 1E-10);
+    }
+
+    SECTION("US3DC recenters catalogue I-shapes") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "US3DC W14X90 1 1");
+
+        REQUIRE(arma::approx_equal(vec{0., 0.}, section->get_eccentricity(), "absdiff", 1E-12));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(relative_coupling(K(0, 1), K(1, 1)) < 1E-10);
+        REQUIRE(relative_coupling(K(0, 2), K(2, 2)) < 1E-10);
+    }
+
+    SECTION("US2DC recenters T-shapes, including the scale factor") {
+        const auto domain = make_domain();
+        const auto unit = make_section(domain, 1, "US2DC WT12X31 1 1");
+        const auto doubled = make_section(domain, 2, "US2DC WT12X31 2 1 2");
+
+        // WT12X31: 7.04 x 0.59 flange, 11.31 x 0.43 web
+        REQUIRE(Approx(-2.740844414377447).epsilon(1E-12) == unit->get_eccentricity()(0));
+        REQUIRE(Approx(2. * -2.740844414377447).epsilon(1E-12) == doubled->get_eccentricity()(0));
+
+        REQUIRE(relative_coupling(unit->get_initial_stiffness()) < 1E-10);
+        REQUIRE(relative_coupling(doubled->get_initial_stiffness()) < 1E-10);
+        REQUIRE(Approx(4.) == doubled->get_area() / unit->get_area());
+    }
+
+    SECTION("US2DAC recenters T-shapes with adjusted dimensions") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "US2DAC WT12X31 1 1");
+
+        // adjusted WT12X31: 6.9904 x 0.6008 flange, 11.2471 x 0.4343 web
+        REQUIRE(Approx(-2.7387021294930984).epsilon(1E-12) == section->get_eccentricity()(0));
+        REQUIRE(relative_coupling(section->get_initial_stiffness()) < 1E-10);
+    }
+
+    SECTION("US3DC recenters T-shapes about the major axis only") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "US3DC WT12X31 1 1");
+
+        const auto eccentricity = section->get_eccentricity();
+
+        REQUIRE(Approx(-2.740844414377447).epsilon(1E-12) == eccentricity(0));
+        REQUIRE(Approx(0.).margin(1E-12) == eccentricity(1));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(relative_coupling(K(0, 1), K(1, 1)) < 1E-10);
+        REQUIRE(relative_coupling(K(0, 2), K(2, 2)) < 1E-10);
+    }
+
+    SECTION("US2D keeps an explicit offset") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 2, "US2D W14X90 2 1 1 6 12.");
+
+        REQUIRE(Approx(12.).epsilon(1E-12) == section->get_eccentricity()(0));
+        // A = 26.1252, K(0, 1) = E * A * 12
+        REQUIRE(Approx(elastic_modulus * 26.1252 * 12.).epsilon(1E-12) == section->get_initial_stiffness()(0, 1));
+    }
+}
+
+TEST_CASE("Section Eccentricity: Cell Sections", "[Section][Section.Eccentricity]") {
+    SECTION("Cell2D stores the negated location") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "Cell2D 1 100 1 25");
+
+        REQUIRE(Approx(-25.).epsilon(1E-12) == section->get_eccentricity()(0));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(Approx(-elastic_modulus * 100. * 25.).epsilon(1E-12) == K(0, 1));
+        REQUIRE(Approx(elastic_modulus * 100. * 625.).epsilon(1E-12) == K(1, 1));
+    }
+
+    SECTION("Bar2D is an alias of Cell2D") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "Bar2D 1 100 1 25");
+
+        REQUIRE(Approx(-25.).epsilon(1E-12) == section->get_eccentricity()(0));
+        REQUIRE(Approx(-elastic_modulus * 100. * 25.).epsilon(1E-12) == section->get_initial_stiffness()(0, 1));
+    }
+
+    SECTION("Cell3D stores the negated location in both directions") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "Cell3D 1 100 1 25 -40");
+
+        const auto eccentricity = section->get_eccentricity();
+
+        REQUIRE(Approx(-25.).epsilon(1E-12) == eccentricity(0));
+        REQUIRE(Approx(40.).epsilon(1E-12) == eccentricity(1));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(Approx(-elastic_modulus * 100. * 25.).epsilon(1E-12) == K(0, 1));
+        REQUIRE(Approx(-elastic_modulus * 100. * 40.).epsilon(1E-12) == K(0, 2));
+        REQUIRE(Approx(elastic_modulus * 100. * 1000.).epsilon(1E-12) == K(1, 2));
+    }
+
+    SECTION("Cell3DOS takes the location as is") {
+        const auto domain = make_os_domain();
+        const auto section = make_section(domain, 1, "Cell3DOS 1 100. 1. 1. 1. 1 25 -40");
+
+        const auto eccentricity = section->get_eccentricity();
+
+        REQUIRE(Approx(25.).epsilon(1E-12) == eccentricity(0));
+        REQUIRE(Approx(-40.).epsilon(1E-12) == eccentricity(1));
+
+        const auto K = section->get_initial_stiffness();
+
+        REQUIRE(12 == K.n_rows);
+        // de(0, 3) = -eccentricity(0) and de(0, 4) = -eccentricity(1)
+        REQUIRE(Approx(-elastic_modulus * 100. * 25.).epsilon(1E-12) == K(0, 3));
+        REQUIRE(Approx(elastic_modulus * 100. * 40.).epsilon(1E-12) == K(0, 4));
+    }
+}
+
+TEST_CASE("Section Eccentricity: Explicit Offsets", "[Section][Section.Eccentricity]") {
+    SECTION("Rectangle2D defaults to a centred reference axis") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "Rectangle2D 1 100 100 1 6");
+
+        REQUIRE(Approx(0.).margin(1E-12) == section->get_eccentricity()(0));
+        REQUIRE(relative_coupling(section->get_initial_stiffness()) < 1E-10);
+    }
+
+    SECTION("Rectangle2D stores an explicit offset") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "Rectangle2D 1 100 100 1 6 50");
+
+        REQUIRE(Approx(50.).epsilon(1E-12) == section->get_eccentricity()(0));
+
+        const auto K = section->get_initial_stiffness();
+
+        // A = 10000, I = 100 * 100^3 / 12
+        REQUIRE(Approx(elastic_modulus * 10000.).epsilon(1E-12) == K(0, 0));
+        REQUIRE(Approx(elastic_modulus * 10000. * 50.).epsilon(1E-12) == K(0, 1));
+        REQUIRE(Approx(elastic_modulus * (100. * 1E6 / 12. + 10000. * 2500.)).epsilon(1E-12) == K(1, 1));
+
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(vec{1E-3, 0.}));
+        REQUIRE(Approx(elastic_modulus * 10000. * 50. * 1E-3).epsilon(1E-12) == section->get_trial_resistance()(1));
+    }
+
+    SECTION("HSection2D keeps the eccentricity as the last token") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "HSection2D 1 100 5 100 5 100 5 1 6 12.");
+
+        REQUIRE(Approx(12.).epsilon(1E-12) == section->get_eccentricity()(0));
+
+        // the section is symmetric, A = 1500, hence K(0, 1) = E * A * 12
+        REQUIRE(Approx(elastic_modulus * 1500. * 12.).epsilon(1E-12) == section->get_initial_stiffness()(0, 1));
+    }
+
+    SECTION("One dimensional sections store a two component eccentricity") {
+        const auto domain = make_domain();
+        const auto section = make_section(domain, 1, "Rectangle1D 1 100 200 1");
+
+        REQUIRE(2 == section->get_eccentricity().n_elem);
+        REQUIRE(arma::approx_equal(vec{0., 0.}, section->get_eccentricity(), "absdiff", 1E-12));
+    }
+}
+
+TEST_CASE("Shell Section Eccentricity", "[Section][Section.Shell]") {
+    constexpr double thickness = .2;
+
+    const auto domain = std::make_shared<Domain>(0);
+
+    auto material = std::make_shared<Elastic2D>(1, elastic_modulus, .3);
+    REQUIRE(domain->insert(material));
+    REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
+    material->set_initialized(true);
+
+    Homogeneous section(1, 1, thickness);
+
+    REQUIRE(SUANPAN_SUCCESS == section.initialize(domain));
+
+    const auto membrane = section.get_initial_membrane_stiffness();
+    const auto plate = section.get_initial_plate_stiffness();
+
+    // the offset layers, not the membrane stiffness, define the plate stiffness
+    REQUIRE(plate(0, 0) > 0.);
+    REQUIRE(arma::approx_equal(plate, membrane * thickness * thickness / 12., "reldiff", 1E-12));
+
+    REQUIRE(arma::approx_equal(section.get_trial_membrane_stiffness(), membrane, "absdiff", 1E-12));
+    REQUIRE(arma::approx_equal(section.get_current_membrane_stiffness(), membrane, "absdiff", 1E-12));
+    REQUIRE(arma::approx_equal(section.get_trial_plate_stiffness(), plate, "absdiff", 1E-12));
+    REQUIRE(arma::approx_equal(section.get_current_plate_stiffness(), plate, "absdiff", 1E-12));
+}

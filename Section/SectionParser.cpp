@@ -397,7 +397,7 @@ namespace {
         // dim(5): web thickness
         const auto top_flange_area = dim(0) * dim(1);
         const auto bottom_flange_area = dim(2) * dim(3);
-        return -.5 * (top_flange_area * (dim(1) + dim(4)) + bottom_flange_area * (dim(3) + dim(4))) / (top_flange_area + bottom_flange_area + dim(4) * dim(5));
+        return -.5 * (top_flange_area * (dim(1) + dim(4)) - bottom_flange_area * (dim(3) + dim(4))) / (top_flange_area + bottom_flange_area + dim(4) * dim(5));
     }
 
     template<bool recenter> void new_isection2d(unique_ptr<Section>& return_obj, std::istringstream& command, const unsigned tag, const std::string&) {
@@ -4735,6 +4735,8 @@ namespace {
         auto dim = adjusted ? usisection_adjusted(type) : usisection(type);
 
         if(!dim.is_empty()) {
+            // all catalogue I-shapes are doubly symmetric, recentering is a no-op but keeps the logic independent of the data
+            if constexpr(recenter) eccentricity = barycenter(dim * scale);
             return_obj = std::make_unique<ISection2D>(tag, scale * dim, material_id, int_pt, eccentricity);
             return;
         }
@@ -4798,6 +4800,8 @@ namespace {
         auto dim = adjusted ? usisection_adjusted(type) : usisection(type);
 
         if(!dim.is_empty()) {
+            // all catalogue I-shapes are doubly symmetric, recentering is a no-op but keeps the logic independent of the data
+            if constexpr(recenter) eccentricity_y = barycenter(dim * scale);
             return_obj = std::make_unique<ISection3D>(tag, scale * dim, material_id, int_pt, vec{eccentricity_y, eccentricity_z});
             return;
         }
