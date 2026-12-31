@@ -58,23 +58,7 @@ int PCPE8UC::initialize(const shared_ptr<DomainBase>& D) {
         return SUANPAN_FAIL;
     }
 
-    // validate physical parameters
-    if(!std::isfinite(porosity) || porosity <= 0. || porosity >= 1.) {
-        suanpan_error("Porosity must be in the range (0, 1).\n");
-        return SUANPAN_FAIL;
-    }
-    if(!std::isfinite(alpha) || alpha < porosity || alpha > 1.) {
-        suanpan_error("Alpha must be in the range [porosity, 1].\n");
-        return SUANPAN_FAIL;
-    }
-
-    const auto denominator = porosity * ks + (alpha - porosity) * kf;
-    if(!std::isfinite(denominator) || denominator <= 0.) {
-        suanpan_error("An invalid Biot modulus denominator is detected.\n");
-        return SUANPAN_FAIL;
-    }
-
-    q = ks * kf / denominator;
+    q = ks * kf / (porosity * ks + (alpha - porosity) * kf);
     if(!std::isfinite(q) || q <= 0.) {
         suanpan_error("A positive Biot modulus is required.\n");
         return SUANPAN_FAIL;
