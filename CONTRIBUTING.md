@@ -28,6 +28,7 @@ This guide covers the development workflow, the coding style used in the project
 - [Coding style](#coding-style)
 - [Discouraged styles](#discouraged-styles)
 - [Project layout](#project-layout)
+- [Changelog](#changelog)
 - [Release procedure](#release-procedure)
 
 ## Before you contribute
@@ -220,6 +221,23 @@ Additional rules:
 
 When contributing, add or modify code in the appropriate module directory, update `CMakeLists.txt` as needed, and include tests or example models that demonstrate the behaviour. For large changes, open an issue first to discuss the design.
 
+## Changelog
+
+`CHANGELOG.md` is written for users. It has one section per release, newest first, with a numbered list of entries and links to the relevant pull requests.
+
+Include only changes a user can notice:
+
+- new model objects, commands, options, solvers and integrations;
+- breaking changes to input syntax or behaviour, marked `(**breaking**)` at the start of the entry;
+- fixes that change analysis results or resolve crashes for supported inputs;
+- notable dependency updates and new platform or packaging support.
+
+Leave out internal work: refactoring, code cleanups, test-only changes, logging or naming changes, and CI or build tweaks that do not affect users.
+
+Keep each entry to one line in imperative mood ("add ...", "fix ...", "improve ..."), use backticks for commands, tokens and object names, and group related changes into a single entry instead of listing every commit or small fix.
+
+While the release is unreleased, revise the section as a whole: rewrite, merge or remove entries so that it reads as a summary of user-facing changes rather than a commit log.
+
 ## Release procedure
 
 The release procedure is for maintainers. It assumes write access to the code repository, the documentation repository, the Fedora rpkg/COPR project, the Snapcraft project and the Flathub repository.
@@ -236,7 +254,7 @@ Run the version script from the repository root:
 
 Then edit `CITATION.cff` and set `date-released` to the release date. Confirm that `version` in `CITATION.cff` matches the new version.
 
-Add a new section at the top of `CHANGELOG.md` for the release. Describe user-visible changes, fixes and breaking changes, and link the relevant pull requests. Commit these changes on `dev`.
+Add a new section at the top of `CHANGELOG.md` for the release. Follow the [changelog rules](#changelog): describe only major, user-aware changes and fixes, mark breaking changes, and link the relevant pull requests. Commit these changes on `dev`.
 
 `Script/Version.sh` updates the version in the build files, packaging files and CI workflows. Review the diff to make sure every version reference is consistent.
 

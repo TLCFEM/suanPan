@@ -73,4 +73,4 @@ cmake --build build --target install --parallel
 ## Versioning
 
 - Version constants are `SUANPAN_MAJOR`/`MINOR`/`PATCH` in `Toolbox/command.h`, mirrored into `CMakeLists.txt`, packaging files and workflows. Use `Script/Version.sh <major> <minor> <patch>` instead of editing the copies by hand.
-- `CHANGELOG.md` has one section per release; add user-visible changes with PR links under the upcoming version.
+- `CHANGELOG.md` has one section per release; list only major, user-aware changes with PR links under the upcoming version, and rewrite, merge or remove entries freely while the release is unreleased. See the changelog rules in `CONTRIBUTING.md`.

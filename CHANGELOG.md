@@ -19,29 +19,19 @@
 
 ## version 4.4.1
 
-1. add `UniformDisplacement` constraint and command [#442](https://github.com/TLCFEM/suanPan/pull/442)
-2. improve `RCM` reordering to reduce bandwidth [#443](https://github.com/TLCFEM/suanPan/pull/443)
-3. use `expm1` and `log1p` for numerically stable updates in material models and response spectrum computation [#446](https://github.com/TLCFEM/suanPan/pull/446)
-4. fix tensor edge cases and improve dual basis computation [#447](https://github.com/TLCFEM/suanPan/pull/447)
-5. add group-based `GroupUniformDisplacement` constraint [#451](https://github.com/TLCFEM/suanPan/pull/451)
-6. update `Armadillo` to version `15.8.1` [#452](https://github.com/TLCFEM/suanPan/pull/452), `VTK` to `9.7.3`, `HDF5` to `2.3.1` and `TBB` to `2023.3.0`
-7. add Android/Termux build support and Termux `DEB` packaging, and report `NEON` instruction set in ARM version information [#453](https://github.com/TLCFEM/suanPan/pull/453) [#454](https://github.com/TLCFEM/suanPan/pull/454)
-8. extend `reset` command to reset warning and error counters in addition to model state [#455](https://github.com/TLCFEM/suanPan/pull/455)
-9. report coarse-grained runtime statistics including preprocessing and postprocessing stages
-10. add initial condition consistency check and warning for dynamic integrators [#456](https://github.com/TLCFEM/suanPan/pull/456)
-11. complete and harden `VTK` element visualisation with support for additional elements and correct cell point ordering [#457](https://github.com/TLCFEM/suanPan/pull/457)
-12. complete consistent mass and body force formulations for solid, membrane, plate and shell elements, including axisymmetric elements and exact mass matrices for `C3D4` and `CP3` [#461](https://github.com/TLCFEM/suanPan/pull/461) [#462](https://github.com/TLCFEM/suanPan/pull/462)
-13. fix miscellaneous element and integration issues, including mass matrices in `Allman`, `SGCMQ`, `CIN3D8`, `CP6`, `T2DL`, `T3DL` and `B2DL`, and volume and shape function assembly in `C3D4` and `PatchCube`
-14. resume progressive analysis from completed steps
-15. improve self-updater and exit `suanPan` when an update is pending
-16. fix the recentering of asymmetric `ISection2DC` and `ISection3DC` sections, where the bottom flange contribution was added instead of subtracted, and recenter catalogue I-sections of `US2DC`/`US3DC` consistently
-17. fix `Homogeneous` shell sections, where the initial plate stiffness was overwritten by the membrane stiffness and the through-thickness Jacobian was missing, so that membrane and plate stiffness integrate to `t K` and `t^3/12 K`, and add section eccentricity tests
-18. apply catalogue T-section scaling with explicit offsets and correct solid circular section integration for axial and bending response
-19. make `Cell3DOS::get_eccentricity()` return the negated cell location like `Cell2D` and `Cell3D`. Cell input coordinates and forces are unchanged
-20. use the full integration plan for low-order section inputs, restore committed forces and moments when a trial deformation is withdrawn, and avoid duplicate layers when reinitializing homogeneous shells
-21. correct weak-axis bending in `B31OS` and the rotation of spatial beam forces, stiffness and mass in linear transformations
-22. pair opposite `Circle3D` fibres for nonlinear bending
-23. remove the unused eccentricity constructor parameter, member and accessors from `SectionShell`
+1. add `UniformDisplacement` and group-based `GroupUniformDisplacement` constraints [#442](https://github.com/TLCFEM/suanPan/pull/442) [#451](https://github.com/TLCFEM/suanPan/pull/451)
+2. add Android/Termux build support and Termux `DEB` packaging [#453](https://github.com/TLCFEM/suanPan/pull/453) [#454](https://github.com/TLCFEM/suanPan/pull/454)
+3. complete consistent mass and body force formulations for solid, membrane, plate and shell elements, including axisymmetric elements and exact mass matrices for `C3D4` and `CP3` [#461](https://github.com/TLCFEM/suanPan/pull/461) [#462](https://github.com/TLCFEM/suanPan/pull/462)
+4. complete and harden `VTK` element visualisation with support for additional elements and correct cell point ordering [#457](https://github.com/TLCFEM/suanPan/pull/457)
+5. resume progressive analysis from completed steps
+6. add an initial condition consistency check and warning for dynamic integrators [#456](https://github.com/TLCFEM/suanPan/pull/456)
+7. extend `reset` to clear warning and error counters in addition to the model state [#455](https://github.com/TLCFEM/suanPan/pull/455)
+8. improve `RCM` reordering to reduce bandwidth [#443](https://github.com/TLCFEM/suanPan/pull/443)
+9. fix section geometry and properties, including the recentering of asymmetric `ISection2DC`/`ISection3DC` and catalogue `US2DC`/`US3DC` I-sections, `Homogeneous` shell stiffness and through-thickness integration, catalogue T-section scaling, solid circular sections and `Cell3DOS` eccentricity [#467](https://github.com/TLCFEM/suanPan/pull/467)
+10. fix `B31OS` weak-axis bending, the rotation of spatial beam forces, stiffness and mass in linear transformations, and `Circle3D` fibre pairing [#467](https://github.com/TLCFEM/suanPan/pull/467)
+11. fix porous plane strain elements and `CINP4` material validation [#466](https://github.com/TLCFEM/suanPan/pull/466), and miscellaneous element mass matrices (`Allman`, `SGCMQ`, `CIN3D8`, `CP6`, `T2DL`, `T3DL`, `B2DL`) and `C3D4`/`PatchCube` shape function assembly
+12. report `NEON` support in ARM version information, coarse-grained runtime statistics and exit `suanPan` when a self-update is pending
+13. update `Armadillo` to `15.8.1`, `VTK` to `9.7.3`, `HDF5` to `2.3.1` and `TBB` to `2023.3.0` [#452](https://github.com/TLCFEM/suanPan/pull/452)
 
 ## version 4.4
 
