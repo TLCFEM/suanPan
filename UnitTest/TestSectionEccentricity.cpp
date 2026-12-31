@@ -28,6 +28,10 @@
 #include "CatchHeader.h"
 
 #include <Domain/Domain.h>
+#include <Domain/Node.h>
+#include <Element/Beam/B31.h>
+#include <Element/Beam/B31OS.h>
+#include <Element/Utility/B3DOSL.h>
 #include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/MaterialOS/ElasticOS.h>
@@ -619,4 +623,67 @@ TEST_CASE("Shell Section Eccentricity", "[Section][Section.Shell]") {
     REQUIRE(SUANPAN_SUCCESS == section.update_trial_status(vec(3, fill::zeros), curvature));
     REQUIRE(arma::approx_equal(section.get_trial_membrane_stress(), vec(3, fill::zeros), "absdiff", 1E-12));
     REQUIRE(arma::approx_equal(section.get_trial_plate_stress(), plate * curvature, "reldiff", 1E-12));
+}
+
+TEST_CASE("Section Eccentricity: Axial extension and bending of a spatial beam", "[Section][Section.Eccentricity]") {
+    const vec axis{1., 0., 0.};
+    const vec vertical{0., 0., 1.};
+    const vec lateral = cross(vertical, axis);
+    for(const bool open : {false, true}) {
+        CAPTURE(open);
+        const auto domain = open ? make_os_domain() : make_domain();
+        const auto section = make_section(domain, 1, open ? "Cell3DOS 1 1 0 0 0 1 2 3" : "Cell3D 1 1 1 2 3");
+        section->set_initialized(true);
+        shared_ptr<Element> beam;
+        if(open) {
+            REQUIRE(domain->insert(std::make_shared<B3DOSL>(1, vec(vertical))));
+            beam = std::make_shared<B31OS>(1, uvec{1, 2}, 1, 1);
+        }
+        else {
+            REQUIRE(domain->insert(std::make_shared<B3DL>(1, vec(vertical))));
+            beam = std::make_shared<B31>(1, uvec{1, 2}, 1, 1);
+        }
+        REQUIRE(domain->insert(std::make_shared<Node>(1, vec(3, fill::zeros))));
+        REQUIRE(domain->insert(std::make_shared<Node>(2, vec(axis))));
+        REQUIRE(domain->insert(beam));
+        REQUIRE(SUANPAN_SUCCESS == beam->initialize_base(domain));
+        const auto dof = open ? 7u : 6u;
+        vec displacement(2 * dof, fill::zeros);
+        displacement.subvec(dof, dof + 2) = .001 * axis;
+        for(unsigned i = 0; i < 2; ++i) {
+            const auto node = domain->get<Node>(i + 1);
+            node->initialize(domain);
+            node->update_trial_displacement(displacement.subvec(i * dof, (i + 1) * dof - 1));
+        }
+        REQUIRE(SUANPAN_SUCCESS == beam->initialize(domain));
+        REQUIRE(SUANPAN_SUCCESS == beam->update_status());
+        // The moment of the axial force about the reference axis is r x F.
+        const vec force = .001 * elastic_modulus * axis;
+        vec end(dof, fill::zeros);
+        end.head(3) = force;
+        end.subvec(3, 5) = cross(2. * lateral + 3. * vertical, force);
+        const vec expected = join_cols(-end, end);
+        REQUIRE(arma::approx_equal(beam->get_initial_stiffness() * displacement, expected, "absdiff", 1E-8));
+        REQUIRE(arma::approx_equal(beam->get_trial_resistance(), expected, "absdiff", 1E-8));
+
+        // Opposite end rotations give constant positive curvature about y on this unit beam.
+        // At z = 3 the linear axial strain is +3 kappa_y, independently of the y coordinate.
+        constexpr auto curvature = .002;
+        vec bending(2 * dof, fill::zeros);
+        bending.subvec(3, 5) = -.5 * curvature * lateral;
+        bending.subvec(dof + 3, dof + 5) = .5 * curvature * lateral;
+        const vec response = beam->get_initial_stiffness() * bending;
+        REQUIRE(Approx(3. * elastic_modulus * curvature) == dot(axis, response.subvec(dof, dof + 2)));
+
+        // Reversing curvature cancels the quadratic contribution from the open section.
+        const auto axial_force = [&](const double sign) {
+            domain->get<Node>(1u)->update_trial_displacement(sign * bending.head(dof));
+            domain->get<Node>(2u)->update_trial_displacement(sign * bending.tail(dof));
+            REQUIRE(SUANPAN_SUCCESS == beam->update_status());
+            return dot(axis, beam->get_trial_resistance().subvec(dof, dof + 2));
+        };
+        const auto positive = axial_force(1.);
+        const auto negative = axial_force(-1.);
+        REQUIRE(Approx(3. * elastic_modulus * curvature) == .5 * (positive - negative));
+    }
 }

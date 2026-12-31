@@ -28,8 +28,8 @@ B31OS::IntegrationPoint::IntegrationPoint(const double C, const double W, const 
     const auto xp = coor + 1., xm = coor - 1.;
     const auto x3p = 3. * coor + 1., x3m = 3. * coor - 1.;
 
-    // nv1=nw1=nf2
-    // nv2=nw2=nf4
+    // The local degrees of freedom are rotations. In a right-handed frame
+    // v' = theta_z and w' = -theta_y, hence w'' = -kappa_y.
 
     const auto dnu = 1. / L;
 
@@ -55,14 +55,14 @@ B31OS::IntegrationPoint::IntegrationPoint(const double C, const double W, const 
     strain_mat(1, 1) = dnf2;
     strain_mat(1, 2) = dnf4;
     // w'
-    strain_mat(2, 3) = dnf2;
-    strain_mat(2, 4) = dnf4;
+    strain_mat(2, 3) = -dnf2;
+    strain_mat(2, 4) = -dnf4;
     // v''
     strain_mat(3, 1) = ddnf2;
     strain_mat(3, 2) = ddnf4;
     // w''
-    strain_mat(4, 3) = ddnf2;
-    strain_mat(4, 4) = ddnf4;
+    strain_mat(4, 3) = -ddnf2;
+    strain_mat(4, 4) = -ddnf4;
     // f
     strain_mat(5, 5) = nf1;
     strain_mat(5, 7) = nf2;
