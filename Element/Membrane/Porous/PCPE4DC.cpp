@@ -99,8 +99,8 @@ int PCPE4DC::initialize(const shared_ptr<DomainBase>& D) {
             c_pt.strain_mat(2, K) = c_pt.strain_mat(1, L) = pn_pxy(1, J);
             body_force(M, 0) += c_pt.weight * s_ratio * n(J);
             body_force(N, 1) += c_pt.weight * s_ratio * n(J);
-            body_force(O, 0) += c_pt.weight * f_ratio * n(J);
-            body_force(P, 1) += c_pt.weight * f_ratio * n(J);
+            body_force(O, 2) += c_pt.weight * f_ratio * n(J);
+            body_force(P, 3) += c_pt.weight * f_ratio * n(J);
         }
 
         initial_stiffness(s_dof, s_dof) += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
