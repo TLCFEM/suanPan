@@ -213,11 +213,14 @@ mat PCPE4DC::GetData(const OutputType P) {
     if(OutputType::V == P) return resize(reshape(get_current_velocity()(s_dof), 2, m_node), 6, m_node);
     if(OutputType::U == P) return resize(reshape(get_current_displacement()(s_dof), 2, m_node), 6, m_node);
 
+    const auto t_disp = get_current_displacement();
+
     mat A(static_cast<uword>(int_pt.size()), 4);
     mat B(6, static_cast<uword>(int_pt.size()), fill::zeros);
 
     for(uword I{0}; I < int_pt.size(); ++I) {
-        if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
+        if(OutputType::PP == P) B(0, I) = q * suanpan::tensor::trace<2>(int_pt[I].strain_mat * ((porosity - alpha) * t_disp(s_dof) - porosity * t_disp(f_dof)));
+        else if(auto C = int_pt[I].m_material->record(P); !C.empty()) B.col(I) = C[0].resize(6);
         A.row(I) = suanpan::interpolation::linear(int_pt[I].coor);
     }
 

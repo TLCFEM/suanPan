@@ -178,11 +178,14 @@ mat PCPE8UC::GetData(const OutputType P) {
     if(OutputType::V == P) return reshape(get_current_velocity(), m_dof, m_node);
     if(OutputType::U == P) return reshape(get_current_displacement(), m_dof, m_node);
 
+    const auto t_disp = get_current_displacement();
+
     mat int_coor(static_cast<uword>(int_pt.size()), 2);
     mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);
 
     for(uword I{0}; I < int_pt.size(); ++I) {
-        if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
+        if(OutputType::PP == P) int_data(0, I) = -alpha * q * suanpan::tensor::trace<2>(int_pt[I].strain_mat * t_disp);
+        else if(auto C = int_pt[I].m_material->record(P); !C.empty()) int_data.col(I) = C[0].resize(6);
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
