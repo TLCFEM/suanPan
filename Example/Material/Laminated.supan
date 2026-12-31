@@ -44,13 +44,37 @@ analyze
 
 peek element 1
 
+# Node 1:
+# Coordinate:
+#   0.0000e+00  0.0000e+00
+# Displacement:
+#   0.0000e+00  0.0000e+00
+# Resistance:
+#   6.3233e-01 -5.3530e+01
+# 
+# Node 2:
+# Coordinate:
+#   1.0000e+00  0.0000e+00
+# Displacement:
+#  -1.5283e-02  0.0000e+00
+# Resistance:
+#  -9.5757e-16 -5.4127e+01
+# 
 # Node 3:
 # Coordinate:
 #   1.0000e+00  1.0000e+00
 # Displacement:
 #  -1.4211e-02  5.0000e-02
 # Resistance:
-#   1.3045e-15  5.3495e+01
+#   1.3878e-15  5.3495e+01
+# 
+# Node 4:
+# Coordinate:
+#   0.0000e+00  1.0000e+00
+# Displacement:
+#   0.0000e+00  5.0000e-02
+# Resistance:
+#  -6.3233e-01  5.4163e+01
 peek node 1 2 3 4
 
 reset

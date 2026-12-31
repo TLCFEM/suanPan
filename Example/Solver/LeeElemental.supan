@@ -59,11 +59,11 @@ analyze
 # Displacement:
 #   1.0258e-02  0.0000e+00
 # Resistance:
-#   8.3581e-01  0.0000e+00
+#   8.3582e-01  0.0000e+00
 # Velocity:
-#   2.4680e-03  0.0000e+00
+#   2.4676e-03  0.0000e+00
 # Acceleration:
-#  -8.4738e-03  0.0000e+00
+#  -8.4740e-03  0.0000e+00
 peek node 2
 
 save recorder 1 2

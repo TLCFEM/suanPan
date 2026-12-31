@@ -51,13 +51,37 @@ converger RelIncreDisp 1 1E-12 10 1
 
 analyze
 
+# Node 9:
+# Coordinate:
+#   5.0000e+00 -5.0000e+00  2.0000e+01
+# Displacement:
+#   0.0000e+00  0.0000e+00  5.0000e-01
+# Resistance:
+#   9.7600e-12 -4.5762e-12  1.2885e+04
+# 
+# Node 10:
+# Coordinate:
+#   5.0000e+00  5.0000e+00  2.0000e+01
+# Displacement:
+#   0.0000e+00 -1.1727e-01  5.0000e-01
+# Resistance:
+#   3.7434e-12  4.7890e-12  1.2885e+04
+# 
 # Node 11:
 # Coordinate:
 #  -5.0000e+00  5.0000e+00  2.0000e+01
 # Displacement:
 #   1.1727e-01 -1.1727e-01  5.0000e-01
 # Resistance:
-#  -5.8702e-13 -1.2142e-12  1.2885e+04
+#  -4.3098e-12  2.1690e-12  1.2885e+04
+# 
+# Node 12:
+# Coordinate:
+#  -5.0000e+00 -5.0000e+00  2.0000e+01
+# Displacement:
+#   1.1727e-01  0.0000e+00  5.0000e-01
+# Resistance:
+#  -4.3394e-12  1.9157e-12  1.2885e+04
 peek node 9 10 11 12
 
 peek element 1

@@ -56,7 +56,7 @@ peek element 1
 # Displacement:
 #   0.0000e+00  0.0000e+00 -2.0000e-01
 # Resistance:
-#   5.9439e-13 -2.0973e-13 -4.8162e+02
+#   9.0450e-14  2.4471e-13 -4.8162e+02
 peek node 5
 
 # save recorder 1

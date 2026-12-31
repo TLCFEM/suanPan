@@ -52,6 +52,14 @@ converger RelIncreAcc 1 1E-10 10 0
 
 analyze
 
+# Node 1:
+# Coordinate:
+#   0.0000e+00  0.0000e+00
+# Displacement:
+#   0.0000e+00  0.0000e+00
+# Resistance:
+#  -2.2866e+04  5.9082e+03
+# 
 # Node 2:
 # Coordinate:
 #   0.0000e+00 -2.0000e+00
@@ -63,6 +71,30 @@ analyze
 #   1.0814e+00  1.1361e+00
 # Acceleration:
 #  -3.7356e+02  3.7415e+02
+# 
+# Node 3:
+# Coordinate:
+#   0.0000e+00 -3.0000e+00
+# Displacement:
+#  -2.9237e+00  3.3848e+00
+# Resistance:
+#   5.9238e+03  6.5671e+03
+# Velocity:
+#   3.1087e+00 -1.5649e+01
+# Acceleration:
+#  -1.9746e+02 -2.2224e+02
+# 
+# Node 4:
+# Coordinate:
+#   0.0000e+00 -5.0000e+00
+# Displacement:
+#  -4.7064e+00  6.2869e+00
+# Resistance:
+#   9.4708e+03 -4.7924e+03
+# Velocity:
+#   7.6997e+00 -7.2485e+00
+# Acceleration:
+#  -2.3677e+02  1.1481e+02
 peek node 1 2 3 4
 
 peek integrator 1

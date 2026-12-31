@@ -65,9 +65,9 @@ analyze --ignore-error
 # Resistance:
 #   8.3099e-01  0.0000e+00
 # Velocity:
-#   1.6438e-03  0.0000e+00
+#   1.6433e-03  0.0000e+00
 # Acceleration:
-#  -8.7089e-03  0.0000e+00
+#  -8.7091e-03  0.0000e+00
 peek node 2
 
 peek group 1

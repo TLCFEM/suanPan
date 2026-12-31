@@ -185,9 +185,9 @@ analyze
 # Coordinate:
 #   4.0000e+00  5.0000e-01
 # Displacement:
-#  -6.9093e-16  5.6591e+00
+#   8.3173e-17  4.5358e+00
 # Resistance:
-#   4.4409e-16  2.5000e-01
+#   6.8279e-15  2.5000e-01
 peek node 83
 
 exit

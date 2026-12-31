@@ -66,7 +66,7 @@ peek element 1
 # Displacement:
 #   1.4699e-02  1.0000e-04
 # Resistance:
-#   1.3824e-10  3.6347e+08
+#   8.0036e-11  3.6347e+08
 peek node 1
 
 reset

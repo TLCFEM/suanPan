@@ -190,7 +190,7 @@ analyze
 # Displacement:
 #  -3.9718e-01  3.6628e+00
 # Resistance:
-#  -3.8858e-16  2.0000e+00
+#  -2.4203e-14  2.0000e+00
 peek node 117
 
 peek element 1

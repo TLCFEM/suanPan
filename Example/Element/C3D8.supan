@@ -145,7 +145,7 @@ analyze
 # Displacement:
 #  -7.1440e-02 -4.9961e-02  1.0000e+00
 # Resistance:
-#  -8.5487e-15 -3.1294e-15  5.2365e+00
+#  -9.7145e-17  7.6161e-14  5.2365e+00
 peek node 12
 
 peek element 1

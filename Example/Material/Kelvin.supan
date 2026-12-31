@@ -58,13 +58,13 @@ analyze
 # Coordinate:
 #   1.0000e+00  0.0000e+00
 # Displacement:
-#  -1.6600e-04  0.0000e+00
+#  -1.6599e-04  0.0000e+00
 # Resistance:
-#  -6.9027e-02  0.0000e+00
+#  -6.7927e-02  0.0000e+00
 # Velocity:
-#   6.5088e-05  0.0000e+00
+#   6.5632e-05  0.0000e+00
 # Acceleration:
-#   6.5740e-03  0.0000e+00
+#   6.5736e-03  0.0000e+00
 peek node 2
 
 peek material 2 3

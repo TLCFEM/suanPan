@@ -49,6 +49,14 @@ peek element 1
 
 # save recorder 1 2
 
+# Node 3:
+# Coordinate:
+#   0.0000e+00  2.0000e+00
+# Displacement:
+#   0.0000e+00 -1.0000e-02
+# Resistance:
+#   1.5214e-11 -1.1300e+00
+# 
 # Node 6:
 # Coordinate:
 #   1.0000e+00  2.0000e+00

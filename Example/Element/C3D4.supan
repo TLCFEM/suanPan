@@ -2229,7 +2229,7 @@ analyze
 # Displacement:
 #   5.0000e-01  2.5944e-03  1.6841e-01
 # Resistance:
-#   1.9843e-02 -1.1362e-15  5.6725e-16
+#   1.9843e-02  2.5570e-15  1.2169e-15
 
 # Node 7:
 # Coordinate:
@@ -2237,7 +2237,7 @@ analyze
 # Displacement:
 #   5.0000e-01 -1.4326e-03 -1.5969e-01
 # Resistance:
-#   1.3299e-01 -2.5719e-15  4.0246e-16
+#   1.3299e-01 -2.9039e-15 -7.7716e-16
 
 # Node 3:
 # Coordinate:
@@ -2245,7 +2245,7 @@ analyze
 # Displacement:
 #   5.0000e-01 -1.3642e-03  1.5957e-01
 # Resistance:
-#   1.3075e-01 -6.1187e-16 -5.4817e-16
+#   1.3075e-01  1.4346e-15 -2.7756e-17
 
 # Node 6:
 # Coordinate:
@@ -2253,7 +2253,7 @@ analyze
 # Displacement:
 #   5.0000e-01  2.2766e-03 -1.6803e-01
 # Resistance:
-#   4.0831e-02  1.8475e-15 -2.3245e-16
+#   4.0831e-02  6.4358e-16 -6.7828e-16
 peek node 4 7 3 6
 
 peek element 1

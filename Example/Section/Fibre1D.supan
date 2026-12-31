@@ -52,7 +52,7 @@ peek element 2
 # Displacement:
 #   6.3881e-01 -6.0486e-01
 # Resistance:
-#   1.0000e+02 -2.4869e-14
+#   1.0000e+02  4.0856e-14
 peek node 2
 
 reset

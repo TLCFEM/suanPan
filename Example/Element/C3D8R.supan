@@ -61,7 +61,7 @@ peek element 1
 # Displacement:
 #  -6.8009e-03  0.0000e+00  1.0000e-01
 # Resistance:
-#  -2.7480e-14  2.6900e-14  8.7546e+00
+#   1.2068e-14 -1.0530e-14  8.7546e+00
 # 
 # Node 14:
 # Coordinate:
@@ -69,7 +69,7 @@ peek element 1
 # Displacement:
 #  -6.8009e-03 -6.8009e-03  1.0000e-01
 # Resistance:
-#  -2.7485e-14 -2.6593e-14  8.7546e+00
+#   1.2068e-14  1.2669e-14  8.7546e+00
 peek node 13 14
 
 reset

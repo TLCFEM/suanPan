@@ -50,9 +50,9 @@ analyze
 # Coordinate:
 #   1.0000e+01  0.0000e+00
 # Displacement:
-#  -1.8620e-19  3.9760e-01  5.7177e-02
+#   8.3046e-20  3.9760e-01  5.7177e-02
 # Resistance:
-#   4.2654e-17  1.0000e+00  1.2232e-15
+#  -2.5953e-16  1.0000e+00 -1.5311e-15
 peek node 2
 
 peek element 1

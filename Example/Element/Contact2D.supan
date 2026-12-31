@@ -50,9 +50,25 @@ analyze
 # Coordinate:
 #   1.0000e+00  0.0000e+00
 # Displacement:
-#   4.0544e-19 -2.0000e-01 -3.0000e-01
+#   8.0581e-20 -2.0000e-01 -3.0000e-01
 # Resistance:
-#  -6.2369e-17 -8.0000e+00 -4.4409e-16
+#   9.6697e-18 -8.0000e+00 -4.4409e-16
+# 
+# Node 5:
+# Coordinate:
+#   1.5000e+00 -1.0000e-01
+# Displacement:
+#  -4.6267e-18 -1.0000e-01
+# Resistance:
+#  -2.6010e-17 -3.6654e-10
+# 
+# Node 6:
+# Coordinate:
+#   5.0000e-01 -1.0000e-01
+# Displacement:
+#  -4.6334e-18 -1.0000e-01
+# Resistance:
+#  -2.6032e-17 -3.6654e-10
 peek node 2 5 6
 
 peek group 1 2

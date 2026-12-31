@@ -47,17 +47,29 @@ converger AbsIncreAcc 1 1E-10 4 0
 
 analyze
 
+# Node 1:
+# Coordinate:
+#   0.0000e+00  0.0000e+00
+# Displacement:
+#  -1.0443e-01  0.0000e+00  0.0000e+00
+# Resistance:
+#   3.2336e+01 -3.1133e-16 -1.2017e+01
+# Velocity:
+#   9.0051e-02  0.0000e+00  0.0000e+00
+# Acceleration:
+#   9.2727e-01  0.0000e+00  0.0000e+00
+# 
 # Node 2:
 # Coordinate:
 #   0.0000e+00  1.0000e+00
 # Displacement:
-#  -1.1062e-01  5.8073e-20 -4.1510e-02
+#  -1.1062e-01 -4.8979e-20 -4.1510e-02
 # Resistance:
-#  -3.2336e+01 -1.2015e-16 -2.0319e+01
+#  -3.2336e+01  3.1133e-16 -2.0319e+01
 # Velocity:
-#   1.0003e-02  3.4244e-19  7.5240e-02
+#   1.0003e-02 -2.6990e-19  7.5240e-02
 # Acceleration:
-#   1.4698e+00  5.4613e-18  9.2360e-01
+#   1.4698e+00 -1.4151e-17  9.2360e-01
 peek node 1 2
 
 peek integrator 1

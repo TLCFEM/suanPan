@@ -45,17 +45,29 @@ converger RelIncreDisp 1 1E-10 4 1
 
 analyze
 
+# Node 1:
+# Coordinate:
+#   0.0000e+00  0.0000e+00
+# Displacement:
+#  -1.0439e-01  0.0000e+00  0.0000e+00
+# Resistance:
+#   1.1795e+01  2.2578e-16 -1.1689e+01
+# Velocity:
+#   9.0056e-02  0.0000e+00  0.0000e+00
+# Acceleration:
+#   9.2727e-01  0.0000e+00  0.0000e+00
+# 
 # Node 2:
 # Coordinate:
 #   0.0000e+00  1.0000e+00
 # Displacement:
-#  -1.4318e-01 -8.1324e-19  5.7916e-02
+#  -1.4318e-01 -7.3125e-20  5.7916e-02
 # Resistance:
-#  -1.1795e+01 -5.6884e-16 -1.0590e-01
+#  -1.1795e+01 -2.2578e-16 -1.0590e-01
 # Velocity:
-#  -3.0084e-01 -3.9099e-20  5.6560e-01
+#  -3.0084e-01  7.3480e-18  5.6560e-01
 # Acceleration:
-#   1.1147e+00  4.9922e-16  1.2138e-01
+#   1.1147e+00  4.2651e-16  1.2138e-01
 peek node 1 2
 
 peek integrator 1

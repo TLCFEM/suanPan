@@ -46,9 +46,9 @@ peek element 1
 # Coordinate:
 #   0.0000e+00  0.0000e+00
 # Displacement:
-#   8.4536e-20  1.0000e-04
+#   1.6737e-19  1.0000e-04
 # Resistance:
-#  -2.2737e-13  1.6055e+06
+#   2.2737e-12  1.6055e+06
 peek node 1
 
 reset

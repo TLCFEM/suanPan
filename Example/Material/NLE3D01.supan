@@ -51,7 +51,7 @@ analyze
 # Displacement:
 #   0.0000e+00  4.9264e-01 -1.0000e+00
 # Resistance:
-#  -9.6681e-12  4.7223e-12 -1.9876e+04
+#   8.9324e-12  9.9003e-12 -1.9876e+04
 peek node 6
 
 # save recorder 1

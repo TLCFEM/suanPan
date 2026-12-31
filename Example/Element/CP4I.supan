@@ -55,7 +55,7 @@ analyze
 # Displacement:
 #   1.5000e+01  1.0150e+02
 # Resistance:
-#   3.8432e-12  1.5000e+02
+#   6.3949e-13  1.5000e+02
 # 
 # Node 12:
 # Coordinate:
@@ -63,7 +63,7 @@ analyze
 # Displacement:
 #  -1.5000e+01  1.0150e+02
 # Resistance:
-#  -2.4079e-12  1.5000e+02
+#  -3.2969e-12  1.5000e+02
 peek node 6 12
 
 peek element 1

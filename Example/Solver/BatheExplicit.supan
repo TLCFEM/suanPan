@@ -55,6 +55,30 @@ converger RelIncreAcc 1 1E-10 10 0
 
 analyze
 
+# Node 2:
+# Coordinate:
+#   0.0000e+00 -2.0000e+00
+# Displacement:
+#   1.4314e+00  3.4022e+00
+# Resistance:
+#   1.1393e+04  1.4158e+04
+# Velocity:
+#   1.6865e+00  3.9743e+00
+# Acceleration:
+#  -5.6963e+02 -7.1790e+02
+# 
+# Node 3:
+# Coordinate:
+#   0.0000e+00 -3.0000e+00
+# Displacement:
+#   2.3468e+00  3.9991e+00
+# Resistance:
+#   1.8918e+03 -2.9358e+03
+# Velocity:
+#   1.1577e+00  2.1110e+00
+# Acceleration:
+#  -1.8918e+02  2.8358e+02
+# 
 # Node 4:
 # Coordinate:
 #   0.0000e+00 -5.0000e+00

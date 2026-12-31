@@ -61,7 +61,7 @@ analyze
 #   0.0000e+00  1.0000e-02
 # Resistance:
 #   0.0000e+00  1.0000e+00
-#
+# 
 # Node 5:
 # Coordinate:
 #   1.0000e+00  1.0000e+00
@@ -69,7 +69,7 @@ analyze
 #   0.0000e+00  1.0000e-02
 # Resistance:
 #   0.0000e+00  2.0000e+00
-#
+# 
 # Node 6:
 # Coordinate:
 #   2.0000e+00  1.0000e+00

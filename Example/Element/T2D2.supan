@@ -41,7 +41,13 @@ converger RelIncreDisp 1 1E-4 10 1
 
 analyze
 
-# 0.0800 -0.1067
+# Node 2:
+# Coordinate:
+#   4.0000e+00  0.0000e+00
+# Displacement:
+#   8.0000e-02 -1.0667e-01
+# Resistance:
+#   2.0000e+02  0.0000e+00
 peek node 2
 
 peek element 2
@@ -82,7 +88,7 @@ analyze --ignore-warning
 # Displacement:
 #   7.6960e-02 -9.8493e-02
 # Resistance:
-#   2.0000e+02 -9.9522e-11
+#   2.0000e+02 -9.9725e-11
 peek node 2
 
 peek element 2

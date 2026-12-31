@@ -44,7 +44,7 @@ analyze
 # Displacement:
 #  -3.5333e+00  1.4850e+01
 # Resistance:
-#   0.0000e+00  1.0000e+02
+#   2.8422e-14  1.0000e+02
 peek node 2
 
 peek solver 1

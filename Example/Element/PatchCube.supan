@@ -49,7 +49,7 @@ peek element 1
 # Displacement:
 #  -2.3064e-02 -2.6002e-02 -1.6683e-02
 # Resistance:
-#   0.0000e+00 -9.9920e-16  4.9960e-16
+#   4.4409e-16 -8.8818e-16  1.1102e-16
 # 
 # Node 6:
 # Coordinate:
@@ -57,7 +57,7 @@ peek element 1
 # Displacement:
 #  -3.6960e-02 -3.6960e-02  1.0000e-01
 # Resistance:
-#  -6.6613e-16  4.4409e-16  1.3990e+01
+#   2.2204e-16  4.4409e-16  1.3990e+01
 # 
 # Node 7:
 # Coordinate:
@@ -65,7 +65,7 @@ peek element 1
 # Displacement:
 #  -2.6002e-02 -2.3064e-02 -1.6683e-02
 # Resistance:
-#   0.0000e+00  1.1102e-15  1.3323e-15
+#  -9.4369e-16  2.2204e-16  1.3323e-15
 # 
 # Node 8:
 # Coordinate:
@@ -73,7 +73,7 @@ peek element 1
 # Displacement:
 #  -2.6468e-02 -2.6468e-02 -1.2494e-02
 # Resistance:
-#   2.0817e-16  1.1102e-16  5.5511e-16
+#   6.1062e-16  8.7430e-16 -5.5511e-16
 peek node 5 6 7 8
 
 reset

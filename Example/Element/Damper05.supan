@@ -46,11 +46,11 @@ analyze
 # Coordinate:
 #   1.0000e+00  0.0000e+00
 # Displacement:
-#   9.8731e-03  0.0000e+00
+#   9.8732e-03  0.0000e+00
 # Resistance:
-#   9.8731e-01  0.0000e+00
+#   9.8732e-01  0.0000e+00
 # Velocity:
-#   1.9530e-03  0.0000e+00
+#   1.9525e-03  0.0000e+00
 # Acceleration:
 #  -1.0347e-02  0.0000e+00
 peek node 2

@@ -45,15 +45,15 @@ analyze
 # Displacement:
 #  -2.5082e-05  4.0000e-04
 # Resistance:
-#  -7.4720e-17  2.2229e-01
+#  -7.6021e-17  2.2229e-01
 
 # Node 4:
 # Coordinate:
 #   0.0000e+00  1.0000e+00
 # Displacement:
-#   1.6980e-18  4.0000e-04
+#  -2.7991e-19  4.0000e-04
 # Resistance:
-#   9.2695e-17  2.2229e-01
+#   1.2567e-16  2.2229e-01
 peek node 3 4
 
 reset

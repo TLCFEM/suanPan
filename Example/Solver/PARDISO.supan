@@ -44,7 +44,7 @@ analyze
 # Displacement:
 #   1.4979e-01  6.4167e-01
 # Resistance:
-#  -2.2204e-16  1.0000e+00
+#  -1.1102e-16  1.0000e+00
 # 
 # Node 3:
 # Coordinate:
@@ -52,7 +52,7 @@ analyze
 # Displacement:
 #  -1.6646e-01  6.0812e-01
 # Resistance:
-#   1.1102e-16  1.0000e+00
+#   0.0000e+00  1.0000e+00
 peek node 2 3
 
 reset

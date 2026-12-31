@@ -72,7 +72,7 @@ peek element 1
 # Displacement:
 #   0.0000e+00  4.1697e-02 -1.2000e-01
 # Resistance:
-#  -4.8274e+01 -9.5235e-13 -7.2824e+02
+#  -4.8274e+01 -1.3105e-12 -7.2824e+02
 # 
 # Node 11:
 # Coordinate:
@@ -80,7 +80,7 @@ peek element 1
 # Displacement:
 #  -3.4416e-02  3.6976e-02 -1.0000e-01
 # Resistance:
-#   8.2778e-13 -6.9300e-13 -5.4330e+02
+#   1.5810e-12 -1.1100e-12 -5.4330e+02
 # 
 # Node 12:
 # Coordinate:
@@ -88,7 +88,7 @@ peek element 1
 # Displacement:
 #  -3.2009e-02  0.0000e+00 -1.0000e-01
 # Resistance:
-#   1.0467e-12 -1.4563e+01 -5.3581e+02
+#   1.2976e-12 -1.4563e+01 -5.3581e+02
 peek node 9 10 11 12
 
 # save recorder 1

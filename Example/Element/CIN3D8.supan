@@ -63,7 +63,7 @@ peek element 3
 # Displacement:
 #   1.8768e-02 -1.8768e-02  5.0000e-01
 # Resistance:
-#   5.9579e-15 -1.2081e-14  4.7108e+01
+#  -1.2894e-14  5.3746e-15  4.7108e+01
 peek node 1
 
 reset
