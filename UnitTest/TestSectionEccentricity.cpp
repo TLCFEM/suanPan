@@ -28,7 +28,6 @@
 #include "CatchHeader.h"
 
 #include <Domain/Domain.h>
-#include <Domain/Node.h>
 #include <Element/Beam/B21.h>
 #include <Element/Beam/B31.h>
 #include <Element/Beam/B31OS.h>
@@ -40,7 +39,6 @@
 #include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/MaterialOS/ElasticOS.h>
-#include <Recorder/OutputType.h>
 #include <Section/Section.h>
 #include <Section/SectionParser.h>
 #include <Section/SectionShell/Homogeneous.h>
