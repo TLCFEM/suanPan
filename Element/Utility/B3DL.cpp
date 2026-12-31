@@ -31,7 +31,7 @@ void B3DL::update_transformation() {
     length = norm(x_axis);
 
     direction_cosine.resize(3, 3);
-    direction_cosine.col(0) = normalise(x_axis);
+    direction_cosine.col(0) = x_axis / length;
     direction_cosine.col(1) = normalise(cross(z_axis, x_axis));
     direction_cosine.col(2) = normalise(cross(x_axis, direction_cosine.col(1)));
 }
@@ -40,7 +40,7 @@ vec B3DL::to_local_vec(const vec& g_disp) const {
     vec t_disp(g_disp.n_elem, fill::none);
     for(auto I = 0, J = 2; I < 12; I += 3, J += 3) {
         const span sa(I, J);
-        t_disp(sa) = direction_cosine * g_disp(sa);
+        t_disp(sa) = direction_cosine.t() * g_disp(sa);
     }
 
     vec l_disp(6); // eq. 2.11
@@ -67,7 +67,7 @@ vec B3DL::to_global_vec(const vec& l_disp) const {
 
     for(auto I = 0, J = 2; I < 12; I += 3, J += 3) {
         const span sa(I, J);
-        g_disp(sa) = direction_cosine.t() * g_disp(sa);
+        g_disp(sa) = direction_cosine * g_disp(sa);
     }
 
     return g_disp;
@@ -108,7 +108,7 @@ mat B3DL::to_global_mass_mat(const mat& l_mat) const {
             for(auto J = 0; J < 4; ++J) {
                 const auto J3 = 3 * J;
                 const span sb(J3, J3 + 2u);
-                g_mat(sa, sb) = direction_cosine.t() * g_mat(sa, sb) * direction_cosine;
+                g_mat(sa, sb) = direction_cosine * g_mat(sa, sb) * direction_cosine.t();
             }
         }
     }
@@ -139,7 +139,7 @@ mat B3DL::to_global_stiffness_mat(const mat& l_mat) const {
         for(auto J = 0; J < 4; ++J) {
             const auto J3 = 3 * J;
             const span sb(J3, J3 + 2u);
-            g_mat(sa, sb) = direction_cosine.t() * g_mat(sa, sb) * direction_cosine;
+            g_mat(sa, sb) = direction_cosine * g_mat(sa, sb) * direction_cosine.t();
         }
     }
 

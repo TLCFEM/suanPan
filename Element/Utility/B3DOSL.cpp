@@ -23,10 +23,10 @@ Orientation::Type B3DOSL::type() const { return Type::B3DOS; }
 
 vec B3DOSL::to_local_vec(const vec& g_disp) const {
     vec t_disp = g_disp;
-    t_disp(sa) = direction_cosine * t_disp(sa);
-    t_disp(sb) = direction_cosine * t_disp(sb);
-    t_disp(sc) = direction_cosine * t_disp(sc);
-    t_disp(sd) = direction_cosine * t_disp(sd);
+    t_disp(sa) = direction_cosine.t() * t_disp(sa);
+    t_disp(sb) = direction_cosine.t() * t_disp(sb);
+    t_disp(sc) = direction_cosine.t() * t_disp(sc);
+    t_disp(sd) = direction_cosine.t() * t_disp(sd);
 
     vec l_disp(9);
 
@@ -63,10 +63,10 @@ vec B3DOSL::to_global_vec(const vec& l_disp) const {
     g_disp(6) = l_disp(7);
     g_disp(13) = l_disp(8);
 
-    g_disp(sa) = direction_cosine.t() * g_disp(sa);
-    g_disp(sb) = direction_cosine.t() * g_disp(sb);
-    g_disp(sc) = direction_cosine.t() * g_disp(sc);
-    g_disp(sd) = direction_cosine.t() * g_disp(sd);
+    g_disp(sa) = direction_cosine * g_disp(sa);
+    g_disp(sb) = direction_cosine * g_disp(sb);
+    g_disp(sc) = direction_cosine * g_disp(sc);
+    g_disp(sd) = direction_cosine * g_disp(sd);
 
     return g_disp;
 }
@@ -98,10 +98,10 @@ mat B3DOSL::to_global_stiffness_mat(const mat& l_mat) const {
     t_mat(7, 6) = t_mat(8, 13) = 1.;
 
     mat g_mat(14, 14, fill::eye);
-    g_mat(sa, sa) = direction_cosine;
-    g_mat(sb, sb) = direction_cosine;
-    g_mat(sc, sc) = direction_cosine;
-    g_mat(sd, sd) = direction_cosine;
+    g_mat(sa, sa) = direction_cosine.t();
+    g_mat(sb, sb) = direction_cosine.t();
+    g_mat(sc, sc) = direction_cosine.t();
+    g_mat(sd, sd) = direction_cosine.t();
 
     t_mat *= g_mat;
 

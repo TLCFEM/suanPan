@@ -54,7 +54,7 @@ protected:
     vec theta;
     mat transformation;
 
-    const double initial_length = 0.;
+    double initial_length = 0.;
 
     [[nodiscard]] mat compute_a() const;
     [[nodiscard]] mat compute_l(const mat&, const subview_col<double>&) const;
@@ -69,8 +69,7 @@ protected:
     [[nodiscard]] const mat& sni(uword) const;
     [[nodiscard]] const mat& snj(uword) const;
 
-    void update_direct_cosine(const vec&);
-    void update_e(const vec&);
+    void update_frame(const mat&);
     void update_theta();
 
     void update_transformation() override;

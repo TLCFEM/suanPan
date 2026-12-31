@@ -41,8 +41,8 @@ public:
         double,   // py
         double,   // pz
         unsigned, // material tag
-        double,   // eccentricity
-        double    // eccentricity
+        double,   // y coordinate relative to the reference axis
+        double    // z coordinate relative to the reference axis
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;

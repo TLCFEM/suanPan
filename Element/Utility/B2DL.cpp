@@ -56,7 +56,8 @@ mat B2DL::to_global_mass_mat(const mat& l_mat) const {
         mat trans(6, 6, fill::zeros);
         trans(5, 5) = trans(2, 2) = 1.;
         trans(0, 0) = trans(1, 1) = trans(3, 3) = trans(4, 4) = direction_cosine(0);
-        trans(1, 0) = trans(4, 3) = -(trans(0, 1) = trans(3, 4) = direction_cosine(1));
+        trans(1, 0) = trans(4, 3) = direction_cosine(1);
+        trans(0, 1) = trans(3, 4) = -direction_cosine(1);
 
         g_mat(1, 1) = g_mat(4, 4) = 156.;
         g_mat(1, 4) = g_mat(4, 1) = 54.;
@@ -65,7 +66,7 @@ mat B2DL::to_global_mass_mat(const mat& l_mat) const {
         g_mat(5, 2) = g_mat(2, 5) = -.75 * (g_mat(5, 5) = g_mat(2, 2) = 4. * length * length);
         g_mat(3, 3) = g_mat(0, 0) = 2. * (g_mat(3, 0) = g_mat(0, 3) = 70.);
 
-        g_mat = trans.t() * g_mat * trans;
+        g_mat = trans * g_mat * trans.t();
     }
 
     return g_mat *= l_mat(0) * length / 420.;

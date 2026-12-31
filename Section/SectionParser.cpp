@@ -39,13 +39,13 @@ namespace {
             return;
         }
 
-        auto eccentricity = 0.;
-        if(!command.eof() && !get_input(command, eccentricity)) {
-            suanpan_error("A valid eccentricity is required.\n");
+        auto coordinate_y = 0.;
+        if(!command.eof() && !get_input(command, coordinate_y)) {
+            suanpan_error("A valid cell coordinate is required.\n");
             return;
         }
 
-        return_obj = std::make_unique<Cell2D>(tag, area, material_id, eccentricity);
+        return_obj = std::make_unique<Cell2D>(tag, area, material_id, coordinate_y);
     }
 
     void new_cell3d(unique_ptr<Section>& return_obj, std::istringstream& command, const unsigned tag, const std::string&) {
@@ -61,17 +61,17 @@ namespace {
             return;
         }
 
-        auto eccentricity_a = 0., eccentricity_b = 0.;
-        if(!command.eof() && !get_input(command, eccentricity_a)) {
-            suanpan_error("A valid eccentricity is required.\n");
+        auto coordinate_y = 0., coordinate_z = 0.;
+        if(!command.eof() && !get_input(command, coordinate_y)) {
+            suanpan_error("A valid cell coordinate is required.\n");
             return;
         }
-        if(!command.eof() && !get_input(command, eccentricity_b)) {
-            suanpan_error("A valid eccentricity is required.\n");
+        if(!command.eof() && !get_input(command, coordinate_z)) {
+            suanpan_error("A valid cell coordinate is required.\n");
             return;
         }
 
-        return_obj = std::make_unique<Cell3D>(tag, area, material_id, eccentricity_a, eccentricity_b);
+        return_obj = std::make_unique<Cell3D>(tag, area, material_id, coordinate_y, coordinate_z);
     }
 
     void new_box2d(unique_ptr<Section>& return_obj, std::istringstream& command, const unsigned tag, const std::string&) {
@@ -149,17 +149,17 @@ namespace {
             return;
         }
 
-        auto eccentricity_a = 0., eccentricity_b = 0.;
-        if(!command.eof() && !get_input(command, eccentricity_a)) {
+        auto eccentricity_y = 0., eccentricity_z = 0.;
+        if(!command.eof() && !get_input(command, eccentricity_y)) {
             suanpan_error("A valid eccentricity is required.\n");
             return;
         }
-        if(!command.eof() && !get_input(command, eccentricity_b)) {
+        if(!command.eof() && !get_input(command, eccentricity_z)) {
             suanpan_error("A valid eccentricity is required.\n");
             return;
         }
 
-        return_obj = std::make_unique<Box3D>(tag, width, height, thickness, material_id, int_pt, eccentricity_a, eccentricity_b);
+        return_obj = std::make_unique<Box3D>(tag, width, height, thickness, material_id, int_pt, eccentricity_y, eccentricity_z);
     }
 
     void new_cell3dos(unique_ptr<Section>& return_obj, std::istringstream& command, const unsigned tag, const std::string&) {
@@ -175,17 +175,17 @@ namespace {
             return;
         }
 
-        auto eccentricity_a = 0., eccentricity_b = 0.;
-        if(!command.eof() && !get_input(command, eccentricity_a)) {
-            suanpan_error("A valid eccentricity is required.\n");
+        auto coordinate_y = 0., coordinate_z = 0.;
+        if(!command.eof() && !get_input(command, coordinate_y)) {
+            suanpan_error("A valid cell coordinate is required.\n");
             return;
         }
-        if(!command.eof() && !get_input(command, eccentricity_b)) {
-            suanpan_error("A valid eccentricity is required.\n");
+        if(!command.eof() && !get_input(command, coordinate_z)) {
+            suanpan_error("A valid cell coordinate is required.\n");
             return;
         }
 
-        return_obj = std::make_unique<Cell3DOS>(tag, area, omega, py, pz, material_id, eccentricity_a, eccentricity_b);
+        return_obj = std::make_unique<Cell3DOS>(tag, area, omega, py, pz, material_id, coordinate_y, coordinate_z);
     }
 
     void new_circle1d(unique_ptr<Section>& return_obj, std::istringstream& command, const unsigned tag, const std::string&) {
@@ -397,7 +397,7 @@ namespace {
         // dim(5): web thickness
         const auto top_flange_area = dim(0) * dim(1);
         const auto bottom_flange_area = dim(2) * dim(3);
-        return -.5 * (top_flange_area * (dim(1) + dim(4)) + bottom_flange_area * (dim(3) + dim(4))) / (top_flange_area + bottom_flange_area + dim(4) * dim(5));
+        return -.5 * (top_flange_area * (dim(1) + dim(4)) - bottom_flange_area * (dim(3) + dim(4))) / (top_flange_area + bottom_flange_area + dim(4) * dim(5));
     }
 
     template<bool recenter> void new_isection2d(unique_ptr<Section>& return_obj, std::istringstream& command, const unsigned tag, const std::string&) {
@@ -549,17 +549,17 @@ namespace {
             return;
         }
 
-        auto eccentricity_a = 0., eccentricity_b = 0.;
-        if(!command.eof() && !get_input(command, eccentricity_a)) {
+        auto eccentricity_y = 0., eccentricity_z = 0.;
+        if(!command.eof() && !get_input(command, eccentricity_y)) {
             suanpan_error("A valid eccentricity is required.\n");
             return;
         }
-        if(!command.eof() && !get_input(command, eccentricity_b)) {
+        if(!command.eof() && !get_input(command, eccentricity_z)) {
             suanpan_error("A valid eccentricity is required.\n");
             return;
         }
 
-        return_obj = std::make_unique<Rectangle3D>(tag, width, height, material_id, int_pt, eccentricity_a, eccentricity_b);
+        return_obj = std::make_unique<Rectangle3D>(tag, width, height, material_id, int_pt, eccentricity_y, eccentricity_z);
     }
 
     void new_trusssection(unique_ptr<Section>& return_obj, std::istringstream& command, const unsigned tag, const std::string&) {
@@ -4735,6 +4735,8 @@ namespace {
         auto dim = adjusted ? usisection_adjusted(type) : usisection(type);
 
         if(!dim.is_empty()) {
+            // all catalogue I-shapes are doubly symmetric, recentering is a no-op but keeps the logic independent of the data
+            if constexpr(recenter) eccentricity = barycenter(dim * scale);
             return_obj = std::make_unique<ISection2D>(tag, scale * dim, material_id, int_pt, eccentricity);
             return;
         }
@@ -4756,7 +4758,8 @@ namespace {
         dim = adjusted ? ustsection_adjusted(type) : ustsection(type);
 
         if(!dim.is_empty()) {
-            if constexpr(recenter) eccentricity = barycenter(dim *= scale);
+            dim *= scale;
+            if constexpr(recenter) eccentricity = barycenter(dim);
             return_obj = std::make_unique<TSection2D>(tag, std::move(dim), material_id, int_pt, eccentricity);
             return;
         }
@@ -4798,6 +4801,8 @@ namespace {
         auto dim = adjusted ? usisection_adjusted(type) : usisection(type);
 
         if(!dim.is_empty()) {
+            // all catalogue I-shapes are doubly symmetric, recentering is a no-op but keeps the logic independent of the data
+            if constexpr(recenter) eccentricity_y = barycenter(dim * scale);
             return_obj = std::make_unique<ISection3D>(tag, scale * dim, material_id, int_pt, vec{eccentricity_y, eccentricity_z});
             return;
         }
@@ -4819,7 +4824,8 @@ namespace {
         dim = adjusted ? ustsection_adjusted(type) : ustsection(type);
 
         if(!dim.is_empty()) {
-            if constexpr(recenter) eccentricity_y = barycenter(dim *= scale);
+            dim *= scale;
+            if constexpr(recenter) eccentricity_y = barycenter(dim);
             return_obj = std::make_unique<TSection3D>(tag, std::move(dim), material_id, int_pt, vec{eccentricity_y, eccentricity_z});
             return;
         }

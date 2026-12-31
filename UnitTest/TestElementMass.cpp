@@ -28,7 +28,6 @@
 #include "CatchHeader.h"
 
 #include <Domain/Domain.h>
-#include <Domain/Node.h>
 #include <Element/Cube/Nonlocal/NonlocalC3D8.h>
 #include <Element/Cube/PFM/DC3D4.h>
 #include <Element/Cube/PFM/DC3D8.h>
@@ -39,7 +38,6 @@
 #include <Element/Membrane/CSM/CSMT6.h>
 #include <Element/Membrane/Drilling/GCMQ.h>
 #include <Element/Membrane/Drilling/GQ12.h>
-#include <Element/Membrane/Drilling/SGCMQ.h>
 #include <Element/Membrane/Nonlocal/NonlocalCP4.h>
 #include <Element/Membrane/PFM/DCP3.h>
 #include <Element/Membrane/PFM/DCP4.h>
@@ -55,7 +53,6 @@
 #include <Material/Material3D/Nonlocal/NonlocalIsotropicElastic3D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <algorithm>
 #include <cmath>
 
 namespace {

@@ -34,6 +34,14 @@
 13. fix miscellaneous element and integration issues, including mass matrices in `Allman`, `SGCMQ`, `CIN3D8`, `CP6`, `T2DL`, `T3DL` and `B2DL`, and volume and shape function assembly in `C3D4` and `PatchCube`
 14. resume progressive analysis from completed steps
 15. improve self-updater and exit `suanPan` when an update is pending
+16. fix the recentering of asymmetric `ISection2DC` and `ISection3DC` sections, where the bottom flange contribution was added instead of subtracted, and recenter catalogue I-sections of `US2DC`/`US3DC` consistently
+17. fix `Homogeneous` shell sections, where the initial plate stiffness was overwritten by the membrane stiffness and the through-thickness Jacobian was missing, so that membrane and plate stiffness integrate to `t K` and `t^3/12 K`, and add section eccentricity tests
+18. apply catalogue T-section scaling with explicit offsets and correct solid circular section integration for axial and bending response
+19. make `Cell3DOS::get_eccentricity()` return the negated cell location like `Cell2D` and `Cell3D`. Cell input coordinates and forces are unchanged
+20. use the full integration plan for low-order section inputs, restore committed forces and moments when a trial deformation is withdrawn, and avoid duplicate layers when reinitializing homogeneous shells
+21. correct weak-axis bending in `B31OS` and the rotation of spatial beam forces, stiffness and mass in linear transformations
+22. pair opposite `Circle3D` fibres for nonlinear bending
+23. remove the unused eccentricity constructor parameter, member and accessors from `SectionShell`
 
 ## version 4.4
 

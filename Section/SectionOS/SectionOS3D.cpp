@@ -59,7 +59,8 @@ void SectionOS3D::set_characteristic_length(const double L) const {
  *
  */
 int SectionOS3D::update_trial_status(const vec& t_deformation) {
-    if(const vec incre_deformation = (trial_deformation = t_deformation) - current_deformation; norm(incre_deformation) <= datum::eps) return SUANPAN_SUCCESS;
+    if(norm(t_deformation - current_deformation) <= datum::eps) return reset_status();
+    trial_deformation = t_deformation;
 
     const auto& up = trial_deformation(0);
     // const auto& vp = trial_deformation(1);
@@ -79,10 +80,9 @@ int SectionOS3D::update_trial_status(const vec& t_deformation) {
     trial_geometry.zeros();
 
     for(const auto& I : int_pt) {
-        // note the difference here
-        // eccentricity stores location
-        const auto& arm_y = eccentricity(0);
-        const auto& arm_z = eccentricity(1);
+        // The cell centre is the local origin. Arms run from the reference axis to the cell.
+        const auto arm_y = -eccentricity(0);
+        const auto arm_z = -eccentricity(1);
 
         if(I.s_material->update_trial_status({base_strain - arm_y * vpp - arm_z * wpp + (arm_z * vpp - arm_y * wpp) * f + .5 * (arm_y * arm_y + arm_z * arm_z) * fp * fp + I.omega * fpp, (I.py - arm_z) * fp, (I.pz + arm_y) * fp}) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
@@ -165,8 +165,8 @@ std::vector<vec> SectionOS3D::record(const OutputType P) const {
     if(OutputType::S == P) {
         vec beam_force(6, fill::zeros);
         for(const auto& I : int_pt) {
-            const auto& arm_y = eccentricity(0);
-            const auto& arm_z = eccentricity(1);
+            const auto arm_y = -eccentricity(0);
+            const auto arm_z = -eccentricity(1);
 
             const vec force = I.weight * I.s_material->get_current_stress();
 

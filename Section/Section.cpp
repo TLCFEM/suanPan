@@ -21,8 +21,13 @@
 #include <Material/Material.h>
 #include <Recorder/OutputType.h>
 
+namespace {
+    // Reference axis (y, z) relative to the section origin. Missing components default to zero.
+    vec reference_axis(const vec& offset) { return {offset.is_empty() ? 0. : offset(0), offset.n_elem < 2 ? 0. : offset(1)}; }
+} // namespace
+
 Section::Section(const unsigned T, const SectionType ST, const unsigned MT, const double A, vec&& EC)
-    : DataSection{.material_tag = MT, .section_type = ST, .eccentricity = EC.head(2), .area = A}
+    : DataSection{.material_tag = MT, .section_type = ST, .eccentricity = reference_axis(EC), .area = A}
     , CopyableTag(T) {}
 
 SectionType Section::get_section_type() const { return section_type; }
@@ -77,7 +82,7 @@ bool Section::is_initialized() const { return initialized; }
 
 bool Section::is_symmetric() const { return symmetric; }
 
-void Section::set_eccentricity(const vec& E) const { access::rw(eccentricity) = E; }
+void Section::set_eccentricity(const vec& E) const { access::rw(eccentricity) = reference_axis(E); }
 
 const vec& Section::get_eccentricity() const { return eccentricity; }
 

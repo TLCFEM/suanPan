@@ -90,22 +90,35 @@ const mat& B3DC::sni(const uword I) const { return sn(I); }
 
 const mat& B3DC::snj(const uword I) const { return sn(I + 3); }
 
-void B3DC::update_direct_cosine(const vec& x_axis) {
-    if(!direction_cosine.empty()) return;
+void B3DC::update_frame(const mat& trial_disp) {
+    if(direction_cosine.is_empty()) {
+        B3DL::update_transformation();
+        initial_length = length;
+        trial_ref = current_ref = direction_cosine;
+        trial_n = current_n = join_rows(direction_cosine, direction_cosine);
+    }
 
-    // initial undeformed frame
-    direction_cosine.resize(3, 3);
-    direction_cosine.col(0) = normalise(x_axis);
-    direction_cosine.col(1) = normalise(cross(z_axis, x_axis));
-    direction_cosine.col(2) = normalise(cross(x_axis, direction_cosine.col(1)));
+    const vec x_axis = initial_length * direction_cosine.col(0);
+    const vec incre_disp = trial_disp.head_rows(3).col(1) - trial_disp.head_rows(3).col(0);
+    const vec trial_cord = x_axis + incre_disp;
 
-    trial_n = current_n = join_rows(direction_cosine, direction_cosine);
-    trial_ref = current_ref = direction_cosine;
+    // new length
+    length = norm(trial_cord);
 
-    suanpan::hacker(initial_length) = norm(x_axis);
-}
+    elongation = dot(x_axis + trial_cord, incre_disp) / (length + initial_length); // eq. 4.98
 
-void B3DC::update_e(const vec& trial_cord) {
+    const vec incre_ri = trial_disp.rows(sb).col(0) - trial_rotation.col(0);
+    const vec incre_rj = trial_disp.rows(sb).col(1) - trial_rotation.col(1);
+    trial_rotation = trial_disp.rows(sb);
+
+    // nodal frame
+    trial_n.head_cols(3) = suanpan::transform::rodrigues(incre_ri) * trial_n.head_cols(3);
+    trial_n.tail_cols(3) = suanpan::transform::rodrigues(incre_rj) * trial_n.tail_cols(3);
+
+    // reference frame
+    trial_ref = suanpan::transform::rodrigues((.5 * (incre_ri + incre_rj)).eval()) * trial_ref;
+
+    // basic deformed frame
     e(0) = normalise(trial_cord);
     for(auto I = 1u; I < 3u; ++I) e(I) = r(I) - .5 * dot(r(I), e(0)) * (r(0) + e(0));
     for(auto I = 0u; I < 3u; ++I) se(I) = suanpan::transform::skew_symm(e(I));
@@ -120,33 +133,7 @@ void B3DC::update_theta() {
 }
 
 void B3DC::update_transformation() {
-    const mat t_coor = element_ptr->get_coordinate(3).t();
-    const vec x_axis = t_coor.col(1) - t_coor.col(0);
-
-    update_direct_cosine(x_axis);
-
-    const mat trial_disp = reshape(element_ptr->get_trial_displacement(), 6, 2);
-    const vec incre_disp = trial_disp.head_rows(3).col(1) - trial_disp.head_rows(3).col(0);
-    const vec trial_cord = x_axis + incre_disp;
-
-    // new length
-    length = norm(trial_cord);
-
-    elongation = dot(x_axis + trial_cord, incre_disp) / (length + initial_length); // eq. 4.98
-
-    const vec incre_ri = trial_disp.tail_rows(3).col(0) - trial_rotation.col(0);
-    const vec incre_rj = trial_disp.tail_rows(3).col(1) - trial_rotation.col(1);
-    trial_rotation = trial_disp.tail_rows(3);
-
-    // nodal frame
-    trial_n.head_cols(3) = suanpan::transform::rodrigues(incre_ri) * trial_n.head_cols(3);
-    trial_n.tail_cols(3) = suanpan::transform::rodrigues(incre_rj) * trial_n.tail_cols(3);
-
-    // reference frame
-    trial_ref = suanpan::transform::rodrigues((.5 * (incre_ri + incre_rj)).eval()) * trial_ref;
-
-    // basic deformed frame
-    update_e(trial_cord);
+    update_frame(reshape(element_ptr->get_trial_displacement(), 6, 2));
 
     theta.set_size(6);
     update_theta();

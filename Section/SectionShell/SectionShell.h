@@ -36,8 +36,6 @@ class DomainBase;
 struct SectionShellData {
     const unsigned material_tag; // material tag
 
-    const vec eccentricity;
-
     vec trial_membrane_strain{};
     vec current_membrane_strain{};
     vec trial_plate_strain{};
@@ -76,9 +74,8 @@ public:
     template<typename Derived> using Clone = Cloneable<Derived, SectionShell>;
 
     explicit SectionShell(
-        unsigned = 0,    // section tag
-        unsigned = 0,    // material tag
-        vec&& = {0., 0.} // eccentricity
+        unsigned = 0, // section tag
+        unsigned = 0  // material tag
     );
 
     virtual int initialize(const shared_ptr<DomainBase>&) = 0;
@@ -87,9 +84,6 @@ public:
     void set_symmetric(bool) const;
     [[nodiscard]] bool is_initialized() const;
     [[nodiscard]] bool is_symmetric() const;
-
-    void set_eccentricity(const vec&) const;
-    [[nodiscard]] const vec& get_eccentricity() const;
 
     [[nodiscard]] virtual const vec& get_trial_membrane_strain() const;
     [[nodiscard]] virtual const vec& get_trial_membrane_strain_rate() const;

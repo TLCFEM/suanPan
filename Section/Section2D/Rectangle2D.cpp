@@ -35,8 +35,8 @@ int Rectangle2D::initialize(const shared_ptr<DomainBase>& D) {
     const IntegrationPlan plan(1, int_pt_num, IntegrationPlan::Type::GAUSS);
 
     int_pt.clear();
-    int_pt.reserve(int_pt_num);
-    for(unsigned I{0}; I < int_pt_num; ++I) int_pt.emplace_back(.5 * height * plan(I, 0), .5 * plan.weight(I) * area, material_proto->unique_copy());
+    int_pt.reserve(plan.n_rows);
+    for(unsigned I{0}; I < plan.n_rows; ++I) int_pt.emplace_back(.5 * height * plan(I, 0), .5 * plan.weight(I) * area, material_proto->unique_copy());
 
     initialize_stiffness();
 
