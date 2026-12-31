@@ -78,6 +78,9 @@ int Ramm::analyze() {
         // solve reference displacement
         if(SUANPAN_SUCCESS != G->solve(disp_a, G->get_reference_load())) return SUANPAN_FAIL;
 
+        // sign of the multiplier block, needed for the determinant check
+        auto negative_kernel{false};
+
         if(0 != W->get_multiplier_size()) {
             auto& aux_lambda = W->modify_auxiliary_lambda();
             auto& aux_border = W->get_auxiliary_stiffness();
@@ -86,6 +89,8 @@ int Ramm::analyze() {
             if(!solve(aux_lambda, aux_kernel = aux_border.t() * aux_right, aux_border.t() * samurai - G->get_auxiliary_residual())) return SUANPAN_FAIL;
             samurai -= aux_right * aux_lambda;
             disp_a -= aux_right * solve(aux_kernel, aux_border.t() * disp_a);
+            double log_value, sign_value;
+            negative_kernel = log_det(log_value, sign_value, aux_kernel) && sign_value < 0.;
         }
 
         if(0u < counter) t_lambda = -dot(disp_ref, samurai) / dot(disp_ref, disp_a);
@@ -93,7 +98,8 @@ int Ramm::analyze() {
             t_lambda = arc_length / sqrt(dot(disp_a, disp_a) + 1.);
 
             // check the sign of stiffness for unloading
-            if(W->get_stiffness()->sign_det() < 0) t_lambda = -t_lambda;
+            // flip if exactly one of the two determinants is negative
+            if((W->get_stiffness()->sign_det() < 0) != negative_kernel) t_lambda = -t_lambda;
         }
 
         // abaqus update
@@ -131,6 +137,4 @@ int Ramm::analyze() {
 
 void Ramm::set_step_size(const double S) { arc_length = S; }
 
-void Ramm::print() {
-    suanpan_info("A solver using Ramm's arc length method.\n");
-}
+void Ramm::print() { suanpan_info("A solver using Ramm's arc length method.\n"); }
