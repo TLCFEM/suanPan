@@ -19,23 +19,26 @@
 
 #include <Domain/DomainBase.h>
 #include <Material/Material1D/Material1D.h>
-#include <Toolbox/IntegrationPlan.h>
 
 Circle2D::Circle2D(const unsigned T, const double R, const unsigned M, const unsigned S, const double EC)
     : Section2D::Clone<Circle2D>(T, M, R * R * datum::pi, EC)
     , radius(R)
-    , int_pt_num(S > 20 ? 20 : S) {}
+    , int_pt_num(std::clamp(S, 2u, 20u)) {}
 
 int Circle2D::initialize(const shared_ptr<DomainBase>& D) {
     auto& material_proto = D->get_material(material_tag);
 
     access::rw(linear_density) = area * material_proto->get_density();
 
-    const IntegrationPlan plan(1, int_pt_num, IntegrationPlan::Type::GAUSS);
-
+    // Gauss-Chebyshev quadrature of the second kind includes the chord length.
+    const auto step = datum::pi / (int_pt_num + 1.);
     int_pt.clear();
     int_pt.reserve(int_pt_num);
-    for(unsigned I{0}; I < int_pt_num; ++I) int_pt.emplace_back(radius * plan(I, 0), 2. * radius * radius * sqrt(1. - plan(I, 0) * plan(I, 0)) * plan.weight(I), material_proto->unique_copy());
+    for(unsigned I{1}; I <= int_pt_num; ++I) {
+        const auto angle = I * step;
+        const auto half_chord = radius * sin(angle);
+        int_pt.emplace_back(radius * cos(angle), 2. * step * half_chord * half_chord, material_proto->unique_copy());
+    }
 
     initialize_stiffness();
 

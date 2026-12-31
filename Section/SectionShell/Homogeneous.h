@@ -36,7 +36,7 @@ class Homogeneous final : public SectionShell::Clone<Homogeneous> {
     const double thickness;
 
     struct IntegrationPoint final {
-        const double eccentricity, factor;
+        const double layer_z, factor;
         ResourceHolder<Material> s_material;
         IntegrationPoint(double, double, unique_ptr<Material>&&);
     };

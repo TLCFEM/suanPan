@@ -31,10 +31,10 @@
 #include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/MaterialOS/ElasticOS.h>
+#include <Recorder/OutputType.h>
 #include <Section/Section.h>
 #include <Section/SectionParser.h>
 #include <Section/SectionShell/Homogeneous.h>
-#include <cmath>
 #include <iomanip>
 #include <sstream>
 #include <vector>
@@ -381,6 +381,19 @@ TEST_CASE("Section Eccentricity: Catalogue Sections", "[Section][Section.Eccentr
         REQUIRE(relative_coupling(K(0, 2), K(2, 2)) < 1E-10);
     }
 
+    SECTION("Explicit offsets use the same scaled T-shape as recentering") {
+        const auto domain = make_domain();
+        const auto centred = make_section(domain, 1, "US2DC WT12X31 1 1 2");
+        const auto planar = make_section(domain, 2, "US2D WT12X31 2 1 2 6 3");
+        const auto spatial = make_section(domain, 3, "US3D WT12X31 3 1 2 6 3 -4");
+        const auto ea = elastic_modulus * centred->get_area();
+        for(const auto& section : {planar, spatial}) {
+            REQUIRE(Approx(centred->get_area()) == section->get_area());
+            REQUIRE(Approx(ea * (3. - centred->get_eccentricity()(0))) == section->get_initial_stiffness()(0, 1));
+        }
+        REQUIRE(Approx(4. * ea) == spatial->get_initial_stiffness()(0, 2));
+    }
+
     SECTION("US2D keeps an explicit offset") {
         const auto domain = make_domain();
         const auto section = make_section(domain, 2, "US2D W14X90 2 1 1 6 12.");
@@ -428,25 +441,100 @@ TEST_CASE("Section Eccentricity: Cell Sections", "[Section][Section.Eccentricity
         REQUIRE(Approx(elastic_modulus * 100. * 1000.).epsilon(1E-12) == K(1, 2));
     }
 
-    SECTION("Cell3DOS takes the location as is") {
+    SECTION("Cell3DOS uses the same reference axis as Cell3D") {
         const auto domain = make_os_domain();
         const auto section = make_section(domain, 1, "Cell3DOS 1 100. 1. 1. 1. 1 25 -40");
 
         const auto eccentricity = section->get_eccentricity();
 
-        REQUIRE(Approx(25.).epsilon(1E-12) == eccentricity(0));
-        REQUIRE(Approx(-40.).epsilon(1E-12) == eccentricity(1));
+        REQUIRE(Approx(-25.).epsilon(1E-12) == eccentricity(0));
+        REQUIRE(Approx(40.).epsilon(1E-12) == eccentricity(1));
 
         const auto K = section->get_initial_stiffness();
 
         REQUIRE(12 == K.n_rows);
-        // de(0, 3) = -eccentricity(0) and de(0, 4) = -eccentricity(1)
+        // Open-section bending uses the second derivatives of both transverse displacements.
         REQUIRE(Approx(-elastic_modulus * 100. * 25.).epsilon(1E-12) == K(0, 3));
         REQUIRE(Approx(elastic_modulus * 100. * 40.).epsilon(1E-12) == K(0, 4));
+
+        vec deformation(12, fill::zeros);
+        deformation(0) = 1E-3;
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(deformation));
+        REQUIRE(arma::approx_equal(section->get_trial_resistance(), K * deformation, "absdiff", 1E-8));
+        REQUIRE(SUANPAN_SUCCESS == section->commit_status());
+        const auto force = section->record(OutputType::S).at(0);
+        REQUIRE(Approx(-25. * force(0)) == force(1));
+        REQUIRE(Approx(-40. * force(0)) == force(2));
+
+        vec twisted = deformation;
+        twisted(6) = .002;
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(twisted));
+        const auto shear = elastic_modulus / 2.6;
+        const auto axial = elastic_modulus * 100. * (.001 + .5 * (625. + 1600.) * .002 * .002);
+        REQUIRE(Approx(axial) == section->get_trial_resistance()(0));
+        REQUIRE(Approx(.002 * (2225. * axial + 100. * shear * (41. * 41. + 26. * 26.))) == section->get_trial_resistance()(6));
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(deformation));
+        REQUIRE(arma::approx_equal(section->get_trial_resistance(), section->get_current_resistance(), "absdiff", 1E-8));
+        REQUIRE(arma::approx_equal(section->get_trial_geometry(), section->get_current_geometry(), "absdiff", 1E-8));
+    }
+}
+
+TEST_CASE("Section Eccentricity: Translation and trial recovery", "[Section][Section.Eccentricity]") {
+    // At the original origin, axial strain changes by e_y * k_z - e_z * k_y.
+    for(const std::string command : {"Rectangle2D 1 4 6 1 0", "Box2D 1 4 6 .5 1 0", "HSection2D 1 4 1 3 1 5 1 1 0", "CircularHollow2D 1 5 1 1 0", "Circle2D 1 5 1 3", "ISection2D 1 4 1 3 1 5 1 1 0", "TSection2D 1 4 1 5 1 1 3", "Rectangle3D 1 4 6 1 2", "Box3D 1 4 6 .5 1 0", "CircularHollow3D 1 5 1 1 0", "Circle3D 1 5 1 3", "ISection3D 1 4 1 3 1 5 1 1 3", "TSection3D 1 4 1 5 1 1 3"}) {
+        CAPTURE(command);
+        const auto spatial = command.find("3D") != std::string::npos;
+        const auto reference = make_section(make_domain(), 1, command);
+        const auto shifted = make_section(make_domain(), 1, command + (spatial ? " -2 3" : " -2"));
+        const auto& K = reference->get_initial_stiffness();
+        REQUIRE(Approx(elastic_modulus * reference->get_area()) == K(0, 0));
+        if(!command.starts_with("ISection") && !command.starts_with("TSection")) REQUIRE(std::abs(K(0, 1)) < 1E-12 * K(0, 0));
+        if(spatial) REQUIRE(std::abs(K(0, 2)) < 1E-12 * K(0, 0));
+
+        mat transform(K.n_rows, K.n_cols, fill::eye);
+        transform(0, 1) = -2.;
+        if(spatial) transform(0, 2) = -3.;
+        const mat expected = transform.t() * K * transform;
+        REQUIRE(arma::approx_equal(shifted->get_initial_stiffness(), expected, "absdiff", 1E-10 * K(0, 0)));
+
+        const vec strain = spatial ? vec{.001, -.003, .002} : vec{.001, -.003};
+        REQUIRE(SUANPAN_SUCCESS == shifted->update_trial_status(strain));
+        REQUIRE(arma::approx_equal(shifted->get_trial_stiffness(), expected, "absdiff", 1E-10 * K(0, 0)));
+        REQUIRE(arma::approx_equal(shifted->get_trial_resistance(), expected * strain, "absdiff", 1E-12 * K(0, 0)));
+        REQUIRE(SUANPAN_SUCCESS == shifted->update_trial_status(vec(K.n_rows, fill::zeros)));
+        REQUIRE(shifted->get_trial_resistance().is_zero());
     }
 }
 
 TEST_CASE("Section Eccentricity: Explicit Offsets", "[Section][Section.Eccentricity]") {
+    SECTION("Solid circles have the same area and parallel-axis terms in both dimensions") {
+        const auto domain = make_domain();
+        const auto planar = make_section(domain, 1, "Circle2D 1 5 1 6 2");
+        const auto spatial = make_section(domain, 2, "Circle3D 2 5 1 6 2 -3");
+        const auto ea = elastic_modulus * datum::pi * 25.;
+        const mat expected = ea * mat{{1., 2., 3.}, {2., 10.25, 6.}, {3., 6., 15.25}};
+        REQUIRE(arma::approx_equal(planar->get_initial_stiffness(), expected.submat(0, 0, 1, 1), "reldiff", 1E-12));
+        REQUIRE(arma::approx_equal(spatial->get_initial_stiffness(), expected, "reldiff", 1E-12));
+        const vec strain{.001, .002, -.001};
+        REQUIRE(SUANPAN_SUCCESS == spatial->update_trial_status(strain));
+        REQUIRE(arma::approx_equal(spatial->get_trial_resistance(), expected * strain, "reldiff", 1E-12));
+    }
+
+    SECTION("Setting a single offset clears the lateral component") {
+        const auto domain = make_domain();
+        auto stream = std::istringstream("Rectangle3D 1 4 6 1 6 2 3");
+        suanpan::parser::create_new_section(domain, stream);
+        const auto& section = domain->get_section(1);
+        REQUIRE(section);
+        section->set_eccentricity(vec{-5.});
+        REQUIRE(arma::approx_equal(section->get_eccentricity(), vec{-5., 0.}, "absdiff", 1E-12));
+        REQUIRE(SUANPAN_SUCCESS == section->initialize_base(domain));
+        REQUIRE(SUANPAN_SUCCESS == section->initialize(domain));
+        const auto& K = section->get_initial_stiffness();
+        REQUIRE(Approx(-5. * K(0, 0)) == K(0, 1));
+        REQUIRE(Approx(0.).margin(1E-12) == K(0, 2) / K(0, 0));
+    }
+
     SECTION("Rectangle2D defaults to a centred reference axis") {
         const auto domain = make_domain();
         const auto section = make_section(domain, 1, "Rectangle2D 1 100 100 1 6");
@@ -521,6 +609,9 @@ TEST_CASE("Shell Section Eccentricity", "[Section][Section.Shell]") {
     REQUIRE(arma::approx_equal(section.get_current_membrane_stiffness(), membrane, "absdiff", 1E-12));
     REQUIRE(arma::approx_equal(section.get_trial_plate_stiffness(), plate, "absdiff", 1E-12));
     REQUIRE(arma::approx_equal(section.get_current_plate_stiffness(), plate, "absdiff", 1E-12));
+
+    // Reinitialization must replace the layer coordinates and weights.
+    REQUIRE(SUANPAN_SUCCESS == section.initialize(domain));
 
     // a pure curvature only produces a plate stress, the eccentricity of the layers must not leak into the membrane stress
     const vec curvature{0., 0., 1E-3};

@@ -20,8 +20,8 @@
 #include <Domain/DomainBase.h>
 #include <Material/Material1D/Material1D.h>
 
-Cell3DOS::Cell3DOS(const unsigned T, const double AR, const double OM, const double PY, const double PZ, const unsigned MT, const double EA, const double EB)
-    : SectionOS3D::Clone<Cell3DOS>(T, MT, AR, vec{EA, EB})
+Cell3DOS::Cell3DOS(const unsigned T, const double AR, const double OM, const double PY, const double PZ, const unsigned MT, const double Y, const double Z)
+    : SectionOS3D::Clone<Cell3DOS>(T, MT, AR, vec{-Y, -Z})
     , omega(OM)
     , py(PY)
     , pz(PZ) {}
@@ -34,8 +34,8 @@ int Cell3DOS::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.emplace_back(omega, py, pz, area, material_proto->unique_copy());
 
-    const auto& arm_y = eccentricity(0);
-    const auto& arm_z = eccentricity(1);
+    const auto arm_y = -eccentricity(0);
+    const auto arm_z = -eccentricity(1);
 
     const auto os_size = static_cast<unsigned>(section_type);
 

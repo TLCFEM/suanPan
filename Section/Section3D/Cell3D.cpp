@@ -20,10 +20,9 @@
 #include <Domain/DomainBase.h>
 #include <Material/Material1D/Material1D.h>
 
-// eccentricity should really be location and be stored in integration point
-// here we flip the sign and use eccentricity to store it
-Cell3D::Cell3D(const unsigned T, const double AR, const unsigned MT, const double EA, const double EB)
-    : Section3D::Clone<Cell3D>(T, MT, AR, vec{-EA, -EB}) {}
+// Cell coordinates run from the reference axis to the cell, opposite to eccentricity.
+Cell3D::Cell3D(const unsigned T, const double AR, const unsigned MT, const double Y, const double Z)
+    : Section3D::Clone<Cell3D>(T, MT, AR, vec{-Y, -Z}) {}
 
 int Cell3D::initialize(const shared_ptr<DomainBase>& D) {
     auto& material_proto = D->get_material(material_tag);

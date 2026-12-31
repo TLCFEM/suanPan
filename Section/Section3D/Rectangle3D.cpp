@@ -36,9 +36,9 @@ int Rectangle3D::initialize(const shared_ptr<DomainBase>& D) {
     const IntegrationPlan plan_z(1, int_pt_num, IntegrationPlan::Type::LOBATTO);
 
     int_pt.clear();
-    int_pt.reserve(static_cast<size_t>(int_pt_num) * static_cast<size_t>(int_pt_num));
-    for(unsigned I{0}; I < int_pt_num; ++I)
-        for(unsigned J{0}; J < int_pt_num; ++J) int_pt.emplace_back(.5 * height * plan_y(I, 0), .5 * width * plan_z(J, 0), .25 * plan_y.weight(I) * plan_z.weight(J) * area, material_proto->unique_copy());
+    int_pt.reserve(static_cast<size_t>(plan_y.n_rows) * static_cast<size_t>(plan_z.n_rows));
+    for(unsigned I{0}; I < plan_y.n_rows; ++I)
+        for(unsigned J{0}; J < plan_z.n_rows; ++J) int_pt.emplace_back(.5 * height * plan_y(I, 0), .5 * width * plan_z(J, 0), .25 * plan_y.weight(I) * plan_z.weight(J) * area, material_proto->unique_copy());
 
     initialize_stiffness();
 

@@ -54,8 +54,8 @@ int ISection2D::initialize(const shared_ptr<DomainBase>& D) {
     const IntegrationPlan plan_web(1, int_pt_num, IntegrationPlan::Type::GAUSS);
 
     int_pt.clear();
-    int_pt.reserve(int_pt_num + 2u * plan_flange.n_rows);
-    for(unsigned I{0}; I < int_pt_num; ++I) int_pt.emplace_back(.5 * plan_web(I, 0) * web_height, .5 * plan_web.weight(I) * web_area, mat_proto->unique_copy());
+    int_pt.reserve(plan_web.n_rows + 2u * plan_flange.n_rows);
+    for(unsigned I{0}; I < plan_web.n_rows; ++I) int_pt.emplace_back(.5 * plan_web(I, 0) * web_height, .5 * plan_web.weight(I) * web_area, mat_proto->unique_copy());
     if(b_flange_area > 0.)
         for(unsigned I{0}; I < plan_flange.n_rows; ++I) int_pt.emplace_back(.5 * (web_height + (1. + plan_flange(I, 0)) * bottom_flange_thickness), .5 * plan_flange.weight(I) * b_flange_area, mat_proto->unique_copy());
     if(t_flange_area > 0.)

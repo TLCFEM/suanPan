@@ -22,7 +22,7 @@
 #include <Toolbox/IntegrationPlan.h>
 
 Homogeneous::IntegrationPoint::IntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
-    : eccentricity(E)
+    : layer_z(E)
     , factor(F)
     , s_material(std::move(M)) {}
 
@@ -41,14 +41,16 @@ int Homogeneous::initialize(const shared_ptr<DomainBase>& D) {
     initial_membrane_stiffness.zeros(3, 3);
     initial_plate_stiffness.zeros(3, 3);
 
+    int_pt.clear();
+    int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         // the plan is defined on the natural interval, map it to the physical thickness
         int_pt.emplace_back(.5 * thickness * plan(I, 0), .5 * thickness * plan.weight(I), mat_proto->unique_copy());
 
         const auto& c_pt = int_pt.back();
 
-        initial_membrane_stiffness += c_pt.factor * c_pt.s_material->get_trial_stiffness();
-        initial_plate_stiffness += c_pt.factor * c_pt.eccentricity * c_pt.eccentricity * c_pt.s_material->get_trial_stiffness();
+        initial_membrane_stiffness += c_pt.factor * c_pt.s_material->get_initial_stiffness();
+        initial_plate_stiffness += c_pt.factor * c_pt.layer_z * c_pt.layer_z * c_pt.s_material->get_initial_stiffness();
     }
 
     trial_membrane_stiffness = current_membrane_stiffness = initial_membrane_stiffness;
@@ -67,11 +69,11 @@ int Homogeneous::update_trial_status(const vec& m_strain, const vec& p_strain) {
     trial_plate_stiffness.zeros(3, 3);
 
     for(const auto& I : int_pt) {
-        if(I.s_material->update_trial_status(m_strain + I.eccentricity * p_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(I.s_material->update_trial_status(m_strain + I.layer_z * p_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
         trial_membrane_stress += I.factor * I.s_material->get_trial_stress();
         trial_membrane_stiffness += I.factor * I.s_material->get_trial_stiffness();
-        trial_plate_stress += I.factor * I.eccentricity * I.s_material->get_trial_stress();
-        trial_plate_stiffness += I.factor * I.eccentricity * I.eccentricity * I.s_material->get_trial_stiffness();
+        trial_plate_stress += I.factor * I.layer_z * I.s_material->get_trial_stress();
+        trial_plate_stiffness += I.factor * I.layer_z * I.layer_z * I.s_material->get_trial_stiffness();
     }
 
     return SUANPAN_SUCCESS;

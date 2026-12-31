@@ -24,21 +24,26 @@
 Circle3D::Circle3D(const unsigned T, const double R, const unsigned M, const unsigned S, vec&& EC)
     : Section3D::Clone<Circle3D>(T, M, R * R * datum::pi, std::move(EC))
     , radius(R)
-    , int_pt_num(S > 20 ? 20 : S) {}
+    , int_pt_num(std::clamp(S, 2u, 20u)) {}
 
 int Circle3D::initialize(const shared_ptr<DomainBase>& D) {
     auto& material_proto = D->get_material(material_tag);
 
     access::rw(linear_density) = area * material_proto->get_density();
 
-    const IntegrationPlan plan(2, int_pt_num, IntegrationPlan::Type::GAUSS);
+    // Equally spaced angles give zero first moments and equal bending inertias.
+    const auto sectors = std::max(3u, int_pt_num);
+    const IntegrationPlan plan(1, int_pt_num, IntegrationPlan::Type::GAUSS);
 
     int_pt.clear();
-    int_pt.reserve(plan.n_rows);
-    for(unsigned I{0}; I < plan.n_rows; ++I) {
-        const auto t_angle = (plan(I, 0) + 1.) * datum::pi;
-        const auto t_radius = .5 * radius * (plan(I, 1) + 1.);
-        int_pt.emplace_back(cos(t_angle) * t_radius, sin(t_angle) * t_radius, .5 * plan.weight(I) * t_radius * area, material_proto->unique_copy());
+    int_pt.reserve(sectors * plan.n_rows);
+    for(unsigned I{0}; I < sectors; ++I) {
+        const auto angle = 2. * datum::pi * I / sectors;
+        for(unsigned J{0}; J < plan.n_rows; ++J) {
+            const auto fraction = .5 * (plan(J, 0) + 1.);
+            const auto r = radius * fraction;
+            int_pt.emplace_back(cos(angle) * r, sin(angle) * r, plan.weight(J) * fraction * area / sectors, material_proto->unique_copy());
+        }
     }
 
     initialize_stiffness();

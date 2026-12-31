@@ -36,7 +36,7 @@ public:
         unsigned,   // tag
         double,     // area
         unsigned,   // material tag
-        double = 0. // eccentricity
+        double = 0. // y coordinate relative to the reference axis
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;

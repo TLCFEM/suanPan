@@ -60,7 +60,8 @@ void Section3D::set_characteristic_length(const double L) const {
  *
  */
 int Section3D::update_trial_status(const vec& t_deformation) {
-    if(const vec incre_deformation = (trial_deformation = t_deformation) - current_deformation; norm(incre_deformation) <= datum::eps) return SUANPAN_SUCCESS;
+    if(norm(t_deformation - current_deformation) <= datum::eps) return reset_status();
+    trial_deformation = t_deformation;
 
     trial_stiffness.zeros();
     trial_resistance.zeros();
