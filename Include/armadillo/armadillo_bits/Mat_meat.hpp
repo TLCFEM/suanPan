@@ -1105,8 +1105,8 @@ Mat<eT>::swap(Mat<eT>& B)
     const uword A_n_elem = A.n_elem;
     const uword B_n_elem = B.n_elem;
     
-    const bool A_use_local_mem = (A.n_alloc <= arma_config::mat_prealloc);
-    const bool B_use_local_mem = (B.n_alloc <= arma_config::mat_prealloc);
+    const bool A_use_local_mem = (A.n_alloc < arma_config::mat_prealloc);
+    const bool B_use_local_mem = (B.n_alloc < arma_config::mat_prealloc);
     
     if( (A_use_local_mem == false) && (B_use_local_mem == false) )
       {
@@ -10063,24 +10063,21 @@ Mat<eT>::vec_push_back(const eT val, const arma_vec_mode_indicator<vec_mode>&)
   
   if(old_n_elem <= arma_config::mat_prealloc)
     {
-    if(old_n_elem == 0)
-      {
-      mem_local[0] = val;
-      
-      access::rw(mem   ) = mem_local;
-      access::rw(n_rows) = 1;
-      access::rw(n_cols) = 1;
-      access::rw(n_elem) = 1;
-      }
-    else
     if(old_n_elem < arma_config::mat_prealloc)
       {
-      // condition: (old_n_elem >= 1) && (old_n_elem < arma_config::mat_prealloc)
-      
       mem_local[old_n_elem] = val;
       
-      if(vec_mode == 1)  { access::rw(n_rows) = new_n_elem; }
-      if(vec_mode == 2)  { access::rw(n_cols) = new_n_elem; }
+      if(old_n_elem == 0)
+        {
+        access::rw(mem   ) = mem_local;
+        access::rw(n_rows) = 1;
+        access::rw(n_cols) = 1;
+        }
+      else
+        {
+        if(vec_mode == 1)  { access::rw(n_rows) = new_n_elem; }
+        if(vec_mode == 2)  { access::rw(n_cols) = new_n_elem; }
+        }
       
       access::rw(n_elem) = new_n_elem;
       }

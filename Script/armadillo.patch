@@ -1,13 +1,24 @@
 # armadillo.patch - Patch for Armadillo library configuration
-# 
+#
 # Changes ARMA_MAT_PREALLOC to 0 by default, enabling dynamic memory allocation
 # instead of pre-allocating small matrix storage on the stack.
-# This reduces stack usage and improves compatibility with various build configurations.
+# Also removes alignment padding from Mat and avoids local-storage code paths
+# when no local preallocation is used. This reduces sizeof(Mat) from 48 to 32
+# bytes on 64-bit platforms in small-memory mode.
 diff --git a/Include/armadillo/armadillo_bits/Mat_bones.hpp b/Include/armadillo/armadillo_bits/Mat_bones.hpp
-index a56e4f7b..6f9eac1b 100644
+index b857857..cda7eaa 100644
 --- a/Include/armadillo/armadillo_bits/Mat_bones.hpp
 +++ b/Include/armadillo/armadillo_bits/Mat_bones.hpp
-@@ -48,9 +48,12 @@ class Mat : public Base< eT, Mat<eT> >
+@@ -43,14 +43,21 @@ class Mat : public Base< eT, Mat<eT> >
+   // mem_state = 2: use auxiliary memory and don't allow the number of elements to be changed
+   // mem_state = 3: fixed size (eg. via template based size specification)
+   
++#if defined(ARMA_MAT_PREALLOC) && ARMA_MAT_PREALLOC == 0
++  const eT* const mem;  //!< pointer to the memory used for storing elements (memory is read-only)
++#else
+   arma_aligned const eT* const mem;  //!< pointer to the memory used for storing elements (memory is read-only)
++#endif
+   
    
    protected:
    
@@ -23,8 +34,59 @@ index a56e4f7b..6f9eac1b 100644
    public:
    
    static constexpr bool is_col  = false;
+diff --git a/Include/armadillo/armadillo_bits/Mat_meat.hpp b/Include/armadillo/armadillo_bits/Mat_meat.hpp
+index 82cf55e..c418b58 100644
+--- a/Include/armadillo/armadillo_bits/Mat_meat.hpp
++++ b/Include/armadillo/armadillo_bits/Mat_meat.hpp
+@@ -1105,8 +1105,8 @@ Mat<eT>::swap(Mat<eT>& B)
+     const uword A_n_elem = A.n_elem;
+     const uword B_n_elem = B.n_elem;
+     
+-    const bool A_use_local_mem = (A.n_alloc <= arma_config::mat_prealloc);
+-    const bool B_use_local_mem = (B.n_alloc <= arma_config::mat_prealloc);
++    const bool A_use_local_mem = (A.n_alloc < arma_config::mat_prealloc);
++    const bool B_use_local_mem = (B.n_alloc < arma_config::mat_prealloc);
+     
+     if( (A_use_local_mem == false) && (B_use_local_mem == false) )
+       {
+@@ -10063,24 +10063,21 @@ Mat<eT>::vec_push_back(const eT val, const arma_vec_mode_indicator<vec_mode>&)
+   
+   if(old_n_elem <= arma_config::mat_prealloc)
+     {
+-    if(old_n_elem == 0)
+-      {
+-      mem_local[0] = val;
+-      
+-      access::rw(mem   ) = mem_local;
+-      access::rw(n_rows) = 1;
+-      access::rw(n_cols) = 1;
+-      access::rw(n_elem) = 1;
+-      }
+-    else
+     if(old_n_elem < arma_config::mat_prealloc)
+       {
+-      // condition: (old_n_elem >= 1) && (old_n_elem < arma_config::mat_prealloc)
+-      
+       mem_local[old_n_elem] = val;
+       
+-      if(vec_mode == 1)  { access::rw(n_rows) = new_n_elem; }
+-      if(vec_mode == 2)  { access::rw(n_cols) = new_n_elem; }
++      if(old_n_elem == 0)
++        {
++        access::rw(mem   ) = mem_local;
++        access::rw(n_rows) = 1;
++        access::rw(n_cols) = 1;
++        }
++      else
++        {
++        if(vec_mode == 1)  { access::rw(n_rows) = new_n_elem; }
++        if(vec_mode == 2)  { access::rw(n_cols) = new_n_elem; }
++        }
+       
+       access::rw(n_elem) = new_n_elem;
+       }
 diff --git a/Include/armadillo/armadillo_bits/arma_config.hpp b/Include/armadillo/armadillo_bits/arma_config.hpp
-index 5f4fc5b8..e45305e8 100644
+index 5f4fc5b..e45305e 100644
 --- a/Include/armadillo/armadillo_bits/arma_config.hpp
 +++ b/Include/armadillo/armadillo_bits/arma_config.hpp
 @@ -24,7 +24,7 @@

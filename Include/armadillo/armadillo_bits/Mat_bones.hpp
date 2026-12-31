@@ -43,7 +43,11 @@ class Mat : public Base< eT, Mat<eT> >
   // mem_state = 2: use auxiliary memory and don't allow the number of elements to be changed
   // mem_state = 3: fixed size (eg. via template based size specification)
   
+#if defined(ARMA_MAT_PREALLOC) && ARMA_MAT_PREALLOC == 0
+  const eT* const mem;  //!< pointer to the memory used for storing elements (memory is read-only)
+#else
   arma_aligned const eT* const mem;  //!< pointer to the memory used for storing elements (memory is read-only)
+#endif
   
   
   protected:
