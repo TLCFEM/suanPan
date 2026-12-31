@@ -39,6 +39,9 @@
 18. apply catalogue T-section scaling with explicit offsets and correct solid circular section integration for axial and bending response
 19. make `Cell3DOS::get_eccentricity()` return the negated cell location like `Cell2D` and `Cell3D`. Cell input coordinates and forces are unchanged
 20. use the full integration plan for low-order section inputs, restore committed forces and moments when a trial deformation is withdrawn, and avoid duplicate layers when reinitializing homogeneous shells
+21. correct weak-axis bending in `B31OS` and the rotation of spatial beam forces, stiffness and mass in linear transformations
+22. pair opposite `Circle3D` fibres for nonlinear bending
+23. remove the unused eccentricity constructor parameter, member and accessors from `SectionShell`
 
 ## version 4.4
 
