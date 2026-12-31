@@ -56,18 +56,55 @@ int PCPE4DC::initialize(const shared_ptr<DomainBase>& D) {
     const auto ks = s_mat->get(Material::Parameter::BULK);
     const auto kf = f_mat->get(Material::Parameter::BULK);
 
-    if(suanpan::approx_equal(ks, 0.) || suanpan::approx_equal(kf, 0.)) {
-        suanpan_error("A zero bulk modulus is detected.\n");
+    if(!std::isfinite(ks) || ks <= 0. || !std::isfinite(kf) || kf <= 0.) {
+        suanpan_error("Positive bulk moduli are required.\n");
         return SUANPAN_FAIL;
     }
 
-    q = ks * kf / (porosity * ks + (alpha - porosity) * kf);
+    // validate physical parameters
+    if(!std::isfinite(porosity) || porosity <= 0. || porosity >= 1.) {
+        suanpan_error("Porosity must be in the range (0, 1).\n");
+        return SUANPAN_FAIL;
+    }
+    if(!std::isfinite(alpha) || alpha < porosity || alpha > 1.) {
+        suanpan_error("Alpha must be in the range [porosity, 1].\n");
+        return SUANPAN_FAIL;
+    }
+    if(!std::isfinite(k) || k <= 0.) {
+        suanpan_error("Positive permeability is required.\n");
+        return SUANPAN_FAIL;
+    }
 
-    // compute density ratio
-    const auto s_density = (1. - porosity) * s_mat->get_density();
-    const auto f_density = porosity * f_mat->get_density();
-    const auto s_ratio = s_density / (s_density + f_density);
-    const auto f_ratio = f_density / (s_density + f_density);
+    const auto denominator = porosity * ks + (alpha - porosity) * kf;
+    if(!std::isfinite(denominator) || denominator <= 0.) {
+        suanpan_error("An invalid Biot modulus denominator is detected.\n");
+        return SUANPAN_FAIL;
+    }
+
+    q = ks * kf / denominator;
+    if(!std::isfinite(q) || q <= 0.) {
+        suanpan_error("A positive Biot modulus is required.\n");
+        return SUANPAN_FAIL;
+    }
+
+    // validate phase densities and compute density ratio
+    const auto s_rho = s_mat->get_density();
+    const auto f_rho = f_mat->get_density();
+    if(!std::isfinite(s_rho) || s_rho < 0. || !std::isfinite(f_rho) || f_rho < 0.) {
+        suanpan_error("Non-negative phase densities are required.\n");
+        return SUANPAN_FAIL;
+    }
+
+    const auto s_density = (1. - porosity) * s_rho;
+    const auto f_density = porosity * f_rho;
+    const auto total_density = s_density + f_density;
+    if(!std::isfinite(total_density) || total_density <= 0.) {
+        suanpan_error("A positive total phase density is required.\n");
+        return SUANPAN_FAIL;
+    }
+
+    const auto s_ratio = s_density / total_density;
+    const auto f_ratio = f_density / total_density;
 
     const auto ele_coor = get_coordinate(2);
 
