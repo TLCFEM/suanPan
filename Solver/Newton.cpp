@@ -172,6 +172,8 @@ void Newton::print() {
 }
 
 double AICN::amplification(const vec& x, const vec& r) {
+    if(get_integrator()->get_domain()->get_attribute(DomainBase::ModalAttribute::LinearSystem)) return 1.;
+
     const auto hessian_norm = dot(x, r);
     if(hessian_norm <= 0.) return datum::neg_inf;
 
