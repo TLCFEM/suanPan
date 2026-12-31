@@ -36,6 +36,7 @@
 #include <Element/Truss/T3D2.h>
 #include <Element/Utility/B3DOSC.h>
 #include <Element/Utility/B3DOSL.h>
+#include <Material/Material1D/Elastic/BilinearElastic1D.h>
 #include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/MaterialOS/ElasticOS.h>
@@ -58,6 +59,16 @@ namespace {
         REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
         material->set_initialized(true);
 
+        return domain;
+    }
+
+    shared_ptr<Domain> make_bilinear_domain() {
+        auto domain = std::make_shared<Domain>(0);
+        auto material = std::make_shared<BilinearElastic1D>(1, elastic_modulus, 250., .01, 0., 0.);
+        REQUIRE(domain->insert(material));
+        REQUIRE(SUANPAN_SUCCESS == material->initialize_base(domain));
+        REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
+        material->set_initialized(true);
         return domain;
     }
 
@@ -731,5 +742,19 @@ TEST_CASE("Section Eccentricity: Axial extension and bending of a spatial beam",
             inertia.subvec(6, 8) = .002 * axis;
             REQUIRE(arma::approx_equal(beam->get_initial_mass() * displacement, inertia, "absdiff", 1E-12));
         }
+    }
+}
+
+TEST_CASE("Section Eccentricity: Nonlinear pure bending of a solid circle", "[Section][Section.Eccentricity]") {
+    for(unsigned order = 2; order <= 20; ++order) {
+        CAPTURE(order);
+        const auto section = make_section(make_bilinear_domain(), 1, "Circle3D 1 1 1 " + std::to_string(order));
+        const auto& stiffness = section->get_initial_stiffness();
+        REQUIRE(Approx(elastic_modulus * datum::pi) == stiffness(0, 0));
+        REQUIRE(Approx(elastic_modulus * datum::pi / 4.) == stiffness(1, 1));
+        REQUIRE(Approx(stiffness(1, 1)) == stiffness(2, 2));
+        REQUIRE(SUANPAN_SUCCESS == section->update_trial_status(vec{0., .005, .002}));
+        REQUIRE(std::abs(section->get_trial_resistance()(0)) < 1E-10);
+        REQUIRE(section->get_trial_stiffness()(0, 0) < stiffness(0, 0));
     }
 }

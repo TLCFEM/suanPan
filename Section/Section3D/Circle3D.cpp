@@ -31,18 +31,21 @@ int Circle3D::initialize(const shared_ptr<DomainBase>& D) {
 
     access::rw(linear_density) = area * material_proto->get_density();
 
-    // Equally spaced angles give zero first moments and equal bending inertias.
-    const auto sectors = std::max(3u, int_pt_num);
+    // Pair opposite fibres so symmetric nonlinear stresses cancel in pure bending.
+    const auto pairs = std::max(2u, (int_pt_num + 1u) / 2u);
     const IntegrationPlan plan(1, int_pt_num, IntegrationPlan::Type::GAUSS);
 
     int_pt.clear();
-    int_pt.reserve(sectors * plan.n_rows);
-    for(unsigned I{0}; I < sectors; ++I) {
-        const auto angle = 2. * datum::pi * I / sectors;
+    int_pt.reserve(2u * pairs * plan.n_rows);
+    for(unsigned I{0}; I < pairs; ++I) {
+        const auto angle = datum::pi * I / pairs;
         for(unsigned J{0}; J < plan.n_rows; ++J) {
             const auto fraction = .5 * (plan(J, 0) + 1.);
             const auto r = radius * fraction;
-            int_pt.emplace_back(cos(angle) * r, sin(angle) * r, plan.weight(J) * fraction * area / sectors, material_proto->unique_copy());
+            const auto y = cos(angle) * r, z = sin(angle) * r;
+            const auto weight = plan.weight(J) * fraction * area / (2. * pairs);
+            int_pt.emplace_back(y, z, weight, material_proto->unique_copy());
+            int_pt.emplace_back(-y, -z, weight, material_proto->unique_copy());
         }
     }
 
