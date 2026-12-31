@@ -598,7 +598,7 @@ TEST_CASE("Section Eccentricity: Explicit Offsets", "[Section][Section.Eccentric
     }
 }
 
-TEST_CASE("Shell Section Eccentricity", "[Section][Section.Shell]") {
+TEST_CASE("Homogeneous shell thickness integration", "[Section][Section.Shell]") {
     constexpr double thickness = .2;
     constexpr double poissons_ratio = .3;
 
@@ -632,7 +632,7 @@ TEST_CASE("Shell Section Eccentricity", "[Section][Section.Shell]") {
     // Reinitialization must replace the layer coordinates and weights.
     REQUIRE(SUANPAN_SUCCESS == section.initialize(domain));
 
-    // a pure curvature only produces a plate stress, the eccentricity of the layers must not leak into the membrane stress
+    // a pure curvature only produces a plate stress, the offset of the layers must not leak into the membrane stress
     const vec curvature{0., 0., 1E-3};
 
     REQUIRE(SUANPAN_SUCCESS == section.update_trial_status(vec(3, fill::zeros), curvature));

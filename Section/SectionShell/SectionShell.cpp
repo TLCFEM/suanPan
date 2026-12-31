@@ -19,8 +19,8 @@
 
 #include <Domain/DomainBase.h>
 
-SectionShell::SectionShell(const unsigned T, const unsigned MT, vec&& E)
-    : SectionShellData{.material_tag = MT, .eccentricity = std::move(E)}
+SectionShell::SectionShell(const unsigned T, const unsigned MT)
+    : SectionShellData{.material_tag = MT}
     , CopyableTag(T) {}
 
 void SectionShell::set_initialized(const bool T) const { access::rw(initialized) = T; }
@@ -30,10 +30,6 @@ void SectionShell::set_symmetric(const bool T) const { access::rw(symmetric) = T
 bool SectionShell::is_initialized() const { return initialized; }
 
 bool SectionShell::is_symmetric() const { return symmetric; }
-
-void SectionShell::set_eccentricity(const vec& E) const { access::rw(eccentricity) = E; }
-
-const vec& SectionShell::get_eccentricity() const { return eccentricity; }
 
 const vec& SectionShell::get_trial_membrane_strain() const { return trial_membrane_strain; }
 
