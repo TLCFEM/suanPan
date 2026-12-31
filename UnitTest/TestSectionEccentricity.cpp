@@ -35,7 +35,10 @@
 #include <Section/SectionParser.h>
 #include <Section/SectionShell/Homogeneous.h>
 #include <cmath>
+#include <iomanip>
 #include <sstream>
+#include <string>
+#include <vector>
 
 namespace {
     constexpr double elastic_modulus = 2E5;
@@ -89,6 +92,16 @@ namespace {
 
     //! Magnitude of the bending resistance produced by a purely axial deformation.
     double relative_coupling(const vec& R) { return relative_coupling(R(1), R(0)); }
+
+    //! Centroid of the integration points of a section whose reference axis is at the section origin.
+    double integration_point_centroid(const mat& K) { return -K(0, 1) / K(0, 0); }
+
+    std::string flatten(const vec& D) {
+        std::ostringstream stream;
+        stream << std::setprecision(17);
+        for(arma::uword I{0}; I < D.n_elem; ++I) stream << ' ' << D(I);
+        return stream.str();
+    }
 } // namespace
 
 TEST_CASE("Section Eccentricity: I-Section Recentering", "[Section][Section.Eccentricity]") {
@@ -142,6 +155,53 @@ TEST_CASE("Section Eccentricity: I-Section Recentering", "[Section][Section.Ecce
 
             REQUIRE(Approx(0.).margin(1E-12) == section->get_eccentricity()(0));
             REQUIRE(relative_coupling(section->get_initial_stiffness()) < 1E-10);
+        }
+    }
+
+    SECTION("Barycenter agrees with the integration point centroid") {
+        // top width, top thickness, bottom width, bottom thickness, web height, web thickness
+        const std::vector<vec> dims{
+            {100., 8.5, 100., 8.5, 183., 5.6},
+            {200., 25., 100., 25., 150., 25.},
+            {100., 25., 200., 25., 150., 25.},
+            {200., 25., 100., 10., 150., 25.},
+            {100., 10., 200., 25., 150., 25.},
+            {300., 40., 120., 12., 90., 8.},
+        };
+
+        for(const auto& dim : dims) {
+            INFO(flatten(dim));
+
+            const auto domain = make_domain();
+
+            // the parser recenters the section to the centroid
+            const auto recentered = make_section(domain, 1, "ISection2DC 1" + flatten(dim) + " 1 6");
+            // the same section with the reference axis at the web mid-height
+            const auto reference = make_section(domain, 2, "ISection2D 2" + flatten(dim) + " 1 6");
+
+            REQUIRE(Approx(recentered->get_area()) == reference->get_area());
+
+            // K(0, 1) = -E * A * centroid, so the stiffness of the reference axis recovers the centroid of the integration points
+            const auto centroid = integration_point_centroid(reference->get_initial_stiffness());
+
+            INFO("centroid " << centroid);
+
+            REQUIRE(std::abs(reference_barycenter(dim(0), dim(1), dim(2), dim(3), dim(4), dim(5)) - centroid) < 1E-9);
+            REQUIRE(std::abs(recentered->get_eccentricity()(0) - centroid) < 1E-9);
+
+            REQUIRE(relative_coupling(recentered->get_initial_stiffness()) < 1E-10);
+
+            // the 3D section shares the same vertical layout
+            const auto reference3d = make_section(domain, 3, "ISection3D 3" + flatten(dim) + " 1 6");
+            const auto K3 = reference3d->get_initial_stiffness();
+
+            REQUIRE(std::abs(integration_point_centroid(K3) - centroid) < 1E-9);
+            REQUIRE(relative_coupling(K3(0, 2), K3(2, 2)) < 1E-10);
+
+            const auto recentered3d = make_section(domain, 4, "ISection3DC 4" + flatten(dim) + " 1 6");
+
+            REQUIRE(std::abs(recentered3d->get_eccentricity()(0) - centroid) < 1E-9);
+            REQUIRE(relative_coupling(recentered3d->get_initial_stiffness()) < 1E-10);
         }
     }
 
@@ -201,6 +261,22 @@ TEST_CASE("Section Eccentricity: I-Section Recentering", "[Section][Section.Ecce
         REQUIRE(arma::approx_equal(tee->get_eccentricity(), degenerate->get_eccentricity(), "absdiff", 1E-12));
         REQUIRE(arma::approx_equal(tee->get_initial_stiffness(), degenerate->get_initial_stiffness(), "absdiff", 1E-6));
         REQUIRE(relative_coupling(tee->get_initial_stiffness()) < 1E-10);
+
+        // the four element branch must also agree with the centroid of the T-section integration points
+        const auto reference = make_section(domain, 3, "TSection2D 3 200 25 100 25 1 6");
+
+        REQUIRE(Approx(tee->get_eccentricity()(0)).epsilon(1E-12) == integration_point_centroid(reference->get_initial_stiffness()));
+
+        const auto tee3d = make_section(domain, 4, "TSection3DC 4 200 25 100 25 1 6");
+        const auto degenerate3d = make_section(domain, 5, "ISection3DC 5 200 25 0 0 100 25 1 6");
+
+        REQUIRE(arma::approx_equal(tee3d->get_eccentricity(), degenerate3d->get_eccentricity(), "absdiff", 1E-12));
+        REQUIRE(arma::approx_equal(tee3d->get_initial_stiffness(), degenerate3d->get_initial_stiffness(), "absdiff", 1E-6));
+        REQUIRE(relative_coupling(tee3d->get_initial_stiffness()) < 1E-10);
+
+        const auto reference3d = make_section(domain, 6, "TSection3D 6 200 25 100 25 1 6");
+
+        REQUIRE(Approx(tee3d->get_eccentricity()(0)).epsilon(1E-12) == integration_point_centroid(reference3d->get_initial_stiffness()));
     }
 
     SECTION("3D I-section recenters about the major axis only") {
@@ -418,10 +494,11 @@ TEST_CASE("Section Eccentricity: Explicit Offsets", "[Section][Section.Eccentric
 
 TEST_CASE("Shell Section Eccentricity", "[Section][Section.Shell]") {
     constexpr double thickness = .2;
+    constexpr double poissons_ratio = .3;
 
     const auto domain = std::make_shared<Domain>(0);
 
-    auto material = std::make_shared<Elastic2D>(1, elastic_modulus, .3);
+    auto material = std::make_shared<Elastic2D>(1, elastic_modulus, poissons_ratio);
     REQUIRE(domain->insert(material));
     REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
     material->set_initialized(true);
@@ -434,11 +511,22 @@ TEST_CASE("Shell Section Eccentricity", "[Section][Section.Shell]") {
     const auto plate = section.get_initial_plate_stiffness();
 
     // the offset layers, not the membrane stiffness, define the plate stiffness
-    REQUIRE(plate(0, 0) > 0.);
+    const auto layer = material->get_initial_stiffness();
+
+    REQUIRE(3 == membrane.n_rows);
+    REQUIRE(arma::approx_equal(membrane, layer * thickness, "reldiff", 1E-12));
+    REQUIRE(arma::approx_equal(plate, layer * thickness * thickness * thickness / 12., "reldiff", 1E-12));
     REQUIRE(arma::approx_equal(plate, membrane * thickness * thickness / 12., "reldiff", 1E-12));
 
     REQUIRE(arma::approx_equal(section.get_trial_membrane_stiffness(), membrane, "absdiff", 1E-12));
     REQUIRE(arma::approx_equal(section.get_current_membrane_stiffness(), membrane, "absdiff", 1E-12));
     REQUIRE(arma::approx_equal(section.get_trial_plate_stiffness(), plate, "absdiff", 1E-12));
     REQUIRE(arma::approx_equal(section.get_current_plate_stiffness(), plate, "absdiff", 1E-12));
+
+    // a pure curvature only produces a plate stress, the eccentricity of the layers must not leak into the membrane stress
+    const vec curvature{0., 0., 1E-3};
+
+    REQUIRE(SUANPAN_SUCCESS == section.update_trial_status(vec(3, fill::zeros), curvature));
+    REQUIRE(arma::approx_equal(section.get_trial_membrane_stress(), vec(3, fill::zeros), "absdiff", 1E-12));
+    REQUIRE(arma::approx_equal(section.get_trial_plate_stress(), plate * curvature, "reldiff", 1E-12));
 }

@@ -42,7 +42,8 @@ int Homogeneous::initialize(const shared_ptr<DomainBase>& D) {
     initial_plate_stiffness.zeros(3, 3);
 
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        int_pt.emplace_back(.5 * thickness * plan(I, 0), plan.weight(I), mat_proto->unique_copy());
+        // the plan is defined on the natural interval, map it to the physical thickness
+        int_pt.emplace_back(.5 * thickness * plan(I, 0), .5 * thickness * plan.weight(I), mat_proto->unique_copy());
 
         const auto& c_pt = int_pt.back();
 

@@ -35,7 +35,7 @@
 14. resume progressive analysis from completed steps
 15. improve self-updater and exit `suanPan` when an update is pending
 16. fix the recentering of asymmetric `ISection2DC` and `ISection3DC` sections, where the bottom flange contribution was added instead of subtracted, and recenter catalogue I-sections of `US2DC`/`US3DC` consistently
-17. fix the initial plate stiffness of `Homogeneous` shell sections being reset to the membrane stiffness, and add section eccentricity tests
+17. fix `Homogeneous` shell sections, where the initial plate stiffness was overwritten by the membrane stiffness and the through-thickness Jacobian was missing, so that membrane and plate stiffness integrate to `t K` and `t^3/12 K`, and add section eccentricity tests
 
 ## version 4.4
 
