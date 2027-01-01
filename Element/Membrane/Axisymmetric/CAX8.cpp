@@ -62,9 +62,7 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
-    // Irons samples edge midpoints. Keep hoop strain evaluation off the axis.
-    const bool use_irons = reduced_scheme && ele_coor.col(0).min() > 0.;
-    const IntegrationPlan plan(2, use_irons ? 2 : 3, use_irons ? IntegrationPlan::Type::IRONS : IntegrationPlan::Type::GAUSS);
+    const IntegrationPlan plan(2, reduced_scheme ? 2 : 3, IntegrationPlan::Type::GAUSS);
 
     initial_stiffness.zeros(m_size, m_size);
 
@@ -143,7 +141,7 @@ std::vector<vec> CAX8::record(const OutputType P) const {
 }
 
 void CAX8::print() {
-    suanpan_info("A CAX8{} element{}.\n", int_pt.size() == 5 ? "R" : "", nlgeom ? " with nonlinear geometry on" : "");
+    suanpan_info("A CAX8{} element{}.\n", reduced_scheme ? "R" : "", nlgeom ? " with nonlinear geometry on" : "");
     suanpan_info("The nodes connected are:", node_encoding);
     if(!is_initialized()) return;
     suanpan_info("Material:\n");
@@ -168,7 +166,9 @@ mat CAX8::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    return suanpan::extrapolation::quad(int_coor, int_data, m_node, 2);
+    // The reduced two-by-two rule only determines a bilinear field; use the
+    // biquadratic basis only when the full three-by-three rule is available.
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, int_pt.size() > 4 ? 2 : 1);
 }
 
 mat CAX8::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }

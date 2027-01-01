@@ -21,7 +21,6 @@
 #include <Element/Cube/C3D20.h>
 #include <Element/ElementParser.h>
 #include <Element/ElementUtility.h>
-#include <Material/Material2D/Elastic/AxisymmetricElastic.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
 #include <Recorder/OutputType.h>
@@ -35,7 +34,6 @@ namespace {
         StiffnessFixture(const mat& coordinate, const std::string& type, const std::string& options = "", const bool solid = false) {
             shared_ptr<Material> material;
             if(solid) material = std::make_shared<IsotropicElastic3D>(1, 1000., .25, 0.);
-            else if(type == "CAX8") material = std::make_shared<AxisymmetricElastic>(1, 1000., .25, 0.);
             else material = std::make_shared<Elastic2D>(1, 1000., .25, 0.);
             REQUIRE(domain->insert(material));
             REQUIRE(material->initialize_base(domain) == SUANPAN_SUCCESS);
@@ -181,19 +179,6 @@ TEST_CASE("Drilling and shell integration schemes", "[Element.Stiffness]") {
         REQUIRE(fixture.element->record(OutputType::S).size() == 27);
         REQUIRE(fixture.element->update_status() == SUANPAN_SUCCESS);
         REQUIRE(arma::approx_equal(fixture.element->get_initial_stiffness(), fixture.element->get_trial_stiffness(), "absdiff", 1E-9));
-    }
-}
-
-TEST_CASE("Axisymmetric quadratic quadrature avoids zero-radius samples", "[Element.Stiffness]") {
-    for(const auto radius : {1., 2.}) {
-        auto quad = suanpan::geometry::quad_node(8);
-        quad.col(0) += radius;
-        const StiffnessFixture full(quad, "CAX8");
-        const StiffnessFixture reduced(quad, "CAX8", " true");
-        const auto& stiffness = reduced.element->get_initial_stiffness();
-        REQUIRE(stiffness.is_finite());
-        REQUIRE(rank(stiffness, 1E-8) == 15);
-        REQUIRE(arma::approx_equal(stiffness, full.element->get_initial_stiffness(), "absdiff", 1E-9) == (radius == 1.));
     }
 }
 

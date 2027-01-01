@@ -355,12 +355,7 @@ namespace {
             return;
         }
 
-        std::string reduced_scheme = "false";
-        if(!get_optional_input(command, reduced_scheme)) {
-            suanpan_error("A valid reduced integration switch is required.\n");
-            return;
-        }
-        return_obj = std::make_unique<CAX8>(tag, std::move(node_tag), material_tag, is_true(reduced_scheme));
+        return_obj = std::make_unique<CAX8>(tag, std::move(node_tag), material_tag, false);
     }
 
     void new_contact2d(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
