@@ -23,7 +23,6 @@
 #include <Element/ElementUtility.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
-#include <Recorder/OutputType.h>
 #include <Toolbox/shape.h>
 
 namespace {
