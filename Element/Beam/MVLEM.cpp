@@ -57,8 +57,7 @@ int MVLEM::initialize(const shared_ptr<DomainBase>& D) {
     trans_mat.zeros(6, 6);
     trans_mat(2, 2) = trans_mat(5, 5) = 1.;
     trans_mat(0, 0) = trans_mat(1, 1) = trans_mat(3, 3) = trans_mat(4, 4) = pos_diff(1) / length;
-    trans_mat(0, 1) = trans_mat(3, 4) = -pos_diff(0) / length;
-    trans_mat(1, 0) = trans_mat(4, 3) = pos_diff(0) / length;
+    trans_mat(0, 1) = trans_mat(3, 4) = -(trans_mat(1, 0) = trans_mat(4, 3) = pos_diff(0) / length);
 
     const auto total_fibre_num = static_cast<uword>(axial_spring.size());
     for(uword I{0}; I < total_fibre_num; ++I) {
@@ -120,12 +119,9 @@ int MVLEM::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     if(mass_density > 0.) {
-        const auto m0 = mass_density * length / 3.;
-        const auto m1 = mass_density * length / 6.;
-        const auto s0 = first_moment * length / 3.;
-        const auto s1 = first_moment * length / 6.;
-        const auto i0 = second_moment * length / 3.;
-        const auto i1 = second_moment * length / 6.;
+        const auto m0 = mass_density * length / 3., m1 = .5 * m0;
+        const auto s0 = first_moment * length / 3., s1 = .5 * s0;
+        const auto i0 = second_moment * length / 3., i1 = .5 * i0;
 
         mat local_mass(6, 6, fill::zeros);
 

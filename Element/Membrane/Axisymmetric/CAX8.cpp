@@ -60,6 +60,10 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(m_dof);
     const auto iso_mapping = isoparametric_mapping(ele_coor.col(0));
+    const auto compute_gx = [&](const vec& location) {
+        const auto X = location(0), Y = location(1);
+        return dot(vec{1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y}, iso_mapping);
+    };
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
@@ -70,14 +74,12 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        const auto& X = plan(I, 0);
-        const auto& Y = plan(I, 1);
-        vec t_vec{X, Y};
+        vec t_vec = plan.coor(I).t();
         const auto n = suanpan::shape::quad<Order::FUN>(t_vec, m_node);
         const auto pn = suanpan::shape::quad<Order::DER>(t_vec, m_node);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
-        const auto gx = dot(vec{1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y}, iso_mapping);
+        const auto gx = compute_gx(t_vec);
 
         auto& c_int_pt = int_pt.emplace_back(std::move(t_vec), datum::tau * gx * plan.weight(I) * det(jacob), material_proto->unique_copy());
 
@@ -96,14 +98,8 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
 
         initial_mass.zeros(m_size, m_size);
         for(auto I{0u}; I < mass_plan.n_rows; ++I) {
-            const vec t_vec{mass_plan(I, 0), mass_plan(I, 1)};
-            const auto n = suanpan::shape::quad<Order::FUN>(t_vec, m_node);
-            const auto pn = suanpan::shape::quad<Order::DER>(t_vec, m_node);
-            const mat jacob = pn * ele_coor;
-            const auto& X = t_vec(0);
-            const auto& Y = t_vec(1);
-            const auto gx = dot(vec{1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y}, iso_mapping);
-            suanpan::mass::assemble(initial_mass, n, density * datum::tau * gx * det(jacob) * mass_plan.weight(I), m_dof);
+            const vec t_vec = mass_plan.coor(I).t();
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_vec, m_node), density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad<Order::DER>(t_vec, m_node) * ele_coor) * mass_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }
