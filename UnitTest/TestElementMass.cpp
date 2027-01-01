@@ -59,7 +59,6 @@
 #include <Material/Material3D/Nonlocal/NonlocalIsotropicElastic3D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
-#include <algorithm>
 #include <cmath>
 
 namespace {
