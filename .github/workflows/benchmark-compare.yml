@@ -78,7 +78,7 @@ jobs:
 
           echo "Comparing $CURRENT against $PARENT."
           python3 ./Script/compare.py results-current.tar.gz results-parent.tar.gz
-    timeout-minutes: 30
+    timeout-minutes: 10
 name: 'Benchmark: Compare'
 'on':
   workflow_call:

@@ -48,7 +48,7 @@ jobs:
             runner: ubuntu-24.04
           - arch: arm64
             runner: ubuntu-24.04-arm
-    timeout-minutes: 3000
+    timeout-minutes: 80
   build-cuda-image:
     needs: guard
     runs-on: ubuntu-24.04
@@ -71,7 +71,7 @@ jobs:
           file: ./Script/amd64/Rocky.Pre.CUDA.Dockerfile
           push: true
           tags: tlcfem/suanpan-env:cuda
-    timeout-minutes: 3000
+    timeout-minutes: 210
   guard:
     uses: ./.github/workflows/guard.yml
   publish-base-image:
@@ -94,7 +94,7 @@ jobs:
           JWT=$(curl -fsS -H "Content-Type: application/json" -X POST --data "$(jq -cn --arg username "$DOCKERHUB_USERNAME" --arg password "$DOCKERHUB_TOKEN" '{username: $username, password: $password}')" https://hub.docker.com/v2/users/login/ | jq -er .token)
           curl -fsS -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan-env/tags/amd64/
           curl -fsS -X DELETE -H "Authorization: JWT $JWT" https://hub.docker.com/v2/repositories/tlcfem/suanpan-env/tags/arm64/
-    timeout-minutes: 30
+    timeout-minutes: 10
 name: 'Docker: Base'
 'on':
   schedule:

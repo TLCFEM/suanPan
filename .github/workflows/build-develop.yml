@@ -50,7 +50,7 @@ jobs:
             platform: arm64
           - arch: x86_64
             platform: amd64
-    timeout-minutes: 180
+    timeout-minutes: 30
   build-linux-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.linux]') && !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: check-formatting
@@ -226,7 +226,7 @@ jobs:
           - ubuntu-24.04-arm
         vtk:
           - 'OFF'
-    timeout-minutes: 120
+    timeout-minutes: 80
   build-linux-dev-mpi:
     if: ${{ !contains(github.event.head_commit.message, '[skip.linux]') && !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: check-formatting
@@ -313,7 +313,7 @@ jobs:
       matrix:
         os:
           - ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 50
   build-macos-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.macos]') && !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: check-formatting
@@ -396,7 +396,7 @@ jobs:
           - macos-15-xlarge
         vtk:
           - 'ON'
-    timeout-minutes: 90
+    timeout-minutes: 20
   build-windows-gcc-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.windows.gcc]') && !contains(github.event.head_commit.message, '[skip.windows]') && !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: check-formatting
@@ -479,7 +479,7 @@ jobs:
           - MinGW Makefiles
         vtk:
           - 'ON'
-    timeout-minutes: 90
+    timeout-minutes: 100
   build-windows-msvc-dev:
     if: ${{ !contains(github.event.head_commit.message, '[skip.windows.vs]') && !contains(github.event.head_commit.message, '[skip.windows]') && !contains(github.event.head_commit.message, '[skip.all]') }}
     needs: check-formatting
@@ -562,7 +562,7 @@ jobs:
           - 'OFF'
         vtk:
           - 'ON'
-    timeout-minutes: 90
+    timeout-minutes: 40
   check-formatting:
     if: github.repository == 'TLCFEM/suanPan'
     runs-on: ubuntu-24.04
@@ -576,7 +576,7 @@ jobs:
           chmod +x "$RUNNER_TEMP/cf"
           PATH="$RUNNER_TEMP:$PATH" bash Script/Format.sh
           git diff --exit-code
-    timeout-minutes: 15
+    timeout-minutes: 10
   check-namespaces:
     if: github.repository == 'TLCFEM/suanPan'
     runs-on: ubuntu-24.04
@@ -585,7 +585,7 @@ jobs:
         uses: actions/checkout@v7
       - name: Check namespace layout
         run: bash Script/NamespaceCheck.sh
-    timeout-minutes: 5
+    timeout-minutes: 10
   cleanup:
     if: github.event_name == 'push'
     needs: build-linux-dev
@@ -610,7 +610,7 @@ jobs:
         with:
           carryforward: ubuntu-24.04-gcc,ubuntu-24.04-arm-gcc,linux-mpi
           parallel-finished: true
-    timeout-minutes: 5
+    timeout-minutes: 10
   run-clang-tidy:
     needs: check-formatting
     uses: ./.github/workflows/quality-tidy.yml

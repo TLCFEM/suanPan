@@ -53,7 +53,7 @@ jobs:
           path: flathub
           title: Update commit ${{ steps.commit.outputs.sha }}
           token: ${{ secrets.ALL }}
-    timeout-minutes: 30
+    timeout-minutes: 10
 name: 'Release: Flatpak'
 'on':
   workflow_call:

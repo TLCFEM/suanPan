@@ -57,7 +57,7 @@ jobs:
             platform: arm64
           - arch: x86_64
             platform: amd64
-    timeout-minutes: 180
+    timeout-minutes: 30
   build-linux-daily:
     if: needs.check-latest-commit.outputs.cache-hit != 'true'
     needs: check-latest-commit
@@ -104,7 +104,7 @@ jobs:
           host: ${{ secrets.STATIC_HOST }}
           key: ${{ secrets.STATIC_KEY }}
           remote-path: '~/Documents/fleet/hub/suanpan/linux/'
-    timeout-minutes: 120
+    timeout-minutes: 30
   build-macos-daily:
     if: needs.check-latest-commit.outputs.cache-hit != 'true'
     needs: check-latest-commit
@@ -214,7 +214,7 @@ jobs:
           host: ${{ secrets.STATIC_HOST }}
           key: ${{ secrets.STATIC_KEY }}
           remote-path: '~/Documents/fleet/hub/suanpan/windows/'
-    timeout-minutes: 100
+    timeout-minutes: 60
   check-latest-commit:
     if: github.repository == 'TLCFEM/suanPan'
     outputs:
