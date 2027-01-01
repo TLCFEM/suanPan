@@ -18,7 +18,7 @@
 #include "C3D20.h"
 
 #include <Domain/DomainBase.h>
-#include <Element/Utility/MatrixModifier.hpp>
+#include <Element/Utility/ConsistentMass.hpp>
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -64,14 +64,9 @@ int C3D20::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(const auto t_density = material_proto->get_density(); t_density > 0.) {
-        initial_mass.zeros(c_size, c_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, Order::FUN), t_density * I.weight, c_dof);
-        ConstantMass(this);
-    }
-
-    body_force.zeros(c_size, c_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * compute_shape_function(I.coor, Order::FUN), c_dof);
+    const auto density = material_proto->get_density();
+    suanpan::element::assemble_mass_and_body_force<3, 3>(initial_mass, body_force, ele_coor, int_pt, density);
+    if(density > 0.) ConstantMass(this);
 
     return SUANPAN_SUCCESS;
 }

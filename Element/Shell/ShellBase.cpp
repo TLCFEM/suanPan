@@ -17,10 +17,45 @@
 
 #include "ShellBase.h"
 
+#include <Element/ElementUtility.h>
+#include <Element/Utility/MatrixModifier.hpp>
+#include <Toolbox/IntegrationPlan.h>
+#include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
 const uvec ShellBase::m_dof{0, 1, 5};
 const uvec ShellBase::p_dof{2, 3, 4};
+
+void ShellBase::form_quad_mass_and_body_force(const IntegrationPlan& plan, const mat& coor, const vec& diff_coor, const double thickness, const double density) {
+    const auto rotary = density * thickness * thickness / 12.;
+    const vec inertia{density, rotary, rotary};
+    mat membrane(12, 12, fill::zeros), plate(12, 12, fill::zeros);
+    body_force.zeros(24, 6);
+    for(unsigned I{0}; I < plan.n_rows; ++I) {
+        const vec point = plan.coor(I).t();
+        const auto weight = thickness * plan.weight(I) * det(suanpan::shape::quad<Order::DER>(point) * coor);
+        const auto n = suanpan::shape::quad<Order::FUN>(point);
+        auto interp = suanpan::element::form_drilling_shape_function(point, diff_coor);
+        for(unsigned J{0}; J < 4; ++J) {
+            interp(0, 3 * J) = interp(1, 3 * J + 1) = n(J);
+            body_force(6 * J + p_dof(0), 2) += weight * n(J);
+            for(unsigned K{0}; K < 3; ++K) {
+                body_force(6 * J + m_dof(K), 0) += weight * interp(0, 3 * J + K);
+                body_force(6 * J + m_dof(K), 1) += weight * interp(1, 3 * J + K);
+            }
+        }
+        if(density > 0.) {
+            membrane += density * weight * interp.t() * interp;
+            suanpan::mass::assemble(plate, n, weight * inertia, 3);
+        }
+    }
+    if(density > 0.) {
+        const mat zero(12, 12, fill::zeros);
+        transform_from_local_to_global(initial_mass = reshuffle(membrane, plate, zero, zero));
+        ConstantMass(this);
+    }
+    transform_body_force_from_local_to_global(body_force);
+}
 
 vec ShellBase::reshuffle(const vec& membrane_resistance, const vec& plate_resistance) {
     suanpan_assert([&] { if(membrane_resistance.n_elem != plate_resistance.n_elem) throw std::invalid_argument("size conflicts"); });

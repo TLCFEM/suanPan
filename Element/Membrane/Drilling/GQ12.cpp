@@ -110,31 +110,17 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(const auto t_density = mat_proto->get_density(); t_density > 0.) {
-        initial_mass.zeros(m_size, m_size);
-        for(unsigned I{0}; I < plan.n_rows; ++I) {
-            const vec t_vec = plan.coor(I).t();
-            const auto n = compute_shape_function(t_vec, Order::FUN);
-            const mat jacob = compute_shape_function(t_vec, Order::DER) * ele_coor;
-            mat n_int = suanpan::element::form_drilling_shape_function(t_vec, diff_coor);
-            for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) n_int(0, K) = n_int(1, K + 1) = n(J);
-            initial_mass += t_density * thickness * plan.weight(I) * det(jacob) * n_int.t() * n_int;
-        }
-        ConstantMass(this);
-    }
-
+    const auto density = mat_proto->get_density();
+    if(density > 0.) initial_mass.zeros(m_size, m_size);
     body_force.zeros(m_size, m_dof);
-    for(unsigned I{0}; I < plan.n_rows; ++I) {
-        const vec t_vec = plan.coor(I).t();
-        const mat jacob = compute_shape_function(t_vec, Order::DER) * ele_coor;
-        const mat n_drilling = suanpan::element::form_drilling_shape_function(t_vec, diff_coor);
-        const auto t_factor = thickness * plan.weight(I) * det(jacob);
-        suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, Order::FUN), 2);
-        for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) {
-            body_force(K + 2, 0) += t_factor * n_drilling(0, K + 2);
-            body_force(K + 2, 1) += t_factor * n_drilling(1, K + 2);
-        }
+    for(const auto& point : int_pt) {
+        const auto n = compute_shape_function(point.coor, Order::FUN);
+        auto interp = suanpan::element::form_drilling_shape_function(point.coor, diff_coor);
+        for(unsigned J{0}, K{0}; J < m_node; ++J, K += m_dof) interp(0, K) = interp(1, K + 1) = n(J);
+        body_force.head_cols(2) += point.weight * interp.t();
+        if(density > 0.) initial_mass += density * point.weight * interp.t() * interp;
     }
+    if(density > 0.) ConstantMass(this);
 
     return SUANPAN_SUCCESS;
 }

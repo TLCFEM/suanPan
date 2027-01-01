@@ -58,20 +58,16 @@ int CAX3::initialize(const shared_ptr<DomainBase>& D) {
 
     const IntegrationPlan int_plan(2, 3, IntegrationPlan::Type::TRIANGLE);
 
+    const auto density = material_proto->get_density();
     body_force.zeros(m_size, m_dof);
-    for(auto I{0u}; I < int_plan.n_rows; ++I) {
-        const vec coor = trans(int_plan.coor(I) * ele_coor.cols(1, 2));
-        suanpan::body_force::assemble(body_force, datum::tau * area * coor(0) * int_plan.weight(I) * (rowvec{1., coor(0), coor(1)} * inv_coor), m_dof);
+    if(density > 0.) initial_mass.zeros(m_size, m_size);
+    for(unsigned I{0}; I < int_plan.n_rows; ++I) {
+        const auto n = int_plan.coor(I);
+        const auto factor = datum::tau * area * dot(n, ele_coor.col(1)) * int_plan.weight(I);
+        suanpan::body_force::assemble(body_force, factor * n, m_dof);
+        if(density > 0.) suanpan::mass::assemble(initial_mass, n, density * factor, m_dof);
     }
-
-    if(const auto density = material_proto->get_density(); density > 0.) {
-        initial_mass.zeros(m_size, m_size);
-        for(auto I{0u}; I < int_plan.n_rows; ++I) {
-            const vec coor = trans(int_plan.coor(I) * ele_coor.cols(1, 2));
-            suanpan::mass::assemble(initial_mass, rowvec{1., coor(0), coor(1)} * inv_coor, density * datum::tau * area * coor(0) * int_plan.weight(I), m_dof);
-        }
-        ConstantMass(this);
-    }
+    if(density > 0.) ConstantMass(this);
 
     return SUANPAN_SUCCESS;
 }

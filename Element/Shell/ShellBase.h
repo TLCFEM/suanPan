@@ -31,6 +31,8 @@
 
 #include <Element/MaterialElement.h>
 
+class IntegrationPlan;
+
 class ShellBase : public MaterialElement2D {
 protected:
     static const uvec m_dof, p_dof;
@@ -40,6 +42,7 @@ protected:
 
     mat trans_mat;
 
+    void form_quad_mass_and_body_force(const IntegrationPlan&, const mat&, const vec&, double, double);
     void direction_cosine();
     [[nodiscard]] mat get_local_coordinate() const;
 

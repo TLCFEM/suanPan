@@ -35,6 +35,8 @@
 
 #include <Element/MaterialElement.h>
 
+class IntegrationPlan;
+
 class SGCMQ : public MaterialElement2D {
     struct IntegrationPoint final {
         vec coor;
@@ -54,9 +56,9 @@ protected:
 
     std::vector<IntegrationPoint> int_pt;
 
+    [[nodiscard]] IntegrationPlan integration_plan() const;
     [[nodiscard]] vec form_diff_coor(const mat&) const;
-    void form_mass(double, const mat&, const mat&);
-    void form_body_force(const mat&, const mat&);
+    void form_mass_and_body_force(double, const mat&, const mat&);
 
 public:
     SGCMQ(

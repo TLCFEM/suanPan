@@ -18,7 +18,7 @@
 #include "CP8.h"
 
 #include <Domain/DomainBase.h>
-#include <Element/Utility/MatrixModifier.hpp>
+#include <Element/Utility/ConsistentMass.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -68,14 +68,9 @@ int CP8::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(const auto t_density = material_proto->get_density(); t_density > 0.) {
-        initial_mass.zeros(m_size, m_size);
-        for(const auto& I : int_pt) suanpan::mass::assemble(initial_mass, compute_shape_function(I.coor, Order::FUN), t_density * I.weight * thickness, m_dof);
-        ConstantMass(this);
-    }
-
-    body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * thickness * compute_shape_function(I.coor, Order::FUN), m_dof);
+    const auto density = material_proto->get_density();
+    suanpan::element::assemble_mass_and_body_force<2, 3>(initial_mass, body_force, ele_coor, int_pt, density, thickness);
+    if(density > 0.) ConstantMass(this);
 
     return SUANPAN_SUCCESS;
 }

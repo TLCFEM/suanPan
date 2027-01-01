@@ -51,41 +51,36 @@ vec SGCMQ::form_diff_coor(const mat& ele_coor) const {
     return diff_coor;
 }
 
-void SGCMQ::form_mass(const double t_density, const mat& ele_coor, const mat& diff_coor) {
-    if(suanpan::approx_equal(t_density, 0.)) return;
-
-    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
-
-    initial_mass.zeros(m_size, m_size);
-    for(unsigned I{0}; I < plan.n_rows; ++I) {
-        const vec t_vec = plan.coor(I).t();
-        const auto n = compute_shape_function(t_vec, Order::FUN);
-        const mat jacob = compute_shape_function(t_vec, Order::DER) * ele_coor;
-
-        mat n_int = suanpan::element::form_drilling_shape_function(t_vec, diff_coor);
-        for(auto J{0u}, K{0u}, L{1u}; J < m_node; ++J, K += m_dof, L += m_dof) n_int(0, K) = n_int(1, L) = n(J);
-
-        initial_mass += t_density * thickness * plan.weight(I) * det(jacob) * n_int.t() * n_int;
-    }
-
-    ConstantMass(this);
+IntegrationPlan SGCMQ::integration_plan() const {
+    if(scheme == 'I') return IntegrationPlan(2, 2, IntegrationPlan::Type::IRONS);
+    // Both tensor rules integrate quartic drilling products times a linear Jacobian.
+    if(scheme == 'L') return IntegrationPlan(2, 4, IntegrationPlan::Type::LOBATTO);
+    return IntegrationPlan(2, 3, IntegrationPlan::Type::GAUSS);
 }
 
-void SGCMQ::form_body_force(const mat& ele_coor, const mat& diff_coor) {
-    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
-
+void SGCMQ::form_mass_and_body_force(const double density, const mat& ele_coor, const mat& diff_coor) {
+    if(density > 0.) initial_mass.zeros(m_size, m_size);
     body_force.zeros(m_size, m_dof);
-    for(unsigned I{0}; I < plan.n_rows; ++I) {
-        const vec t_vec = plan.coor(I).t();
-        const mat jacob = compute_shape_function(t_vec, Order::DER) * ele_coor;
-        const mat n_drilling = suanpan::element::form_drilling_shape_function(t_vec, diff_coor);
-        const auto t_factor = thickness * plan.weight(I) * det(jacob);
-        suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, Order::FUN), 2);
-        for(auto J = 0u, L = 0u; J < m_node; ++J, L += m_dof) {
-            body_force(L + 2, 0) += t_factor * n_drilling(0, L + 2);
-            body_force(L + 2, 1) += t_factor * n_drilling(1, L + 2);
+    const auto assemble = [&](const vec& coor, const double weight) {
+        const auto n = compute_shape_function(coor, Order::FUN);
+        auto interp = suanpan::element::form_drilling_shape_function(coor, diff_coor);
+        for(unsigned J{0}, K{0}; J < m_node; ++J, K += m_dof) interp(0, K) = interp(1, K + 1) = n(J);
+        body_force.head_cols(2) += weight * interp.t();
+        if(density > 0.) initial_mass += density * weight * interp.t() * interp;
+    };
+
+    // The Irons rule misses fourth-degree drilling products.
+    if(scheme == 'I') {
+        const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            const vec coor = plan.coor(I).t();
+            assemble(coor, thickness * plan.weight(I) * det(compute_shape_function(coor, Order::DER) * ele_coor));
         }
     }
+    else
+        for(const auto& point : int_pt) assemble(point.coor, point.factor);
+
+    if(density > 0.) ConstantMass(this);
 }
 
 SGCMQ::SGCMQ(const unsigned T, uvec&& N, const unsigned M, const double TH, const double OL, const char IP)
@@ -104,9 +99,8 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
     const auto ele_coor = get_coordinate(2);
 
     access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
-    // clang-format off
-    const IntegrationPlan plan(2, scheme == 'I' ? 2 : 3, scheme == 'I' ? IntegrationPlan::Type::IRONS : scheme == 'L' ? IntegrationPlan::Type::LOBATTO : IntegrationPlan::Type::GAUSS);
-    // clang-format on
+
+    const auto plan = integration_plan();
     const auto diff_coor = form_diff_coor(ele_coor);
 
     const mat iso_mapping = trans(suanpan::element::quad_isoparametric_mapping() * ele_coor);
@@ -139,9 +133,7 @@ int SGCMQ::initialize(const shared_ptr<DomainBase>& D) {
 
     for(auto&& I : int_pt) I.poly_strain *= NT;
 
-    form_mass(mat_proto->get_density(), ele_coor, diff_coor);
-
-    form_body_force(ele_coor, diff_coor);
+    form_mass_and_body_force(mat_proto->get_density(), ele_coor, diff_coor);
 
     return SUANPAN_SUCCESS;
 }
