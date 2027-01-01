@@ -18,10 +18,8 @@
 #include "C3D8.h"
 
 #include <Domain/DomainBase.h>
-#include <Element/Utility/ConsistentMass.hpp>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
 const field<vec> C3D8::h_mode{{1., 1., -1., -1., -1., -1., 1., 1.}, {1., -1., -1., 1., -1., 1., 1., -1.}, {1., -1., 1., -1., 1., -1., 1., -1.}, {-1., 1., -1., 1., 1., -1., 1., -1.}};

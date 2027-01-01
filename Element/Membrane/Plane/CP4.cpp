@@ -19,10 +19,8 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/ElementUtility.h>
-#include <Element/Utility/ConsistentMass.hpp>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
 const vec CP4::h_mode{1., -1., 1., -1.};

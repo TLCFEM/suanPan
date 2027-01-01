@@ -20,7 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
-#include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
 C3D4::C3D4(const unsigned T, uvec&& N, const unsigned M, const bool F)

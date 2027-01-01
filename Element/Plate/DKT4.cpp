@@ -21,8 +21,6 @@
 #include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 
 DKT4::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)

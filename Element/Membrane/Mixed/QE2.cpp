@@ -21,8 +21,6 @@
 #include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 
 QE2::IntegrationPoint::IntegrationPoint(vec&& C, const double F, unique_ptr<Material>&& M)
     : coor(std::move(C))

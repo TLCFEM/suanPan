@@ -21,8 +21,6 @@
 #include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 
 SGCMQ::IntegrationPoint::IntegrationPoint(vec&& C, const double F, unique_ptr<Material>&& M)
     : coor(std::move(C))
@@ -53,32 +51,25 @@ vec SGCMQ::form_diff_coor(const mat& ele_coor) const {
 
 IntegrationPlan SGCMQ::integration_plan() const {
     if(scheme == 'I') return IntegrationPlan(2, 2, IntegrationPlan::Type::IRONS);
-    // Both tensor rules integrate quartic drilling products times a linear Jacobian.
-    if(scheme == 'L') return IntegrationPlan(2, 4, IntegrationPlan::Type::LOBATTO);
+    if(scheme == 'L') return IntegrationPlan(2, 3, IntegrationPlan::Type::LOBATTO);
     return IntegrationPlan(2, 3, IntegrationPlan::Type::GAUSS);
 }
 
 void SGCMQ::form_mass_and_body_force(const double density, const mat& ele_coor, const mat& diff_coor) {
     if(density > 0.) initial_mass.zeros(m_size, m_size);
     body_force.zeros(m_size, m_dof);
-    const auto assemble = [&](const vec& coor, const double weight) {
+
+    // Quadratic drilling products require Gauss integration even with Lobatto or Irons stiffness.
+    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
+    for(unsigned I{0}; I < plan.n_rows; ++I) {
+        const vec coor = plan.coor(I).t();
+        const auto weight = thickness * plan.weight(I) * det(compute_shape_function(coor, Order::DER) * ele_coor);
         const auto n = compute_shape_function(coor, Order::FUN);
         auto interp = suanpan::element::form_drilling_shape_function(coor, diff_coor);
         for(unsigned J{0}, K{0}; J < m_node; ++J, K += m_dof) interp(0, K) = interp(1, K + 1) = n(J);
         body_force.head_cols(2) += weight * interp.t();
         if(density > 0.) initial_mass += density * weight * interp.t() * interp;
-    };
-
-    // The Irons rule misses fourth-degree drilling products.
-    if(scheme == 'I') {
-        const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
-        for(unsigned I{0}; I < plan.n_rows; ++I) {
-            const vec coor = plan.coor(I).t();
-            assemble(coor, thickness * plan.weight(I) * det(compute_shape_function(coor, Order::DER) * ele_coor));
-        }
     }
-    else
-        for(const auto& point : int_pt) assemble(point.coor, point.factor);
 
     if(density > 0.) ConstantMass(this);
 }

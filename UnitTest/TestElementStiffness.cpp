@@ -166,7 +166,7 @@ TEST_CASE("Simplex phase-field stiffness integrates the product of shape functio
 
 TEST_CASE("Drilling and shell integration schemes", "[Element.Stiffness]") {
     const auto quad = suanpan::geometry::quad_node();
-    for(const auto& [type, points] : std::vector<std::pair<std::string, unsigned>>{{"GQ12", 9}, {"GCMQ", 9}, {"GCMQL", 16}, {"SGCMQL", 16}, {"GCMQI", 5}, {"SGCMQI", 5}}) {
+    for(const auto& [type, points] : std::vector<std::pair<std::string, unsigned>>{{"GQ12", 9}, {"GCMQ", 9}, {"GCMQL", 9}, {"SGCMQL", 9}, {"GCMQI", 5}, {"SGCMQI", 5}}) {
         CAPTURE(type);
         const StiffnessFixture fixture(quad, type);
         REQUIRE(fixture.element->record(OutputType::S).size() == points);
@@ -197,15 +197,20 @@ TEST_CASE("Quadratic patches integrate each knot span at degree plus one", "[Ele
     StiffnessFixture(cube, "PatchCube", knots + " -knotz 0 0 0 1 1 1", true).check(27, 75);
 }
 
-TEST_CASE("GCMQ and SGCMQ Lobatto stiffness matches Gauss for elastic materials", "[Element.Stiffness]") {
-    // Products of quadratic stress modes include quartic terms. Both
-    // three-point Gauss and four-point Lobatto are exact through degree five.
+TEST_CASE("GCMQ and SGCMQ Lobatto stiffness preserves rank and constant strain response", "[Element.Stiffness]") {
     for(const auto& quad : {suanpan::geometry::quad_node(), mat{{0., 0.}, {2., .4}, {2.6, 1.4}, {.6, 1.}}, mat{{0., 0.}, {2., .4}, {2.5, 1.5}, {.6, 1.}}}) {
         for(const std::string type : {"GCMQ", "SGCMQ"}) {
             CAPTURE(type, quad);
             const StiffnessFixture gauss(quad, type + "G"), lobatto(quad, type + "L");
             const auto& reference = gauss.element->get_initial_stiffness();
-            REQUIRE(norm(lobatto.element->get_initial_stiffness() - reference, "fro") < 1E-12 * norm(reference, "fro"));
+            lobatto.check(9, rank(reference, 1E-8));
+
+            // Both rules integrate uniform extension, but differ on quartic drilling terms.
+            vec extension(12, fill::zeros);
+            for(unsigned I{0}; I < 4; ++I) extension(3 * I) = quad(I, 0);
+            const mat difference = lobatto.element->get_initial_stiffness() - reference;
+            REQUIRE(norm(difference * extension) < 1E-9);
+            REQUIRE(norm(difference, "fro") > 1E-9);
         }
     }
 }

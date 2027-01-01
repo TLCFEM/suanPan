@@ -30,6 +30,8 @@
 #pragma once
 
 #include <Element/Element.h>
+#include <Toolbox/IntegrationPlan.h>
+#include <Toolbox/shape.h>
 
 namespace suanpan {
     namespace body_force {
@@ -80,6 +82,37 @@ inline void suanpan::mass::assemble(mat& mass, const mat& n, const vec& factor, 
         for(auto K = 0u, M = 0u; K < n.n_elem; ++K, M += step)
             for(uword D{0}; D < repeat; ++D) mass(L + D, M + D) += factor(D) * n(J) * n(K);
 }
+
+namespace suanpan::element {
+    // Translational quadrilaterals and bricks. Reduced stiffness rules sample
+    // fewer points than nodes, so their shape products cannot give full rank.
+    template<unsigned Dim, unsigned OrderGauss> void assemble_mass_and_body_force(mat& mass_matrix, mat& force, const mat& coordinates, const auto& points, const double density, const double thickness = 1.) {
+        const auto size = coordinates.n_rows * Dim;
+        force.zeros(size, Dim);
+        if(density > 0.) mass_matrix.zeros(size, size);
+
+        const auto evaluate = [&](const vec& coor, const Order order) {
+            if constexpr(Dim == 2) return shape::quad(coor, order, coordinates.n_rows);
+            else return shape::cube(coor, order, coordinates.n_rows);
+        };
+        const auto assemble = [&](const vec& coor, const double weight) {
+            const auto n = evaluate(coor, Order::FUN);
+            body_force::assemble(force, thickness * weight * n, Dim);
+            if(density > 0.) mass::assemble(mass_matrix, n, density * thickness * weight, Dim);
+        };
+
+        if(points.size() >= coordinates.n_rows) {
+            for(const auto& point : points) assemble(point.coor, point.weight);
+            return;
+        }
+
+        const IntegrationPlan plan(Dim, OrderGauss, IntegrationPlan::Type::GAUSS);
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            const vec coor = plan.coor(I).t();
+            assemble(coor, plan.weight(I) * det(evaluate(coor, Order::DER) * coordinates));
+        }
+    }
+} // namespace suanpan::element
 
 template<typename T> void suanpan::mass::lumped_simple::apply(Mat<T>& mass) { mass = diagmat(sum(mass)); }
 

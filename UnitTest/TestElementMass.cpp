@@ -651,7 +651,7 @@ TEST_CASE("Reduced stiffness preserves consistent mass and body force", "[Elemen
         CAPTURE(distorted);
         if(distorted)
             for(uword J{0}; J < dim; ++J)
-                for(uword I{0}; I < count; ++I) coor(I, J) += .15 * std::sin(3. * I + 5. * J + 1.);
+                for(uword I{0}; I < count; ++I) coor(I, J) += .15 * std::sin(static_cast<double>(3 * I + 5 * J + 1));
 
         const auto D = make_domain();
         if(dim == 2) add_material(D);

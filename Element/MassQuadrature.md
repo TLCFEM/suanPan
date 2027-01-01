@@ -67,7 +67,7 @@ exact by degree or within roundoff. These are examples, not worst-case bounds.
 | CP6, CSMT6 | T4 and T5 respectively integrate quadratic interpolation exactly. Reusing CP6 edge midpoints for mass would give 92.23% error. Moving the first edge node from halfway to 40% along the edge also gives 8.84% load error with the former CP6 rule. Both operators now use T4. |
 | CAX3 | T3 exactly includes the linear radius. The centroid stiffness point alone would give rank one. |
 | CAX4 | G2 stiffness and load, G3 mass. The radius raises the mass degree to four. G2 would give 0.409% mass error on the distorted CAX4 unit test. Retain the existing exact mass rule. |
-| GQ12, GCMQ, SGCMQ | G3 or four-point Lobatto per axis integrates drilling products exactly. On the reference square, reusing five-point Irons or three-point Lobatto would give 12.28% or 3.01% mass error. Keep G3 for Irons mass and load. Lobatto now uses four points per axis throughout. |
+| GQ12, GCMQ, SGCMQ | G3 integrates drilling products exactly. GCMQ and SGCMQ always use G3 for mass and load. Reusing the five-point Irons or 3×3 Lobatto stiffness rule would give 12.28% or 3.01% mass error on the reference square. |
 | DKT3, DKT4, Mindlin | T2, G3 and G2 respectively. The transverse and rotary mass blocks and transverse load are exact with the stiffness points. |
 | DKTS3 | T4 integrates both the quadratic membrane and linear plate fields exactly. Three stiffness points can sample at most six independent in-plane displacement values for nine membrane unknowns. |
 | S4, SGCMS | G3 is exact for both drilling and plate terms on the local quadrilateral. |
