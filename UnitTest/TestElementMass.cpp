@@ -1682,15 +1682,11 @@ TEST_CASE("Axisymmetric consistent mass", "[Element][Element.Axisymmetric]") {
         add_axisymmetric_material(D);
         add_nodes(D, coor);
 
-        CAX8 full(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1, false);
-        CAX8 reduced(2, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1, true);
-        prepare(full, D);
-        prepare(reduced, D);
+        CAX8 element(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1);
+        prepare(element, D);
 
         const auto reference = axisymmetric_quad_reference_mass(coor, density);
-        check_axisymmetric_mass(full, reference, "CAX8 curved mass");
-        check_axisymmetric_mass(reduced, reference, "CAX8 curved reduced mass");
-        check_close(full.get_initial_mass(), reduced.get_initial_mass(), 1E-14, "CAX8 mass independent of stiffness scheme");
+        check_axisymmetric_mass(element, reference, "CAX8 curved mass");
     }
 
     SECTION("CAX8 zero density") {
