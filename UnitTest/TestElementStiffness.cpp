@@ -194,3 +194,16 @@ TEST_CASE("Quadratic patches integrate each knot span at degree plus one", "[Ele
     StiffnessFixture(quad, "PatchQuad", knots).check(9, 15);
     StiffnessFixture(cube, "PatchCube", knots + " -knotz 0 0 0 1 1 1", true).check(27, 75);
 }
+
+TEST_CASE("GCMQ and SGCMQ Lobatto stiffness matches Gauss for elastic materials", "[Element.Stiffness]") {
+    // Products of quadratic stress modes include quartic terms. Both
+    // three-point Gauss and four-point Lobatto are exact through degree five.
+    for(const auto& quad : {suanpan::geometry::quad_node(), mat{{0., 0.}, {2., .4}, {2.6, 1.4}, {.6, 1.}}, mat{{0., 0.}, {2., .4}, {2.5, 1.5}, {.6, 1.}}}) {
+        for(const std::string type : {"GCMQ", "SGCMQ"}) {
+            CAPTURE(type, quad);
+            const StiffnessFixture gauss(quad, type + "G"), lobatto(quad, type + "L");
+            const auto& reference = gauss.element->get_initial_stiffness();
+            REQUIRE(norm(lobatto.element->get_initial_stiffness() - reference, "fro") < 1E-12 * norm(reference, "fro"));
+        }
+    }
+}
