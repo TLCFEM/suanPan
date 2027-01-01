@@ -48,11 +48,11 @@ class C3D20 final : public MaterialElement3D {
 
 public:
     C3D20(
-        unsigned,    // tag
-        uvec&&,      // node tag
-        unsigned,    // material tag
-        bool = true, // reduced integration
-        bool = false // nonlinear geometry switch
+        unsigned,     // tag
+        uvec&&,       // node tag
+        unsigned,     // material tag
+        bool = false, // reduced integration
+        bool = false  // nonlinear geometry switch
     );
 
     int initialize(const shared_ptr<DomainBase>&) override;

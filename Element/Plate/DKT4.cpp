@@ -41,7 +41,7 @@ DKT4::IntegrationPoint::IntegrationPoint(vec&& C)
 DKT4::DKT4(const unsigned T, uvec&& NT, const unsigned MT, const double TH, const unsigned IPN)
     : MaterialElement2D(T, p_node, p_dof, std::move(NT), uvec{MT}, false, {Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2})
     , thickness(TH)
-    , num_section_ip(IPN) {}
+    , num_section_ip(std::clamp(IPN, 2u, 20u)) {}
 
 int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     auto& mat_proto = D->get<Material>(material_tag(0));
@@ -58,7 +58,7 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
     ele_coor.row(6) = .5 * (coor.row(2) + coor.row(3));
     ele_coor.row(7) = .5 * (coor.row(3) + coor.row(0));
 
-    const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
+    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
     const IntegrationPlan sec_plan(1, num_section_ip, IntegrationPlan::Type::GAUSS);
 
     initial_stiffness.zeros(p_size, p_size);

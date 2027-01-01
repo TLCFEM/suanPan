@@ -52,7 +52,7 @@ int SGCMS::initialize(const shared_ptr<DomainBase>& D) {
     auto ele_coor = get_local_coordinate();
 
     // in-plane
-    const IntegrationPlan m_plan(2, 2, IntegrationPlan::Type::IRONS);
+    const IntegrationPlan m_plan(2, 3, IntegrationPlan::Type::GAUSS);
 
     //
     // membrane action

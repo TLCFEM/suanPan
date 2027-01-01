@@ -43,7 +43,7 @@ class DC3D4 final : public MaterialElement3D {
 
     unique_ptr<Material> c_material;
 
-    mat n_mat, pn_mat, b_mat;
+    mat n_mat, pn_mat, b_mat, shape_product;
 
 public:
     DC3D4(

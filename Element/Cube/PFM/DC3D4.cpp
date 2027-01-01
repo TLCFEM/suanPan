@@ -46,6 +46,8 @@ int DC3D4::initialize(const shared_ptr<DomainBase>& D) {
     const mat inv_coor = inv(ele_coor);
 
     n_mat = mean(ele_coor) * inv_coor;
+    // Exact average of N^T N over the linear simplex.
+    shape_product = (ones<mat>(c_node, c_node) + eye<mat>(c_node, c_node)) / (c_node * (c_node + 1.));
 
     pn_mat = inv_coor.rows(1, 3);
 
@@ -57,7 +59,7 @@ int DC3D4::initialize(const shared_ptr<DomainBase>& D) {
     }
     initial_stiffness.zeros(c_size, c_size);
     initial_stiffness(u_dof, u_dof) = b_mat.t() * c_material->get_initial_stiffness() * b_mat;
-    initial_stiffness(d_dof, d_dof) = release_rate / characteristic_length * n_mat.t() * n_mat + release_rate * characteristic_length * pn_mat.t() * pn_mat;
+    initial_stiffness(d_dof, d_dof) = release_rate / characteristic_length * shape_product + release_rate * characteristic_length * pn_mat.t() * pn_mat;
     trial_stiffness = current_stiffness = initial_stiffness *= volume;
 
     if(const auto density = c_material->get_density(); density > 0.) {
@@ -83,8 +85,9 @@ int DC3D4::update_status() {
 
     if(c_material->update_trial_status(b_mat * t_disp(u_dof)) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
-    const auto pow_term = 1. - dot(t_damage, n_mat);
-    const auto damage = std::min(1., std::pow(pow_term, 2.) + std::numeric_limits<float>::epsilon());
+    const vec intact = 1. - t_damage;
+    const vec weighted_intact = shape_product * intact;
+    const auto damage = std::min(1., dot(intact, weighted_intact) + std::numeric_limits<float>::epsilon());
 
     trial_stiffness.zeros(c_size, c_size);
     trial_resistance.zeros(c_size);
@@ -94,13 +97,13 @@ int DC3D4::update_status() {
     auto actual_h = current_h;
     if(trial_h < current_h) trial_h = current_h;
     else if(monolithic) {
-        trial_stiffness(u_dof, d_dof) = -2. * pow_term * b_mat.t() * c_material->get_trial_stress() * n_mat;
+        trial_stiffness(u_dof, d_dof) = -2. * b_mat.t() * c_material->get_trial_stress() * weighted_intact.t();
         trial_stiffness(d_dof, u_dof) = trial_stiffness(u_dof, d_dof).t();
         actual_h = trial_h;
     }
 
     trial_stiffness(u_dof, u_dof) = damage * b_mat.t() * c_material->get_trial_stiffness() * b_mat;
-    trial_stiffness(d_dof, d_dof) = n_mat.t() * n_mat * (2. * actual_h + release_rate / characteristic_length) + release_rate * characteristic_length * pn_mat.t() * pn_mat;
+    trial_stiffness(d_dof, d_dof) = shape_product * (2. * actual_h + release_rate / characteristic_length) + release_rate * characteristic_length * pn_mat.t() * pn_mat;
 
     trial_resistance(u_dof) = damage * b_mat.t() * c_material->get_trial_stress();
     trial_resistance(d_dof) = trial_stiffness(d_dof, d_dof) * t_damage - 2. * actual_h * n_mat.t();

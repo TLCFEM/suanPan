@@ -213,9 +213,9 @@ namespace {
             return;
         }
 
-        std::string reduced_scheme = "true";
+        std::string reduced_scheme = "false";
         if(command.eof())
-            suanpan_debug("Standard Irons 14-point integration scheme assumed.\n");
+            suanpan_debug("Full 27-point Gauss integration assumed.\n");
         else if(!get_input(command, reduced_scheme))
             suanpan_error("A valid reduced integration switch is required.\n");
 
@@ -263,9 +263,9 @@ namespace {
             return;
         }
 
-        std::string reduced_scheme = "I";
+        std::string reduced_scheme = "G";
         if(force_reduced) reduced_scheme = "R";
-        else if(command.eof()) suanpan_debug("Standard 4-point Gaussian integration scheme assumed.\n");
+        else if(command.eof()) suanpan_debug("Full 8-point Gauss integration assumed.\n");
         else if(!get_input(command, reduced_scheme)) {
             suanpan_error("A valid integration switch is required.\n");
             return;
@@ -1303,7 +1303,7 @@ namespace {
         else if(!get_input(command, thickness))
             suanpan_error("A valid thickness is required.\n");
 
-        std::string int_scheme = "I";
+        std::string int_scheme = "G";
         if(!command.eof() && !get_input(command, int_scheme))
             suanpan_error("A valid reduced scheme switch is required.\n");
 

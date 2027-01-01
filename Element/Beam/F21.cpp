@@ -33,7 +33,7 @@ F21::IntegrationPoint::IntegrationPoint(const double C, const double W, unique_p
 
 F21::F21(const unsigned T, uvec&& N, const unsigned S, const unsigned P, const bool F)
     : SectionElement2D(T, b_node, b_dof, std::move(N), uvec{S}, F)
-    , int_pt_num(P > 20 ? 20 : P)
+    , int_pt_num(std::clamp(P, 3u, 20u))
     , b_trans(F ? std::make_unique<B2DC>() : std::make_unique<B2DL>()) {}
 
 int F21::initialize(const shared_ptr<DomainBase>& D) {

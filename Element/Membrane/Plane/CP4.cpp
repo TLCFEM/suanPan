@@ -88,6 +88,7 @@ int CP4::initialize(const shared_ptr<DomainBase>& D) {
 
         initial_stiffness += c_pt.weight * thickness * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
     }
+    if(reduced_scheme) initial_stiffness += hourglass;
     trial_stiffness = current_stiffness = initial_stiffness;
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {

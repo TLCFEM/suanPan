@@ -43,7 +43,7 @@ DKTS3::IntegrationPoint::IntegrationPoint(vec&& C)
 DKTS3::DKTS3(const unsigned T, uvec&& N, const unsigned M, const double TH, const unsigned IP, const bool NL)
     : ShellBase(T, s_node, s_dof, std::move(N), uvec{M}, NL, {Node::DOF::U1, Node::DOF::U2, Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2, Node::DOF::UR3})
     , thickness(TH)
-    , num_ip(IP > 20 ? 20 : IP) {}
+    , num_ip(std::clamp(IP, 2u, 20u)) {}
 
 int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
     auto& mat_proto = D->get<Material>(material_tag(0));

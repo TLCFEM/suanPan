@@ -33,6 +33,7 @@
 #include <utility>
 
 namespace suanpan::element {
+    [[nodiscard]] mat quad_shear_stiffness(const mat&);
     [[nodiscard]] const mat& quad_isoparametric_mapping();
     [[nodiscard]] mat form_strain_transformation(const mat&);
     [[nodiscard]] mat form_drilling_shape_function(const vec&, const vec&);

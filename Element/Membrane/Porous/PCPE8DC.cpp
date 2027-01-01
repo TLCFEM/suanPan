@@ -92,7 +92,7 @@ int PCPE8DC::initialize(const shared_ptr<DomainBase>& D) {
 
     auto& ini_stiffness = s_mat->get_initial_stiffness();
 
-    const IntegrationPlan plan(2, 2, IntegrationPlan::Type::IRONS);
+    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
 
     initial_stiffness.zeros(m_size, m_size);
     body_force.zeros(m_size, m_dof);

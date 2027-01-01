@@ -33,7 +33,7 @@ F31::IntegrationPoint::IntegrationPoint(const double C, const double W, unique_p
 
 F31::F31(const unsigned T, uvec&& N, const unsigned S, const unsigned O, const unsigned P, const bool F)
     : SectionElement3D(T, b_node, b_dof, std::move(N), uvec{S}, F)
-    , int_pt_num(P > 20 ? 20 : P)
+    , int_pt_num(std::clamp(P, 3u, 20u))
     , orientation_tag(O) {}
 
 int F31::initialize(const shared_ptr<DomainBase>& D) {

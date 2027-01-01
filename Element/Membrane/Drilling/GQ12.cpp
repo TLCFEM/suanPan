@@ -56,8 +56,7 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
 
     const vec diff_coor{LX1, LX2, LX3, LX4, LY1, LY2, LY3, LY4};
 
-    const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
-    const IntegrationPlan mass_plan(2, 3, IntegrationPlan::Type::GAUSS);
+    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
 
     mat pnt(2, 8);
 
@@ -113,23 +112,23 @@ int GQ12::initialize(const shared_ptr<DomainBase>& D) {
 
     if(const auto t_density = mat_proto->get_density(); t_density > 0.) {
         initial_mass.zeros(m_size, m_size);
-        for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
-            const vec t_vec = mass_plan.coor(I).t();
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            const vec t_vec = plan.coor(I).t();
             const auto n = compute_shape_function(t_vec, Order::FUN);
             const mat jacob = compute_shape_function(t_vec, Order::DER) * ele_coor;
             mat n_int = suanpan::element::form_drilling_shape_function(t_vec, diff_coor);
             for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) n_int(0, K) = n_int(1, K + 1) = n(J);
-            initial_mass += t_density * thickness * mass_plan.weight(I) * det(jacob) * n_int.t() * n_int;
+            initial_mass += t_density * thickness * plan.weight(I) * det(jacob) * n_int.t() * n_int;
         }
         ConstantMass(this);
     }
 
     body_force.zeros(m_size, m_dof);
-    for(unsigned I{0}; I < mass_plan.n_rows; ++I) {
-        const vec t_vec = mass_plan.coor(I).t();
+    for(unsigned I{0}; I < plan.n_rows; ++I) {
+        const vec t_vec = plan.coor(I).t();
         const mat jacob = compute_shape_function(t_vec, Order::DER) * ele_coor;
         const mat n_drilling = suanpan::element::form_drilling_shape_function(t_vec, diff_coor);
-        const auto t_factor = thickness * mass_plan.weight(I) * det(jacob);
+        const auto t_factor = thickness * plan.weight(I) * det(jacob);
         suanpan::body_force::assemble(body_force, t_factor * compute_shape_function(t_vec, Order::FUN), 2);
         for(auto J{0u}, K{0u}; J < m_node; ++J, K += m_dof) {
             body_force(K + 2, 0) += t_factor * n_drilling(0, K + 2);
