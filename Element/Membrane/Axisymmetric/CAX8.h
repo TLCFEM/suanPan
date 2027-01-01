@@ -41,20 +41,17 @@ class CAX8 final : public MaterialElement2D {
 
     static constexpr unsigned m_node = 8, m_dof = 2, m_size = m_dof * m_node;
 
-    const bool reduced_scheme;
-
     std::vector<IntegrationPoint> int_pt;
 
     static vec isoparametric_mapping(const vec&);
 
 public:
     CAX8(
-        unsigned,     // tag
-        uvec&&,       // node tag
-        unsigned,     // material tag
-        bool = false, // reduced integration
-        bool = false
-    ); // nonlinear geometry switch
+        unsigned,    // tag
+        uvec&&,      // node tag
+        unsigned,    // material tag
+        bool = false // nonlinear geometry switch
+    );
 
     int initialize(const shared_ptr<DomainBase>&) override;
 
