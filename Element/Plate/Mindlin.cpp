@@ -18,6 +18,7 @@
 #include "Mindlin.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
@@ -40,7 +41,7 @@ Mindlin::IntegrationPoint::IntegrationPoint(vec&& C)
 Mindlin::Mindlin(const unsigned T, uvec&& NT, const unsigned MT, const double TH, const unsigned IPN)
     : MaterialElement2D(T, p_node, p_dof, std::move(NT), uvec{MT}, false, {Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2})
     , thickness(TH)
-    , num_section_ip(IPN) {}
+    , num_section_ip(std::clamp(IPN, 2u, 20u)) {}
 
 int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     auto& mat_proto = D->get<Material>(material_tag(0));
@@ -55,19 +56,7 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
         return SUANPAN_FAIL;
     }
 
-    // reduced integration for the Kirchhoff constraint
-    vec t_vec(2, fill::zeros);
-    const auto n = suanpan::shape::quad<Order::FUN>(t_vec);
-    auto pn = suanpan::shape::quad<Order::DER>(t_vec);
-    mat jacob = pn * ele_coor;
-    mat pn_pxy = solve(jacob, pn);
-    mat penalty_mat(2, p_size, fill::zeros);
-    for(auto I = 0u; I < p_node; ++I) {
-        penalty_mat(0, I * p_dof) = pn_pxy(1, I);
-        penalty_mat(1, I * p_dof) = pn_pxy(0, I);
-        penalty_mat(0, I * p_dof + 1u) = -(penalty_mat(1, I * p_dof + 2u) = n(I));
-    }
-    initial_stiffness = penalty_stiffness = 10. / 3. * shear_modulus * thickness * det(jacob) * penalty_mat.t() * penalty_mat;
+    initial_stiffness = penalty_stiffness = 5. / 6. * shear_modulus * thickness * suanpan::element::quad_shear_stiffness(ele_coor);
 
     const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
     const IntegrationPlan sec_plan(1, num_section_ip, IntegrationPlan::Type::GAUSS);
@@ -77,9 +66,9 @@ int Mindlin::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < plan.n_rows; ++I) {
         int_pt.emplace_back(plan.coor(I).t());
 
-        pn = suanpan::shape::quad<Order::DER>(int_pt.back().coor);
-        jacob = pn * ele_coor;
-        pn_pxy = solve(jacob, pn);
+        const auto pn = suanpan::shape::quad<Order::DER>(int_pt.back().coor);
+        const mat jacob = pn * ele_coor;
+        const mat pn_pxy = solve(jacob, pn);
         const auto det_jacob = det(jacob);
 
         auto& strain_mat = int_pt.back().strain_mat;

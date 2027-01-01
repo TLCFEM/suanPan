@@ -70,21 +70,10 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
         return SUANPAN_FAIL;
     };
 
-    // reduced integration for the Kirchhoff constraint
-    vec t_vec(2, fill::zeros);
-    const auto n = suanpan::shape::quad<Order::FUN>(t_vec);
-    auto pn = suanpan::shape::quad<Order::DER>(t_vec);
-    mat jacob = pn * ele_coor, pn_pxy = solve(jacob, pn);
-    mat penalty_mat(2, 3u * s_node, fill::zeros);
-    for(unsigned I{0}, J{0}; I < 4; ++I, J += 3) {
-        penalty_mat(0, J) = pn_pxy(1, I);
-        penalty_mat(1, J) = pn_pxy(0, I);
-        penalty_mat(0, J + 1u) = -(penalty_mat(1, J + 2u) = n(I));
-    }
-    auto p_stiffness = penalty_stiffness = 10. / 3. * shear_modulus * thickness * det(jacob) * penalty_mat.t() * penalty_mat;
+    auto p_stiffness = penalty_stiffness = 5. / 6. * shear_modulus * thickness * suanpan::element::quad_shear_stiffness(ele_coor);
 
     // in-plane
-    const IntegrationPlan m_plan(2, 2, IntegrationPlan::Type::GAUSS);
+    const IntegrationPlan m_plan(2, 3, IntegrationPlan::Type::GAUSS);
     // along thickness
     const IntegrationPlan t_plan(1, 3, IntegrationPlan::Type::GAUSS);
 
@@ -96,9 +85,9 @@ int S4::initialize(const shared_ptr<DomainBase>& D) {
     for(unsigned I{0}; I < m_plan.n_rows; ++I) {
         auto& m_ip = int_pt.emplace_back(m_plan.coor(I).t());
 
-        pn = suanpan::shape::quad<Order::DER>(m_ip.coor);
-        jacob = pn * ele_coor;
-        pn_pxy = solve(jacob, pn);
+        const auto pn = suanpan::shape::quad<Order::DER>(m_ip.coor);
+        const mat jacob = pn * ele_coor;
+        const mat pn_pxy = solve(jacob, pn);
         const auto det_jacob = det(jacob);
 
         const auto X = 2. * m_plan(I, 0);

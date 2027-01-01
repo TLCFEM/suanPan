@@ -52,7 +52,8 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
-    const IntegrationPlan plan(3, int_scheme == 'R' ? 1 : 2, int_scheme == 'I' ? IntegrationPlan::Type::IRONS : IntegrationPlan::Type::GAUSS);
+    const auto order = int_scheme == 'I' ? 3u : (hourglass_control ? 1u : 2u);
+    const IntegrationPlan plan(3, order, int_scheme == 'I' ? IntegrationPlan::Type::IRONS : IntegrationPlan::Type::GAUSS);
 
     if(hourglass_control) {
         hourglass.zeros(c_size, c_size);
@@ -82,6 +83,7 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
 
         initial_stiffness += c_pt.weight * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
     }
+    if(hourglass_control) initial_stiffness += hourglass;
     trial_stiffness = current_stiffness = initial_stiffness;
 
     if(const auto t_density = material_proto->get_density(); t_density > 0.) {
@@ -201,7 +203,7 @@ std::vector<vec> C3D8::record(const OutputType P) const {
 
 void C3D8::print() {
     // clang-format off
-    suanpan_info("A C3D8 element{}{}.\n", int_scheme == 'R' ? " reduced integration" : int_scheme == 'I' ? " Iron's integration" : " full integration", nlgeom ? " nonlinear geometry" : "");
+    suanpan_info("A C3D8 element{}{}.\n", int_scheme == 'R' ? " reduced integration" : int_scheme == 'I' ? " fourteen-point Irons integration" : " full integration", nlgeom ? " nonlinear geometry" : "");
     // clang-format on
     suanpan_info("The element connects nodes:", node_encoding);
     if(!is_initialized()) return;

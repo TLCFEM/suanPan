@@ -43,7 +43,7 @@ class DCP3 final : public MaterialElement2D {
 
     unique_ptr<Material> m_material; // store material model
 
-    mat n_mat, pn_mat, b_mat;
+    mat n_mat, pn_mat, b_mat, shape_product;
 
 public:
     DCP3(

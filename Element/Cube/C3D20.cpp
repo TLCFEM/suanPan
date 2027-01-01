@@ -48,7 +48,7 @@ int C3D20::initialize(const shared_ptr<DomainBase>& D) {
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
-    const IntegrationPlan plan(3, reduced_scheme ? 2 : 3, reduced_scheme ? IntegrationPlan::Type::GAUSS : IntegrationPlan::Type::IRONS);
+    const IntegrationPlan plan(3, 3, reduced_scheme ? IntegrationPlan::Type::IRONS : IntegrationPlan::Type::GAUSS);
 
     initial_stiffness.zeros(c_size, c_size);
 
@@ -175,7 +175,7 @@ std::vector<vec> C3D20::record(const OutputType P) const {
 }
 
 void C3D20::print() {
-    suanpan_info("A C3D20 element{}{}.\n", reduced_scheme ? " reduced eight-point Gauss integration" : " full fourteen-point Irons integration", nlgeom ? " nonlinear geometry" : "");
+    suanpan_info("A C3D20 element{}{}.\n", reduced_scheme ? " reduced fourteen-point Irons integration" : " full twenty-seven-point Gauss integration", nlgeom ? " nonlinear geometry" : "");
     suanpan_info("The element connects nodes:", node_encoding);
     if(!is_initialized()) return;
     suanpan_info("Material:\n");

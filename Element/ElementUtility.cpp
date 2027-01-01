@@ -29,6 +29,43 @@
 
 #include "ElementUtility.h"
 
+#include <Toolbox/IntegrationPlan.h>
+#include <Toolbox/shape.h>
+
+// MITC4 interpolates the covariant transverse shear from edge midpoints.
+// This retains the bilinear deflection mode without locking thin plates.
+mat suanpan::element::quad_shear_stiffness(const mat& coor) {
+    const auto edge_shear = [&](const vec& point, const unsigned direction) {
+        const auto n = shape::quad<Order::FUN>(point);
+        const rowvec dn = shape::quad<Order::DER>(point).row(direction);
+        const rowvec tangent = dn * coor;
+        rowvec shear(12);
+        for(unsigned I{0}; I < 4; ++I) {
+            shear(3 * I) = dn(I);
+            shear(3 * I + 1) = tangent(1) * n(I);
+            shear(3 * I + 2) = -tangent(0) * n(I);
+        }
+        return shear;
+    };
+
+    const auto bottom = edge_shear({0., -1.}, 0);
+    const auto top = edge_shear({0., 1.}, 0);
+    const auto left = edge_shear({-1., 0.}, 1);
+    const auto right = edge_shear({1., 0.}, 1);
+
+    const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
+    mat stiffness(12, 12, fill::zeros), shear(2, 12);
+    for(unsigned I{0}; I < plan.n_rows; ++I) {
+        const vec point = plan.coor(I).t();
+        const mat jacob = shape::quad<Order::DER>(point) * coor;
+        shear.row(0) = .5 * ((1. - point(1)) * bottom + (1. + point(1)) * top);
+        shear.row(1) = .5 * ((1. - point(0)) * left + (1. + point(0)) * right);
+        const mat strain = solve(jacob, shear);
+        stiffness += plan.weight(I) * det(jacob) * strain.t() * strain;
+    }
+    return stiffness;
+}
+
 const mat& suanpan::element::quad_isoparametric_mapping() {
     static const mat mapping = [] {
         mat t_mapping(4, 4);

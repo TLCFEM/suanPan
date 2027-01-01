@@ -57,7 +57,9 @@ int PatchQuad::initialize(const shared_ptr<DomainBase>& D) {
     initial_stiffness.zeros(m_size, m_size);
     if(t_density > 0.) initial_mass.zeros(m_size, m_size);
 
-    const IntegrationPlan plan(2, 2, IntegrationPlan::Type::GAUSS);
+    auto order = 2u;
+    for(const auto& knots : knot_pool) order = std::max(order, static_cast<unsigned>(IGA::compute_order(knots) + 1));
+    const IntegrationPlan plan(2, order, IntegrationPlan::Type::GAUSS);
 
     const auto ele_span = net.get_all_element_span();
 

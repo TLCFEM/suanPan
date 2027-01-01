@@ -1,0 +1,191 @@
+/*******************************************************************************
+ * Copyright (C) 2017-2027 Theodore Chang
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ ******************************************************************************/
+
+#include "CatchHeader.h"
+
+#include <Domain/Domain.h>
+#include <Element/Cube/C3D20.h>
+#include <Element/ElementParser.h>
+#include <Element/ElementUtility.h>
+#include <Material/Material2D/Elastic/AxisymmetricElastic.h>
+#include <Material/Material2D/Elastic/Elastic2D.h>
+#include <Material/Material3D/Elastic/IsotropicElastic3D.h>
+#include <Recorder/OutputType.h>
+#include <Toolbox/shape.h>
+
+namespace {
+    struct StiffnessFixture {
+        shared_ptr<Domain> domain = std::make_shared<Domain>(1);
+        shared_ptr<Element> element;
+
+        StiffnessFixture(const mat& coordinate, const std::string& type, const std::string& options = "", const bool solid = false) {
+            shared_ptr<Material> material;
+            if(solid) material = std::make_shared<IsotropicElastic3D>(1, 1000., .25, 0.);
+            else if(type == "CAX8") material = std::make_shared<AxisymmetricElastic>(1, 1000., .25, 0.);
+            else material = std::make_shared<Elastic2D>(1, 1000., .25, 0.);
+            REQUIRE(domain->insert(material));
+            REQUIRE(material->initialize_base(domain) == SUANPAN_SUCCESS);
+            REQUIRE(material->initialize(domain) == SUANPAN_SUCCESS);
+            material->set_initialized(true);
+
+            std::ostringstream input;
+            const bool patch = type.starts_with("Patch");
+            input << type << " 1";
+            if(patch) input << " -node";
+            for(unsigned I{0}; I < coordinate.n_rows; ++I) {
+                REQUIRE(domain->insert(std::make_shared<Node>(I + 1, vec(coordinate.row(I).t()))));
+                input << ' ' << I + 1;
+            }
+            if(patch) input << " -material";
+            input << " 1" << options;
+            std::istringstream command(input.str());
+            REQUIRE(suanpan::parser::create_new_element(domain, command) == SUANPAN_SUCCESS);
+            element = domain->get<Element>(1u);
+            REQUIRE(element);
+            REQUIRE(element->initialize_base(domain) == SUANPAN_SUCCESS);
+            REQUIRE(element->initialize(domain) == SUANPAN_SUCCESS);
+            for(unsigned I{1}; I <= coordinate.n_rows; ++I) domain->get<Node>(I)->initialize(domain);
+        }
+
+        void check(const unsigned points, const unsigned expected_rank) const {
+            REQUIRE(element->record(OutputType::S).size() == points);
+            const auto& stiffness = element->get_initial_stiffness();
+            REQUIRE(rank(stiffness, 1E-8) == expected_rank);
+            REQUIRE(element->update_status() == SUANPAN_SUCCESS);
+            REQUIRE(arma::approx_equal(stiffness, element->get_trial_stiffness(), "absdiff", 1E-9));
+        }
+    };
+} // namespace
+
+TEST_CASE("Solid stiffness quadrature and rigid body modes", "[Element.Stiffness]") {
+    const auto brick = suanpan::geometry::hex_node();
+    StiffnessFixture(brick, "C3D8", "", true).check(8, 18);
+    StiffnessFixture(brick, "C3D8", " I", true).check(14, 18);
+    StiffnessFixture(brick, "C3D8R", "", true).check(1, 18);
+    StiffnessFixture(brick, "C3D8I", "", true).check(8, 18);
+
+    const auto quadratic = suanpan::geometry::hex_node(20);
+    const StiffnessFixture full(quadratic, "C3D20", "", true);
+    full.check(27, 54);
+    StiffnessFixture(quadratic, "C3D20", " true", true).check(14, 54);
+    C3D20 direct(2, regspace<uvec>(1, 20), 1);
+    REQUIRE(direct.initialize_base(full.domain) == SUANPAN_SUCCESS);
+    REQUIRE(direct.initialize(full.domain) == SUANPAN_SUCCESS);
+    REQUIRE(direct.record(OutputType::S).size() == 27);
+}
+
+TEST_CASE("Membrane stiffness quadrature and rigid body modes", "[Element.Stiffness]") {
+    StiffnessFixture(suanpan::geometry::quad_node(), "CP4R").check(1, 5);
+    StiffnessFixture(suanpan::geometry::quad_node(5), "CP5").check(9, 7);
+    StiffnessFixture(suanpan::geometry::quad_node(7), "CP7").check(9, 11);
+    const auto quadratic = suanpan::geometry::quad_node(8);
+    StiffnessFixture(quadratic, "CP8").check(9, 13);
+    StiffnessFixture(quadratic, "CP8", " 1 true").check(5, 13);
+    StiffnessFixture(quadratic, "CPE8R").check(5, 13);
+}
+
+TEST_CASE("Plate shear resists hourglass deflection and admits pure bending", "[Element.Stiffness]") {
+    const auto quad = suanpan::geometry::quad_node();
+    StiffnessFixture(quad, "Mindlin", " 0.1 1").check(8, 9);
+    StiffnessFixture(quad, "DKT4", " 0.1 1").check(18, 9);
+
+    const mat distorted{{0., 0.}, {2., .3}, {1.8, 1.5}, {.1, 1.}};
+    const mat shear = suanpan::element::quad_shear_stiffness(distorted);
+    vec bending(12, fill::zeros), hourglass(12, fill::zeros);
+    for(unsigned I{0}; I < 4; ++I) {
+        const auto x = distorted(I, 0);
+        bending(3 * I) = .5 * x * x;
+        bending(3 * I + 2) = x;
+        hourglass(3 * I) = I % 2 == 0 ? 1. : -1.;
+    }
+    REQUIRE(norm(shear * bending) < 1E-12);
+    REQUIRE(dot(hourglass, shear * hourglass) > 1.);
+}
+
+TEST_CASE("Simplex phase-field stiffness integrates the product of shape functions", "[Element.Stiffness]") {
+    for(unsigned n : {3u, 4u}) {
+        mat coordinate(n, n - 1, fill::zeros);
+        coordinate.tail_rows(n - 1).eye();
+        const StiffnessFixture fixture(coordinate, n == 3 ? "DCP3M" : "DC3D4M", " 1 1", n == 4);
+        const auto measure = n == 3 ? .5 : 1. / 6.;
+        const auto& stiffness = fixture.element->get_initial_stiffness();
+        // The last two shape gradients are orthogonal on the unit simplex.
+        REQUIRE(std::abs(stiffness(n * n - 1, n * n - n - 1) - measure / (n * (n + 1))) < 1E-12);
+        REQUIRE(fixture.element->update_status() == SUANPAN_SUCCESS);
+        REQUIRE(arma::approx_equal(stiffness, fixture.element->get_trial_stiffness(), "absdiff", 1E-9));
+
+        // Check the coupled tangent against a centered difference at nonuniform damage.
+        const auto resistance = [&](const double increment) {
+            for(unsigned I{0}; I < n; ++I) {
+                vec state(n, fill::zeros);
+                state(0) = .01 * coordinate(I, 0);
+                state(n - 1) = .1 * (I + 1);
+                if(I == 0) state(n - 1) += increment;
+                fixture.domain->get<Node>(I + 1)->update_trial_displacement(std::move(state));
+            }
+            REQUIRE(fixture.element->update_status() == SUANPAN_SUCCESS);
+            return fixture.element->get_trial_resistance();
+        };
+        const vec plus = resistance(1E-6);
+        const vec minus = resistance(-1E-6);
+        resistance(0.);
+        REQUIRE(norm((plus - minus) / 2E-6 - fixture.element->get_trial_stiffness().col(n - 1)) < 1E-8);
+    }
+}
+
+TEST_CASE("Drilling and shell integration schemes", "[Element.Stiffness]") {
+    const auto quad = suanpan::geometry::quad_node();
+    for(const auto& [type, points] : std::vector<std::pair<std::string, unsigned>>{{"GQ12", 9}, {"GCMQ", 9}, {"GCMQL", 16}, {"SGCMQL", 16}, {"GCMQI", 5}, {"SGCMQI", 5}}) {
+        CAPTURE(type);
+        const StiffnessFixture fixture(quad, type);
+        REQUIRE(fixture.element->record(OutputType::S).size() == points);
+    }
+    const mat shell = join_rows(quad, zeros<vec>(4));
+    for(const auto* type : {"S4", "SGCMS"}) {
+        CAPTURE(type);
+        const StiffnessFixture fixture(shell, type, " 0.1");
+        REQUIRE(fixture.element->record(OutputType::S).size() == 27);
+        REQUIRE(fixture.element->update_status() == SUANPAN_SUCCESS);
+        REQUIRE(arma::approx_equal(fixture.element->get_initial_stiffness(), fixture.element->get_trial_stiffness(), "absdiff", 1E-9));
+    }
+}
+
+TEST_CASE("Axisymmetric quadratic quadrature avoids zero-radius samples", "[Element.Stiffness]") {
+    for(const auto radius : {1., 2.}) {
+        auto quad = suanpan::geometry::quad_node(8);
+        quad.col(0) += radius;
+        const StiffnessFixture full(quad, "CAX8");
+        const StiffnessFixture reduced(quad, "CAX8", " true");
+        const auto& stiffness = reduced.element->get_initial_stiffness();
+        REQUIRE(stiffness.is_finite());
+        REQUIRE(rank(stiffness, 1E-8) == 15);
+        REQUIRE(arma::approx_equal(stiffness, full.element->get_initial_stiffness(), "absdiff", 1E-9) == (radius == 1.));
+    }
+}
+
+TEST_CASE("Quadratic patches integrate each knot span at degree plus one", "[Element.Stiffness]") {
+    const std::string knots = " -knotx 0 0 0 1 1 1 -knoty 0 0 0 1 1 1";
+    mat quad(9, 3, fill::ones), cube(27, 4, fill::ones);
+    for(unsigned I{0}; I < 27; ++I) {
+        cube(I, 0) = I % 3;
+        cube(I, 1) = I / 3 % 3;
+        cube(I, 2) = I / 9;
+    }
+    quad.head_cols(2) = cube.submat(0, 0, 8, 1);
+    StiffnessFixture(quad, "PatchQuad", knots).check(9, 15);
+    StiffnessFixture(cube, "PatchCube", knots + " -knotz 0 0 0 1 1 1", true).check(27, 75);
+}

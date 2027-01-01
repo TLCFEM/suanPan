@@ -34,7 +34,7 @@ B31::IntegrationPoint::IntegrationPoint(const double C, const double W, unique_p
 B31::B31(const unsigned T, uvec&& N, const unsigned S, const unsigned O, const unsigned P, const bool F)
     : SectionElement3D(T, b_node, b_dof, std::move(N), uvec{S}, F)
     , orientation_tag(O)
-    , int_pt_num(P > 20 ? 20 : P) {}
+    , int_pt_num(std::clamp(P, 3u, 20u)) {}
 
 int B31::initialize(const shared_ptr<DomainBase>& D) {
     auto& section_proto = D->get<Section>(section_tag(0));

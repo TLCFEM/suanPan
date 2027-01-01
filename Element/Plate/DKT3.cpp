@@ -41,7 +41,7 @@ DKT3::IntegrationPoint::IntegrationPoint(vec&& C)
 DKT3::DKT3(const unsigned T, uvec&& NT, const unsigned MT, const double TH, const unsigned IPN)
     : MaterialElement2D(T, p_node, p_dof, std::move(NT), uvec{MT}, false, {Node::DOF::U3, Node::DOF::UR1, Node::DOF::UR2})
     , thickness(TH)
-    , num_section_ip(IPN) {}
+    , num_section_ip(std::clamp(IPN, 2u, 20u)) {}
 
 int DKT3::initialize(const shared_ptr<DomainBase>& D) {
     auto& mat_proto = D->get<Material>(material_tag(0));
