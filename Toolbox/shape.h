@@ -809,7 +809,7 @@ namespace suanpan::extrapolation {
             keep.emplace_back(J);
         }
 
-        return uvec(keep);
+        return {keep};
     }
 
     template<typename T> Mat<T> fit(const Mat<T>& A_ip, const Mat<T>& A_node, const Mat<T>& int_data) {

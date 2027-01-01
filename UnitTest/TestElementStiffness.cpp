@@ -184,11 +184,14 @@ TEST_CASE("Drilling and shell integration schemes", "[Element.Stiffness]") {
 TEST_CASE("Quadratic patches integrate each knot span at degree plus one", "[Element.Stiffness]") {
     const std::string knots = " -knotx 0 0 0 1 1 1 -knoty 0 0 0 1 1 1";
     mat quad(9, 3, fill::ones), cube(27, 4, fill::ones);
-    for(unsigned I{0}; I < 27; ++I) {
-        cube(I, 0) = I % 3;
-        cube(I, 1) = I / 3 % 3;
-        cube(I, 2) = I / 9;
-    }
+    for(unsigned K{0}; K < 3; ++K)
+        for(unsigned J{0}; J < 3; ++J)
+            for(unsigned I{0}; I < 3; ++I) {
+                const auto index = I + 3 * J + 9 * K;
+                cube(index, 0) = static_cast<double>(I);
+                cube(index, 1) = static_cast<double>(J);
+                cube(index, 2) = static_cast<double>(K);
+            }
     quad.head_cols(2) = cube.submat(0, 0, 8, 1);
     StiffnessFixture(quad, "PatchQuad", knots).check(9, 15);
     StiffnessFixture(cube, "PatchCube", knots + " -knotz 0 0 0 1 1 1", true).check(27, 75);
