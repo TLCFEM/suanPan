@@ -57,7 +57,8 @@ int MVLEM::initialize(const shared_ptr<DomainBase>& D) {
     trans_mat.zeros(6, 6);
     trans_mat(2, 2) = trans_mat(5, 5) = 1.;
     trans_mat(0, 0) = trans_mat(1, 1) = trans_mat(3, 3) = trans_mat(4, 4) = pos_diff(1) / length;
-    trans_mat(0, 1) = trans_mat(3, 4) = -(trans_mat(1, 0) = trans_mat(4, 3) = pos_diff(0)) / length;
+    trans_mat(0, 1) = trans_mat(3, 4) = -pos_diff(0) / length;
+    trans_mat(1, 0) = trans_mat(4, 3) = pos_diff(0) / length;
 
     const auto total_fibre_num = static_cast<uword>(axial_spring.size());
     for(uword I{0}; I < total_fibre_num; ++I) {
@@ -109,6 +110,37 @@ int MVLEM::initialize(const shared_ptr<DomainBase>& D) {
         for(auto J = I + 1; J < 6; ++J) initial_stiffness(J, I) = initial_stiffness(I, J);
 
     trial_stiffness = current_stiffness = initial_stiffness = trans_mat.t() * initial_stiffness * trans_mat;
+
+    auto mass_density = 0., first_moment = 0., second_moment = 0.;
+    for(const auto& I : axial_spring) {
+        const auto fibre_mass = I.c_area * I.c_material->get_density() + I.s_area * I.s_material->get_density();
+        mass_density += fibre_mass;
+        first_moment += fibre_mass * I.eccentricity;
+        second_moment += fibre_mass * (I.eccentricity * I.eccentricity + I.width * I.width / 12.);
+    }
+
+    if(mass_density > 0.) {
+        const auto m0 = mass_density * length / 3.;
+        const auto m1 = mass_density * length / 6.;
+        const auto s0 = first_moment * length / 3.;
+        const auto s1 = first_moment * length / 6.;
+        const auto i0 = second_moment * length / 3.;
+        const auto i1 = second_moment * length / 6.;
+
+        mat local_mass(6, 6, fill::zeros);
+
+        local_mass(0, 0) = local_mass(3, 3) = m0;
+        local_mass(0, 3) = local_mass(3, 0) = m1;
+        local_mass(1, 1) = local_mass(4, 4) = m0;
+        local_mass(1, 4) = local_mass(4, 1) = m1;
+        local_mass(2, 2) = local_mass(5, 5) = i0;
+        local_mass(2, 5) = local_mass(5, 2) = i1;
+        local_mass(1, 2) = local_mass(2, 1) = local_mass(4, 5) = local_mass(5, 4) = s0;
+        local_mass(1, 5) = local_mass(5, 1) = local_mass(4, 2) = local_mass(2, 4) = s1;
+
+        initial_mass = trans_mat.t() * local_mass * trans_mat;
+        ConstantMass(this);
+    }
 
     return SUANPAN_SUCCESS;
 }

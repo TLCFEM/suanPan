@@ -18,6 +18,7 @@
 #include "CAX8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -89,7 +90,23 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    // trial_mass = current_mass = initial_mass.zeros(m_size, m_size);
+    if(const auto density = material_proto->get_density(); density > 0.) {
+        // A 5x5 Gauss rule integrates the Q8 axisymmetric mass integrand exactly on isoparametric geometry.
+        const IntegrationPlan mass_plan(2, 5, IntegrationPlan::Type::GAUSS);
+
+        initial_mass.zeros(m_size, m_size);
+        for(auto I{0u}; I < mass_plan.n_rows; ++I) {
+            const vec t_vec{mass_plan(I, 0), mass_plan(I, 1)};
+            const auto n = suanpan::shape::quad<Order::FUN>(t_vec, m_node);
+            const auto pn = suanpan::shape::quad<Order::DER>(t_vec, m_node);
+            const mat jacob = pn * ele_coor;
+            const auto& X = t_vec(0);
+            const auto& Y = t_vec(1);
+            const auto gx = dot(vec{1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y}, iso_mapping);
+            suanpan::mass::assemble(initial_mass, n, density * datum::tau * gx * det(jacob) * mass_plan.weight(I), m_dof);
+        }
+        ConstantMass(this);
+    }
 
     return SUANPAN_SUCCESS;
 }

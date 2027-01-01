@@ -28,9 +28,13 @@
 #include "CatchHeader.h"
 
 #include <Domain/Domain.h>
+#include <Element/Beam/MVLEM.h>
 #include <Element/Cube/Nonlocal/NonlocalC3D8.h>
 #include <Element/Cube/PFM/DC3D4.h>
 #include <Element/Cube/PFM/DC3D8.h>
+#include <Element/Membrane/Axisymmetric/CAX3.h>
+#include <Element/Membrane/Axisymmetric/CAX4.h>
+#include <Element/Membrane/Axisymmetric/CAX8.h>
 #include <Element/Membrane/CSM/CSMQ.h>
 #include <Element/Membrane/CSM/CSMQ4.h>
 #include <Element/Membrane/CSM/CSMQ8.h>
@@ -47,12 +51,15 @@
 #include <Element/Shell/DKTS3.h>
 #include <Element/Shell/S4.h>
 #include <Element/Shell/SGCMS.h>
+#include <Material/Material1D/Elastic/Elastic1D.h>
+#include <Material/Material2D/Elastic/AxisymmetricElastic.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material2D/Wrapper/PlaneStress.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
 #include <Material/Material3D/Nonlocal/NonlocalIsotropicElastic3D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -427,6 +434,208 @@ namespace {
         CHECK(norm(M * ur) <= 1E-10 * std::max(1., norm(M)));
 
         check_drilling_body_force(element, 4, ref_force, thickness * area, label + " body force");
+    }
+
+    void add_axisymmetric_material(const shared_ptr<Domain>& D, const double rho = density) {
+        auto material = std::make_shared<AxisymmetricElastic>(1, elastic_modulus, poissons_ratio, rho);
+        REQUIRE(material->initialize(D) == SUANPAN_SUCCESS);
+        material->set_initialized(true);
+        REQUIRE(D->insert(material));
+    }
+
+    mat expand_axisymmetric_mass(const mat& scalar) {
+        const auto n_node = static_cast<unsigned>(scalar.n_rows);
+        mat M(2 * n_node, 2 * n_node, fill::zeros);
+        for(unsigned I{0}; I < n_node; ++I)
+            for(unsigned J{0}; J < n_node; ++J)
+                for(unsigned K{0}; K < 2; ++K) M(2 * I + K, 2 * J + K) = scalar(I, J);
+        return M;
+    }
+
+    mat axisymmetric_quad_reference_mass(const std::vector<vec>& coor, const double rho, const unsigned order = 6) {
+        const auto n_node = static_cast<unsigned>(coor.size());
+        mat ele_coor(n_node, 2);
+        for(unsigned I{0}; I < n_node; ++I) {
+            ele_coor(I, 0) = coor[I](0);
+            ele_coor(I, 1) = coor[I](1);
+        }
+
+        const IntegrationPlan plan(2, order, IntegrationPlan::Type::GAUSS);
+        mat scalar(n_node, n_node, fill::zeros);
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            const vec t_vec{plan(I, 0), plan(I, 1)};
+            const auto n = suanpan::shape::quad<Order::FUN>(t_vec, n_node);
+            const auto pn = suanpan::shape::quad<Order::DER>(t_vec, n_node);
+            const auto radius = (n * ele_coor.col(0)).eval()(0);
+            const auto factor = rho * datum::tau * radius * det(pn * ele_coor) * plan.weight(I);
+            scalar += factor * n.t() * n;
+        }
+        return expand_axisymmetric_mass(scalar);
+    }
+
+    mat axisymmetric_triangle_reference_mass(const std::vector<vec>& coor, const double rho, const unsigned order = 5) {
+        mat ele_coor(3, 3);
+        ele_coor.col(0).fill(1.);
+        for(unsigned I{0}; I < 3; ++I) {
+            ele_coor(I, 1) = coor[I](0);
+            ele_coor(I, 2) = coor[I](1);
+        }
+        const mat inv_coor = inv(ele_coor);
+        const auto area = .5 * std::abs(det(ele_coor));
+
+        const IntegrationPlan plan(2, order, IntegrationPlan::Type::TRIANGLE);
+        mat scalar(3, 3, fill::zeros);
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            const vec point = trans(plan.coor(I) * ele_coor.cols(1, 2));
+            const rowvec n = rowvec{1., point(0), point(1)} * inv_coor;
+            const auto factor = rho * datum::tau * area * point(0) * plan.weight(I);
+            scalar += factor * n.t() * n;
+        }
+        return expand_axisymmetric_mass(scalar);
+    }
+
+    void check_axisymmetric_mass(const Element& element, const mat& reference, const std::string& label) {
+        INFO(label);
+        const auto& M = element.get_initial_mass();
+        REQUIRE(M.n_rows == reference.n_rows);
+        REQUIRE(M.n_cols == reference.n_cols);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+        check_close(M, reference, 1E-11, label);
+        CHECK(rank(M) == M.n_rows);
+        check_close(element.get_current_mass(), reference, 1E-12, label + " current");
+    }
+
+    void check_axisymmetric_total_mass(const mat& M, const unsigned n_node, const double expected, const std::string& label) {
+        INFO(label);
+        const auto radial = uniform_translation(n_node, 2, 0);
+        const auto axial = uniform_translation(n_node, 2, 1);
+        CHECK(dot(radial, M * radial) == Approx(expected).epsilon(1E-12));
+        CHECK(dot(axial, M * axial) == Approx(expected).epsilon(1E-12));
+    }
+
+    void add_elastic1d_material(const shared_ptr<Domain>& D, const unsigned tag, const double rho, const double E = 1E6) {
+        auto material = std::make_shared<Elastic1D>(tag, E, rho);
+        REQUIRE(material->initialize(D) == SUANPAN_SUCCESS);
+        material->set_initialized(true);
+        REQUIRE(D->insert(material));
+    }
+
+    struct MVLEMData {
+        std::vector<double> width, height, ratio;
+        std::vector<double> concrete_density, steel_density;
+    };
+
+    std::vector<double> mvlem_fibre_eccentricities(const MVLEMData& data) {
+        auto total_width = 0.;
+        for(const auto B : data.width) total_width += B;
+
+        std::vector<double> eccentricity(data.width.size());
+        auto cursor = -.5 * total_width;
+        for(unsigned I{0}; I < data.width.size(); ++I) {
+            eccentricity[I] = cursor + .5 * data.width[I];
+            cursor += data.width[I];
+        }
+        return eccentricity;
+    }
+
+    mat mvlem_transform(const std::vector<vec>& coor) {
+        const auto dx = coor[1](0) - coor[0](0);
+        const auto dy = coor[1](1) - coor[0](1);
+        const auto length = std::hypot(dx, dy);
+
+        mat T(6, 6, fill::zeros);
+        T(0, 0) = T(3, 3) = dy / length;
+        T(0, 1) = T(3, 4) = -dx / length;
+        T(1, 0) = T(4, 3) = dx / length;
+        T(1, 1) = T(4, 4) = dy / length;
+        T(2, 2) = T(5, 5) = 1.;
+        return T;
+    }
+
+    mat mvlem_reference_local_mass(const MVLEMData& data, const double length) {
+        const auto eccentricity = mvlem_fibre_eccentricities(data);
+        const IntegrationPlan plan(2, 4, IntegrationPlan::Type::GAUSS);
+
+        mat local(6, 6, fill::zeros);
+        for(unsigned I{0}; I < data.width.size(); ++I) {
+            const auto half_width = .5 * data.width[I];
+            const auto areal_density = data.height[I] * ((1. - data.ratio[I]) * data.concrete_density[I] + data.ratio[I] * data.steel_density[I]);
+            for(unsigned J{0}; J < plan.n_rows; ++J) {
+                const auto x = eccentricity[I] + half_width * plan(J, 0);
+                const auto s = .5 * length * (1. + plan(J, 1));
+                const auto weight = areal_density * half_width * .5 * length * plan.weight(J);
+                const auto n1 = 1. - s / length;
+                const auto n2 = s / length;
+
+                rowvec h{6, fill::zeros};
+                h(0) = n1;
+                h(3) = n2;
+
+                rowvec v{6, fill::zeros};
+                v(1) = n1;
+                v(2) = x * n1;
+                v(4) = n2;
+                v(5) = x * n2;
+
+                local += weight * (h.t() * h + v.t() * v);
+            }
+        }
+        return local;
+    }
+
+    mat mvlem_reference_global_mass(const std::vector<vec>& coor, const MVLEMData& data) {
+        const auto length = norm(coor[1] - coor[0]);
+        const auto T = mvlem_transform(coor);
+        return T.t() * mvlem_reference_local_mass(data, length) * T;
+    }
+
+    double mvlem_total_mass(const MVLEMData& data, const double length) {
+        auto mass = 0.;
+        for(unsigned I{0}; I < data.width.size(); ++I) mass += data.width[I] * data.height[I] * ((1. - data.ratio[I]) * data.concrete_density[I] + data.ratio[I] * data.steel_density[I]) * length;
+        return mass;
+    }
+
+    double mvlem_reference_rotational_inertia(const std::vector<vec>& coor, const MVLEMData& data, const vec& origin) {
+        const vec chord = coor[1] - coor[0];
+        const auto length = norm(chord);
+        const vec axial = chord / length;
+        const vec transverse{axial(1), -axial(0)};
+        const auto eccentricity = mvlem_fibre_eccentricities(data);
+        const IntegrationPlan plan(2, 4, IntegrationPlan::Type::GAUSS);
+
+        auto inertia = 0.;
+        for(unsigned I{0}; I < data.width.size(); ++I) {
+            const auto half_width = .5 * data.width[I];
+            const auto areal_density = data.height[I] * ((1. - data.ratio[I]) * data.concrete_density[I] + data.ratio[I] * data.steel_density[I]);
+            for(unsigned J{0}; J < plan.n_rows; ++J) {
+                const auto x = eccentricity[I] + half_width * plan(J, 0);
+                const auto s = .5 * length * (1. + plan(J, 1));
+                const auto weight = areal_density * half_width * .5 * length * plan.weight(J);
+                const vec point = coor[0] + s * axial + x * transverse;
+                const vec offset = point - origin;
+                inertia += weight * dot(offset, offset);
+            }
+        }
+        return inertia;
+    }
+
+    vec mvlem_rigid_rotation_field(const std::vector<vec>& coor, const vec& origin) {
+        vec field(6, fill::zeros);
+        for(unsigned I{0}; I < 2; ++I) {
+            const vec offset = coor[I] - origin;
+            field(3 * I) = -offset(1);
+            field(3 * I + 1) = offset(0);
+            field(3 * I + 2) = 1.;
+        }
+        return field;
+    }
+
+    vec mvlem_translation_field(const unsigned direction) {
+        vec field(6, fill::zeros);
+        field(direction) = 1.;
+        field(3 + direction) = 1.;
+        return field;
     }
 } // namespace
 
@@ -1370,6 +1579,234 @@ TEST_CASE("Membrane zero density", "[Element][Element.Mass]") {
         CHECK(element.get_initial_mass().is_empty());
         CHECK(element.get_current_mass().is_empty());
         CHECK(accu(form_body_force(element, 0)(dof_index(4, 3, 0))) == Approx(thickness));
+    }
+}
+
+TEST_CASE("Axisymmetric consistent mass", "[Element][Element.Axisymmetric]") {
+    SECTION("CAX3 on the axis") {
+        const std::vector<vec> coor{vec{0., 0.}, vec{2., 0.}, vec{1., 1.}};
+        auto D = make_domain();
+        add_axisymmetric_material(D);
+        add_nodes(D, coor);
+
+        CAX3 element(1, uvec{1, 2, 3}, 1);
+        prepare(element, D);
+
+        const auto reference = axisymmetric_triangle_reference_mass(coor, density);
+        check_axisymmetric_mass(element, reference, "CAX3 axis mass");
+        check_axisymmetric_total_mass(element.get_initial_mass(), 3, density * datum::tau, "CAX3 axis total mass");
+    }
+
+    SECTION("CAX3 distorted") {
+        const std::vector<vec> coor{vec{1., 0.}, vec{4., .8}, vec{1.8, 2.}};
+        auto D = make_domain();
+        add_axisymmetric_material(D);
+        add_nodes(D, coor);
+
+        CAX3 element(1, uvec{1, 2, 3}, 1);
+        prepare(element, D);
+
+        const auto reference = axisymmetric_triangle_reference_mass(coor, density);
+        check_axisymmetric_mass(element, reference, "CAX3 distorted mass");
+    }
+
+    SECTION("CAX3 zero density") {
+        const std::vector<vec> coor{vec{0., 0.}, vec{2., 0.}, vec{1., 1.}};
+        auto D = make_domain();
+        add_axisymmetric_material(D, 0.);
+        add_nodes(D, coor);
+
+        CAX3 element(1, uvec{1, 2, 3}, 1);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+    }
+
+    SECTION("CAX4 on the axis") {
+        const std::vector<vec> coor{vec{0., 0.}, vec{2., 0.}, vec{2., 1.}, vec{0., 1.}};
+        auto D = make_domain();
+        add_axisymmetric_material(D);
+        add_nodes(D, coor);
+
+        CAX4 element(1, uvec{1, 2, 3, 4}, 1);
+        prepare(element, D);
+
+        const auto reference = axisymmetric_quad_reference_mass(coor, density);
+        check_axisymmetric_mass(element, reference, "CAX4 axis mass");
+        check_axisymmetric_total_mass(element.get_initial_mass(), 4, 2. * density * datum::tau, "CAX4 axis total mass");
+    }
+
+    SECTION("CAX4 distorted") {
+        const std::vector<vec> coor{vec{1., 0.}, vec{3., .2}, vec{2.7, 1.5}, vec{1.1, 1.1}};
+        auto D = make_domain();
+        add_axisymmetric_material(D);
+        add_nodes(D, coor);
+
+        CAX4 element(1, uvec{1, 2, 3, 4}, 1);
+        prepare(element, D);
+
+        const auto reference = axisymmetric_quad_reference_mass(coor, density);
+        check_axisymmetric_mass(element, reference, "CAX4 distorted mass");
+    }
+
+    SECTION("CAX4 zero density") {
+        const std::vector<vec> coor{vec{0., 0.}, vec{2., 0.}, vec{2., 1.}, vec{0., 1.}};
+        auto D = make_domain();
+        add_axisymmetric_material(D, 0.);
+        add_nodes(D, coor);
+
+        CAX4 element(1, uvec{1, 2, 3, 4}, 1);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+    }
+
+    SECTION("CAX8 straight") {
+        const std::vector<vec> coor{vec{1., 0.}, vec{3., 0.}, vec{3., 2.}, vec{1., 2.}, vec{2., 0.}, vec{3., 1.}, vec{2., 2.}, vec{1., 1.}};
+        auto D = make_domain();
+        add_axisymmetric_material(D);
+        add_nodes(D, coor);
+
+        CAX8 element(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1);
+        prepare(element, D);
+
+        const auto reference = axisymmetric_quad_reference_mass(coor, density);
+        check_axisymmetric_mass(element, reference, "CAX8 straight mass");
+        check_axisymmetric_total_mass(element.get_initial_mass(), 8, 8. * density * datum::tau, "CAX8 straight total mass");
+    }
+
+    SECTION("CAX8 curved and on the axis") {
+        const std::vector<vec> coor{vec{0., 0.}, vec{2., 0.}, vec{2., 2.}, vec{0., 2.}, vec{1., 0.}, vec{2.4, 1.}, vec{1., 2.}, vec{0., 1.}};
+        auto D = make_domain();
+        add_axisymmetric_material(D);
+        add_nodes(D, coor);
+
+        CAX8 full(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1, false);
+        CAX8 reduced(2, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1, true);
+        prepare(full, D);
+        prepare(reduced, D);
+
+        const auto reference = axisymmetric_quad_reference_mass(coor, density);
+        check_axisymmetric_mass(full, reference, "CAX8 curved mass");
+        check_axisymmetric_mass(reduced, reference, "CAX8 curved reduced mass");
+        check_close(full.get_initial_mass(), reduced.get_initial_mass(), 1E-14, "CAX8 mass independent of stiffness scheme");
+    }
+
+    SECTION("CAX8 zero density") {
+        const std::vector<vec> coor{vec{1., 0.}, vec{3., 0.}, vec{3., 2.}, vec{1., 2.}, vec{2., 0.}, vec{3., 1.}, vec{2., 2.}, vec{1., 1.}};
+        auto D = make_domain();
+        add_axisymmetric_material(D, 0.);
+        add_nodes(D, coor);
+
+        CAX8 element(1, uvec{1, 2, 3, 4, 5, 6, 7, 8}, 1);
+        prepare(element, D);
+
+        CHECK(element.get_initial_mass().is_empty());
+        CHECK(element.get_current_mass().is_empty());
+    }
+}
+
+TEST_CASE("MVLEM consistent mass", "[Element][Element.Beam][Element.Mass]") {
+    const MVLEMData data{
+        {.4, .8, .6, .2},
+        {.2, .25, .3, .15},
+        {.05, .1, .08, .15},
+        {2400., 2300., 2500., 2200.},
+        {7800., 7900., 7600., 8000.}
+    };
+    constexpr auto shear_density = 3500.;
+    constexpr auto shear_height = .4;
+
+    const auto build_element = [&](const shared_ptr<Domain>& D, const std::vector<vec>& coor, const MVLEMData& fibre_data, const double d_shear) {
+        add_nodes(D, coor);
+        const auto n_fibre = static_cast<unsigned>(fibre_data.width.size());
+        uvec concrete_tags(n_fibre), steel_tags(n_fibre);
+        for(unsigned I{0}; I < n_fibre; ++I) {
+            concrete_tags(I) = I + 1;
+            steel_tags(I) = n_fibre + I + 1;
+            add_elastic1d_material(D, concrete_tags(I), fibre_data.concrete_density[I], 30000.);
+            add_elastic1d_material(D, steel_tags(I), fibre_data.steel_density[I], 200000.);
+        }
+        const auto shear_tag = 2 * n_fibre + 1;
+        add_elastic1d_material(D, shear_tag, d_shear, 1E6);
+        return std::make_unique<MVLEM>(1, uvec{1, 2}, fibre_data.width, fibre_data.height, fibre_data.ratio, std::move(concrete_tags), std::move(steel_tags), shear_tag, shear_height);
+    };
+
+    SECTION("vertical chord") {
+        const std::vector<vec> coor{vec{0., 0.}, vec{0., 3.}};
+        auto D = make_domain();
+        auto element = build_element(D, coor, data, shear_density);
+        prepare(*element, D);
+
+        const auto& M = element->get_initial_mass();
+        REQUIRE(M.n_rows == 6);
+        REQUIRE(M.n_cols == 6);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+        CHECK(eig_sym(M).min() > 0.);
+        CHECK(rank(M) == 6u);
+        CHECK(std::abs(M(1, 2)) > 1E-6);
+
+        const auto reference = mvlem_reference_global_mass(coor, data);
+        check_close(M, reference, 1E-11, "MVLEM vertical mass");
+
+        const auto total_mass = mvlem_total_mass(data, 3.);
+        for(unsigned I{0}; I < 2; ++I) {
+            const auto translation = mvlem_translation_field(I);
+            CHECK(dot(translation, M * translation) == Approx(total_mass).epsilon(1E-12));
+        }
+
+        for(const auto& origin : {vec{0., 0.}, vec{.7, -1.1}}) {
+            const auto rotation = mvlem_rigid_rotation_field(coor, origin);
+            const auto inertia = mvlem_reference_rotational_inertia(coor, data, origin);
+            CHECK(dot(rotation, M * rotation) == Approx(inertia).epsilon(1E-11));
+        }
+    }
+
+    SECTION("inclined chord") {
+        const std::vector<vec> coor{vec{.7, 1.2}, vec{3.1, 3.0}};
+        auto D = make_domain();
+        auto element = build_element(D, coor, data, shear_density);
+        prepare(*element, D);
+
+        const auto& M = element->get_initial_mass();
+        REQUIRE(M.n_rows == 6);
+        REQUIRE(M.n_cols == 6);
+        check_symmetry(M);
+        check_positive_semidefinite(M);
+        CHECK(eig_sym(M).min() > 0.);
+        CHECK(rank(M) == 6u);
+
+        const auto reference = mvlem_reference_global_mass(coor, data);
+        check_close(M, reference, 1E-11, "MVLEM inclined mass");
+
+        const auto total_mass = mvlem_total_mass(data, 3.);
+        for(unsigned I{0}; I < 2; ++I) {
+            const auto translation = mvlem_translation_field(I);
+            CHECK(dot(translation, M * translation) == Approx(total_mass).epsilon(1E-12));
+        }
+
+        for(const auto& origin : {vec{0., 0.}, vec{1.9, .4}}) {
+            const auto rotation = mvlem_rigid_rotation_field(coor, origin);
+            const auto inertia = mvlem_reference_rotational_inertia(coor, data, origin);
+            CHECK(dot(rotation, M * rotation) == Approx(inertia).epsilon(1E-11));
+        }
+    }
+
+    SECTION("zero fibre density") {
+        auto zero_data = data;
+        std::fill(zero_data.concrete_density.begin(), zero_data.concrete_density.end(), 0.);
+        std::fill(zero_data.steel_density.begin(), zero_data.steel_density.end(), 0.);
+
+        const std::vector<vec> coor{vec{0., 0.}, vec{0., 3.}};
+        auto D = make_domain();
+        auto element = build_element(D, coor, zero_data, shear_density);
+        prepare(*element, D);
+
+        CHECK(element->get_initial_mass().is_empty());
+        CHECK(element->get_current_mass().is_empty());
     }
 }
 
