@@ -526,15 +526,9 @@ TEST_CASE("VTK Material Data for Completed Elements", "[VTK]") {
         run_and_check(element, fixture, 2, 4);
     }
 
-    SECTION("CAX8 full integration") {
+    SECTION("CAX8") {
         VTKFixture fixture(quad_coordinate(8), 2, false, PlaneType::A);
-        const auto element = fixture.create<CAX8>(1, {1, 2, 3, 4, 5, 6, 7, 8}, 1u, false, false);
-        run_and_check(element, fixture, 2, 8);
-    }
-
-    SECTION("CAX8 reduced integration") {
-        VTKFixture fixture(quad_coordinate(8), 2, false, PlaneType::A);
-        const auto element = fixture.create<CAX8>(1, {1, 2, 3, 4, 5, 6, 7, 8}, 1u, true, false);
+        const auto element = fixture.create<CAX8>(1, {1, 2, 3, 4, 5, 6, 7, 8}, 1u, false);
         run_and_check(element, fixture, 2, 8);
     }
 

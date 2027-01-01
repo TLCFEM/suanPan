@@ -355,7 +355,7 @@ namespace {
             return;
         }
 
-        return_obj = std::make_unique<CAX8>(tag, std::move(node_tag), material_tag, false);
+        return_obj = std::make_unique<CAX8>(tag, std::move(node_tag), material_tag);
     }
 
     void new_contact2d(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {

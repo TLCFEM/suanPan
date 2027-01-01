@@ -18,6 +18,7 @@
 #include "CAX8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -45,9 +46,8 @@ vec CAX8::isoparametric_mapping(const vec& in) {
     return out;
 }
 
-CAX8::CAX8(const unsigned T, uvec&& N, const unsigned M, const bool R, const bool F)
-    : MaterialElement2D(T, m_node, m_dof, std::move(N), uvec{M}, F, {Node::DOF::RADIAL, Node::DOF::AXIAL})
-    , reduced_scheme(R) {}
+CAX8::CAX8(const unsigned T, uvec&& N, const unsigned M, const bool F)
+    : MaterialElement2D(T, m_node, m_dof, std::move(N), uvec{M}, F, {Node::DOF::RADIAL, Node::DOF::AXIAL}) {}
 
 int CAX8::initialize(const shared_ptr<DomainBase>& D) {
     auto& material_proto = D->get<Material>(material_tag(0));
@@ -59,24 +59,26 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
 
     const auto ele_coor = get_coordinate(m_dof);
     const auto iso_mapping = isoparametric_mapping(ele_coor.col(0));
+    const auto compute_gx = [&](const vec& location) {
+        const auto X = location(0), Y = location(1);
+        return dot(vec{1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y}, iso_mapping);
+    };
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
-    const IntegrationPlan plan(2, reduced_scheme ? 2 : 3, IntegrationPlan::Type::GAUSS);
+    const IntegrationPlan plan(2, 3, IntegrationPlan::Type::GAUSS);
 
     initial_stiffness.zeros(m_size, m_size);
 
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
-        const auto& X = plan(I, 0);
-        const auto& Y = plan(I, 1);
-        vec t_vec{X, Y};
+        vec t_vec = plan.coor(I).t();
         const auto n = suanpan::shape::quad<Order::FUN>(t_vec, m_node);
         const auto pn = suanpan::shape::quad<Order::DER>(t_vec, m_node);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
-        const auto gx = dot(vec{1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y}, iso_mapping);
+        const auto gx = compute_gx(t_vec);
 
         auto& c_int_pt = int_pt.emplace_back(std::move(t_vec), datum::tau * gx * plan.weight(I) * det(jacob), material_proto->unique_copy());
 
@@ -89,7 +91,17 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    // trial_mass = current_mass = initial_mass.zeros(m_size, m_size);
+    if(const auto density = material_proto->get_density(); density > 0.) {
+        // A 5x5 Gauss rule integrates the Q8 axisymmetric mass integrand exactly on isoparametric geometry.
+        const IntegrationPlan mass_plan(2, 5, IntegrationPlan::Type::GAUSS);
+
+        initial_mass.zeros(m_size, m_size);
+        for(auto I{0u}; I < mass_plan.n_rows; ++I) {
+            const vec t_vec = mass_plan.coor(I).t();
+            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_vec, m_node), density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad<Order::DER>(t_vec, m_node) * ele_coor) * mass_plan.weight(I), m_dof);
+        }
+        ConstantMass(this);
+    }
 
     return SUANPAN_SUCCESS;
 }
@@ -141,7 +153,7 @@ std::vector<vec> CAX8::record(const OutputType P) const {
 }
 
 void CAX8::print() {
-    suanpan_info("A CAX8{} element{}.\n", reduced_scheme ? "R" : "", nlgeom ? " with nonlinear geometry on" : "");
+    suanpan_info("A CAX8 element{}.\n", nlgeom ? " with nonlinear geometry on" : "");
     suanpan_info("The nodes connected are:", node_encoding);
     if(!is_initialized()) return;
     suanpan_info("Material:\n");
@@ -166,9 +178,7 @@ mat CAX8::GetData(const OutputType P) {
         int_coor.row(I) = int_pt[I].coor.t();
     }
 
-    // The reduced two-by-two rule only determines a bilinear field; use the
-    // biquadratic basis only when the full three-by-three rule is available.
-    return suanpan::extrapolation::quad(int_coor, int_data, m_node, int_pt.size() > 4 ? 2 : 1);
+    return suanpan::extrapolation::quad(int_coor, int_data, m_node, 2);
 }
 
 mat CAX8::GetDeformation(const double amplifier) { return get_coordinate(2).t() + amplifier * reshape(get_current_displacement(), m_dof, m_node); }
