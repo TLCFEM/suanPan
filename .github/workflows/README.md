@@ -28,3 +28,4 @@
 - Reusable actions live in `.github/actions` and are called with `uses: ./.github/actions/<name>`.
 - Actions are pinned to the latest maintained major tag so Dependabot can update them automatically. Use a `major.minor` tag when the action does not publish a major tag, and fall back to a full version only when no coarser tag exists.
 - Workflow YAML is formatted with the [CodeShack YAML Formatter](https://codeshack.io/yaml-formatter/) using two-space indentation and sorted keys. New or edited workflows should keep that style.
+- macOS build jobs are controlled by the workflow-level `BUILD_MACOS` environment variable. It defaults to `OFF`; set it to `ON` to build on macOS. Manual `Build: Daily` runs can override this with the `build_macos` dispatch input.

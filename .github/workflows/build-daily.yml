@@ -18,6 +18,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 env:
   ARTIFACT: ''
+  BUILD_MACOS: 'OFF'
   SP_TIME: ''
 jobs:
   build-android-daily:
@@ -106,8 +107,10 @@ jobs:
           remote-path: '~/Documents/fleet/hub/suanpan/linux/'
     timeout-minutes: 30
   build-macos-daily:
-    if: needs.check-latest-commit.outputs.cache-hit != 'true'
-    needs: check-latest-commit
+    if: ${{ needs.check-macos-build.outputs.enabled == 'true' && needs.check-latest-commit.outputs.cache-hit != 'true' }}
+    needs:
+      - check-latest-commit
+      - check-macos-build
     permissions:
       contents: read
       id-token: write
@@ -234,10 +237,32 @@ jobs:
           key: commit-${{ steps.commit.outputs.head }}
           path: .commit
     timeout-minutes: 10
+  check-macos-build:
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    runs-on: ubuntu-slim
+    steps:
+      - id: check
+        name: Check macOS build switch
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            enabled="${{ inputs.build_macos }}"
+          elif [ "${{ env.BUILD_MACOS }}" = "ON" ]; then
+            enabled=true
+          else
+            enabled=false
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+    timeout-minutes: 10
 name: 'Build: Daily'
 'on':
   schedule:
     - cron: 0 5 * * *
-  workflow_dispatch: null
+  workflow_dispatch:
+    inputs:
+      build_macos:
+        default: false
+        description: Build on macOS.
+        type: boolean
 permissions:
   contents: read

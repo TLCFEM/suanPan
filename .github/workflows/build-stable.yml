@@ -18,6 +18,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 env:
   ARTIFACT: ''
+  BUILD_MACOS: 'OFF'
 jobs:
   build-android-stable:
     needs: guard
@@ -222,7 +223,10 @@ jobs:
           - ubuntu-24.04
     timeout-minutes: 60
   build-macos-stable:
-    needs: guard
+    if: ${{ needs.check-macos-build.outputs.enabled == 'true' }}
+    needs:
+      - check-macos-build
+      - guard
     permissions:
       contents: write
       id-token: write
@@ -495,13 +499,27 @@ jobs:
         vtk:
           - 'ON'
     timeout-minutes: 120
+  check-macos-build:
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    runs-on: ubuntu-slim
+    steps:
+      - id: check
+        name: Check macOS build switch
+        run: |
+          if [ "${{ env.BUILD_MACOS }}" = "ON" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+    timeout-minutes: 10
   guard:
     uses: ./.github/workflows/guard.yml
   run-clang-tidy:
     needs: guard
     uses: ./.github/workflows/quality-tidy.yml
   scan-virustotal:
-    if: github.event_name == 'push'
+    if: ${{ always() && !failure() && !cancelled() && github.event_name == 'push' }}
     needs:
       - build-android-stable
       - build-linux-stable

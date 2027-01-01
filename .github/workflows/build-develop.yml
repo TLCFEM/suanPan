@@ -18,6 +18,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 env:
   ARTIFACT: ''
+  BUILD_MACOS: 'OFF'
   COVERAGE: ''
   IOMP: ''
   SP_TIME: ''
@@ -315,8 +316,10 @@ jobs:
           - ubuntu-24.04
     timeout-minutes: 50
   build-macos-dev:
-    if: ${{ !contains(github.event.head_commit.message, '[skip.macos]') && !contains(github.event.head_commit.message, '[skip.all]') }}
-    needs: check-formatting
+    if: ${{ needs.check-macos-build.outputs.enabled == 'true' && !contains(github.event.head_commit.message, '[skip.macos]') && !contains(github.event.head_commit.message, '[skip.all]') }}
+    needs:
+      - check-formatting
+      - check-macos-build
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -577,6 +580,20 @@ jobs:
           PATH="$RUNNER_TEMP:$PATH" bash Script/Format.sh
           git diff --exit-code
     timeout-minutes: 10
+  check-macos-build:
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    runs-on: ubuntu-slim
+    steps:
+      - id: check
+        name: Check macOS build switch
+        run: |
+          if [ "${{ env.BUILD_MACOS }}" = "ON" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+    timeout-minutes: 10
   check-namespaces:
     if: github.repository == 'TLCFEM/suanPan'
     runs-on: ubuntu-24.04
@@ -625,7 +642,7 @@ jobs:
         run: gh workflow run pdf.yml --repo TLCFEM/constitutive-modelling-cookbook --ref master
     timeout-minutes: 10
   update-flathub:
-    if: github.event_name == 'push'
+    if: ${{ always() && !failure() && !cancelled() && github.event_name == 'push' }}
     needs:
       - build-linux-dev
       - build-macos-dev
