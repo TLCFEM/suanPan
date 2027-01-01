@@ -20,8 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 #include <Toolbox/tensor.h>
 
 CP6::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
@@ -73,19 +71,20 @@ int CP6::initialize(const shared_ptr<DomainBase>& D) {
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(const auto density = material_proto->get_density(); density > 0.) {
-        const IntegrationPlan mass_plan(2, 4, IntegrationPlan::Type::TRIANGLE);
-
-        initial_mass.zeros(m_size, m_size);
-        for(auto I{0u}; I < mass_plan.n_rows; ++I) {
-            const vec coor = trans(mass_plan.coor(I) * ele_coor.head_rows(3).cols(1, 2));
-            suanpan::mass::assemble(initial_mass, suanpan::shape::triangle<Order::FUN>(coor) * inv_coor, density * area * thickness * mass_plan.weight(I), m_dof);
-        }
-        ConstantMass(this);
-    }
-
+    // Quadratic interpolation needs degree four for mass. Midside
+    // stiffness points need not coincide with the geometric edge midpoints.
+    const IntegrationPlan plan(2, 4, IntegrationPlan::Type::TRIANGLE);
+    const auto density = material_proto->get_density();
     body_force.zeros(m_size, m_dof);
-    for(const auto& I : int_pt) suanpan::body_force::assemble(body_force, I.weight * suanpan::shape::triangle<Order::FUN>(I.coor) * inv_coor, m_dof);
+    if(density > 0.) initial_mass.zeros(m_size, m_size);
+    for(unsigned I{0}; I < plan.n_rows; ++I) {
+        const vec coor = trans(plan.coor(I) * ele_coor.head_rows(3).cols(1, 2));
+        const rowvec n = suanpan::shape::triangle<Order::FUN>(coor) * inv_coor;
+        const auto weight = area * thickness * plan.weight(I);
+        suanpan::body_force::assemble(body_force, weight * n, m_dof);
+        if(density > 0.) suanpan::mass::assemble(initial_mass, n, density * weight, m_dof);
+    }
+    if(density > 0.) ConstantMass(this);
 
     return SUANPAN_SUCCESS;
 }

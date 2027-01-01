@@ -22,8 +22,6 @@
 #include <Element/Plate/DKT3.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 
 DKTS3::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)
@@ -94,46 +92,34 @@ int DKTS3::initialize(const shared_ptr<DomainBase>& D) {
 
     trial_stiffness = current_stiffness = initial_stiffness = transform_from_local_to_global(reshuffle(m_stiffness, p_stiffness, mp_stiffness, pm_stiffness));
 
-    const IntegrationPlan plate_mass_plan(2, 3, IntegrationPlan::Type::TRIANGLE);
-    const IntegrationPlan membrane_mass_plan(2, 4, IntegrationPlan::Type::TRIANGLE);
-
-    if(const auto density = mat_proto->get_density(); density > 0.) {
-        const auto mass_per_area = density * thickness;
-        const auto rotary_inertia = mass_per_area * thickness * thickness / 12.;
-
-        mat membrane_mass(9, 9, fill::zeros), plate_mass(9, 9, fill::zeros);
-
-        for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
-            const vec int_coor = trans(membrane_mass_plan.coor(I) * coor);
-            const rowvec n = suanpan::shape::triangle<Order::FUN>(int_coor) * inv_coor;
-            const mat n_outer = n.t() * n;
-            membrane_mass += mass_per_area * area * membrane_mass_plan.weight(I) * (BMX.t() * n_outer * BMX + BMY.t() * n_outer * BMY);
-        }
-
-        const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
-        for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) suanpan::mass::assemble(plate_mass, plate_mass_plan.coor(I), area * plate_mass_plan.weight(I) * plate_inertia, 3);
-
-        const mat zero_mass(9, 9, fill::zeros);
-        transform_from_local_to_global(initial_mass = reshuffle(membrane_mass, plate_mass, zero_mass, zero_mass));
-        ConstantMass(this);
-    }
-
+    // The membrane interpolation is quadratic, the plate interpolation linear.
+    const IntegrationPlan plan(2, 4, IntegrationPlan::Type::TRIANGLE);
+    const auto density = mat_proto->get_density();
+    const auto rotary = density * thickness * thickness / 12.;
+    const vec inertia{density, rotary, rotary};
+    mat membrane_mass(9, 9, fill::zeros), plate_mass(9, 9, fill::zeros);
     body_force.zeros(s_size, s_dof);
-    for(unsigned I{0}; I < membrane_mass_plan.n_rows; ++I) {
-        const vec int_coor = trans(membrane_mass_plan.coor(I) * coor);
+    for(unsigned I{0}; I < plan.n_rows; ++I) {
+        const vec int_coor = trans(plan.coor(I) * coor);
         const rowvec n = suanpan::shape::triangle<Order::FUN>(int_coor) * inv_coor;
         const rowvec interp_x = n * BMX, interp_y = n * BMY;
-        const auto weight = thickness * area * membrane_mass_plan.weight(I);
-        for(unsigned J{0}; J < s_node; ++J)
+        const auto weight = thickness * area * plan.weight(I);
+        if(density > 0.) {
+            membrane_mass += density * weight * (interp_x.t() * interp_x + interp_y.t() * interp_y);
+            suanpan::mass::assemble(plate_mass, plan.coor(I), weight * inertia, 3);
+        }
+        for(unsigned J{0}; J < s_node; ++J) {
+            body_force(J * s_dof + p_dof(0), 2) += weight * plan(I, J);
             for(unsigned K{0}; K < 3; ++K) {
                 body_force(J * s_dof + m_dof(K), 0) += weight * interp_x(3 * J + K);
                 body_force(J * s_dof + m_dof(K), 1) += weight * interp_y(3 * J + K);
             }
+        }
     }
-    for(unsigned I{0}; I < plate_mass_plan.n_rows; ++I) {
-        const auto n = plate_mass_plan.coor(I);
-        const auto weight = thickness * area * plate_mass_plan.weight(I);
-        for(unsigned J{0}; J < s_node; ++J) body_force(J * s_dof + p_dof(0), 2) += weight * n(J);
+    if(density > 0.) {
+        const mat zero_mass(9, 9, fill::zeros);
+        transform_from_local_to_global(initial_mass = reshuffle(membrane_mass, plate_mass, zero_mass, zero_mass));
+        ConstantMass(this);
     }
     transform_body_force_from_local_to_global(body_force);
 

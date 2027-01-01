@@ -20,8 +20,6 @@
 #include <Domain/DomainBase.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 
 const uvec CSMQ8::t_dof{0, 1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21, 22};
 const uvec CSMQ8::r_dof{2, 5, 8, 11, 14, 17, 20, 23};

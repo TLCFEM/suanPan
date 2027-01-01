@@ -21,8 +21,6 @@
 #include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
-#include <Toolbox/IntegrationPlan.h>
-#include <Toolbox/shape.h>
 
 DKT4::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
     : eccentricity(E)
@@ -63,6 +61,12 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
 
     initial_stiffness.zeros(p_size, p_size);
 
+    const auto density = mat_proto->get_density();
+    const auto rotary = density * thickness * thickness / 12.;
+    const vec inertia{density, rotary, rotary};
+    body_force.zeros(p_size, p_dof);
+    if(density > 0.) initial_mass.zeros(p_size, p_size);
+
     int_pt.clear();
     int_pt.reserve(plan.n_rows);
     for(unsigned I{0}; I < plan.n_rows; ++I) {
@@ -77,35 +81,22 @@ int DKT4::initialize(const shared_ptr<DomainBase>& D) {
         strain_mat.row(1) = pn_pxy.row(1) * BY;
         strain_mat.row(2) = pn_pxy.row(0) * BY + pn_pxy.row(1) * BX;
 
-        const auto t_weight = .5 * thickness * plan.weight(I) * det(jacob);
+        const auto weight = thickness * plan.weight(I) * det(jacob);
+        const auto n = suanpan::shape::quad<Order::FUN>(c_pt.coor);
         auto& c_ip = c_pt.sec_int_pt;
         c_ip.clear();
         c_ip.reserve(num_section_ip);
         for(unsigned J{0}; J < num_section_ip; ++J) {
             const auto t_eccentricity = .5 * sec_plan(J, 0) * thickness;
-            c_ip.emplace_back(t_eccentricity, t_weight * sec_plan.weight(J), mat_proto->unique_copy());
+            c_ip.emplace_back(t_eccentricity, .5 * weight * sec_plan.weight(J), mat_proto->unique_copy());
             initial_stiffness += t_eccentricity * t_eccentricity * c_ip.back().factor * strain_mat.t() * ini_stiffness * strain_mat;
         }
+        suanpan::body_force::assemble(body_force, weight * n, 1);
+        if(density > 0.) suanpan::mass::assemble(initial_mass, n, weight * inertia, p_dof);
     }
     trial_stiffness = current_stiffness = initial_stiffness;
 
-    if(const auto density = mat_proto->get_density(); density > 0.) {
-        const auto mass_per_area = density * thickness;
-        const auto rotary_inertia = mass_per_area * thickness * thickness / 12.;
-        const vec plate_inertia{mass_per_area, rotary_inertia, rotary_inertia};
-        initial_mass.zeros(p_size, p_size);
-        for(unsigned I{0}; I < plan.n_rows; ++I) {
-            const vec t_coor = plan.coor(I).t();
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_coor), plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * coor) * plate_inertia, p_dof);
-        }
-        ConstantMass(this);
-    }
-
-    body_force.zeros(p_size, p_dof);
-    for(unsigned I{0}; I < plan.n_rows; ++I) {
-        const vec t_coor = plan.coor(I).t();
-        suanpan::body_force::assemble(body_force, thickness * plan.weight(I) * det(suanpan::shape::quad<Order::DER>(t_coor) * coor) * suanpan::shape::quad<Order::FUN>(t_coor), 1);
-    }
+    if(density > 0.) ConstantMass(this);
 
     return SUANPAN_SUCCESS;
 }

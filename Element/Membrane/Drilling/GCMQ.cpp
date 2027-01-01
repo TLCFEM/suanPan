@@ -56,9 +56,8 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
     access::rw(characteristic_length) = sqrt(suanpan::geometry::shoelace(ele_coor));
 
     access::rw(iso_mapping) = trans(suanpan::element::quad_isoparametric_mapping() * ele_coor);
-    // clang-format off
-    const IntegrationPlan plan(2, scheme == 'I' ? 2 : 3, scheme == 'I' ? IntegrationPlan::Type::IRONS : scheme == 'L' ? IntegrationPlan::Type::LOBATTO : IntegrationPlan::Type::GAUSS);
-    // clang-format on
+
+    const auto plan = integration_plan();
     const auto diff_coor = form_diff_coor(ele_coor);
 
     const mat jacobian = suanpan::shape::quad<Order::DER>(vec{0., 0.}) * ele_coor;
@@ -108,9 +107,7 @@ int GCMQ::initialize(const shared_ptr<DomainBase>& D) {
     trial_beta = current_beta.zeros(local_size);
     trial_alpha = current_alpha.zeros(local_size);
 
-    form_mass(material_proto->get_density(), ele_coor, diff_coor);
-
-    form_body_force(ele_coor, diff_coor);
+    form_mass_and_body_force(material_proto->get_density(), ele_coor, diff_coor);
 
     return SUANPAN_SUCCESS;
 }

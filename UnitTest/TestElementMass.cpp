@@ -29,6 +29,8 @@
 
 #include <Domain/Domain.h>
 #include <Element/Beam/MVLEM.h>
+#include <Element/Cube/C3D20.h>
+#include <Element/Cube/C3D8.h>
 #include <Element/Cube/Nonlocal/NonlocalC3D8.h>
 #include <Element/Cube/PFM/DC3D4.h>
 #include <Element/Cube/PFM/DC3D8.h>
@@ -45,6 +47,9 @@
 #include <Element/Membrane/Nonlocal/NonlocalCP4.h>
 #include <Element/Membrane/PFM/DCP3.h>
 #include <Element/Membrane/PFM/DCP4.h>
+#include <Element/Membrane/Plane/CP4.h>
+#include <Element/Membrane/Plane/CP6.h>
+#include <Element/Membrane/Plane/CP8.h>
 #include <Element/Plate/DKT3.h>
 #include <Element/Plate/DKT4.h>
 #include <Element/Plate/Mindlin.h>
@@ -637,6 +642,84 @@ namespace {
         return field;
     }
 } // namespace
+
+TEST_CASE("Reduced stiffness preserves consistent mass and body force", "[Element][Element.Mass]") {
+    const auto distorted = GENERATE(false, true);
+    const auto check = [distorted](Element& reduced, Element& full, mat coor) {
+        const auto dim = coor.n_cols;
+        const auto count = coor.n_rows;
+        CAPTURE(distorted);
+        if(distorted)
+            for(uword J{0}; J < dim; ++J)
+                for(uword I{0}; I < count; ++I) coor(I, J) += .15 * std::sin(static_cast<double>(3 * I + 5 * J + 1));
+
+        const auto D = make_domain();
+        if(dim == 2) add_material(D);
+        else add_material3d(D);
+        for(uword I{0}; I < count; ++I) REQUIRE(D->insert(std::make_shared<Node>(I + 1, vec(coor.row(I).t()))));
+        prepare(full, D);
+        prepare(reduced, D);
+
+        mat reference(count, count, fill::zeros);
+        vec load(count, fill::zeros);
+        const IntegrationPlan plan(dim, 6, IntegrationPlan::Type::GAUSS);
+        for(unsigned I{0}; I < plan.n_rows; ++I) {
+            const vec point = plan.coor(I).t();
+            const auto n = dim == 2 ? suanpan::shape::quad<Order::FUN>(point, count) : suanpan::shape::cube<Order::FUN>(point, count);
+            const auto pn = dim == 2 ? suanpan::shape::quad<Order::DER>(point, count) : suanpan::shape::cube<Order::DER>(point, count);
+            const auto weight = plan.weight(I) * det(pn * coor) * (dim == 2 ? thickness : 1.);
+            reference += density * weight * n.t() * n;
+            load += weight * n.t();
+        }
+        const auto& mass = reduced.get_initial_mass();
+        check_close(mass, full.get_initial_mass(), 1E-12, "same mass for both schemes");
+        CHECK(mass.is_sympd());
+        const mat expected = kron(reference, eye(dim, dim));
+        CHECK(norm(mass - expected, "fro") <= (distorted ? .003 : 1E-12) * norm(expected, "fro"));
+        for(unsigned J{0}; J < dim; ++J) {
+            const auto force = form_body_force(reduced, J);
+            check_close(force, form_body_force(full, J), 1E-12, "same load for both schemes");
+            const auto index = dof_index(count, dim, J);
+            CHECK(norm(force(index) - load) <= (distorted ? .0001 : 1E-12) * norm(load));
+            check_close(sum(mass.cols(index), 1), density * force, 1E-12, "uniform acceleration");
+        }
+    };
+
+    SECTION("CP4") {
+        CP4 reduced(1, regspace<uvec>(1, 4), 1, thickness, .1, true, false), full(2, regspace<uvec>(1, 4), 1, thickness, .1, false, false);
+        check(reduced, full, suanpan::geometry::quad_node(4));
+    }
+    SECTION("CP8") {
+        CP8 reduced(1, regspace<uvec>(1, 8), 1, thickness, true), full(2, regspace<uvec>(1, 8), 1, thickness);
+        check(reduced, full, suanpan::geometry::quad_node(8));
+    }
+    SECTION("C3D8") {
+        for(const auto scheme : {'R', 'I'}) {
+            CAPTURE(scheme);
+            C3D8 reduced(1, regspace<uvec>(1, 8), 1, .1, scheme, false), full(2, regspace<uvec>(1, 8), 1, .1, 'F', false);
+            check(reduced, full, suanpan::geometry::hex_node(8));
+        }
+    }
+    SECTION("C3D20") {
+        C3D20 reduced(1, regspace<uvec>(1, 20), 1, true), full(2, regspace<uvec>(1, 20), 1);
+        check(reduced, full, suanpan::geometry::hex_node(20));
+    }
+}
+
+TEST_CASE("CP6 body force with nonuniform edge nodes", "[Element][Element.Mass]") {
+    const std::vector<vec> coor{{0., 0.}, {2., 0.}, {0., 1.}, {.8, 0.}, {1., .5}, {0., .5}};
+    const auto [mass, load] = triangle6_reference(coor, density, thickness);
+    for(const auto rho : {0., density}) {
+        const auto D = make_domain();
+        add_material(D, rho);
+        add_nodes(D, coor);
+        CP6 element(1, regspace<uvec>(1, 6), 1, thickness);
+        prepare(element, D);
+        if(rho > 0.) check_close(element.get_initial_mass(), kron(mass, eye(2, 2)), 1E-12, "CP6 mass");
+        else CHECK(element.get_initial_mass().is_empty());
+        check_close(form_body_force(element, 0), kron(load, vec{1., 0.}), 1E-12, "CP6 load");
+    }
+}
 
 TEST_CASE("Plate consistent mass and body force", "[Element][Element.Plate]") {
     SECTION("DKT3") {
@@ -1488,39 +1571,23 @@ TEST_CASE("CSM mass and body force", "[Element][Element.Membrane]") {
 TEST_CASE("SGCMQ and GCMQ mass and body force", "[Element][Element.Membrane]") {
     const auto coor = quad_nodes(4, true);
 
-    SECTION("SGCMQ scheme independence") {
-        auto D_I = make_domain();
-        add_material(D_I);
-        add_nodes(D_I, coor);
-        SGCMQ element_I(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
-        check_drilling_quad_mass_and_force(element_I, D_I, coor, 1.5, "SGCMQI");
+    const auto D = make_domain();
+    add_material(D);
+    add_nodes(D, coor);
+    SGCMQ reference(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'G');
+    check_drilling_quad_mass_and_force(reference, D, coor, 1.5, "SGCMQG");
 
-        auto D_G = make_domain();
-        add_material(D_G);
-        add_nodes(D_G, coor);
-        SGCMQ element_G(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'G');
-        check_drilling_quad_mass_and_force(element_G, D_G, coor, 1.5, "SGCMQG");
-
-        check_close(element_I.get_initial_mass(), element_G.get_initial_mass(), 1E-12, "SGCMQ mass independent of scheme");
-        for(unsigned K{0}; K < 3; ++K) check_close_vec(form_body_force(element_I, K), form_body_force(element_G, K), 1E-12, "SGCMQ body force independent of scheme");
-    }
-
-    SECTION("GCMQ") {
-        auto D_S = make_domain();
-        add_material(D_S);
-        add_nodes(D_S, coor);
-        SGCMQ sgcmq(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
-        check_drilling_quad_mass_and_force(sgcmq, D_S, coor, 1.5, "SGCMQI reference");
-
-        auto D_G = make_domain();
-        add_material(D_G);
-        add_nodes(D_G, coor);
-        GCMQ gcmq(1, uvec{1, 2, 3, 4}, 1, thickness, -1., 'I');
-        check_drilling_quad_mass_and_force(gcmq, D_G, coor, 1.5, "GCMQI");
-
-        check_close(gcmq.get_initial_mass(), sgcmq.get_initial_mass(), 1E-12, "GCMQ mass");
-        for(unsigned K{0}; K < 3; ++K) check_close_vec(form_body_force(gcmq, K), form_body_force(sgcmq, K), 1E-12, "GCMQ body force");
-    }
+    const auto scheme = GENERATE('I', 'G', 'L');
+    CAPTURE(scheme);
+    const auto check = [&](Element& element) {
+        prepare(element, D);
+        check_close(element.get_initial_mass(), reference.get_initial_mass(), 1E-12, "scheme independent mass");
+        for(unsigned K{0}; K < 3; ++K) check_close_vec(form_body_force(element, K), form_body_force(reference, K), 1E-12, "scheme independent load");
+    };
+    SGCMQ simplified(2, uvec{1, 2, 3, 4}, 1, thickness, -1., scheme);
+    GCMQ enhanced(3, uvec{1, 2, 3, 4}, 1, thickness, -1., scheme);
+    check(simplified);
+    check(enhanced);
 }
 
 TEST_CASE("Membrane zero density", "[Element][Element.Mass]") {
