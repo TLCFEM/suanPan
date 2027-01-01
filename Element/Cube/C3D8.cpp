@@ -43,7 +43,7 @@ C3D8::C3D8(const unsigned T, uvec&& N, const unsigned M, const double HM, const 
     : MaterialElement3D(T, c_node, c_dof, std::move(N), uvec{M}, F)
     , penalty(std::fabs(HM))
     , int_scheme(R)
-    , hourglass_control('R' == R) {}
+    , hourglass_control(int_scheme == 'I' || int_scheme == 'R') {}
 
 int C3D8::initialize(const shared_ptr<DomainBase>& D) {
     auto& material_proto = D->get<Material>(material_tag(0));
@@ -52,8 +52,7 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
-    const auto order = int_scheme == 'I' ? 3u : (hourglass_control ? 1u : 2u);
-    const IntegrationPlan plan(3, order, int_scheme == 'I' ? IntegrationPlan::Type::IRONS : IntegrationPlan::Type::GAUSS);
+    const IntegrationPlan plan(3, int_scheme == 'R' ? 1 : 2, int_scheme == 'I' ? IntegrationPlan::Type::IRONS : IntegrationPlan::Type::GAUSS);
 
     if(hourglass_control) {
         hourglass.zeros(c_size, c_size);
@@ -62,7 +61,10 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
         const mat pn_pxyz = solve(jacob, pn).t();
         mat t_hourglass(c_node, c_node, fill::zeros);
         auto gamma = h_mode;
-        for(uword J{0}; J < h_mode.size(); ++J) {
+        // The six axial Irons points resolve the three bilinear modes.
+        // Only the last mode (xi * eta * zeta) has zero gradient at all six.
+        const auto first_mode = int_scheme == 'I' ? h_mode.size() - 1 : 0;
+        for(uword J{first_mode}; J < h_mode.size(); ++J) {
             for(auto I = 0u; I < 3u; ++I) gamma(J) -= dot(h_mode(J), ele_coor.col(I)) * pn_pxyz.col(I);
             t_hourglass += gamma(J) * gamma(J).t();
         }
@@ -203,7 +205,7 @@ std::vector<vec> C3D8::record(const OutputType P) const {
 
 void C3D8::print() {
     // clang-format off
-    suanpan_info("A C3D8 element{}{}.\n", int_scheme == 'R' ? " reduced integration" : int_scheme == 'I' ? " fourteen-point Irons integration" : " full integration", nlgeom ? " nonlinear geometry" : "");
+    suanpan_info("A C3D8 element{}{}.\n", int_scheme == 'R' ? " reduced integration" : int_scheme == 'I' ? " six-point Irons integration" : " full integration", nlgeom ? " nonlinear geometry" : "");
     // clang-format on
     suanpan_info("The element connects nodes:", node_encoding);
     if(!is_initialized()) return;

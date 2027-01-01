@@ -74,7 +74,7 @@ namespace {
 TEST_CASE("Solid stiffness quadrature and rigid body modes", "[Element.Stiffness]") {
     const auto brick = suanpan::geometry::hex_node();
     StiffnessFixture(brick, "C3D8", "", true).check(8, 18);
-    StiffnessFixture(brick, "C3D8", " I", true).check(14, 18);
+    StiffnessFixture(brick, "C3D8", " I", true).check(6, 18);
     StiffnessFixture(brick, "C3D8R", "", true).check(1, 18);
     StiffnessFixture(brick, "C3D8I", "", true).check(8, 18);
 
@@ -86,6 +86,26 @@ TEST_CASE("Solid stiffness quadrature and rigid body modes", "[Element.Stiffness
     REQUIRE(direct.initialize_base(full.domain) == SUANPAN_SUCCESS);
     REQUIRE(direct.initialize(full.domain) == SUANPAN_SUCCESS);
     REQUIRE(direct.record(OutputType::S).size() == 27);
+}
+
+TEST_CASE("C3D8 stabilizes only modes missed by its quadrature", "[Element.Stiffness]") {
+    const auto brick = suanpan::geometry::hex_node();
+    for(const auto& [scheme, modes] : std::vector<std::pair<std::string, unsigned>>{{" G", 0}, {" I", 3}, {" R", 12}}) {
+        CAPTURE(scheme);
+        const StiffnessFixture plain(brick, "C3D8", scheme + " false 0", true);
+        const StiffnessFixture stabilized(brick, "C3D8", scheme + " false 1", true);
+        const mat correction = stabilized.element->get_initial_stiffness() - plain.element->get_initial_stiffness();
+        REQUIRE(rank(correction, 1E-8) == modes);
+        REQUIRE(rank(plain.element->get_initial_stiffness(), 1E-8) == 18 - modes);
+
+        vec displacement(24, fill::zeros);
+        for(unsigned I{0}; I < 8; ++I) {
+            displacement(3 * I) = prod(brick.row(I));
+            stabilized.domain->get<Node>(I + 1)->update_trial_displacement(displacement.subvec(3 * I, 3 * I + 2));
+        }
+        REQUIRE(stabilized.element->update_status() == SUANPAN_SUCCESS);
+        REQUIRE(arma::approx_equal(stabilized.element->get_trial_resistance(), stabilized.element->get_initial_stiffness() * displacement, "absdiff", 1E-9));
+    }
 }
 
 TEST_CASE("Membrane stiffness quadrature and rigid body modes", "[Element.Stiffness]") {
