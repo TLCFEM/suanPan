@@ -45,8 +45,7 @@ int DC3D4::initialize(const shared_ptr<DomainBase>& D) {
     const mat inv_coor = inv(ele_coor);
 
     n_mat = mean(ele_coor) * inv_coor;
-    // Exact average of N^T N over the linear simplex.
-    shape_product = (ones<mat>(c_node, c_node) + eye<mat>(c_node, c_node)) / (c_node * (c_node + 1.));
+    shape_product = (ones(c_node, c_node) + eye(c_node, c_node)) / (c_node * (c_node + 1.));
 
     pn_mat = inv_coor.rows(1, 3);
 

@@ -49,8 +49,7 @@ int DCP3::initialize(const shared_ptr<DomainBase>& D) {
     pn_mat = inv_coor.rows(1, 2);
 
     n_mat = mean(ele_coor) * inv_coor;
-    // Exact average of N^T N over the linear simplex.
-    shape_product = (ones<mat>(m_node, m_node) + eye<mat>(m_node, m_node)) / (m_node * (m_node + 1.));
+    shape_product = (ones(m_node, m_node) + eye(m_node, m_node)) / (m_node * (m_node + 1.));
 
     b_mat.zeros(3, 6);
     for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += 2, L += 2) {

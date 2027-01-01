@@ -59,10 +59,7 @@ int C3D8::initialize(const shared_ptr<DomainBase>& D) {
         const mat pn_pxyz = solve(jacob, pn).t();
         mat t_hourglass(c_node, c_node, fill::zeros);
         auto gamma = h_mode;
-        // The six axial Irons points resolve the three bilinear modes.
-        // Only the last mode (xi * eta * zeta) has zero gradient at all six.
-        const auto first_mode = int_scheme == 'I' ? h_mode.size() - 1 : 0;
-        for(uword J{first_mode}; J < h_mode.size(); ++J) {
+        for(auto J{int_scheme == 'I' ? h_mode.size() - 1 : 0}; J < h_mode.size(); ++J) {
             for(auto I = 0u; I < 3u; ++I) gamma(J) -= dot(h_mode(J), ele_coor.col(I)) * pn_pxyz.col(I);
             t_hourglass += gamma(J) * gamma(J).t();
         }

@@ -90,7 +90,6 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
     trial_stiffness = current_stiffness = initial_stiffness;
 
     if(const auto density = material_proto->get_density(); density > 0.) {
-        // A 5x5 Gauss rule integrates the Q8 axisymmetric mass integrand exactly on isoparametric geometry.
         const IntegrationPlan mass_plan(2, 5, IntegrationPlan::Type::GAUSS);
 
         initial_mass.zeros(m_size, m_size);
