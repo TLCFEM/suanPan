@@ -95,8 +95,6 @@ unsigned B3DOSC::nodal_size() const { return 7u; }
 
 vec B3DOSC::to_local_vec(const vec&) const { return {elongation, theta(2), theta(5), theta(1), theta(4), theta(0), theta(3), theta(6), theta(7)}; }
 
-mat B3DOSC::to_global_mass_mat(const mat&) const { return {14, 14, fill::zeros}; }
-
 mat B3DOSC::to_global_geometry_mat(const mat& l_force) const {
     mat geometry(14, 14, fill::zeros);
 

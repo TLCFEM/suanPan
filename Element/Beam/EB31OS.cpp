@@ -94,7 +94,7 @@ int EB31OS::initialize(const shared_ptr<DomainBase>& D) {
 
     trial_stiffness = current_stiffness = initial_stiffness = b_trans->to_global_stiffness_mat(local_stiff);
 
-    ConstantStiffness(this);
+    if(!nlgeom) ConstantStiffness(this);
 
     return SUANPAN_SUCCESS;
 }
@@ -104,10 +104,12 @@ int EB31OS::update_status() {
 
     const vec local_force = local_stiff * b_trans->to_local_vec(get_trial_displacement());
 
-    trial_stiffness = b_trans->to_global_stiffness_mat(local_stiff);
     trial_resistance = b_trans->to_global_vec(local_force);
 
-    if(nlgeom) trial_geometry = b_trans->to_global_geometry_mat(local_force);
+    if(nlgeom) {
+        trial_stiffness = b_trans->to_global_stiffness_mat(local_stiff);
+        trial_geometry = b_trans->to_global_geometry_mat(local_force);
+    }
 
     return SUANPAN_SUCCESS;
 }
