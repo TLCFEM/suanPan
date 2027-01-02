@@ -23,16 +23,6 @@
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 
-DKTS3::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
-    : eccentricity(E)
-    , factor(F)
-    , s_material(std::move(M)) {}
-
-DKTS3::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const SectionIntegrationPoint& old_obj)
-    : eccentricity(old_obj.eccentricity)
-    , factor(old_obj.factor)
-    , s_material(old_obj.s_material == nullptr ? nullptr : old_obj.s_material->unique_copy()) {}
-
 DKTS3::IntegrationPoint::IntegrationPoint(vec&& C)
     : coor(std::move(C))
     , BM(3, s_size / 2, fill::zeros)
@@ -148,13 +138,13 @@ int DKTS3::update_status() {
         const vec m_strain = I.BM * m_disp, p_strain = I.BP * p_disp;
 
         for(const auto& J : I.sec_int_pt)
-            if(J.s_material->update_trial_status(m_strain + J.eccentricity * p_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(J.material->update_trial_status(m_strain + J.eccentricity * p_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
         t_stress.zeros();
         t_stiffness.zeros();
         for(const auto& J : I.sec_int_pt) {
-            t_stress += J.factor * J.s_material->get_trial_stress();
-            t_stiffness += J.factor * J.s_material->get_trial_stiffness();
+            t_stress += J.factor * J.material->get_trial_stress();
+            t_stiffness += J.factor * J.material->get_trial_stiffness();
         }
         m_resistance += I.BM.t() * t_stress;
         m_stiffness += I.BM.t() * t_stiffness * I.BM;
@@ -162,14 +152,14 @@ int DKTS3::update_status() {
         t_stress.zeros();
         t_stiffness.zeros();
         for(const auto& J : I.sec_int_pt) {
-            t_stress += J.factor * J.eccentricity * J.s_material->get_trial_stress();
-            t_stiffness += J.factor * J.eccentricity * J.eccentricity * J.s_material->get_trial_stiffness();
+            t_stress += J.factor * J.eccentricity * J.material->get_trial_stress();
+            t_stiffness += J.factor * J.eccentricity * J.eccentricity * J.material->get_trial_stiffness();
         }
         p_resistance += I.BP.t() * t_stress;
         p_stiffness += I.BP.t() * t_stiffness * I.BP;
 
         t_stiffness.zeros();
-        for(const auto& J : I.sec_int_pt) t_stiffness += J.factor * J.eccentricity * J.s_material->get_trial_stiffness();
+        for(const auto& J : I.sec_int_pt) t_stiffness += J.factor * J.eccentricity * J.material->get_trial_stiffness();
         mp_stiffness += I.BM.t() * t_stiffness * I.BP;
         pm_stiffness += I.BP.t() * t_stiffness * I.BM;
     }
@@ -185,33 +175,13 @@ int DKTS3::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int DKTS3::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt)
-        for(const auto& J : I.sec_int_pt) code += J.s_material->commit_status();
-    return code;
-}
+int DKTS3::commit_status() { return suanpan::element::commit_sections(int_pt); }
 
-int DKTS3::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt)
-        for(const auto& J : I.sec_int_pt) code += J.s_material->clear_status();
-    return code;
-}
+int DKTS3::clear_status() { return suanpan::element::clear_sections(int_pt); }
 
-int DKTS3::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt)
-        for(const auto& J : I.sec_int_pt) code += J.s_material->reset_status();
-    return code;
-}
+int DKTS3::reset_status() { return suanpan::element::reset_sections(int_pt); }
 
-std::vector<vec> DKTS3::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt)
-        for(const auto& J : I.sec_int_pt) suanpan::append_to(data, J.s_material->record(P));
-    return data;
-}
+std::vector<vec> DKTS3::record(const OutputType P) const { return suanpan::element::record_sections(int_pt, P); }
 
 void DKTS3::print() {
     suanpan_info("A three-node planar shell element using CST for membrane action and DKT3 for plate action.\n");
@@ -229,7 +199,7 @@ mat DKTS3::GetData(const OutputType P) {
 
     running_stat_vec<vec> stats;
     for(const auto& I : int_pt)
-        for(const auto& J : suanpan::middle(I.sec_int_pt).s_material->record(P)) stats(J);
+        for(const auto& J : suanpan::middle(I.sec_int_pt).material->record(P)) stats(J);
 
     return repmat(stats.mean(), 1, s_node);
 }

@@ -27,26 +27,17 @@
  * @{
  */
 
-#pragma once
+#ifndef SUANPAN_DKT3_H
+#define SUANPAN_DKT3_H
 
 #include <Element/MaterialElement.h>
+#include <Element/Utility/SectionIntegrationPoint.h>
 
 class DKT3 final : public MaterialElement2D {
     struct IntegrationPoint final {
-        struct SectionIntegrationPoint final {
-            const double eccentricity, factor;
-            unique_ptr<Material> p_material;
-            SectionIntegrationPoint(double, double, unique_ptr<Material>&&);
-            SectionIntegrationPoint(const SectionIntegrationPoint&);
-            SectionIntegrationPoint(SectionIntegrationPoint&&) noexcept = default;
-            SectionIntegrationPoint& operator=(const SectionIntegrationPoint&) = delete;
-            SectionIntegrationPoint& operator=(SectionIntegrationPoint&&) = delete;
-            ~SectionIntegrationPoint() = default;
-        };
-
         vec coor;
         mat strain_mat;
-        std::vector<SectionIntegrationPoint> sec_int_pt;
+        std::vector<suanpan::element::SectionIntegrationPoint> sec_int_pt;
         explicit IntegrationPoint(vec&&);
     };
 
@@ -87,3 +78,5 @@ public:
 };
 
 //! @}
+
+#endif

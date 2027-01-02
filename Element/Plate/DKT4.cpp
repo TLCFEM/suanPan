@@ -22,16 +22,6 @@
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material.h>
 
-DKT4::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const double E, const double F, unique_ptr<Material>&& M)
-    : eccentricity(E)
-    , factor(F)
-    , p_material(std::move(M)) {}
-
-DKT4::IntegrationPoint::SectionIntegrationPoint::SectionIntegrationPoint(const SectionIntegrationPoint& old_obj)
-    : eccentricity(old_obj.eccentricity)
-    , factor(old_obj.factor)
-    , p_material(old_obj.p_material->unique_copy()) {}
-
 DKT4::IntegrationPoint::IntegrationPoint(vec&& C)
     : coor(std::move(C))
     , strain_mat(3, p_size, fill::zeros) {}
@@ -109,42 +99,22 @@ int DKT4::update_status() {
     for(const auto& I : int_pt) {
         const vec p_strain = I.strain_mat * trial_disp;
         for(const auto& J : I.sec_int_pt) {
-            if(J.p_material->update_trial_status(J.eccentricity * p_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
-            trial_stiffness += J.eccentricity * J.eccentricity * J.factor * I.strain_mat.t() * J.p_material->get_trial_stiffness() * I.strain_mat;
-            trial_resistance += J.eccentricity * J.factor * I.strain_mat.t() * J.p_material->get_trial_stress();
+            if(J.material->update_trial_status(J.eccentricity * p_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            trial_stiffness += J.eccentricity * J.eccentricity * J.factor * I.strain_mat.t() * J.material->get_trial_stiffness() * I.strain_mat;
+            trial_resistance += J.eccentricity * J.factor * I.strain_mat.t() * J.material->get_trial_stress();
         }
     }
 
     return SUANPAN_SUCCESS;
 }
 
-int DKT4::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt)
-        for(const auto& J : I.sec_int_pt) code += J.p_material->clear_status();
-    return code;
-}
+int DKT4::clear_status() { return suanpan::element::clear_sections(int_pt); }
 
-int DKT4::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt)
-        for(const auto& J : I.sec_int_pt) code += J.p_material->commit_status();
-    return code;
-}
+int DKT4::commit_status() { return suanpan::element::commit_sections(int_pt); }
 
-int DKT4::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt)
-        for(const auto& J : I.sec_int_pt) code += J.p_material->reset_status();
-    return code;
-}
+int DKT4::reset_status() { return suanpan::element::reset_sections(int_pt); }
 
-std::vector<vec> DKT4::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt)
-        for(const auto& J : I.sec_int_pt) suanpan::append_to(data, J.p_material->record(P));
-    return data;
-}
+std::vector<vec> DKT4::record(const OutputType P) const { return suanpan::element::record_sections(int_pt, P); }
 
 void DKT4::print() {
     suanpan_info("A DKT quadrilateral plate element connects:", node_encoding);
@@ -173,7 +143,7 @@ mat DKT4::GetData(const OutputType P) {
         vec sum(6, fill::zeros);
         auto weight = 0.;
         for(const auto& J : int_pt[I].sec_int_pt)
-            if(const auto t_data = J.p_material->record(P); !t_data.empty()) {
+            if(const auto t_data = J.material->record(P); !t_data.empty()) {
                 auto sample = t_data[0];
                 sum += J.factor * sample.resize(6);
                 weight += J.factor;
