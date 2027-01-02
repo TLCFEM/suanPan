@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SUANPAN_S4_H
-#define SUANPAN_S4_H
+#pragma once
 
 #include <Element/Shell/ShellBase.h>
 #include <Element/Utility/SectionIntegrationPoint.h>
@@ -79,5 +78,3 @@ public:
 };
 
 //! @}
-
-#endif

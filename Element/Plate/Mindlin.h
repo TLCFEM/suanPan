@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SUANPAN_MINDLIN_H
-#define SUANPAN_MINDLIN_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 #include <Element/Utility/SectionIntegrationPoint.h>
@@ -80,5 +79,3 @@ public:
 };
 
 //! @}
-
-#endif

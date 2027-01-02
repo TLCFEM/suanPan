@@ -15,8 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ******************************************************************************/
 
-#ifndef SUANPAN_VISUALISATION_PLANAR_H
-#define SUANPAN_VISUALISATION_PLANAR_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -29,5 +28,3 @@ namespace suanpan::element {
         return data;
     }
 } // namespace suanpan::element
-
-#endif

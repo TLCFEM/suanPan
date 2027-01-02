@@ -56,9 +56,7 @@ int Damper01::update_status() {
 
     suanpan::element::assemble_axial_matrix(trial_viscous, direction_cosine, damper->get_trial_damping());
 
-    if(!damper->get_trial_stiffness().empty()) {
-        suanpan::element::assemble_axial_matrix(trial_stiffness, direction_cosine, damper->get_trial_stiffness());
-    }
+    if(!damper->get_trial_stiffness().empty()) suanpan::element::assemble_axial_matrix(trial_stiffness, direction_cosine, damper->get_trial_stiffness());
 
     return SUANPAN_SUCCESS;
 }

@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SUANPAN_ELEMENT_TEMPLATE_H
-#define SUANPAN_ELEMENT_TEMPLATE_H
+#pragma once
 
 #include "MaterialElement.h"
 
@@ -53,5 +52,3 @@ public:
 };
 
 //! @}
-
-#endif

@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SUANPAN_ELEMENT_UTILITY_H
-#define SUANPAN_ELEMENT_UTILITY_H
+#pragma once
 
 #include <suanPan.h>
 #include <utility>
@@ -53,5 +52,3 @@ namespace suanpan::element {
 } // namespace suanpan::element
 
 //! @}
-
-#endif

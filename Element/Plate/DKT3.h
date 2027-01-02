@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SUANPAN_DKT3_H
-#define SUANPAN_DKT3_H
+#pragma once
 
 #include <Element/MaterialElement.h>
 #include <Element/Utility/SectionIntegrationPoint.h>
@@ -78,5 +77,3 @@ public:
 };
 
 //! @}
-
-#endif

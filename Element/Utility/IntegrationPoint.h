@@ -15,8 +15,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ******************************************************************************/
 
-#ifndef SUANPAN_ELEMENT_INTEGRATION_POINT_H
-#define SUANPAN_ELEMENT_INTEGRATION_POINT_H
+#pragma once
 
 #include <suanPan.h>
 
@@ -48,5 +47,3 @@ namespace suanpan::element {
         return data;
     }
 } // namespace suanpan::element
-
-#endif

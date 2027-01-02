@@ -27,8 +27,7 @@
  * @{
  */
 
-#ifndef SUANPAN_SGCMS_H
-#define SUANPAN_SGCMS_H
+#pragma once
 
 #include <Element/Shell/ShellBase.h>
 #include <Element/Utility/SectionIntegrationPoint.h>
@@ -77,5 +76,3 @@ public:
 };
 
 //! @}
-
-#endif

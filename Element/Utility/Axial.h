@@ -15,16 +15,13 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ******************************************************************************/
 
-#ifndef SUANPAN_ELEMENT_AXIAL_H
-#define SUANPAN_ELEMENT_AXIAL_H
+#pragma once
 
 #include <suanPan.h>
 
 namespace suanpan::element {
     // Subtract before projection to retain small differences under rigid translation.
-    [[nodiscard]] inline double axial_motion(const vec& axis, const vec& motion) {
-        return dot(axis, motion.tail(axis.n_elem) - motion.head(axis.n_elem));
-    }
+    [[nodiscard]] inline double axial_motion(const vec& axis, const vec& motion) { return dot(axis, motion.tail(axis.n_elem) - motion.head(axis.n_elem)); }
 
     inline void assemble_axial_force(vec& force, const vec& axis, const vec& stress) {
         force.set_size(2 * axis.n_elem);
@@ -42,5 +39,3 @@ namespace suanpan::element {
         matrix(second, first) = matrix(first, second);
     }
 } // namespace suanpan::element
-
-#endif
