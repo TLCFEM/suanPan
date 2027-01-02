@@ -27,22 +27,19 @@
  * @{
  */
 
-#pragma once
+#ifndef SUANPAN_ELEMENT_TEMPLATE_H
+#define SUANPAN_ELEMENT_TEMPLATE_H
 
 #include "MaterialElement.h"
 
 class ElementTemplate final : public MaterialElement2D {
-    // As a universal practice, we define two static constants to
-    // represent the number of nodes and the number of DoFs.
-    // This is not necessary but only for clearness.
-    static constexpr unsigned m_node = 3, m_dof = 2, m_size = m_node * m_dof;
+    static constexpr unsigned m_node = 3, m_dof = 2;
 
-    double thickness = 0.; /**< thickness */
-    double area = 0.;      /**< area */
+    const double thickness;
+    double area = 0.;
+    sp_mat strain_mat;
+    unique_ptr<Material> m_material;
 
-    mat strain_mat;
-
-    unique_ptr<Material> m_material; /**< store material model */
 public:
     ElementTemplate(unsigned, uvec&&, unsigned, double = 1.);
 
@@ -56,3 +53,5 @@ public:
 };
 
 //! @}
+
+#endif
