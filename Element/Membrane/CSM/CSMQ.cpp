@@ -212,6 +212,7 @@ const uvec& CSMQ7::get_translation_dof() { return t_dof; }
 const uvec& CSMQ7::get_rotation_dof() { return r_dof; }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/Planar.h>
 #include <vtkQuad.h>
 #include <vtkQuadraticQuad.h>
 
@@ -235,15 +236,9 @@ uvec CSMQ::GetCellPointOrder() const {
 }
 
 mat CSMQ::GetData(const OutputType P) {
-    const auto remap = [&](vec&& in) {
-        mat data(6, m_node, fill::zeros);
-        data.rows(uvec{0, 1, 5}) = reshape(in, m_dof, m_node);
-        return data;
-    };
-
-    if(OutputType::A == P) return remap(get_current_acceleration());
-    if(OutputType::V == P) return remap(get_current_velocity());
-    if(OutputType::U == P) return remap(get_current_displacement());
+    if(OutputType::A == P) return suanpan::element::expand_planar_dofs(get_current_acceleration());
+    if(OutputType::V == P) return suanpan::element::expand_planar_dofs(get_current_velocity());
+    if(OutputType::U == P) return suanpan::element::expand_planar_dofs(get_current_displacement());
 
     mat int_coor(static_cast<uword>(int_pt.size()), 2);
     mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);

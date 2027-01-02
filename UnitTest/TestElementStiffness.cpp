@@ -23,6 +23,7 @@
 #include <Element/ElementParser.h>
 #include <Element/ElementUtility.h>
 #include <Element/Utility/Axial.h>
+#include <Element/Visualisation/Planar.h>
 #include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
@@ -355,4 +356,9 @@ TEST_CASE("Axial projections balance nodal forces in two and three dimensions", 
         REQUIRE(approx_equal(stiffness, 5. * projection * projection.t(), "absdiff", 1E-12));
         REQUIRE(approx_equal(force, stiffness * motion, "absdiff", 1E-12));
     }
+}
+
+TEST_CASE("Planar visualization preserves nodal translations and rotation about z", "[Element][Element.Output]") {
+    const mat expected{{1., 4.}, {2., 5.}, {0., 0.}, {0., 0.}, {0., 0.}, {3., 6.}};
+    REQUIRE(approx_equal(suanpan::element::expand_planar_dofs(vec{1., 2., 3., 4., 5., 6.}), expected, "absdiff", 0.));
 }
