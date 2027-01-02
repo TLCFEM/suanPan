@@ -261,7 +261,7 @@ name: 'Build: Daily'
   workflow_dispatch:
     inputs:
       build_macos:
-        default: false
+        default: true
         description: Build on macOS.
         type: boolean
 permissions:
