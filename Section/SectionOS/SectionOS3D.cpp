@@ -166,7 +166,8 @@ std::vector<vec> SectionOS3D::record(const OutputType P) const {
             beam_force(2) += axial_force * arm_z;
             beam_force(3) += axial_force * (arm_y * arm_y + arm_z * arm_z);
             beam_force(4) += axial_force * I.omega;
-            beam_force(5) += arm_y * force(2) - arm_z * force(1);
+            // Shear work per unit twist rate. The Wagner resultant is recorded separately in slot 3.
+            beam_force(5) += (I.py - arm_z) * force(1) + (I.pz + arm_y) * force(2);
         }
         return {beam_force};
     }

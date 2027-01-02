@@ -129,9 +129,11 @@ TEST_CASE("Open section cell under combined bending, twist and warping", "[B31OS
     // To first order in twist the cell moves from (2,-1) to (2.05,-.9).
     const auto strain = .01 + (.1 * .1 + .2 * .2) / 6. - 2.05 * .03 - .9 * .04 + .5 * 5. * .06 * .06 - .5 * .02;
     const auto axial = 400. * strain;
-    const auto torque = 160. * .06 * (2. * 1.5 + 1.25);
+    const auto torque = 160. * .06 * (1.25 * 1.25 + 1.5 * 1.5);
     const vec resultants{axial, -2. * axial, -axial, 5. * axial, .5 * axial, torque};
-    REQUIRE(approx_equal(cell.record(OutputType::S).at(0), resultants, "absdiff", 1E-12));
+    const auto force = cell.record(OutputType::S).at(0);
+    CHECK(approx_equal(force, resultants, "absdiff", 1E-12));
+    REQUIRE(Approx(cell.get_current_resistance()(6)) == force(5) + state(6) * force(3));
 
     constexpr double step = 1E-6;
     for(unsigned i = 0; i < state.n_elem; ++i) {
@@ -147,4 +149,26 @@ TEST_CASE("Open section cell under combined bending, twist and warping", "[B31OS
     REQUIRE(approx_equal(cell.record(OutputType::E).at(0), state, "absdiff", 1E-12));
     REQUIRE(SUANPAN_SUCCESS == cell.reset_status());
     REQUIRE(approx_equal(cell.get_trial_stiffness() + cell.get_trial_geometry(), tangent, "absdiff", 1E-12));
+}
+
+TEST_CASE("Open section cell on the reference axis retains shear torque", "[B31OS][Section]") {
+    const auto domain = std::make_shared<Domain>(0);
+    const auto material = std::make_shared<ElasticOS>(1, 250., .25);
+    REQUIRE(domain->insert(material));
+    REQUIRE(SUANPAN_SUCCESS == material->initialize_base(domain));
+    REQUIRE(SUANPAN_SUCCESS == material->initialize(domain));
+    material->set_initialized(true);
+    Cell3DOS cell(1, 1., 0., 2., 3., 1, 0., 0.);
+    REQUIRE(SUANPAN_SUCCESS == cell.initialize_base(domain));
+    REQUIRE(SUANPAN_SUCCESS == cell.initialize(domain));
+
+    vec state(12, fill::zeros);
+    state(6) = .01;
+    REQUIRE(SUANPAN_SUCCESS == cell.update_trial_status(state));
+    REQUIRE(SUANPAN_SUCCESS == cell.commit_status());
+    const auto force = cell.record(OutputType::S).at(0);
+    REQUIRE(force(3) == 0.);
+    // G = 100, so the shear stresses are 2 and 3.
+    CHECK(Approx(13.) == force(5));
+    REQUIRE(Approx(cell.get_current_resistance()(6)) == force(5) + state(6) * force(3));
 }
