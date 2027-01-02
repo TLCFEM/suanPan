@@ -75,13 +75,15 @@ int CP5::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 int CP5::update_status() {
+    const auto t_disp = get_trial_displacement();
+
     trial_stiffness.zeros(m_size, m_size);
     trial_resistance.zeros(m_size);
 
     if(nlgeom) {
         trial_geometry.zeros(m_size, m_size);
 
-        const mat ele_disp = reshape(get_trial_displacement(), m_dof, m_node);
+        const mat ele_disp = reshape(t_disp, m_dof, m_node);
 
         mat BN(3, m_size);
         for(const auto& I : int_pt) {
@@ -123,14 +125,7 @@ int CP5::update_status() {
     }
     else
         for(const auto& I : int_pt) {
-            vec t_strain(3, fill::zeros);
-            for(unsigned J{0}; J < m_node; ++J) {
-                const auto& t_disp = node_ptr[J].lock()->get_trial_displacement();
-                t_strain(0) += t_disp(0) * I.pn_pxy(0, J);
-                t_strain(1) += t_disp(1) * I.pn_pxy(1, J);
-                t_strain(2) += t_disp(0) * I.pn_pxy(1, J) + t_disp(1) * I.pn_pxy(0, J);
-            }
-            if(I.m_material->update_trial_status(t_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.m_material->update_trial_status(I.strain_mat * t_disp) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             trial_stiffness += I.strain_mat.t() * I.m_material->get_trial_stiffness() * I.strain_mat * I.weight * thickness;
             trial_resistance += I.strain_mat.t() * I.m_material->get_trial_stress() * I.weight * thickness;

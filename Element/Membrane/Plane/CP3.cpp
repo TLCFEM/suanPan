@@ -219,15 +219,7 @@ int CP3::update_status() {
         trial_resistance = area * thickness * BN.t() * t_stress;
     }
     else {
-        vec t_strain(3, fill::zeros);
-        for(unsigned I{0}; I < m_node; ++I) {
-            const auto& t_disp = node_ptr[I].lock()->get_trial_displacement();
-            t_strain(0) += t_disp(0) * pn_pxy(0, I);
-            t_strain(1) += t_disp(1) * pn_pxy(1, I);
-            t_strain(2) += t_disp(0) * pn_pxy(1, I) + t_disp(1) * pn_pxy(0, I);
-        }
-
-        if(m_material->update_trial_status(t_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(m_material->update_trial_status(strain_mat * get_trial_displacement()) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
         // trial_stiffness = area * thickness * strain_mat.t() * m_material->get_trial_stiffness() * strain_mat;
         stack_stiffness(trial_stiffness, m_material->get_trial_stiffness(), strain_mat, area * thickness);

@@ -44,8 +44,6 @@ class CAX4 final : public MaterialElement2D {
 
     std::vector<IntegrationPoint> int_pt;
 
-    static vec isoparametric_mapping(const vec&);
-
 public:
     CAX4(
         unsigned,    // tag

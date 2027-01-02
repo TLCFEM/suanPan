@@ -27,12 +27,11 @@ CP4I::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Mat
     : coor(std::move(C))
     , weight(W)
     , m_material(std::move(M))
-    , pn_pxy(std::move(P))
     , B1(3, m_size, fill::zeros)
     , B2(3, 4, fill::zeros) {
     for(auto I = 0u, J = 0u, K = 1u; I < m_node; ++I, J += m_dof, K += m_dof) {
-        B1(0, J) = B1(2, K) = pn_pxy(0, I);
-        B1(2, J) = B1(1, K) = pn_pxy(1, I);
+        B1(0, J) = B1(2, K) = P(0, I);
+        B1(2, J) = B1(1, K) = P(1, I);
     }
 }
 
@@ -127,14 +126,7 @@ int CP4I::update_status() {
     vec resistance_a(4, fill::zeros);
 
     for(const auto& I : int_pt) {
-        vec t_strain(3, fill::zeros);
-        for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += m_dof, L += m_dof) {
-            t_strain(0) += t_disp(K) * I.pn_pxy(0, J);
-            t_strain(1) += t_disp(L) * I.pn_pxy(1, J);
-            t_strain(2) += t_disp(K) * I.pn_pxy(1, J) + t_disp(L) * I.pn_pxy(0, J);
-        }
-
-        if(I.m_material->update_trial_status(t_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(I.m_material->update_trial_status(I.B1 * t_disp) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
         suanpan::element::accumulate_quad_stiffness(trial_stiffness, I.m_material->get_trial_stiffness(), I.B1, I.weight);
         trial_resistance += I.weight * I.B1.t() * I.m_material->get_trial_stress();

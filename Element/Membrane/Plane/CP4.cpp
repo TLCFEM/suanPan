@@ -143,14 +143,7 @@ int CP4::update_status() {
     }
     else
         for(const auto& I : int_pt) {
-            vec t_strain(3, fill::zeros);
-            for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += m_dof, L += m_dof) {
-                t_strain(0) += t_disp(K) * I.pn_pxy(0, J);
-                t_strain(1) += t_disp(L) * I.pn_pxy(1, J);
-                t_strain(2) += t_disp(K) * I.pn_pxy(1, J) + t_disp(L) * I.pn_pxy(0, J);
-            }
-
-            if(I.m_material->update_trial_status(t_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.m_material->update_trial_status(I.strain_mat * t_disp) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             const auto t_factor = I.weight * thickness;
 

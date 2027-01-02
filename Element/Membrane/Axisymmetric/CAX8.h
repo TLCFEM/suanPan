@@ -43,8 +43,6 @@ class CAX8 final : public MaterialElement2D {
 
     std::vector<IntegrationPoint> int_pt;
 
-    static vec isoparametric_mapping(const vec&);
-
 public:
     CAX8(
         unsigned,    // tag
