@@ -22,6 +22,7 @@
 #include <Element/Cube/C3D20.h>
 #include <Element/ElementParser.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/Axial.h>
 #include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
@@ -338,4 +339,20 @@ TEST_CASE("Corotational truss axial tangent follows area and strain switches", "
                 const auto lower = force(.2 - 1E-6);
                 REQUIRE(std::abs((upper - lower) / 2E-6 - tangent) < 1E-5);
             }
+}
+
+TEST_CASE("Axial projections balance nodal forces in two and three dimensions", "[Element][Element.Stiffness]") {
+    for(const auto& axis : {vec{.6, .8}, vec{2. / 3., -2. / 3., 1. / 3.}}) {
+        const vec projection = join_cols(-axis, axis);
+        const vec motion = linspace<vec>(-2., 1., projection.n_elem);
+        const auto extension = suanpan::element::axial_motion(axis, motion);
+        REQUIRE(std::abs(extension - dot(projection, motion)) < 1E-12);
+
+        mat stiffness;
+        vec force;
+        suanpan::element::assemble_axial_matrix(stiffness, axis, mat(1, 1, fill::value(5.)));
+        suanpan::element::assemble_axial_force(force, axis, vec{5. * extension});
+        REQUIRE(approx_equal(stiffness, 5. * projection * projection.t(), "absdiff", 1E-12));
+        REQUIRE(approx_equal(force, stiffness * motion, "absdiff", 1E-12));
+    }
 }

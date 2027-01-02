@@ -18,41 +18,28 @@
 #include "Damper01.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/Axial.h>
 #include <Material/Material1D/Material1D.h>
 
 Damper01::Damper01(const unsigned T, uvec&& NT, const unsigned D, const unsigned DIM)
-    : MaterialElement1D(T, d_node, DIM, std::move(NT), uvec{D}, false, suanpan::translational(DIM))
-    , d_dof(DIM)
-    , IS(3 == d_dof ? uvec{0, 1, 2} : uvec{0, 1})
-    , JS(3 == d_dof ? uvec{3, 4, 5} : uvec{2, 3}) { modify_viscous = false; }
+    : MaterialElement1D(T, d_node, DIM, std::move(NT), uvec{D}, false, suanpan::translational(DIM)) { modify_viscous = false; }
 
 int Damper01::initialize(const shared_ptr<DomainBase>& D) {
     damper = D->get<Material>(material_tag(0))->unique_copy();
 
-    const mat coord = get_coordinate(d_dof);
+    const mat coord = get_coordinate();
 
-    access::rw(direction_cosine) = normalise(coord.row(1) - coord.row(0)).t();
+    direction_cosine = normalise(coord.row(1) - coord.row(0)).t();
 
-    const auto t_disp = get_current_displacement();
-    const auto t_vec = get_current_velocity();
+    access::rw(damper->get_current_strain()) = vec{suanpan::element::axial_motion(direction_cosine, get_current_displacement())};
+    access::rw(damper->get_current_strain_rate()) = vec{suanpan::element::axial_motion(direction_cosine, get_current_velocity())};
 
-    access::rw(damper->get_current_strain()) = vec{dot(direction_cosine, t_disp(JS) - t_disp(IS))};
-    access::rw(damper->get_current_strain_rate()) = vec{dot(direction_cosine, t_vec(JS) - t_vec(IS))};
-
-    initial_viscous.set_size(d_size, d_size);
-    initial_viscous(IS, IS) = direction_cosine * damper->get_initial_damping() * direction_cosine.t();
-    initial_viscous(IS, JS) = -initial_viscous(IS, IS);
-    initial_viscous(JS, JS) = initial_viscous(IS, IS);
-    initial_viscous(JS, IS) = initial_viscous(IS, JS);
+    suanpan::element::assemble_axial_matrix(initial_viscous, direction_cosine, damper->get_initial_damping());
 
     trial_viscous = current_viscous = initial_viscous;
 
     if(!damper->get_initial_stiffness().empty()) {
-        initial_stiffness.set_size(d_size, d_size);
-        initial_stiffness(IS, IS) = direction_cosine * damper->get_initial_stiffness() * direction_cosine.t();
-        initial_stiffness(IS, JS) = -initial_stiffness(IS, IS);
-        initial_stiffness(JS, JS) = initial_stiffness(IS, IS);
-        initial_stiffness(JS, IS) = initial_stiffness(IS, JS);
+        suanpan::element::assemble_axial_matrix(initial_stiffness, direction_cosine, damper->get_initial_stiffness());
 
         trial_stiffness = current_stiffness = initial_stiffness;
     }
@@ -61,23 +48,16 @@ int Damper01::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 int Damper01::update_status() {
-    if(const auto t_disp = get_trial_displacement(), t_vec = get_trial_velocity(); SUANPAN_SUCCESS != damper->update_trial_status(dot(direction_cosine, t_disp(JS) - t_disp(IS)), dot(direction_cosine, t_vec(JS) - t_vec(IS)))) return SUANPAN_FAIL;
+    const auto deformation = suanpan::element::axial_motion(direction_cosine, get_trial_displacement());
+    const auto rate = suanpan::element::axial_motion(direction_cosine, get_trial_velocity());
+    if(SUANPAN_SUCCESS != damper->update_trial_status(deformation, rate)) return SUANPAN_FAIL;
 
-    trial_resistance.set_size(d_size);
-    trial_resistance(JS) = direction_cosine * damper->get_trial_stress();
-    trial_resistance(IS) = -trial_resistance(JS);
+    suanpan::element::assemble_axial_force(trial_resistance, direction_cosine, damper->get_trial_stress());
 
-    trial_viscous(IS, IS) = direction_cosine * damper->get_trial_damping() * direction_cosine.t();
-    trial_viscous(IS, JS) = -trial_viscous(IS, IS);
-    trial_viscous(JS, JS) = trial_viscous(IS, IS);
-    trial_viscous(JS, IS) = trial_viscous(IS, JS);
+    suanpan::element::assemble_axial_matrix(trial_viscous, direction_cosine, damper->get_trial_damping());
 
     if(!damper->get_trial_stiffness().empty()) {
-        trial_stiffness.set_size(d_size, d_size);
-        trial_stiffness(IS, IS) = direction_cosine * damper->get_trial_stiffness() * direction_cosine.t();
-        trial_stiffness(IS, JS) = -trial_stiffness(IS, IS);
-        trial_stiffness(JS, JS) = trial_stiffness(IS, IS);
-        trial_stiffness(JS, IS) = trial_stiffness(IS, JS);
+        suanpan::element::assemble_axial_matrix(trial_stiffness, direction_cosine, damper->get_trial_stiffness());
     }
 
     return SUANPAN_SUCCESS;
@@ -96,16 +76,11 @@ void Damper01::print() {
 }
 
 int Damper05::update_status() {
-    if(const auto t_vec = get_trial_velocity(); SUANPAN_SUCCESS != damper->update_trial_status(0., dot(direction_cosine, t_vec(JS) - t_vec(IS)))) return SUANPAN_FAIL;
+    if(SUANPAN_SUCCESS != damper->update_trial_status(0., suanpan::element::axial_motion(direction_cosine, get_trial_velocity()))) return SUANPAN_FAIL;
 
-    trial_viscous_force.set_size(d_size);
-    trial_viscous_force(JS) = direction_cosine * damper->get_trial_stress();
-    trial_viscous_force(IS) = -trial_viscous_force(JS);
+    suanpan::element::assemble_axial_force(trial_viscous_force, direction_cosine, damper->get_trial_stress());
 
-    trial_viscous(IS, IS) = direction_cosine * damper->get_trial_damping() * direction_cosine.t();
-    trial_viscous(IS, JS) = -trial_viscous(IS, IS);
-    trial_viscous(JS, JS) = trial_viscous(IS, IS);
-    trial_viscous(JS, IS) = trial_viscous(IS, JS);
+    suanpan::element::assemble_axial_matrix(trial_viscous, direction_cosine, damper->get_trial_damping());
 
     return SUANPAN_SUCCESS;
 }
