@@ -63,6 +63,8 @@ int SectionOS3D::update_trial_status(const vec& t_deformation) {
     trial_deformation = t_deformation;
 
     const auto& up = trial_deformation(0);
+    // const auto& vp = trial_deformation(1);
+    // const auto& wp = trial_deformation(2);
     const auto& vpp = trial_deformation(3);
     const auto& wpp = trial_deformation(4);
     const auto& f = trial_deformation(5);
@@ -70,7 +72,6 @@ int SectionOS3D::update_trial_status(const vec& t_deformation) {
     const auto& fpp = trial_deformation(7);
     const auto theta = trial_deformation.tail(4);
 
-    // Integrate the mean quadratic slope strain analytically from the end rotations.
     const rowvec factor = theta.t() * weighing_mat;
     const auto base_strain = dot(factor, theta) + up;
 
@@ -87,6 +88,8 @@ int SectionOS3D::update_trial_status(const vec& t_deformation) {
 
         sp_mat de(3, static_cast<unsigned>(section_type));
         de(0, 0) = 1.;
+        // de(0, 1) = -arm_y * vp;
+        // de(0, 2) = arm_z * wp;
         de(0, 3) = -arm_y + arm_z * f;
         de(0, 4) = -arm_z - arm_y * f;
         de(0, 5) = arm_z * vpp - arm_y * wpp;
@@ -166,7 +169,6 @@ std::vector<vec> SectionOS3D::record(const OutputType P) const {
             beam_force(2) += axial_force * arm_z;
             beam_force(3) += axial_force * (arm_y * arm_y + arm_z * arm_z);
             beam_force(4) += axial_force * I.omega;
-            // Shear work per unit twist rate. The Wagner resultant is recorded separately in slot 3.
             beam_force(5) += (I.py - arm_z) * force(1) + (I.pz + arm_y) * force(2);
         }
         return {beam_force};

@@ -113,15 +113,12 @@ mat B3DL::to_global_mass_mat(const mat& l_mat) const {
         }
     }
 
-    if(Type::B3DOS == type()) {
-        // Linear density supplies translational inertia only. Leave both warping DOFs massless.
-        static const uvec indices{0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12};
-        mat mass(14, 14, fill::zeros);
-        mass(indices, indices) = g_mat;
-        return mass;
-    }
+    if(Type::B3DOS != type()) return g_mat;
 
-    return g_mat;
+    static const uvec indices{0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12};
+    mat mass(14, 14, fill::zeros);
+    mass(indices, indices) = g_mat;
+    return mass;
 }
 
 mat B3DL::to_global_stiffness_mat(const mat& l_mat) const {
