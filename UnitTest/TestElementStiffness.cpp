@@ -18,11 +18,14 @@
 #include "CatchHeader.h"
 
 #include <Domain/Domain.h>
+#include <Element/Beam/B21H.h>
 #include <Element/Cube/C3D20.h>
 #include <Element/ElementParser.h>
 #include <Element/ElementUtility.h>
+#include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
+#include <Section/Section2D/Rectangle2D.h>
 #include <Toolbox/shape.h>
 
 namespace {
@@ -257,4 +260,43 @@ TEST_CASE("Continuum strain matrices use engineering shear and nodal displacemen
     REQUIRE(approx_equal(plane, vec{2., 6., 7.}, "absdiff", 1E-12));
     const vec solid = suanpan::element::form_solid_b_matrix(gradient) * vec{4., 7., 6., 2., 4., 1.};
     REQUIRE(approx_equal(solid, vec{2., 6., 15., 7., 19., 11.}, "absdiff", 1E-12));
+}
+
+TEST_CASE("B21H records the committed axial deformation at hinges and interior sections", "[Element][Element.State]") {
+    const auto domain = std::make_shared<Domain>(1);
+    const auto material = std::make_shared<Elastic1D>(1, 1000., 0.);
+    REQUIRE(domain->insert(material));
+    REQUIRE(material->initialize(domain) == SUANPAN_SUCCESS);
+    material->set_initialized(true);
+    const auto section = std::make_shared<Rectangle2D>(1, 1., 1., 1);
+    REQUIRE(domain->insert(section));
+    REQUIRE(section->initialize_base(domain) == SUANPAN_SUCCESS);
+    REQUIRE(section->initialize(domain) == SUANPAN_SUCCESS);
+    section->set_initialized(true);
+    REQUIRE(domain->insert(std::make_shared<Node>(1, vec{0., 0.})));
+    REQUIRE(domain->insert(std::make_shared<Node>(2, vec{2., 0.})));
+
+    B21H beam(1, uvec{1, 2}, 1);
+    REQUIRE(beam.initialize_base(domain) == SUANPAN_SUCCESS);
+    REQUIRE(beam.initialize(domain) == SUANPAN_SUCCESS);
+    for(unsigned i : {1u, 2u}) domain->get<Node>(i)->initialize(domain);
+    const auto apply = [&](const double extension) {
+        domain->get<Node>(2u)->update_trial_displacement(vec{extension, 0., 0.});
+        REQUIRE(beam.update_status() == SUANPAN_SUCCESS);
+    };
+    const auto check = [&](const double strain) {
+        const auto deformation = beam.record(OutputType::E);
+        REQUIRE(deformation.size() == 6);
+        for(const auto& value : deformation) REQUIRE(std::abs(value(0) - strain) < 1E-12);
+    };
+
+    apply(.02);
+    REQUIRE(beam.commit_status() == SUANPAN_SUCCESS);
+    check(.01);
+    apply(.04);
+    REQUIRE(beam.reset_status() == SUANPAN_SUCCESS);
+    REQUIRE(beam.commit_status() == SUANPAN_SUCCESS);
+    check(.01);
+    REQUIRE(beam.clear_status() == SUANPAN_SUCCESS);
+    check(0.);
 }

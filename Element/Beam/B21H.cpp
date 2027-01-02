@@ -86,7 +86,9 @@ int B21H::update_status() {
         local_resistance += I.strain_mat.t() * I.b_section->get_trial_resistance() * I.weight;
     }
 
-    for(const auto& I : elastic_int_pt) I.b_section->update_trial_status(I.strain_mat * local_deformation / length);
+    // Interior sections supply recorder data even though their stiffness is constant.
+    for(const auto& I : elastic_int_pt)
+        if(SUANPAN_SUCCESS != I.b_section->update_trial_status(I.strain_mat * local_deformation / length)) return SUANPAN_FAIL;
 
     trial_stiffness = b_trans->to_global_stiffness_mat(local_stiffness);
     trial_resistance = b_trans->to_global_vec(local_resistance);
@@ -99,19 +101,22 @@ int B21H::update_status() {
 int B21H::commit_status() {
     b_trans->commit_status();
 
-    return suanpan::element::commit(int_pt, &IntegrationPoint::b_section);
+    const auto code = suanpan::element::commit(int_pt, &IntegrationPoint::b_section);
+    return code + suanpan::element::commit(elastic_int_pt, &IntegrationPoint::b_section);
 }
 
 int B21H::clear_status() {
     b_trans->clear_status();
 
-    return suanpan::element::clear(int_pt, &IntegrationPoint::b_section);
+    const auto code = suanpan::element::clear(int_pt, &IntegrationPoint::b_section);
+    return code + suanpan::element::clear(elastic_int_pt, &IntegrationPoint::b_section);
 }
 
 int B21H::reset_status() {
     b_trans->reset_status();
 
-    return suanpan::element::reset(int_pt, &IntegrationPoint::b_section);
+    const auto code = suanpan::element::reset(int_pt, &IntegrationPoint::b_section);
+    return code + suanpan::element::reset(elastic_int_pt, &IntegrationPoint::b_section);
 }
 
 std::vector<vec> B21H::record(const OutputType P) const {
