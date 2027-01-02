@@ -22,7 +22,6 @@
 #include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
-#include <Toolbox/tensor.h>
 
 CP8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Material>&& M, mat&& P)
     : coor(std::move(C))
@@ -79,44 +78,16 @@ int CP8::update_status() {
     if(nlgeom) {
         trial_geometry.zeros(m_size, m_size);
 
+        mat BN;
         const mat ele_disp = reshape(t_disp, m_dof, m_node);
-
-        mat BN(3, m_size);
         for(const auto& I : int_pt) {
-            const mat gradient = ele_disp * I.pn_pxy.t() + eye(m_dof, m_dof);
-            for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += m_dof, L += m_dof) {
-                BN(0, K) = I.pn_pxy(0, J) * gradient(0, 0);
-                BN(1, K) = I.pn_pxy(1, J) * gradient(0, 1);
-                BN(0, L) = I.pn_pxy(0, J) * gradient(1, 0);
-                BN(1, L) = I.pn_pxy(1, J) * gradient(1, 1);
-                BN(2, K) = I.pn_pxy(0, J) * gradient(0, 1) + I.pn_pxy(1, J) * gradient(0, 0);
-                BN(2, L) = I.pn_pxy(0, J) * gradient(1, 1) + I.pn_pxy(1, J) * gradient(1, 0);
-            }
+            if(I.m_material->update_trial_status(suanpan::element::form_green_strain<2>(BN, ele_disp, I.pn_pxy)) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
-            if(I.m_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
-
-            const auto t_weight = I.weight * thickness;
-
-            auto& t_stress = I.m_material->get_trial_stress();
-
-            const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
-
-            for(unsigned J{0}, L{0}, M{1}; J < m_node; ++J, L += m_dof, M += m_dof) {
-                const vec t_vec = sigma * I.pn_pxy.col(J);
-                auto t_factor = t_weight * dot(I.pn_pxy.col(J), t_vec);
-                trial_geometry(L, L) += t_factor;
-                trial_geometry(M, M) += t_factor;
-                for(auto K = J + 1, N = L + m_dof, P = N + 1; K < m_node; ++K, N += m_dof, P += m_dof) {
-                    t_factor = t_weight * dot(I.pn_pxy.col(K), t_vec);
-                    trial_geometry(N, L) += t_factor;
-                    trial_geometry(P, M) += t_factor;
-                    trial_geometry(L, N) += t_factor;
-                    trial_geometry(M, P) += t_factor;
-                }
-            }
-
-            trial_stiffness += t_weight * BN.t() * I.m_material->get_trial_stiffness() * BN;
-            trial_resistance += t_weight * BN.t() * t_stress;
+            const auto weight = I.weight * thickness;
+            const auto& stress = I.m_material->get_trial_stress();
+            suanpan::element::accumulate_geometric_stiffness<2>(trial_geometry, I.pn_pxy, stress, weight);
+            trial_stiffness += weight * BN.t() * I.m_material->get_trial_stiffness() * BN;
+            trial_resistance += weight * BN.t() * stress;
         }
     }
     else
