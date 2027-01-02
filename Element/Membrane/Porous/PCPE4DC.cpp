@@ -56,7 +56,6 @@ int PCPE4DC::initialize(const shared_ptr<DomainBase>& D) {
     // validate bulk modulus
     const auto ks = s_mat->get(Material::Parameter::BULK);
     const auto kf = f_mat->get(Material::Parameter::BULK);
-
     if(!std::isfinite(ks) || ks <= 0. || !std::isfinite(kf) || kf <= 0.) {
         suanpan_error("Positive bulk moduli are required.\n");
         return SUANPAN_FAIL;
