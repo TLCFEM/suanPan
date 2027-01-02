@@ -214,3 +214,39 @@ TEST_CASE("GCMQ and SGCMQ Lobatto stiffness preserves rank and constant strain r
         }
     }
 }
+
+TEST_CASE("Continuum elements preserve committed integration point stresses", "[Element][Element.State]") {
+    for(const bool solid : {false, true}) {
+        CAPTURE(solid);
+        const auto coordinates = solid ? suanpan::geometry::hex_node() : suanpan::geometry::quad_node();
+        const StiffnessFixture fixture(coordinates, solid ? "C3D8" : "CP4", "", solid);
+        const auto& element = fixture.element;
+        const auto dim = coordinates.n_cols;
+        const vec displacement = square(linspace<vec>(0., .1, coordinates.n_elem));
+        const auto apply = [&](const vec& state) {
+            for(uword i = 0; i < coordinates.n_rows; ++i)
+                fixture.domain->get<Node>(i + 1)->update_trial_displacement(state.subvec(dim * i, dim * (i + 1) - 1));
+            REQUIRE(element->update_status() == SUANPAN_SUCCESS);
+            REQUIRE(approx_equal(element->get_trial_resistance(), element->get_initial_stiffness() * state, "absdiff", 1E-10));
+        };
+
+        apply(displacement);
+        REQUIRE(element->commit_status() == SUANPAN_SUCCESS);
+        const auto committed = element->record(OutputType::S);
+        REQUIRE(committed.size() == coordinates.n_rows);
+        REQUIRE(norm(committed.front() - committed.back()) > 1E-6);
+
+        apply(-displacement);
+        REQUIRE(element->reset_status() == SUANPAN_SUCCESS);
+        REQUIRE(element->commit_status() == SUANPAN_SUCCESS);
+        const auto restored = element->record(OutputType::S);
+        REQUIRE(restored.size() == committed.size());
+        for(size_t i = 0; i < committed.size(); ++i)
+            REQUIRE(approx_equal(restored[i], committed[i], "absdiff", 1E-12));
+
+        REQUIRE(element->clear_status() == SUANPAN_SUCCESS);
+        const auto cleared = element->record(OutputType::S);
+        REQUIRE(cleared.size() == committed.size());
+        for(const auto& stress : cleared) REQUIRE(norm(stress) < 1E-12);
+    }
+}
