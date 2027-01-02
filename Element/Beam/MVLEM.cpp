@@ -184,18 +184,15 @@ int MVLEM::update_status() {
 }
 
 int MVLEM::commit_status() {
-    const auto code = shear_spring->commit_status();
-    return code + suanpan::element::commit(axial_spring, &Fibre::c_material, &Fibre::s_material);
+    return shear_spring->commit_status() + suanpan::element::commit(axial_spring, &Fibre::c_material, &Fibre::s_material);
 }
 
 int MVLEM::clear_status() {
-    const auto code = shear_spring->clear_status();
-    return code + suanpan::element::clear(axial_spring, &Fibre::c_material, &Fibre::s_material);
+    return shear_spring->clear_status() + suanpan::element::clear(axial_spring, &Fibre::c_material, &Fibre::s_material);
 }
 
 int MVLEM::reset_status() {
-    const auto code = shear_spring->reset_status();
-    return code + suanpan::element::reset(axial_spring, &Fibre::c_material, &Fibre::s_material);
+    return shear_spring->reset_status() + suanpan::element::reset(axial_spring, &Fibre::c_material, &Fibre::s_material);
 }
 
 std::vector<vec> MVLEM::record(const OutputType P) const {
