@@ -35,18 +35,30 @@ namespace {
     // elements
     //
 
+    bool read_nodes(std::istringstream& command, uvec& nodes) {
+        if(get_input(command, nodes)) return true;
+        suanpan_error("{} valid nodes are required.\n", nodes.n_elem);
+        return false;
+    }
+
+    bool read_material_tag(std::istringstream& command, unsigned& tag) {
+        if(get_input(command, tag)) return true;
+        suanpan_error("A valid material tag is required.\n");
+        return false;
+    }
+
+    bool read_section_tag(std::istringstream& command, unsigned& tag) {
+        if(get_input(command, tag)) return true;
+        suanpan_error("A valid section tag is required.\n");
+        return false;
+    }
+
     void new_allman(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Three valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(command.eof())
@@ -59,16 +71,10 @@ namespace {
 
     template<unsigned which> void new_b21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_id;
-        if(!get_input(command, section_id)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_id)) return;
 
         unsigned int_pt = 6;
         if(!get_optional_input(command, int_pt)) {
@@ -88,16 +94,10 @@ namespace {
 
     void new_b21h(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_id;
-        if(!get_input(command, section_id)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_id)) return;
 
         auto elastic_length = .2;
         if(!command.eof() && !get_input(command, elastic_length)) {
@@ -116,16 +116,10 @@ namespace {
 
     template<bool if_os> void new_b31(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_id;
-        if(!get_input(command, section_id)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_id)) return;
 
         unsigned orientation_id;
         if(!get_input(command, orientation_id)) {
@@ -151,16 +145,10 @@ namespace {
 
     template<unsigned which> void new_nmb21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_id;
-        if(!get_input(command, section_id)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_id)) return;
 
         std::string nonlinear = "false";
         if(!get_optional_input(command, nonlinear)) {
@@ -174,16 +162,10 @@ namespace {
 
     void new_nmb31(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_id;
-        if(!get_input(command, section_id)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_id)) return;
 
         unsigned orientation_id;
         if(!get_input(command, orientation_id)) {
@@ -202,16 +184,10 @@ namespace {
 
     void new_c3d20(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(20);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Twenty valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         std::string reduced_scheme = "false";
         if(command.eof())
@@ -230,16 +206,10 @@ namespace {
 
     void new_c3d4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         std::string nonlinear = "false";
         if(command.eof())
@@ -252,16 +222,10 @@ namespace {
 
     template<bool force_reduced> void new_c3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Eight valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         std::string reduced_scheme = "G";
         if(force_reduced) reduced_scheme = "R";
@@ -290,32 +254,20 @@ namespace {
 
     void new_c3d8i(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Eight valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         return_obj = std::make_unique<C3D8I>(tag, std::move(node_tag), material_tag);
     }
 
     void new_cax3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Three valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         std::string nonlinear = "false";
         if(command.eof())
@@ -328,32 +280,20 @@ namespace {
 
     void new_cax4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         return_obj = std::make_unique<CAX4>(tag, std::move(node_tag), material_tag, false);
     }
 
     void new_cax8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Eight valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         return_obj = std::make_unique<CAX8>(tag, std::move(node_tag), material_tag);
     }
@@ -400,16 +340,10 @@ namespace {
 
     void new_cp3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Three valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -428,16 +362,10 @@ namespace {
 
     template<bool force_reduced> void new_cp4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -472,16 +400,10 @@ namespace {
 
     void new_cp4i(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -494,16 +416,10 @@ namespace {
 
     void new_cp5(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(5);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Five valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -522,16 +438,10 @@ namespace {
 
     void new_cp6(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(6);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Six valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -550,16 +460,10 @@ namespace {
 
     void new_cp7(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(7);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Five valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -578,16 +482,10 @@ namespace {
 
     void new_cp8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Eight valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -612,16 +510,10 @@ namespace {
 
     void new_cpe8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Eight valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         std::string reduced_scheme = "N";
         if(!command.eof() && !get_input(command, reduced_scheme)) {
@@ -640,16 +532,10 @@ namespace {
 
     void new_cpe8r(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Eight valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         std::string nonlinear = "N";
         if(!command.eof() && !get_input(command, nonlinear)) {
@@ -662,16 +548,10 @@ namespace {
 
     void new_cinp4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -684,32 +564,20 @@ namespace {
 
     void new_cin3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Eight valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         return_obj = std::make_unique<CIN3D8>(tag, std::move(node_tag), material_tag);
     }
 
     void new_csmt3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Three valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -728,16 +596,10 @@ namespace {
 
     void new_csmt6(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(6);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Six valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -756,16 +618,10 @@ namespace {
 
     template<unsigned size> void new_csmq(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(size);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -788,10 +644,7 @@ namespace {
 
     template<unsigned dimension> void new_damper01(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned damper_tag;
         if(!get_input(command, damper_tag)) {
@@ -804,10 +657,7 @@ namespace {
 
     template<unsigned dimension> void new_damper02(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned damper_tag;
         if(!get_input(command, damper_tag)) {
@@ -844,10 +694,7 @@ namespace {
 
     template<unsigned dimension> void new_damper05(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned damper_tag;
         if(!get_input(command, damper_tag)) {
@@ -860,16 +707,10 @@ namespace {
 
     template<bool monolithic> void new_dc3d4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double length;
         if(!get_input(command, length)) {
@@ -888,16 +729,10 @@ namespace {
 
     template<bool monolithic> void new_dc3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double length;
         if(!get_input(command, length)) {
@@ -916,32 +751,20 @@ namespace {
 
     void new_nonlocalc3d8(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(8);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         return_obj = std::make_unique<NonlocalC3D8>(tag, std::move(node_tag), material_tag);
     }
 
     template<bool monolithic> void new_dcp3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Three valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double length;
         if(!get_input(command, length)) {
@@ -966,16 +789,10 @@ namespace {
 
     template<bool monolithic> void new_dcp4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double length;
         if(!get_input(command, length)) {
@@ -1000,16 +817,10 @@ namespace {
 
     void new_nonlocalcp4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!get_optional_input(command, thickness)) {
@@ -1022,16 +833,10 @@ namespace {
 
     void new_dkt3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Three valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double thickness;
         if(!get_input(command, thickness)) {
@@ -1050,16 +855,10 @@ namespace {
 
     void new_dkt4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double thickness;
         if(!get_input(command, thickness)) {
@@ -1078,16 +877,10 @@ namespace {
 
     void new_dkts3(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(3);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Three valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double thickness;
         if(!get_input(command, thickness)) {
@@ -1134,10 +927,7 @@ namespace {
 
     void new_eb21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         double area;
         if(!get_input(command, area)) {
@@ -1152,10 +942,7 @@ namespace {
         }
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         std::string nonlinear = "false";
         if(command.eof())
@@ -1168,10 +955,7 @@ namespace {
 
     void new_eb31os(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         vec property(7);
         if(!get_input(command, property)) {
@@ -1196,16 +980,10 @@ namespace {
 
     void new_f21(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_id;
-        if(!get_input(command, section_id)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_id)) return;
 
         auto int_pt = 6u;
         if(!get_optional_input(command, int_pt)) {
@@ -1224,16 +1002,10 @@ namespace {
 
     void new_f21h(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_id;
-        if(!get_input(command, section_id)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_id)) return;
 
         auto elastic_length = .2;
         if(!command.eof() && !get_input(command, elastic_length)) {
@@ -1252,16 +1024,10 @@ namespace {
 
     void new_f31(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_id;
-        if(!get_input(command, section_id)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_id)) return;
 
         unsigned orientation_id;
         if(!get_input(command, orientation_id)) {
@@ -1286,16 +1052,10 @@ namespace {
 
     void new_gcmq(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(command.eof())
@@ -1312,16 +1072,10 @@ namespace {
 
     template<bool simplified, char int_type> void new_gcmq(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1., objective_length = -1.;
         if(!get_optional_input(command, thickness)) {
@@ -1339,16 +1093,10 @@ namespace {
 
     void new_sgcms(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!command.eof() && !get_input(command, thickness)) {
@@ -1367,16 +1115,10 @@ namespace {
 
     void new_gq12(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(command.eof())
@@ -1389,10 +1131,7 @@ namespace {
 
     void new_joint(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         return_obj = std::make_unique<Joint>(tag, std::move(node_tag), get_remaining<uword>(command));
     }
@@ -1455,16 +1194,10 @@ namespace {
 
     void new_mindlin(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double thickness;
         if(!get_input(command, thickness)) {
@@ -1483,10 +1216,7 @@ namespace {
 
     void new_mvlem(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned shear_tag;
         if(!get_input(command, shear_tag)) {
@@ -1519,10 +1249,7 @@ namespace {
 
     template<unsigned node> void new_pcpedc(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(node);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("{} valid nodes are required.\n", node);
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned solid_tag;
         if(!get_input(command, solid_tag)) {
@@ -1553,10 +1280,7 @@ namespace {
 
     template<unsigned node> void new_pcpeuc(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(node);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("{} valid nodes are required.\n", node);
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned solid_tag;
         if(!get_input(command, solid_tag)) {
@@ -1583,16 +1307,10 @@ namespace {
 
     void new_ps(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(command.eof())
@@ -1605,16 +1323,10 @@ namespace {
 
     void new_qe2(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(command.eof())
@@ -1627,16 +1339,10 @@ namespace {
 
     void new_s4(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(4);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Four valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         auto thickness = 1.;
         if(!command.eof() && !get_input(command, thickness)) {
@@ -1661,10 +1367,7 @@ namespace {
         }
 
         unsigned section_tag;
-        if(!get_input(command, section_tag)) {
-            suanpan_error("A valid section tag is required.\n");
-            return;
-        }
+        if(!read_section_tag(command, section_tag)) return;
 
         return_obj = std::make_unique<T>(tag, node, section_tag);
     }
@@ -1697,48 +1400,30 @@ namespace {
     }
     void new_spring01(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         return_obj = std::make_unique<Spring01>(tag, std::move(node_tag), material_tag);
     }
 
     void new_spring02(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         return_obj = std::make_unique<Spring02>(tag, std::move(node_tag), material_tag);
     }
 
     void new_t2d2(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double area;
         if(!get_input(command, area)) {
@@ -1774,10 +1459,7 @@ namespace {
 
     void new_t2d2s(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_tag;
         if(!get_input(command, section_tag)) {
@@ -1802,16 +1484,10 @@ namespace {
 
     void new_t3d2(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned material_tag;
-        if(!get_input(command, material_tag)) {
-            suanpan_error("A valid material tag is required.\n");
-            return;
-        }
+        if(!read_material_tag(command, material_tag)) return;
 
         double area;
         if(!get_input(command, area)) {
@@ -1841,10 +1517,7 @@ namespace {
 
     void new_t3d2s(unique_ptr<Element>& return_obj, std::istringstream& command, const unsigned tag) {
         uvec node_tag(2);
-        if(!get_input(command, node_tag)) {
-            suanpan_error("Two valid nodes are required.\n");
-            return;
-        }
+        if(!read_nodes(command, node_tag)) return;
 
         unsigned section_tag;
         if(!get_input(command, section_tag)) {
