@@ -280,6 +280,7 @@ TEST_CASE("B21H records the committed axial deformation at hinges and interior s
     REQUIRE(beam.initialize_base(domain) == SUANPAN_SUCCESS);
     REQUIRE(beam.initialize(domain) == SUANPAN_SUCCESS);
     for(unsigned i : {1u, 2u}) domain->get<Node>(i)->initialize(domain);
+
     const auto apply = [&](const double extension) {
         domain->get<Node>(2u)->update_trial_displacement(vec{extension, 0., 0.});
         REQUIRE(beam.update_status() == SUANPAN_SUCCESS);
@@ -299,4 +300,42 @@ TEST_CASE("B21H records the committed axial deformation at hinges and interior s
     check(.01);
     REQUIRE(beam.clear_status() == SUANPAN_SUCCESS);
     check(0.);
+}
+
+TEST_CASE("Corotational truss axial tangent follows area and strain switches", "[Element][Element.Stiffness]") {
+    for(const unsigned dim : {2u, 3u})
+        for(const bool volume : {false, true})
+            for(const bool logarithmic : {false, true}) {
+                CAPTURE(dim, volume, logarithmic);
+                const auto domain = std::make_shared<Domain>(1);
+                const auto material = std::make_shared<Elastic1D>(1, 1000., 0.);
+                REQUIRE(domain->insert(material));
+                REQUIRE(material->initialize(domain) == SUANPAN_SUCCESS);
+                material->set_initialized(true);
+                vec coordinate(dim, fill::zeros);
+                REQUIRE(domain->insert(std::make_shared<Node>(1, vec(dim, fill::zeros))));
+                coordinate(0) = 2.;
+                REQUIRE(domain->insert(std::make_shared<Node>(2, std::move(coordinate))));
+                std::istringstream command(std::string(dim == 2 ? "T2D2" : "T3D2") + " 1 1 2 1 3 true " + (volume ? "true " : "false ") + (logarithmic ? "true" : "false"));
+                REQUIRE(suanpan::parser::create_new_element(domain, command) == SUANPAN_SUCCESS);
+                const auto& truss = domain->get<Element>(1u);
+                REQUIRE(truss);
+                REQUIRE(truss->initialize_base(domain) == SUANPAN_SUCCESS);
+                for(unsigned i : {1u, 2u}) domain->get<Node>(i)->initialize(domain);
+                REQUIRE(truss->initialize(domain) == SUANPAN_SUCCESS);
+
+                const auto force = [&](const double extension) {
+                    vec displacement(dim, fill::zeros);
+                    displacement(0) = extension;
+                    domain->get<Node>(2u)->update_trial_displacement(std::move(displacement));
+                    REQUIRE(truss->update_status() == SUANPAN_SUCCESS);
+                    return truss->get_trial_resistance()(dim);
+                };
+                const auto expected = 3000. * (logarithmic ? std::log(1.1) : .1) / (volume ? 1.1 : 1.);
+                REQUIRE(std::abs(force(.2) - expected) < 1E-9);
+                const auto tangent = truss->get_trial_stiffness()(dim, dim);
+                const auto upper = force(.2 + 1E-6);
+                const auto lower = force(.2 - 1E-6);
+                REQUIRE(std::abs((upper - lower) / 2E-6 - tangent) < 1E-5);
+            }
 }

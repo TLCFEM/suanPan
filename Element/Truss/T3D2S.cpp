@@ -46,11 +46,12 @@ int T3D2S::update_status() {
     if(nlgeom) {
         const auto new_length = t_trans->get_length();
 
-        double d_strain;
+        const auto strain = log_strain ? std::log1p((new_length - length) / length) : new_length / length - 1.;
+        const auto tangent_length = log_strain ? new_length : length;
 
-        if(t_section->update_trial_status(log_strain ? std::log1p(((d_strain = new_length) - length) / length) : new_length / (d_strain = length) - 1.) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(t_section->update_trial_status(strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
-        trial_stiffness = t_trans->to_global_stiffness_mat(t_section->get_trial_stiffness() / d_strain);
+        trial_stiffness = t_trans->to_global_stiffness_mat(t_section->get_trial_stiffness() / tangent_length);
         trial_geometry = t_trans->to_global_geometry_mat(t_section->get_trial_resistance() / new_length);
     }
     else {
