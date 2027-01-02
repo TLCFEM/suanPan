@@ -77,7 +77,7 @@ jobs:
           fi
 
           echo "Comparing $CURRENT against $PARENT."
-          python3 ./Script/compare.py results-current.tar.gz results-parent.tar.gz
+          python3 ./Script/compare.py results-parent.tar.gz results-current.tar.gz
     timeout-minutes: 10
 name: 'Benchmark: Compare'
 'on':
