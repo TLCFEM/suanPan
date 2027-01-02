@@ -93,7 +93,7 @@ void Element::validate() const {
 namespace {
     // A node may carry additional DOFs belonging to other connected elements.
     template<const vec& (Node::*Get)() const> vec gather_nodal(const std::vector<std::weak_ptr<Node>>& nodes, const unsigned dofs) {
-        vec result(nodes.size() * dofs, fill::none);
+        vec result(static_cast<uword>(nodes.size() * dofs), fill::none);
         uword index = 0;
         for(const auto& weak_node : nodes) {
             const auto node = weak_node.lock();
