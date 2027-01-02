@@ -97,7 +97,7 @@ namespace {
         uword index = 0;
         for(const auto& weak_node : nodes) {
             const auto node = weak_node.lock();
-            const auto& values = std::invoke(Get, node);
+            const auto& values = (node.get()->*Get)();
             for(unsigned i = 0; i < dofs; ++i) result(index++) = values(i);
         }
         return result;
