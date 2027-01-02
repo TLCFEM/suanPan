@@ -86,7 +86,7 @@ int SectionOS3D::update_trial_status(const vec& t_deformation) {
 
         if(I.s_material->update_trial_status({base_strain - arm_y * vpp - arm_z * wpp + (arm_z * vpp - arm_y * wpp) * f + .5 * (arm_y * arm_y + arm_z * arm_z) * fp * fp + I.omega * fpp, (I.py - arm_z) * fp, (I.pz + arm_y) * fp}) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
-        sp_mat de(3, 12);
+        sp_mat de(3, static_cast<unsigned>(section_type));
         de(0, 0) = 1.;
         // de(0, 1) = -arm_y * vp;
         // de(0, 2) = arm_z * wp;
@@ -105,28 +105,19 @@ int SectionOS3D::update_trial_status(const vec& t_deformation) {
         trial_resistance += I.weight * de.t() * I.s_material->get_trial_stress();
         trial_stiffness += I.weight * de.t() * I.s_material->get_trial_stiffness() * de;
 
-        auto axial_force = I.weight * I.s_material->get_trial_stress().at(0);
+        const auto axial_force = I.weight * I.s_material->get_trial_stress().at(0);
         const auto major_bending = -arm_y * axial_force, minor_bending = arm_z * axial_force;
 
         // eq. 7.69 [u',v',w',v'',w'',f,f',f'',theta_zi,theta_zj,theta_yi,theta_yj]
-        // trial_geometry(1, 1) += axial_force;
-        // trial_geometry(2, 2) += axial_force;
         trial_geometry(3, 5) += minor_bending;
         trial_geometry(5, 3) += minor_bending;
         trial_geometry(4, 5) += major_bending;
         trial_geometry(5, 4) += major_bending;
         trial_geometry(6, 6) += (arm_y * arm_y + arm_z * arm_z) * axial_force;
-        axial_force /= 30.;
-        trial_geometry(8, 9) -= axial_force;
-        trial_geometry(9, 8) -= axial_force;
-        trial_geometry(10, 11) -= axial_force;
-        trial_geometry(11, 10) -= axial_force;
-        axial_force *= 4.;
-        trial_geometry(8, 8) += axial_force;
-        trial_geometry(9, 9) += axial_force;
-        trial_geometry(10, 10) += axial_force;
-        trial_geometry(11, 11) += axial_force;
     }
+
+    // The Hessian of theta^T W theta is 2W, common to every cell.
+    trial_geometry.submat(8, 8, 11, 11) = 2. * trial_resistance(0) * weighing_mat;
 
     return SUANPAN_SUCCESS;
 }
@@ -162,6 +153,7 @@ int SectionOS3D::reset_status() {
 }
 
 std::vector<vec> SectionOS3D::record(const OutputType P) const {
+    if(OutputType::E == P) return {current_deformation};
     if(OutputType::S == P) {
         vec beam_force(6, fill::zeros);
         for(const auto& I : int_pt) {
@@ -177,7 +169,7 @@ std::vector<vec> SectionOS3D::record(const OutputType P) const {
             beam_force(2) += axial_force * arm_z;
             beam_force(3) += axial_force * (arm_y * arm_y + arm_z * arm_z);
             beam_force(4) += axial_force * I.omega;
-            beam_force(5) += arm_y * force(2) - arm_z * force(1);
+            beam_force(5) += (I.py - arm_z) * force(1) + (I.pz + arm_y) * force(2);
         }
         return {beam_force};
     }

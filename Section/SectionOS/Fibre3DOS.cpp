@@ -23,6 +23,7 @@ Fibre3DOS::Fibre3DOS(const unsigned T, uvec&& ST)
     : Fibre::Clone<Fibre3DOS>(T, std::move(ST), SectionType::OS3D) {}
 
 std::vector<vec> Fibre3DOS::record(const OutputType P) const {
+    if(OutputType::E == P) return {current_deformation};
     if(OutputType::S == P) {
         vec force(6, fill::zeros);
         for(const auto& I : fibre)
