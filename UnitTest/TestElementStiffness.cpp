@@ -19,6 +19,7 @@
 
 #include <Domain/Domain.h>
 #include <Element/Beam/B21H.h>
+#include <Element/Beam/MVLEM.h>
 #include <Element/Cube/C3D20.h>
 #include <Element/ElementParser.h>
 #include <Element/ElementUtility.h>
@@ -314,10 +315,8 @@ TEST_CASE("Corotational truss axial tangent follows area and strain switches", "
                 REQUIRE(domain->insert(material));
                 REQUIRE(material->initialize(domain) == SUANPAN_SUCCESS);
                 material->set_initialized(true);
-                vec coordinate(dim, fill::zeros);
                 REQUIRE(domain->insert(std::make_shared<Node>(1, vec(dim, fill::zeros))));
-                coordinate(0) = 2.;
-                REQUIRE(domain->insert(std::make_shared<Node>(2, std::move(coordinate))));
+                REQUIRE(domain->insert(std::make_shared<Node>(2, dim == 2 ? vec{2., 0.} : vec{2., 0., 0.})));
                 std::istringstream command(std::string(dim == 2 ? "T2D2" : "T3D2") + " 1 1 2 1 3 true " + (volume ? "true " : "false ") + (logarithmic ? "true" : "false"));
                 REQUIRE(suanpan::parser::create_new_element(domain, command) == SUANPAN_SUCCESS);
                 const auto& truss = domain->get<Element>(1u);
@@ -361,4 +360,55 @@ TEST_CASE("Axial projections balance nodal forces in two and three dimensions", 
 TEST_CASE("Planar visualization preserves nodal translations and rotation about z", "[Element][Element.Output]") {
     const mat expected{{1., 4.}, {2., 5.}, {0., 0.}, {0., 0.}, {0., 0.}, {3., 6.}};
     REQUIRE(approx_equal(suanpan::element::expand_planar_dofs(vec{1., 2., 3., 4., 5., 6.}), expected, "absdiff", 0.));
+}
+
+namespace {
+    class RejectTrial final : public Material1D::Clone<RejectTrial> {
+    public:
+        explicit RejectTrial(const unsigned tag)
+            : Material1D::Clone<RejectTrial>(tag, 0.) {}
+
+        int initialize(const shared_ptr<DomainBase>&) override {
+            initial_stiffness = 1000.;
+            ConstantStiffness(this);
+            return SUANPAN_SUCCESS;
+        }
+
+        int update_trial_status(const vec&) override { return SUANPAN_FAIL; }
+    };
+} // namespace
+
+TEST_CASE("MVLEM propagates fibre and shear failures and assembles the elastic tangent", "[Element][Element.Beam]") {
+    for(unsigned rejected = 0; rejected <= 4; ++rejected) {
+        CAPTURE(rejected);
+        const auto domain = std::make_shared<Domain>(1);
+        for(unsigned tag = 1; tag <= 3; ++tag) {
+            shared_ptr<Material> material;
+            if(tag == rejected) material = std::make_shared<RejectTrial>(tag);
+            else material = std::make_shared<Elastic1D>(tag, 1000. * tag, 0.);
+            REQUIRE(domain->insert(material));
+            REQUIRE(material->initialize(domain) == SUANPAN_SUCCESS);
+            material->set_initialized(true);
+        }
+        REQUIRE(domain->insert(std::make_shared<Node>(1, vec{0., 0.})));
+        REQUIRE(domain->insert(std::make_shared<Node>(2, vec{3., 4.})));
+        MVLEM wall(1, uvec{1, 2}, {1., 2.}, {.2, .3}, {.1, .2}, uvec{1, 1}, uvec{2, 2}, rejected == 4 ? 4 : 3, .4);
+        REQUIRE(wall.initialize_base(domain) == SUANPAN_SUCCESS);
+        if(rejected == 4) {
+            REQUIRE(wall.initialize(domain) == SUANPAN_FAIL);
+            continue;
+        }
+        REQUIRE(wall.initialize(domain) == SUANPAN_SUCCESS);
+        for(unsigned i : {1u, 2u}) domain->get<Node>(i)->initialize(domain);
+        const vec displacement{.01, .02, -.03, .04, -.05, .06};
+        domain->get<Node>(1u)->update_trial_displacement(displacement.head(3));
+        domain->get<Node>(2u)->update_trial_displacement(displacement.tail(3));
+        if(rejected != 0) {
+            REQUIRE(wall.update_status() == SUANPAN_FAIL);
+            continue;
+        }
+        REQUIRE(wall.update_status() == SUANPAN_SUCCESS);
+        REQUIRE(approx_equal(wall.get_trial_stiffness(), wall.get_initial_stiffness(), "absdiff", 1E-10));
+        REQUIRE(approx_equal(wall.get_trial_resistance(), wall.get_initial_stiffness() * displacement, "absdiff", 1E-10));
+    }
 }

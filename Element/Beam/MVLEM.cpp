@@ -18,6 +18,7 @@
 #include "MVLEM.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Material/Material.h>
 
 MVLEM::Fibre::Fibre(const double B, const double H, const double R)
@@ -30,7 +31,6 @@ MVLEM::MVLEM(const unsigned T, uvec&& NT, const std::vector<double>& B, const st
     : MaterialElement1D(T, b_node, b_dof, std::move(NT), join_cols(CRT, STT), false, {Node::DOF::U1, Node::DOF::U2, Node::DOF::UR3})
     , shear_height(CH)
     , shear_spring_tag(SST) {
-    axial_spring.clear();
     axial_spring.reserve(B.size());
     auto width_indicator = 0.;
     for(size_t I = 0; I < B.size(); ++I) {
@@ -45,12 +45,41 @@ MVLEM::MVLEM(const unsigned T, uvec&& NT, const std::vector<double>& B, const st
     }
 }
 
+mat MVLEM::form_stiffness(const double axial, const double coupling, const double bending, const double shear) const {
+    mat local(b_size, b_size, fill::zeros);
+    local(1, 1) = local(4, 4) = axial / length;
+    local(1, 4) = -local(1, 1);
+    local(1, 2) = local(4, 5) = coupling / length;
+    local(1, 5) = local(2, 4) = -local(1, 2);
+    local(2, 2) = local(5, 5) = bending / length;
+    local(2, 5) = -local(2, 2);
+
+    const auto stiffness = total_area / length * shear;
+    const auto moment_a = shear_height_a * stiffness;
+    const auto moment_b = shear_height_b * stiffness;
+    local(0, 0) = local(3, 3) = stiffness;
+    local(0, 3) = -stiffness;
+    local(0, 2) = -moment_a;
+    local(2, 3) = moment_a;
+    local(0, 5) = moment_b;
+    local(3, 5) = -moment_b;
+    local(2, 2) += shear_height_a * moment_a;
+    local(5, 5) += shear_height_b * moment_b;
+    local(2, 5) -= shear_height_b * moment_a;
+
+    return trans_mat.t() * symmatu(local) * trans_mat;
+}
+
 int MVLEM::initialize(const shared_ptr<DomainBase>& D) {
     const auto coor = get_coordinate(2);
 
     // chord vector
     const rowvec pos_diff = coor.row(1) - coor.row(0);
     length = norm(pos_diff);
+    if(length == 0.) {
+        suanpan_warning("Element {} requires distinct end coordinates.\n", get_tag());
+        return SUANPAN_FAIL;
+    }
     shear_height_a = shear_height * length;
     shear_height_b = shear_height_a - length;
 
@@ -66,49 +95,21 @@ int MVLEM::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     shear_spring = suanpan::unique_copy(D->get<Material>(shear_spring_tag));
-    if(MaterialType::D1 != shear_spring->get_material_type()) {
+    if(!shear_spring || MaterialType::D1 != shear_spring->get_material_type()) {
         suanpan_warning("Element {} is assigned with an inconsistent material.\n", get_tag());
         return SUANPAN_FAIL;
     }
 
     // form initial stiffness
-    auto t_a = 0., t_b = 0., t_c = 0.;
+    auto axial = 0., coupling = 0., bending = 0.;
     for(const auto& I : axial_spring) {
-        auto t_stiff = I.c_material->get_initial_stiffness().at(0) * I.c_area + I.s_material->get_initial_stiffness().at(0) * I.s_area;
-        t_a += t_stiff;
-        t_b += t_stiff *= I.eccentricity;
-        t_c += t_stiff *= I.eccentricity;
+        const auto stiffness = I.c_material->get_initial_stiffness().at(0) * I.c_area + I.s_material->get_initial_stiffness().at(0) * I.s_area;
+        axial += stiffness;
+        coupling += stiffness * I.eccentricity;
+        bending += stiffness * I.eccentricity * I.eccentricity;
     }
 
-    initial_stiffness.zeros(6, 6);
-
-    t_a /= length;
-    t_b /= length;
-    t_c /= length;
-    initial_stiffness(1, 4) = -(initial_stiffness(1, 1) = initial_stiffness(4, 4) = t_a);
-    initial_stiffness(2, 5) = -(initial_stiffness(2, 2) = initial_stiffness(5, 5) = t_c);
-    initial_stiffness(1, 5) = initial_stiffness(2, 4) = -(initial_stiffness(1, 2) = initial_stiffness(4, 5) = t_b);
-
-    t_c = total_area / length * shear_spring->get_initial_stiffness().at(0);
-    t_a = shear_height_a * t_c;
-    t_b = shear_height_b * t_c;
-
-    initial_stiffness(0, 2) -= t_a;
-    initial_stiffness(2, 3) += t_a;
-    initial_stiffness(0, 3) -= t_c;
-    initial_stiffness(0, 5) += t_b;
-    initial_stiffness(3, 5) -= t_b;
-    initial_stiffness(2, 5) -= shear_height_b * t_a;
-
-    initial_stiffness(0, 0) += t_c;
-    initial_stiffness(3, 3) += t_c;
-    initial_stiffness(2, 2) += shear_height_a * t_a;
-    initial_stiffness(5, 5) += shear_height_b * t_b;
-
-    for(auto I = 0; I < 5; ++I)
-        for(auto J = I + 1; J < 6; ++J) initial_stiffness(J, I) = initial_stiffness(I, J);
-
-    trial_stiffness = current_stiffness = initial_stiffness = trans_mat.t() * initial_stiffness * trans_mat;
+    trial_stiffness = current_stiffness = initial_stiffness = form_stiffness(axial, coupling, bending, shear_spring->get_initial_stiffness().at(0));
 
     auto mass_density = 0., first_moment = 0., second_moment = 0.;
     for(const auto& I : axial_spring) {
@@ -148,91 +149,53 @@ int MVLEM::update_status() {
     vec converter(6, fill::zeros);
     converter(1) = -(converter(4) = 1.);
 
-    auto t_a = 0., t_b = 0., t_c = 0., t_d = 0., t_e = 0.;
+    auto axial = 0., coupling = 0., bending = 0., force = 0., moment = 0.;
     for(const auto& I : axial_spring) {
         converter(2) = -(converter(5) = I.eccentricity);
         const auto trial_strain = dot(converter, trial_disp) / length;
-        I.c_material->update_trial_status(trial_strain);
-        I.s_material->update_trial_status(trial_strain);
-        auto t_stiff = I.c_material->get_trial_stiffness().at(0) * I.c_area + I.s_material->get_trial_stiffness().at(0) * I.s_area;
-        t_a += t_stiff;
-        t_b += t_stiff *= I.eccentricity;
-        t_c += t_stiff *= I.eccentricity;
+        if(I.c_material->update_trial_status(trial_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(I.s_material->update_trial_status(trial_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        const auto stiffness = I.c_material->get_trial_stiffness().at(0) * I.c_area + I.s_material->get_trial_stiffness().at(0) * I.s_area;
+        axial += stiffness;
+        coupling += stiffness * I.eccentricity;
+        bending += stiffness * I.eccentricity * I.eccentricity;
         const auto t_stress = I.c_material->get_trial_stress().at(0) * I.c_area + I.s_material->get_trial_stress().at(0) * I.s_area;
-        t_d += t_stress;
-        t_e += t_stress * I.eccentricity;
+        force += t_stress;
+        moment += t_stress * I.eccentricity;
     }
-
-    trial_stiffness.zeros(6, 6);
-
-    t_a /= length;
-    t_b /= length;
-    t_c /= length;
-    trial_stiffness(1, 4) = -(trial_stiffness(1, 1) = trial_stiffness(4, 4) = t_a);
-    trial_stiffness(2, 5) = -(trial_stiffness(2, 2) = trial_stiffness(5, 5) = t_c);
-    trial_stiffness(1, 5) = trial_stiffness(2, 4) = -(trial_stiffness(1, 2) = trial_stiffness(4, 5) = t_b);
 
     converter.zeros();
     converter(3) = -(converter(0) = 1.);
     converter(2) = -shear_height_a;
     converter(5) = shear_height_b;
 
-    shear_spring->update_trial_status(dot(converter, trial_disp) / length);
+    if(shear_spring->update_trial_status(dot(converter, trial_disp) / length) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
     trial_resistance.zeros(6);
     trial_resistance(3) = -(trial_resistance(0) = shear_spring->get_trial_stress().at(0) * total_area);
-    trial_resistance(1) = -(trial_resistance(4) = t_d);
-    trial_resistance(2) = -shear_height_a * trial_resistance(0) - t_e;
-    trial_resistance(5) = t_e + shear_height_b * trial_resistance(0);
+    trial_resistance(1) = -(trial_resistance(4) = force);
+    trial_resistance(2) = -shear_height_a * trial_resistance(0) - moment;
+    trial_resistance(5) = moment + shear_height_b * trial_resistance(0);
 
-    t_c = total_area / length * shear_spring->get_trial_stiffness().at(0);
-    t_d = shear_height_a * t_c;
-    t_e = shear_height_b * t_c;
-
-    trial_stiffness(0, 2) -= t_d;
-    trial_stiffness(2, 3) += t_d;
-    trial_stiffness(0, 3) -= t_c;
-    trial_stiffness(0, 5) += t_e;
-    trial_stiffness(3, 5) -= t_e;
-    trial_stiffness(2, 5) -= shear_height_b * t_d;
-
-    trial_stiffness(0, 0) += t_c;
-    trial_stiffness(3, 3) += t_c;
-    trial_stiffness(2, 2) += shear_height_a * t_d;
-    trial_stiffness(5, 5) += shear_height_b * t_e;
-
-    for(auto I = 0; I < 5; ++I)
-        for(auto J = I + 1; J < 6; ++J) trial_stiffness(J, I) = trial_stiffness(I, J);
-
-    // transform back to the global coordinate system
-    trial_stiffness = trans_mat.t() * trial_stiffness * trans_mat;
+    trial_stiffness = form_stiffness(axial, coupling, bending, shear_spring->get_trial_stiffness().at(0));
     trial_resistance = trans_mat.t() * trial_resistance;
 
     return SUANPAN_SUCCESS;
 }
 
 int MVLEM::commit_status() {
-    auto code = shear_spring->commit_status();
-
-    for(const auto& I : axial_spring) code += I.c_material->commit_status() + I.s_material->commit_status();
-
-    return code;
+    const auto code = shear_spring->commit_status();
+    return code + suanpan::element::commit(axial_spring, &Fibre::c_material, &Fibre::s_material);
 }
 
 int MVLEM::clear_status() {
-    auto code = shear_spring->clear_status();
-
-    for(const auto& I : axial_spring) code += I.c_material->clear_status() + I.s_material->clear_status();
-
-    return code;
+    const auto code = shear_spring->clear_status();
+    return code + suanpan::element::clear(axial_spring, &Fibre::c_material, &Fibre::s_material);
 }
 
 int MVLEM::reset_status() {
-    auto code = shear_spring->reset_status();
-
-    for(const auto& I : axial_spring) code += I.c_material->reset_status() + I.s_material->reset_status();
-
-    return code;
+    const auto code = shear_spring->reset_status();
+    return code + suanpan::element::reset(axial_spring, &Fibre::c_material, &Fibre::s_material);
 }
 
 std::vector<vec> MVLEM::record(const OutputType P) const {
