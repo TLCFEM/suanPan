@@ -79,7 +79,6 @@ int EB21::reset_status() {
 std::vector<vec> EB21::record(const OutputType P) const {
     if(P == OutputType::BEAME) return {b_trans->to_local_vec(get_current_displacement())};
     if(P == OutputType::BEAMS) return {vec{local_stiff * b_trans->to_local_vec(get_current_displacement())}};
-
     return {};
 }
 
@@ -88,20 +87,15 @@ void EB21::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/Planar.h>
 #include <vtkLine.h>
 
 vtkSmartPointer<vtkCell> EB21::GetCell() const { return vtkSmartPointer<vtkLine>::New(); }
 
 mat EB21::GetData(const OutputType P) {
-    const auto remap = [&](vec&& in) {
-        mat data(6, b_node, fill::zeros);
-        data.rows(uvec{0, 1, 5}) = reshape(in, b_dof, b_node);
-        return data;
-    };
-
-    if(OutputType::A == P) return remap(get_current_acceleration());
-    if(OutputType::V == P) return remap(get_current_velocity());
-    if(OutputType::U == P) return remap(get_current_displacement());
+    if(OutputType::A == P) return suanpan::element::expand_planar_dofs(get_current_acceleration());
+    if(OutputType::V == P) return suanpan::element::expand_planar_dofs(get_current_velocity());
+    if(OutputType::U == P) return suanpan::element::expand_planar_dofs(get_current_displacement());
 
     return {};
 }

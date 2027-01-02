@@ -18,6 +18,7 @@
 #include "CAX8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
@@ -26,23 +27,6 @@ CAX8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Mat
     , weight(W)
     , m_material(std::move(M))
     , strain_mat(4, m_size, fill::zeros) {}
-
-vec CAX8::isoparametric_mapping(const vec& in) {
-    const auto &X1 = in(0), &X2 = in(1), &X3 = in(2), &X4 = in(3), &X5 = in(4), &X6 = in(5), &X7 = in(6), &X8 = in(7);
-
-    vec out(8);
-
-    out(0) = .25 * (2. * (X5 + X6 + X7 + X8) - X1 - X2 - X3 - X4);
-    out(1) = .5 * (X6 - X8);
-    out(2) = .5 * (X7 - X5);
-    out(3) = .25 * (X1 + X2 + X3 + X4 - 2. * (X5 + X7));
-    out(4) = .25 * (X1 - X2 + X3 - X4);
-    out(5) = .25 * (X1 + X2 + X3 + X4 - 2. * (X6 + X8));
-    out(6) = .25 * (2. * (X5 - X7) - X1 - X2 + X3 + X4);
-    out(7) = .25 * (2. * (X8 - X6) - X1 + X2 + X3 - X4);
-
-    return out;
-}
 
 CAX8::CAX8(const unsigned T, uvec&& N, const unsigned M, const bool F)
     : MaterialElement2D(T, m_node, m_dof, std::move(N), uvec{M}, F, {Node::DOF::RADIAL, Node::DOF::AXIAL}) {}
@@ -56,11 +40,6 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
     }
 
     const auto ele_coor = get_coordinate(m_dof);
-    const auto iso_mapping = isoparametric_mapping(ele_coor.col(0));
-    const auto compute_gx = [&](const vec& location) {
-        const auto X = location(0), Y = location(1);
-        return dot(vec{1., X, Y, X * X, X * Y, Y * Y, X * X * Y, X * Y * Y}, iso_mapping);
-    };
 
     auto& ini_stiffness = material_proto->get_initial_stiffness();
 
@@ -76,14 +55,14 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
         const auto pn = suanpan::shape::quad<Order::DER>(t_vec, m_node);
         const mat jacob = pn * ele_coor;
         const mat pn_pxy = solve(jacob, pn);
-        const auto gx = compute_gx(t_vec);
+        const auto radius = dot(n, ele_coor.col(0));
 
-        auto& c_int_pt = int_pt.emplace_back(std::move(t_vec), datum::tau * gx * plan.weight(I) * det(jacob), material_proto->unique_copy());
+        auto& c_int_pt = int_pt.emplace_back(std::move(t_vec), datum::tau * radius * plan.weight(I) * det(jacob), material_proto->unique_copy());
 
         for(auto J = 0u, K = 0u, L = 1u; J < m_node; ++J, K += m_dof, L += m_dof) {
             c_int_pt.strain_mat(0, K) = c_int_pt.strain_mat(3, L) = pn_pxy(0, J);
             c_int_pt.strain_mat(3, K) = c_int_pt.strain_mat(1, L) = pn_pxy(1, J);
-            c_int_pt.strain_mat(2, K) = n(J) / gx;
+            c_int_pt.strain_mat(2, K) = n(J) / radius;
         }
         initial_stiffness += c_int_pt.weight * c_int_pt.strain_mat.t() * ini_stiffness * c_int_pt.strain_mat;
     }
@@ -95,7 +74,9 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
         initial_mass.zeros(m_size, m_size);
         for(auto I{0u}; I < mass_plan.n_rows; ++I) {
             const vec t_vec = mass_plan.coor(I).t();
-            suanpan::mass::assemble(initial_mass, suanpan::shape::quad<Order::FUN>(t_vec, m_node), density * datum::tau * compute_gx(t_vec) * det(suanpan::shape::quad<Order::DER>(t_vec, m_node) * ele_coor) * mass_plan.weight(I), m_dof);
+            const auto n = suanpan::shape::quad<Order::FUN>(t_vec, m_node);
+            const auto radius = dot(n, ele_coor.col(0));
+            suanpan::mass::assemble(initial_mass, n, density * datum::tau * radius * det(suanpan::shape::quad<Order::DER>(t_vec, m_node) * ele_coor) * mass_plan.weight(I), m_dof);
         }
         ConstantMass(this);
     }
@@ -104,19 +85,13 @@ int CAX8::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 int CAX8::update_status() {
+    const auto t_disp = get_trial_displacement();
+
     trial_stiffness.zeros(m_size, m_size);
     trial_resistance.zeros(m_size);
 
     for(const auto& I : int_pt) {
-        vec t_strain(4, fill::zeros);
-        for(unsigned J{0}, K{0}; J < m_node; ++J, K += m_dof) {
-            const auto& t_disp = node_ptr[J].lock()->get_trial_displacement();
-            t_strain(0) += t_disp(0) * I.strain_mat(0, K);
-            t_strain(1) += t_disp(1) * I.strain_mat(3, K);
-            t_strain(2) += t_disp(0) * I.strain_mat(2, K);
-            t_strain(3) += t_disp(0) * I.strain_mat(3, K) + t_disp(1) * I.strain_mat(0, K);
-        }
-        if(I.m_material->update_trial_status(t_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(I.m_material->update_trial_status(I.strain_mat * t_disp) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
         trial_stiffness += I.strain_mat.t() * I.m_material->get_trial_stiffness() * I.strain_mat * I.weight;
         trial_resistance += I.strain_mat.t() * I.m_material->get_trial_stress() * I.weight;
@@ -125,29 +100,13 @@ int CAX8::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int CAX8::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int CAX8::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int CAX8::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int CAX8::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int CAX8::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int CAX8::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
-std::vector<vec> CAX8::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> CAX8::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void CAX8::print() {
     suanpan_info("A CAX8 element{}.\n", nlgeom ? " with nonlinear geometry on" : "");

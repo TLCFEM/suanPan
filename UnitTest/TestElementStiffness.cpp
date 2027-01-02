@@ -18,11 +18,17 @@
 #include "CatchHeader.h"
 
 #include <Domain/Domain.h>
+#include <Element/Beam/B21H.h>
+#include <Element/Beam/MVLEM.h>
 #include <Element/Cube/C3D20.h>
 #include <Element/ElementParser.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/Axial.h>
+#include <Element/Visualisation/Planar.h>
+#include <Material/Material1D/Elastic/Elastic1D.h>
 #include <Material/Material2D/Elastic/Elastic2D.h>
 #include <Material/Material3D/Elastic/IsotropicElastic3D.h>
+#include <Section/Section2D/Rectangle2D.h>
 #include <Toolbox/shape.h>
 
 namespace {
@@ -212,5 +218,197 @@ TEST_CASE("GCMQ and SGCMQ Lobatto stiffness preserves rank and constant strain r
             REQUIRE(norm(difference * extension) < 1E-9);
             REQUIRE(norm(difference, "fro") > 1E-9);
         }
+    }
+}
+
+TEST_CASE("Continuum elements preserve committed integration point stresses", "[Element][Element.State]") {
+    for(const bool solid : {false, true}) {
+        CAPTURE(solid);
+        const auto coordinates = solid ? suanpan::geometry::hex_node() : suanpan::geometry::quad_node();
+        const StiffnessFixture fixture(coordinates, solid ? "C3D8" : "CP4", "", solid);
+        const auto& element = fixture.element;
+        const auto dim = coordinates.n_cols;
+        const vec displacement = square(linspace<vec>(0., .1, coordinates.n_elem));
+        const auto apply = [&](const vec& state) {
+            for(uword i = 0; i < coordinates.n_rows; ++i)
+                fixture.domain->get<Node>(i + 1)->update_trial_displacement(state.subvec(dim * i, dim * (i + 1) - 1));
+            REQUIRE(element->update_status() == SUANPAN_SUCCESS);
+            REQUIRE(approx_equal(element->get_trial_resistance(), element->get_initial_stiffness() * state, "absdiff", 1E-10));
+        };
+
+        apply(displacement);
+        REQUIRE(element->commit_status() == SUANPAN_SUCCESS);
+        const auto committed = element->record(OutputType::S);
+        REQUIRE(committed.size() == coordinates.n_rows);
+        REQUIRE(norm(committed.front() - committed.back()) > 1E-6);
+
+        apply(-displacement);
+        REQUIRE(element->reset_status() == SUANPAN_SUCCESS);
+        REQUIRE(element->commit_status() == SUANPAN_SUCCESS);
+        const auto restored = element->record(OutputType::S);
+        REQUIRE(restored.size() == committed.size());
+        for(size_t i = 0; i < committed.size(); ++i)
+            REQUIRE(approx_equal(restored[i], committed[i], "absdiff", 1E-12));
+
+        REQUIRE(element->clear_status() == SUANPAN_SUCCESS);
+        const auto cleared = element->record(OutputType::S);
+        REQUIRE(cleared.size() == committed.size());
+        for(const auto& stress : cleared) REQUIRE(norm(stress) < 1E-12);
+    }
+}
+
+TEST_CASE("Continuum strain matrices use engineering shear and nodal displacement order", "[Element.Stiffness]") {
+    const mat gradient{{1., -1.}, {2., -2.}, {3., -3.}};
+    const vec plane = suanpan::element::form_plane_b_matrix(gradient.head_rows(2)) * vec{4., 7., 2., 4.};
+    REQUIRE(approx_equal(plane, vec{2., 6., 7.}, "absdiff", 1E-12));
+    const vec solid = suanpan::element::form_solid_b_matrix(gradient) * vec{4., 7., 6., 2., 4., 1.};
+    REQUIRE(approx_equal(solid, vec{2., 6., 15., 7., 19., 11.}, "absdiff", 1E-12));
+}
+
+TEST_CASE("B21H records the committed axial deformation at hinges and interior sections", "[Element][Element.State]") {
+    const auto domain = std::make_shared<Domain>(1);
+    const auto material = std::make_shared<Elastic1D>(1, 1000., 0.);
+    REQUIRE(domain->insert(material));
+    REQUIRE(material->initialize(domain) == SUANPAN_SUCCESS);
+    material->set_initialized(true);
+    const auto section = std::make_shared<Rectangle2D>(1, 1., 1., 1);
+    REQUIRE(domain->insert(section));
+    REQUIRE(section->initialize_base(domain) == SUANPAN_SUCCESS);
+    REQUIRE(section->initialize(domain) == SUANPAN_SUCCESS);
+    section->set_initialized(true);
+    REQUIRE(domain->insert(std::make_shared<Node>(1, vec{0., 0.})));
+    REQUIRE(domain->insert(std::make_shared<Node>(2, vec{2., 0.})));
+
+    B21H beam(1, uvec{1, 2}, 1);
+    REQUIRE(beam.initialize_base(domain) == SUANPAN_SUCCESS);
+    REQUIRE(beam.initialize(domain) == SUANPAN_SUCCESS);
+    for(unsigned i : {1u, 2u}) domain->get<Node>(i)->initialize(domain);
+
+    const auto apply = [&](const double extension) {
+        domain->get<Node>(2u)->update_trial_displacement(vec{extension, 0., 0.});
+        REQUIRE(beam.update_status() == SUANPAN_SUCCESS);
+    };
+    const auto check = [&](const double strain) {
+        const auto deformation = beam.record(OutputType::E);
+        REQUIRE(deformation.size() == 6);
+        for(const auto& value : deformation) REQUIRE(std::abs(value(0) - strain) < 1E-12);
+    };
+
+    apply(.02);
+    REQUIRE(beam.commit_status() == SUANPAN_SUCCESS);
+    check(.01);
+    apply(.04);
+    REQUIRE(beam.reset_status() == SUANPAN_SUCCESS);
+    REQUIRE(beam.commit_status() == SUANPAN_SUCCESS);
+    check(.01);
+    REQUIRE(beam.clear_status() == SUANPAN_SUCCESS);
+    check(0.);
+}
+
+TEST_CASE("Corotational truss axial tangent follows area and strain switches", "[Element][Element.Stiffness]") {
+    for(const unsigned dim : {2u, 3u})
+        for(const bool volume : {false, true})
+            for(const bool logarithmic : {false, true}) {
+                CAPTURE(dim, volume, logarithmic);
+                const auto domain = std::make_shared<Domain>(1);
+                const auto material = std::make_shared<Elastic1D>(1, 1000., 0.);
+                REQUIRE(domain->insert(material));
+                REQUIRE(material->initialize(domain) == SUANPAN_SUCCESS);
+                material->set_initialized(true);
+                REQUIRE(domain->insert(std::make_shared<Node>(1, vec(dim, fill::zeros))));
+                REQUIRE(domain->insert(std::make_shared<Node>(2, dim == 2 ? vec{2., 0.} : vec{2., 0., 0.})));
+                std::istringstream command(std::string(dim == 2 ? "T2D2" : "T3D2") + " 1 1 2 1 3 true " + (volume ? "true " : "false ") + (logarithmic ? "true" : "false"));
+                REQUIRE(suanpan::parser::create_new_element(domain, command) == SUANPAN_SUCCESS);
+                const auto& truss = domain->get<Element>(1u);
+                REQUIRE(truss);
+                REQUIRE(truss->initialize_base(domain) == SUANPAN_SUCCESS);
+                for(unsigned i : {1u, 2u}) domain->get<Node>(i)->initialize(domain);
+                REQUIRE(truss->initialize(domain) == SUANPAN_SUCCESS);
+
+                const auto force = [&](const double extension) {
+                    vec displacement(dim, fill::zeros);
+                    displacement(0) = extension;
+                    domain->get<Node>(2u)->update_trial_displacement(std::move(displacement));
+                    REQUIRE(truss->update_status() == SUANPAN_SUCCESS);
+                    return truss->get_trial_resistance()(dim);
+                };
+                const auto expected = 3000. * (logarithmic ? std::log(1.1) : .1) / (volume ? 1.1 : 1.);
+                REQUIRE(std::abs(force(.2) - expected) < 1E-9);
+                const auto tangent = truss->get_trial_stiffness()(dim, dim);
+                const auto upper = force(.2 + 1E-6);
+                const auto lower = force(.2 - 1E-6);
+                REQUIRE(std::abs((upper - lower) / 2E-6 - tangent) < 1E-5);
+            }
+}
+
+TEST_CASE("Axial projections balance nodal forces in two and three dimensions", "[Element][Element.Stiffness]") {
+    for(const auto& axis : {vec{.6, .8}, vec{2. / 3., -2. / 3., 1. / 3.}}) {
+        const vec projection = join_cols(-axis, axis);
+        const vec motion = linspace<vec>(-2., 1., projection.n_elem);
+        const auto extension = suanpan::element::axial_motion(axis, motion);
+        REQUIRE(std::abs(extension - dot(projection, motion)) < 1E-12);
+
+        mat stiffness;
+        vec force;
+        suanpan::element::assemble_axial_matrix(stiffness, axis, mat(1, 1, fill::value(5.)));
+        suanpan::element::assemble_axial_force(force, axis, vec{5. * extension});
+        REQUIRE(approx_equal(stiffness, 5. * projection * projection.t(), "absdiff", 1E-12));
+        REQUIRE(approx_equal(force, stiffness * motion, "absdiff", 1E-12));
+    }
+}
+
+TEST_CASE("Planar visualization preserves nodal translations and rotation about z", "[Element][Element.Output]") {
+    const mat expected{{1., 4.}, {2., 5.}, {0., 0.}, {0., 0.}, {0., 0.}, {3., 6.}};
+    REQUIRE(approx_equal(suanpan::element::expand_planar_dofs(vec{1., 2., 3., 4., 5., 6.}), expected, "absdiff", 0.));
+}
+
+namespace {
+    class RejectTrial final : public Material1D::Clone<RejectTrial> {
+    public:
+        explicit RejectTrial(const unsigned tag)
+            : Material1D::Clone<RejectTrial>(tag, 0.) {}
+
+        int initialize(const shared_ptr<DomainBase>&) override {
+            initial_stiffness = 1000.;
+            ConstantStiffness(this);
+            return SUANPAN_SUCCESS;
+        }
+
+        int update_trial_status(const vec&) override { return SUANPAN_FAIL; }
+    };
+} // namespace
+
+TEST_CASE("MVLEM propagates fibre and shear failures and assembles the elastic tangent", "[Element][Element.Beam]") {
+    for(unsigned rejected = 0; rejected <= 4; ++rejected) {
+        CAPTURE(rejected);
+        const auto domain = std::make_shared<Domain>(1);
+        for(unsigned tag = 1; tag <= 3; ++tag) {
+            shared_ptr<Material> material;
+            if(tag == rejected) material = std::make_shared<RejectTrial>(tag);
+            else material = std::make_shared<Elastic1D>(tag, 1000. * tag, 0.);
+            REQUIRE(domain->insert(material));
+            REQUIRE(material->initialize(domain) == SUANPAN_SUCCESS);
+            material->set_initialized(true);
+        }
+        REQUIRE(domain->insert(std::make_shared<Node>(1, vec{0., 0.})));
+        REQUIRE(domain->insert(std::make_shared<Node>(2, vec{3., 4.})));
+        MVLEM wall(1, uvec{1, 2}, {1., 2.}, {.2, .3}, {.1, .2}, uvec{1, 1}, uvec{2, 2}, rejected == 4 ? 4 : 3, .4);
+        REQUIRE(wall.initialize_base(domain) == SUANPAN_SUCCESS);
+        if(rejected == 4) {
+            REQUIRE(wall.initialize(domain) == SUANPAN_FAIL);
+            continue;
+        }
+        REQUIRE(wall.initialize(domain) == SUANPAN_SUCCESS);
+        for(unsigned i : {1u, 2u}) domain->get<Node>(i)->initialize(domain);
+        const vec displacement{.01, .02, -.03, .04, -.05, .06};
+        domain->get<Node>(1u)->update_trial_displacement(displacement.head(3));
+        domain->get<Node>(2u)->update_trial_displacement(displacement.tail(3));
+        if(rejected != 0) {
+            REQUIRE(wall.update_status() == SUANPAN_FAIL);
+            continue;
+        }
+        REQUIRE(wall.update_status() == SUANPAN_SUCCESS);
+        REQUIRE(approx_equal(wall.get_trial_stiffness(), wall.get_initial_stiffness(), "absdiff", 1E-10));
+        REQUIRE(approx_equal(wall.get_trial_resistance(), wall.get_initial_stiffness() * displacement, "absdiff", 1E-10));
     }
 }

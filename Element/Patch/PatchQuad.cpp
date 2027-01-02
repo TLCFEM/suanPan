@@ -18,7 +18,9 @@
 #include "PatchQuad.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/IGA/NURBSSurface.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
@@ -84,11 +86,7 @@ int PatchQuad::initialize(const shared_ptr<DomainBase>& D) {
 
                 const auto t_factor = c_pt.weight * thickness;
 
-                c_pt.strain_mat.zeros(3, m_size);
-                for(unsigned L{0}, M{0}, N{1}; L < m_node; ++L, M += m_dof, N += m_dof) {
-                    c_pt.strain_mat(0, M) = c_pt.strain_mat(2, N) = pn_pxy(0, L);
-                    c_pt.strain_mat(2, M) = c_pt.strain_mat(1, N) = pn_pxy(1, L);
-                }
+                c_pt.strain_mat = suanpan::element::form_plane_b_matrix(pn_pxy);
                 initial_stiffness += t_factor * c_pt.strain_mat.t() * ini_stiffness * c_pt.strain_mat;
 
                 suanpan::body_force::assemble(body_force, t_factor * ders(0, 0), m_dof);
@@ -119,29 +117,13 @@ int PatchQuad::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int PatchQuad::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int PatchQuad::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int PatchQuad::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int PatchQuad::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int PatchQuad::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int PatchQuad::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
-std::vector<vec> PatchQuad::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> PatchQuad::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void PatchQuad::print() {
     suanpan_info("A four-node membrane patch (PatchQuad).\n");

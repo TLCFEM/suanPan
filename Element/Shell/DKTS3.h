@@ -30,23 +30,13 @@
 #pragma once
 
 #include <Element/Shell/ShellBase.h>
+#include <Element/Utility/SectionIntegrationPoint.h>
 
 class DKTS3 final : public ShellBase {
     struct IntegrationPoint final {
-        struct SectionIntegrationPoint final {
-            const double eccentricity, factor;
-            unique_ptr<Material> s_material;
-            SectionIntegrationPoint(double, double, unique_ptr<Material>&&);
-            SectionIntegrationPoint(const SectionIntegrationPoint&);
-            SectionIntegrationPoint(SectionIntegrationPoint&&) noexcept = default;
-            SectionIntegrationPoint& operator=(const SectionIntegrationPoint&) = delete;
-            SectionIntegrationPoint& operator=(SectionIntegrationPoint&&) = delete;
-            ~SectionIntegrationPoint() = default;
-        };
-
         vec coor;
         mat BM, BP;
-        std::vector<SectionIntegrationPoint> sec_int_pt;
+        std::vector<suanpan::element::SectionIntegrationPoint> sec_int_pt;
         explicit IntegrationPoint(vec&&);
     };
 

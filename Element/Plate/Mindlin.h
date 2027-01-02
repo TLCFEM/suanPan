@@ -30,19 +30,13 @@
 #pragma once
 
 #include <Element/MaterialElement.h>
+#include <Element/Utility/SectionIntegrationPoint.h>
 
 class Mindlin final : public MaterialElement2D {
     struct IntegrationPoint final {
-        struct SectionIntegrationPoint final {
-            const double eccentricity, factor;
-            unique_ptr<Material> p_material;
-            SectionIntegrationPoint(double, double, unique_ptr<Material>&&);
-            SectionIntegrationPoint(const SectionIntegrationPoint&);
-        };
-
         vec coor;
         mat strain_mat;
-        std::vector<SectionIntegrationPoint> sec_int_pt;
+        std::vector<suanpan::element::SectionIntegrationPoint> sec_int_pt;
         explicit IntegrationPoint(vec&&);
     };
 

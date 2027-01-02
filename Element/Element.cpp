@@ -90,44 +90,25 @@ void Element::validate() const {
     suanpan_assert([&] { if(!dof_identifier.empty() && num_dof != dof_identifier.size()) throw std::invalid_argument("size of dof identifier must meet number of dofs"); });
 }
 
-vec Element::get_node_incre_resistance() const {
-    vec node_incre_resistance(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_force = node_ptr[I].lock()->get_incre_resistance();
-        for(unsigned J{0}; J < num_dof; ++J) node_incre_resistance(idx++) = t_force(J);
+namespace {
+    // A node may carry additional DOFs belonging to other connected elements.
+    template<const vec& (Node::*Get)() const> vec gather_nodal(const std::vector<std::weak_ptr<Node>>& nodes, const unsigned dofs) {
+        vec result(static_cast<uword>(nodes.size() * dofs), fill::none);
+        uword index = 0;
+        for(const auto& weak_node : nodes) {
+            const auto node = weak_node.lock();
+            const auto& values = (node.get()->*Get)();
+            for(unsigned i = 0; i < dofs; ++i) result(index++) = values(i);
+        }
+        return result;
     }
+} // namespace
 
-    return node_incre_resistance;
-}
+vec Element::get_node_incre_resistance() const { return gather_nodal<&Node::get_incre_resistance>(node_ptr, num_dof); }
 
-vec Element::get_node_trial_resistance() const {
-    vec node_trial_resistance(num_size, fill::none);
+vec Element::get_node_trial_resistance() const { return gather_nodal<&Node::get_trial_resistance>(node_ptr, num_dof); }
 
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_force = node_ptr[I].lock()->get_trial_resistance();
-        for(unsigned J{0}; J < num_dof; ++J) node_trial_resistance(idx++) = t_force(J);
-    }
-
-    return node_trial_resistance;
-}
-
-vec Element::get_node_current_resistance() const {
-    vec node_current_resistance(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_force = node_ptr[I].lock()->get_current_resistance();
-        for(unsigned J{0}; J < num_dof; ++J) node_current_resistance(idx++) = t_force(J);
-    }
-
-    return node_current_resistance;
-}
+vec Element::get_node_current_resistance() const { return gather_nodal<&Node::get_current_resistance>(node_ptr, num_dof); }
 
 std::vector<shared_ptr<Material>> Element::get_material(const shared_ptr<DomainBase>& D) const {
     std::vector<shared_ptr<Material>> material_pool;
@@ -373,122 +354,23 @@ mat Element::get_coordinate(const unsigned num_dim) const {
     return ele_coor;
 }
 
-vec Element::get_incre_displacement() const {
-    vec incre_displacement(num_size, fill::none);
+vec Element::get_incre_displacement() const { return gather_nodal<&Node::get_incre_displacement>(node_ptr, num_dof); }
 
-    auto idx = 0;
+vec Element::get_incre_velocity() const { return gather_nodal<&Node::get_incre_velocity>(node_ptr, num_dof); }
 
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_disp = node_ptr[I].lock()->get_incre_displacement();
-        for(unsigned J{0}; J < num_dof; ++J) incre_displacement(idx++) = t_disp(J);
-    }
+vec Element::get_incre_acceleration() const { return gather_nodal<&Node::get_incre_acceleration>(node_ptr, num_dof); }
 
-    return incre_displacement;
-}
+vec Element::get_trial_displacement() const { return gather_nodal<&Node::get_trial_displacement>(node_ptr, num_dof); }
 
-vec Element::get_incre_velocity() const {
-    vec incre_velocity(num_size, fill::none);
+vec Element::get_trial_velocity() const { return gather_nodal<&Node::get_trial_velocity>(node_ptr, num_dof); }
 
-    auto idx = 0;
+vec Element::get_trial_acceleration() const { return gather_nodal<&Node::get_trial_acceleration>(node_ptr, num_dof); }
 
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_vec = node_ptr[I].lock()->get_incre_velocity();
-        for(unsigned J{0}; J < num_dof; ++J) incre_velocity(idx++) = t_vec(J);
-    }
+vec Element::get_current_displacement() const { return gather_nodal<&Node::get_current_displacement>(node_ptr, num_dof); }
 
-    return incre_velocity;
-}
+vec Element::get_current_velocity() const { return gather_nodal<&Node::get_current_velocity>(node_ptr, num_dof); }
 
-vec Element::get_incre_acceleration() const {
-    vec incre_acceleration(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_acc = node_ptr[I].lock()->get_incre_acceleration();
-        for(unsigned J{0}; J < num_dof; ++J) incre_acceleration(idx++) = t_acc(J);
-    }
-
-    return incre_acceleration;
-}
-
-vec Element::get_trial_displacement() const {
-    vec trial_displacement(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_disp = node_ptr[I].lock()->get_trial_displacement();
-        for(unsigned J{0}; J < num_dof; ++J) trial_displacement(idx++) = t_disp(J);
-    }
-
-    return trial_displacement;
-}
-
-vec Element::get_trial_velocity() const {
-    vec trial_velocity(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_vec = node_ptr[I].lock()->get_trial_velocity();
-        for(unsigned J{0}; J < num_dof; ++J) trial_velocity(idx++) = t_vec(J);
-    }
-
-    return trial_velocity;
-}
-
-vec Element::get_trial_acceleration() const {
-    vec trial_acceleration(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_acc = node_ptr[I].lock()->get_trial_acceleration();
-        for(unsigned J{0}; J < num_dof; ++J) trial_acceleration(idx++) = t_acc(J);
-    }
-
-    return trial_acceleration;
-}
-
-vec Element::get_current_displacement() const {
-    vec current_displacement(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_disp = node_ptr[I].lock()->get_current_displacement();
-        for(unsigned J{0}; J < num_dof; ++J) current_displacement(idx++) = t_disp(J);
-    }
-
-    return current_displacement;
-}
-
-vec Element::get_current_velocity() const {
-    vec current_velocity(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_vec = node_ptr[I].lock()->get_current_velocity();
-        for(unsigned J{0}; J < num_dof; ++J) current_velocity(idx++) = t_vec(J);
-    }
-
-    return current_velocity;
-}
-
-vec Element::get_current_acceleration() const {
-    vec current_acceleration(num_size, fill::none);
-
-    auto idx = 0;
-
-    for(unsigned I{0}; I < num_node; ++I) {
-        auto& t_acc = node_ptr[I].lock()->get_current_acceleration();
-        for(unsigned J{0}; J < num_dof; ++J) current_acceleration(idx++) = t_acc(J);
-    }
-
-    return current_acceleration;
-}
+vec Element::get_current_acceleration() const { return gather_nodal<&Node::get_current_acceleration>(node_ptr, num_dof); }
 
 const vec& Element::get_trial_resistance() const { return trial_resistance; }
 

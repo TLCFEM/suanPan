@@ -42,7 +42,7 @@ int CAX3::initialize(const shared_ptr<DomainBase>& D) {
     const auto& r = ele_centre(1);
     const auto& z = ele_centre(2);
 
-    inv_coor = inv(ele_coor);
+    const mat inv_coor = inv(ele_coor);
 
     access::rw(area) = .5 * std::fabs(det(ele_coor));
     access::rw(weight) = datum::tau * area * r;
@@ -72,16 +72,7 @@ int CAX3::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 int CAX3::update_status() {
-    vec t_strain(4, fill::zeros);
-    for(unsigned I{0}, J{0}; I < m_node; ++I, J += m_dof) {
-        const auto& t_disp = node_ptr[I].lock()->get_trial_displacement();
-        t_strain(0) += t_disp(0) * inv_coor(1, I);
-        t_strain(1) += t_disp(1) * inv_coor(2, I);
-        t_strain(2) += t_disp(0) * strain_mat(2, J);
-        t_strain(3) += t_disp(0) * inv_coor(2, I) + t_disp(1) * inv_coor(1, I);
-    }
-
-    if(m_material->update_trial_status(t_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+    if(m_material->update_trial_status(strain_mat * get_trial_displacement()) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
     trial_stiffness = weight * strain_mat.t() * m_material->get_trial_stiffness() * strain_mat;
     trial_resistance = weight * strain_mat.t() * m_material->get_trial_stress();

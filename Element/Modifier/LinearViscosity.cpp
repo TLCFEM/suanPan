@@ -27,11 +27,10 @@ int LinearViscosity::update_status() {
 
         if(nullptr == t_ptr || !t_ptr->if_update_viscous() || !t_ptr->allow_modify_viscous()) return;
 
-        mat t_damping(t_ptr->get_total_number(), t_ptr->get_total_number(), fill::zeros);
-        t_damping.diag().fill(mu);
-
-        access::rw(t_ptr->get_trial_viscous()) = t_damping;
-        access::rw(t_ptr->get_trial_damping_force()) = t_damping * t_ptr->get_trial_velocity();
+        auto& damping = access::rw(t_ptr->get_trial_viscous());
+        damping.zeros(t_ptr->get_total_number(), t_ptr->get_total_number());
+        damping.diag().fill(mu);
+        access::rw(t_ptr->get_trial_damping_force()) = mu * t_ptr->get_trial_velocity();
     });
 
     return SUANPAN_SUCCESS;

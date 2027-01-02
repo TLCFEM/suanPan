@@ -36,7 +36,7 @@ class CAX3 final : public MaterialElement2D {
     const double area = 0.; // area
     const double weight = 0.;
 
-    mat inv_coor, strain_mat;
+    mat strain_mat;
 
     unique_ptr<Material> m_material; // store material model
 public:

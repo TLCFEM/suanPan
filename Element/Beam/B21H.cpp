@@ -18,6 +18,7 @@
 #include "B21H.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Section/Section.h>
 #include <Toolbox/IntegrationPlan.h>
 
@@ -85,7 +86,9 @@ int B21H::update_status() {
         local_resistance += I.strain_mat.t() * I.b_section->get_trial_resistance() * I.weight;
     }
 
-    for(const auto& I : elastic_int_pt) I.b_section->update_trial_status(I.strain_mat * local_deformation / length);
+    // Interior sections supply recorder data even though their stiffness is constant.
+    for(const auto& I : elastic_int_pt)
+        if(SUANPAN_SUCCESS != I.b_section->update_trial_status(I.strain_mat * local_deformation / length)) return SUANPAN_FAIL;
 
     trial_stiffness = b_trans->to_global_stiffness_mat(local_stiffness);
     trial_resistance = b_trans->to_global_vec(local_resistance);
@@ -97,26 +100,17 @@ int B21H::update_status() {
 
 int B21H::commit_status() {
     b_trans->commit_status();
-
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->commit_status();
-    return code;
+    return suanpan::element::commit(int_pt, &IntegrationPoint::b_section) + suanpan::element::commit(elastic_int_pt, &IntegrationPoint::b_section);
 }
 
 int B21H::clear_status() {
     b_trans->clear_status();
-
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->clear_status();
-    return code;
+    return suanpan::element::clear(int_pt, &IntegrationPoint::b_section) + suanpan::element::clear(elastic_int_pt, &IntegrationPoint::b_section);
 }
 
 int B21H::reset_status() {
     b_trans->reset_status();
-
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->reset_status();
-    return code;
+    return suanpan::element::reset(int_pt, &IntegrationPoint::b_section) + suanpan::element::reset(elastic_int_pt, &IntegrationPoint::b_section);
 }
 
 std::vector<vec> B21H::record(const OutputType P) const {
@@ -143,20 +137,15 @@ void B21H::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/Planar.h>
 #include <vtkLine.h>
 
 vtkSmartPointer<vtkCell> B21H::GetCell() const { return vtkSmartPointer<vtkLine>::New(); }
 
 mat B21H::GetData(const OutputType P) {
-    const auto remap = [&](vec&& in) {
-        mat data(6, b_node, fill::zeros);
-        data.rows(uvec{0, 1, 5}) = reshape(in, b_dof, b_node);
-        return data;
-    };
-
-    if(OutputType::A == P) return remap(get_current_acceleration());
-    if(OutputType::V == P) return remap(get_current_velocity());
-    if(OutputType::U == P) return remap(get_current_displacement());
+    if(OutputType::A == P) return suanpan::element::expand_planar_dofs(get_current_acceleration());
+    if(OutputType::V == P) return suanpan::element::expand_planar_dofs(get_current_velocity());
+    if(OutputType::U == P) return suanpan::element::expand_planar_dofs(get_current_displacement());
 
     vec low, high;
     if(const auto t_data = int_pt.front().b_section->record(P); !t_data.empty()) low = t_data[0];

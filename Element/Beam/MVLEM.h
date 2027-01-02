@@ -53,6 +53,8 @@ class MVLEM final : public MaterialElement1D {
 
     unique_ptr<Material> shear_spring;
 
+    [[nodiscard]] mat form_stiffness(double, double, double, double) const;
+
 public:
     MVLEM(
         unsigned,                   // tag

@@ -32,11 +32,7 @@
 #include <Element/MaterialElement.h>
 
 class Spring02 final : public MaterialElement1D {
-    static constexpr unsigned s_node = 2, s_dof = 2, s_size = s_dof * s_node;
-
-    static uvec IS, JS;
-
-    const double length = 0.;
+    static constexpr unsigned s_node = 2, s_dof = 2;
 
     vec direction_cosine;
 

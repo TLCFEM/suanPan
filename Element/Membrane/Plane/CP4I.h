@@ -36,7 +36,7 @@ class CP4I final : public MaterialElement2D {
         vec coor;
         double weight;
         unique_ptr<Material> m_material;
-        mat pn_pxy, B1, B2;
+        mat B1, B2;
         IntegrationPoint(vec&&, double, unique_ptr<Material>&&, mat&&);
     };
 

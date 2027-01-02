@@ -207,7 +207,6 @@ void B3DC::reset_status() {
 
 void B3DC::clear_status() {
     direction_cosine.clear();
-
     trial_n = current_n = direction_cosine;
     trial_ref = current_ref = direction_cosine;
     trial_rotation = current_rotation.zeros();

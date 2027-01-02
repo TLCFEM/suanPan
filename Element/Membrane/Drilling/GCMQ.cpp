@@ -159,10 +159,9 @@ int GCMQ::clear_status() {
     trial_beta = current_beta.zeros();
     trial_alpha = current_alpha.zeros();
     trial_vif = current_vif.zeros();
+    current_viz = trial_viz = initial_viz;
 
     pre_disp.zeros();
-
-    current_viz = trial_viz = initial_viz;
 
     return SGCMQ::clear_status();
 }
@@ -202,8 +201,7 @@ std::vector<vec> GCMQ::record(const OutputType P) const {
         for(const auto& I : int_pt) data.emplace_back(suanpan::transform::strain::principal(I.poly_strain * current_beta));
     else if(P == OutputType::PEP)
         for(const auto& I : int_pt) data.emplace_back(suanpan::transform::strain::principal(I.poly_strain * current_beta - solve(mat_stiffness, I.poly_stress * current_alpha)));
-    else
-        for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
+    else return SGCMQ::record(P);
 
     return data;
 }
@@ -227,18 +225,13 @@ void GCMQ::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/Planar.h>
 #include <vtkQuad.h>
 
 mat GCMQ::GetData(const OutputType P) {
-    const auto remap = [&](vec&& in) {
-        mat data(6, m_node, fill::zeros);
-        data.rows(uvec{0, 1, 5}) = reshape(in, m_dof, m_node);
-        return data;
-    };
-
-    if(OutputType::A == P) return remap(get_current_acceleration());
-    if(OutputType::V == P) return remap(get_current_velocity());
-    if(OutputType::U == P) return remap(get_current_displacement());
+    if(OutputType::A == P) return suanpan::element::expand_planar_dofs(get_current_acceleration());
+    if(OutputType::V == P) return suanpan::element::expand_planar_dofs(get_current_velocity());
+    if(OutputType::U == P) return suanpan::element::expand_planar_dofs(get_current_displacement());
 
     if(OutputType::S == P) {
         mat t_stress(6, m_node, fill::zeros);

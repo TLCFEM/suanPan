@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -95,49 +96,28 @@ int Allman::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int Allman::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int Allman::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int Allman::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int Allman::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int Allman::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int Allman::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
-std::vector<vec> Allman::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> Allman::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void Allman::print() {
     suanpan_info("Allman element connects:\t", node_encoding);
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/Planar.h>
 #include <vtkTriangle.h>
 
 vtkSmartPointer<vtkCell> Allman::GetCell() const { return vtkSmartPointer<vtkTriangle>::New(); }
 
 mat Allman::GetData(const OutputType P) {
-    const auto remap = [&](vec&& in) {
-        mat data(6, m_node, fill::zeros);
-        data.rows(uvec{0, 1, 5}) = reshape(in, m_dof, m_node);
-        return data;
-    };
-
-    if(OutputType::A == P) return remap(get_current_acceleration());
-    if(OutputType::V == P) return remap(get_current_velocity());
-    if(OutputType::U == P) return remap(get_current_displacement());
+    if(OutputType::A == P) return suanpan::element::expand_planar_dofs(get_current_acceleration());
+    if(OutputType::V == P) return suanpan::element::expand_planar_dofs(get_current_velocity());
+    if(OutputType::U == P) return suanpan::element::expand_planar_dofs(get_current_displacement());
 
     mat int_coor(static_cast<uword>(int_pt.size()), 2);
     mat int_data(6, static_cast<uword>(int_pt.size()), fill::zeros);

@@ -18,6 +18,7 @@
 #include "DCP4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
@@ -164,10 +165,7 @@ int DCP4::reset_status() {
 
 std::vector<vec> DCP4::record(const OutputType P) const {
     if(OutputType::DAMAGE == P) return {get_current_displacement()(d_dof)};
-
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
+    return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P);
 }
 
 void DCP4::print() {

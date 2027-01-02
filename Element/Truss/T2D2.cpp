@@ -52,13 +52,15 @@ int T2D2::update_status() {
     if(nlgeom) {
         const auto new_length = t_trans->get_length();
 
-        double d_strain;
+        const auto strain = log_strain ? std::log1p((new_length - length) / length) : new_length / length - 1.;
+        const auto tangent_length = log_strain ? new_length : length;
 
-        if(t_material->update_trial_status(log_strain ? std::log1p(((d_strain = new_length) - length) / length) : new_length / (d_strain = length) - 1.) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+        if(t_material->update_trial_status(strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
-        const auto t_stiff = update_area ? -t_material->get_trial_stress().at(0) * (new_area *= length / new_length) / new_length : 0.;
+        if(update_area) new_area *= length / new_length;
+        const auto area_tangent = update_area ? -t_material->get_trial_stress().at(0) * new_area / new_length : 0.;
 
-        trial_stiffness = t_trans->to_global_stiffness_mat(t_material->get_trial_stiffness() * new_area / d_strain + t_stiff);
+        trial_stiffness = t_trans->to_global_stiffness_mat(t_material->get_trial_stiffness() * new_area / tangent_length + area_tangent);
         trial_geometry = t_trans->to_global_geometry_mat(new_area / new_length * t_material->get_trial_stress());
     }
     else {
@@ -82,19 +84,16 @@ int T2D2::update_status() {
 
 int T2D2::commit_status() {
     t_trans->commit_status();
-
     return t_material->commit_status();
 }
 
 int T2D2::clear_status() {
     t_trans->clear_status();
-
     return t_material->clear_status();
 }
 
 int T2D2::reset_status() {
     t_trans->reset_status();
-
     return t_material->reset_status();
 }
 

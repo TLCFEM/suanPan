@@ -18,6 +18,8 @@
 #include "CP5.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/tensor.h>
@@ -27,12 +29,7 @@ CP5::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Mate
     , weight(W)
     , m_material(std::move(M))
     , pn_pxy(std::move(P))
-    , strain_mat(3, m_size) {
-    for(auto I = 0u, J = 0u, K = 1u; I < m_node; ++I, J += m_dof, K += m_dof) {
-        strain_mat(0, J) = strain_mat(2, K) = pn_pxy(0, I);
-        strain_mat(2, J) = strain_mat(1, K) = pn_pxy(1, I);
-    }
-}
+    , strain_mat(suanpan::element::form_plane_b_matrix(pn_pxy)) {}
 
 CP5::CP5(const unsigned T, uvec&& N, const unsigned M, const double TH, const bool F)
     : MaterialElement2D(T, m_node, m_dof, std::move(N), uvec{M}, F, {Node::DOF::U1, Node::DOF::U2})
@@ -78,13 +75,15 @@ int CP5::initialize(const shared_ptr<DomainBase>& D) {
 }
 
 int CP5::update_status() {
+    const auto t_disp = get_trial_displacement();
+
     trial_stiffness.zeros(m_size, m_size);
     trial_resistance.zeros(m_size);
 
     if(nlgeom) {
         trial_geometry.zeros(m_size, m_size);
 
-        const mat ele_disp = reshape(get_trial_displacement(), m_dof, m_node);
+        const mat ele_disp = reshape(t_disp, m_dof, m_node);
 
         mat BN(3, m_size);
         for(const auto& I : int_pt) {
@@ -126,14 +125,7 @@ int CP5::update_status() {
     }
     else
         for(const auto& I : int_pt) {
-            vec t_strain(3, fill::zeros);
-            for(unsigned J{0}; J < m_node; ++J) {
-                const auto& t_disp = node_ptr[J].lock()->get_trial_displacement();
-                t_strain(0) += t_disp(0) * I.pn_pxy(0, J);
-                t_strain(1) += t_disp(1) * I.pn_pxy(1, J);
-                t_strain(2) += t_disp(0) * I.pn_pxy(1, J) + t_disp(1) * I.pn_pxy(0, J);
-            }
-            if(I.m_material->update_trial_status(t_strain) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+            if(I.m_material->update_trial_status(I.strain_mat * t_disp) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
             trial_stiffness += I.strain_mat.t() * I.m_material->get_trial_stiffness() * I.strain_mat * I.weight * thickness;
             trial_resistance += I.strain_mat.t() * I.m_material->get_trial_stress() * I.weight * thickness;
@@ -142,31 +134,15 @@ int CP5::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int CP5::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int CP5::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int CP5::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int CP5::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int CP5::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int CP5::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
 mat CP5::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
-std::vector<vec> CP5::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> CP5::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void CP5::print() {
     suanpan_info("A CP5 element{}.\n", nlgeom ? " with nonlinear geometry on" : "");

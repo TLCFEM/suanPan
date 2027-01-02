@@ -33,12 +33,7 @@
 class Damper02 final : public MaterialElement1D {
     static constexpr unsigned d_node = 2;
 
-    const unsigned d_dof;
-    const unsigned d_size = d_dof * d_node;
-
-    const uvec IS, JS;
-
-    const vec direction_cosine;
+    vec direction_cosine;
 
     unique_ptr<Material> device;
 

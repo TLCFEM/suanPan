@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
@@ -143,31 +144,15 @@ int SGCMQ::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int SGCMQ::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int SGCMQ::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int SGCMQ::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int SGCMQ::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int SGCMQ::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int SGCMQ::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
 mat SGCMQ::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
-std::vector<vec> SGCMQ::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> SGCMQ::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void SGCMQ::print() {
     suanpan_info("A SGCMQ mixed quadrilateral element connects nodes:", node_encoding);
@@ -181,20 +166,15 @@ void SGCMQ::print() {
 }
 
 #ifdef SUANPAN_VTK
+#include <Element/Visualisation/Planar.h>
 #include <vtkQuad.h>
 
 vtkSmartPointer<vtkCell> SGCMQ::GetCell() const { return vtkSmartPointer<vtkQuad>::New(); }
 
 mat SGCMQ::GetData(const OutputType P) {
-    const auto remap = [&](vec&& in) {
-        mat data(6, m_node, fill::zeros);
-        data.rows(uvec{0, 1, 5}) = reshape(in, m_dof, m_node);
-        return data;
-    };
-
-    if(OutputType::A == P) return remap(get_current_acceleration());
-    if(OutputType::V == P) return remap(get_current_velocity());
-    if(OutputType::U == P) return remap(get_current_displacement());
+    if(OutputType::A == P) return suanpan::element::expand_planar_dofs(get_current_acceleration());
+    if(OutputType::V == P) return suanpan::element::expand_planar_dofs(get_current_velocity());
+    if(OutputType::U == P) return suanpan::element::expand_planar_dofs(get_current_displacement());
 
     if(P == OutputType::S) {
         mat B(3u * static_cast<unsigned>(int_pt.size()), 1);

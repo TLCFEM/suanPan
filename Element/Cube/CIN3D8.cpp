@@ -18,6 +18,8 @@
 #include "CIN3D8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -26,13 +28,7 @@ CIN3D8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<M
     : coor(std::move(C))
     , weight(W)
     , c_material(std::move(M))
-    , strain_mat(6, c_size) {
-    for(auto I = 0u, J = 0u, K = 1u, L = 2u; I < c_node; ++I, J += c_dof, K += c_dof, L += c_dof) {
-        strain_mat(0, J) = strain_mat(3, K) = strain_mat(5, L) = P(0, I);
-        strain_mat(3, J) = strain_mat(1, K) = strain_mat(4, L) = P(1, I);
-        strain_mat(5, J) = strain_mat(4, K) = strain_mat(2, L) = P(2, I);
-    }
-}
+    , strain_mat(suanpan::element::form_solid_b_matrix(P)) {}
 
 mat CIN3D8::compute_mapping(const vec& C) {
     const auto &X = C(0), &Y = C(1), &Z = C(2);
@@ -164,29 +160,13 @@ int CIN3D8::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int CIN3D8::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->commit_status();
-    return code;
-}
+int CIN3D8::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::c_material); }
 
-int CIN3D8::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->clear_status();
-    return code;
-}
+int CIN3D8::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::c_material); }
 
-int CIN3D8::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->reset_status();
-    return code;
-}
+int CIN3D8::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::c_material); }
 
-std::vector<vec> CIN3D8::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.c_material->record(P));
-    return data;
-}
+std::vector<vec> CIN3D8::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::c_material, P); }
 
 void CIN3D8::print() {
     suanpan_info("CIN3D8 element connects nodes:", node_encoding);
