@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
@@ -148,9 +149,7 @@ int QE2::clear_status() {
 
     current_qtitt = trial_qtitt = initial_qtitt;
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
+    return suanpan::element::clear(int_pt, &IntegrationPoint::m_material);
 }
 
 int QE2::commit_status() {
@@ -161,9 +160,7 @@ int QE2::commit_status() {
     current_qtitt = trial_qtitt;
     pre_disp.zeros();
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
+    return suanpan::element::commit(int_pt, &IntegrationPoint::m_material);
 }
 
 int QE2::reset_status() {
@@ -174,9 +171,7 @@ int QE2::reset_status() {
     trial_qtitt = current_qtitt;
     pre_disp.zeros();
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
+    return suanpan::element::reset(int_pt, &IntegrationPoint::m_material);
 }
 
 mat QE2::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
@@ -194,8 +189,7 @@ std::vector<vec> QE2::record(const OutputType P) const {
         for(const auto& I : int_pt) data.emplace_back(remap(I.P * current_beta));
     else if(P == OutputType::E)
         for(const auto& I : int_pt) data.emplace_back(remap(I.A * current_alpha));
-    else
-        for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
+    else return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P);
 
     return data;
 }

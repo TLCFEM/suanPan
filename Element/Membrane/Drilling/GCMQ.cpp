@@ -202,8 +202,7 @@ std::vector<vec> GCMQ::record(const OutputType P) const {
         for(const auto& I : int_pt) data.emplace_back(suanpan::transform::strain::principal(I.poly_strain * current_beta));
     else if(P == OutputType::PEP)
         for(const auto& I : int_pt) data.emplace_back(suanpan::transform::strain::principal(I.poly_strain * current_beta - solve(mat_stiffness, I.poly_stress * current_alpha)));
-    else
-        for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
+    else return SGCMQ::record(P);
 
     return data;
 }

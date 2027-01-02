@@ -18,6 +18,7 @@
 #include "CIN3D8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Material/Material3D/Material3D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -164,29 +165,13 @@ int CIN3D8::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int CIN3D8::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->commit_status();
-    return code;
-}
+int CIN3D8::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::c_material); }
 
-int CIN3D8::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->clear_status();
-    return code;
-}
+int CIN3D8::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::c_material); }
 
-int CIN3D8::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->reset_status();
-    return code;
-}
+int CIN3D8::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::c_material); }
 
-std::vector<vec> CIN3D8::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.c_material->record(P));
-    return data;
-}
+std::vector<vec> CIN3D8::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::c_material, P); }
 
 void CIN3D8::print() {
     suanpan_info("CIN3D8 element connects nodes:", node_encoding);

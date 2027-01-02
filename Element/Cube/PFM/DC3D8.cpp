@@ -18,6 +18,7 @@
 #include "DC3D8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
 
@@ -155,9 +156,7 @@ int DC3D8::reset_status() {
 std::vector<vec> DC3D8::record(const OutputType P) const {
     if(OutputType::DAMAGE == P) return {get_current_displacement()(d_dof)};
 
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.c_material->record(P));
-    return data;
+    return suanpan::element::record(int_pt, &IntegrationPoint::c_material, P);
 }
 
 void DC3D8::print() {

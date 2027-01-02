@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/Utility/IGA/NURBSVolume.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
 
@@ -119,29 +120,13 @@ int PatchCube::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int PatchCube::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->commit_status();
-    return code;
-}
+int PatchCube::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::c_material); }
 
-int PatchCube::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->clear_status();
-    return code;
-}
+int PatchCube::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::c_material); }
 
-int PatchCube::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.c_material->reset_status();
-    return code;
-}
+int PatchCube::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::c_material); }
 
-std::vector<vec> PatchCube::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.c_material->record(P));
-    return data;
-}
+std::vector<vec> PatchCube::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::c_material, P); }
 
 void PatchCube::print() {
     suanpan_info("PatchCube element connects nodes:", node_encoding);

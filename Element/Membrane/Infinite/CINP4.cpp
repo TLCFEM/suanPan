@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -139,29 +140,13 @@ int CINP4::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int CINP4::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int CINP4::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int CINP4::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int CINP4::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int CINP4::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int CINP4::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
-std::vector<vec> CINP4::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> CINP4::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void CINP4::print() {
     suanpan_info("CINP4 element (doi:10.1016/0045-7949(84)90019-1) connects: ", node_encoding);

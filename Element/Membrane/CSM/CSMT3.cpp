@@ -18,6 +18,7 @@
 #include "CSMT3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
@@ -193,29 +194,13 @@ int CSMT3::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int CSMT3::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status() + I.m_couple->commit_status();
-    return code;
-}
+int CSMT3::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material, &IntegrationPoint::m_couple); }
 
-int CSMT3::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status() + I.m_couple->clear_status();
-    return code;
-}
+int CSMT3::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material, &IntegrationPoint::m_couple); }
 
-int CSMT3::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status() + I.m_couple->reset_status();
-    return code;
-}
+int CSMT3::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material, &IntegrationPoint::m_couple); }
 
-std::vector<vec> CSMT3::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> CSMT3::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void CSMT3::print() {
     suanpan_info("CSMT3 element connects:", node_encoding);

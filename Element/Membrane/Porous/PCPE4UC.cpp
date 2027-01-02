@@ -18,6 +18,7 @@
 #include "PCPE4UC.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/tensor.h>
@@ -138,35 +139,21 @@ int PCPE4UC::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int PCPE4UC::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int PCPE4UC::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int PCPE4UC::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int PCPE4UC::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int PCPE4UC::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int PCPE4UC::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
 mat PCPE4UC::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> PCPE4UC::record(const OutputType P) const {
-    std::vector<vec> data;
+    if(P != OutputType::PP) return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P);
 
-    if(P == OutputType::PP) {
-        const auto t_disp = get_current_displacement();
-        for(const auto& I : int_pt) data.emplace_back(1, fill::value(-alpha * q * suanpan::tensor::trace<2>(I.strain_mat * t_disp)));
-    }
-    else
-        for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
+    std::vector<vec> data;
+    data.reserve(int_pt.size());
+    const auto t_disp = get_current_displacement();
+    for(const auto& I : int_pt) data.emplace_back(1, fill::value(-alpha * q * suanpan::tensor::trace<2>(I.strain_mat * t_disp)));
 
     return data;
 }

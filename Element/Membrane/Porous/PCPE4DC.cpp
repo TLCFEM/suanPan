@@ -18,6 +18,7 @@
 #include "PCPE4DC.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
@@ -175,35 +176,21 @@ int PCPE4DC::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int PCPE4DC::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int PCPE4DC::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int PCPE4DC::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int PCPE4DC::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int PCPE4DC::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int PCPE4DC::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
 mat PCPE4DC::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
 std::vector<vec> PCPE4DC::record(const OutputType P) const {
-    std::vector<vec> data;
+    if(P != OutputType::PP) return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P);
 
-    if(P == OutputType::PP) {
-        const auto t_disp = get_current_displacement();
-        for(const auto& I : int_pt) data.emplace_back(1, fill::value(q * suanpan::tensor::trace<2>(I.strain_mat * ((porosity - alpha) * t_disp(s_dof) - porosity * t_disp(f_dof)))));
-    }
-    else
-        for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
+    std::vector<vec> data;
+    data.reserve(int_pt.size());
+    const auto t_disp = get_current_displacement();
+    for(const auto& I : int_pt) data.emplace_back(1, fill::value(q * suanpan::tensor::trace<2>(I.strain_mat * ((porosity - alpha) * t_disp(s_dof) - porosity * t_disp(f_dof)))));
 
     return data;
 }

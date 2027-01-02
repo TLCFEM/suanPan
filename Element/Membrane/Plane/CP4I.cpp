@@ -19,6 +19,7 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
@@ -147,31 +148,15 @@ int CP4I::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int CP4I::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int CP4I::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int CP4I::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int CP4I::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int CP4I::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int CP4I::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
 mat CP4I::compute_shape_function(const mat& coordinate, const Order order) const { return suanpan::shape::quad(coordinate, order, m_node); }
 
-std::vector<vec> CP4I::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> CP4I::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void CP4I::print() {
     suanpan_info("A four-node membrane element (CP4I).\n");

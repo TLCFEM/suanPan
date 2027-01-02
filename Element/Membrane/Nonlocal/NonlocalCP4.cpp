@@ -18,6 +18,7 @@
 #include "NonlocalCP4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 
@@ -109,30 +110,16 @@ int NonlocalCP4::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int NonlocalCP4::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int NonlocalCP4::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int NonlocalCP4::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int NonlocalCP4::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int NonlocalCP4::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int NonlocalCP4::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
 std::vector<vec> NonlocalCP4::record(const OutputType P) const {
     if(OutputType::NONLOCAL == P) return {get_current_displacement()(DD)};
 
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
+    return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P);
 }
 
 void NonlocalCP4::print() {

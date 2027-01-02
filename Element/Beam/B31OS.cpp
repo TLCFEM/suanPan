@@ -18,6 +18,7 @@
 #include "B31OS.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Section/Section.h>
 #include <Toolbox/IntegrationPlan.h>
 
@@ -169,32 +170,22 @@ int B31OS::update_status() {
 int B31OS::commit_status() {
     b_trans->commit_status();
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->commit_status();
-    return code;
+    return suanpan::element::commit(int_pt, &IntegrationPoint::b_section);
 }
 
 int B31OS::clear_status() {
     b_trans->clear_status();
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->clear_status();
-    return code;
+    return suanpan::element::clear(int_pt, &IntegrationPoint::b_section);
 }
 
 int B31OS::reset_status() {
     b_trans->reset_status();
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->reset_status();
-    return code;
+    return suanpan::element::reset(int_pt, &IntegrationPoint::b_section);
 }
 
-std::vector<vec> B31OS::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.b_section->record(P));
-    return data;
-}
+std::vector<vec> B31OS::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::b_section, P); }
 
 void B31OS::print() {
     suanpan_info("A spatial beam element.\n");

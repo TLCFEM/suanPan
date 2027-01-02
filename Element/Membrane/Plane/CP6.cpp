@@ -18,6 +18,7 @@
 #include "CP6.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
 #include <Toolbox/tensor.h>
@@ -152,29 +153,13 @@ int CP6::update_status() {
     return SUANPAN_SUCCESS;
 }
 
-int CP6::commit_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->commit_status();
-    return code;
-}
+int CP6::commit_status() { return suanpan::element::commit(int_pt, &IntegrationPoint::m_material); }
 
-int CP6::clear_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->clear_status();
-    return code;
-}
+int CP6::clear_status() { return suanpan::element::clear(int_pt, &IntegrationPoint::m_material); }
 
-int CP6::reset_status() {
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.m_material->reset_status();
-    return code;
-}
+int CP6::reset_status() { return suanpan::element::reset(int_pt, &IntegrationPoint::m_material); }
 
-std::vector<vec> CP6::record(const OutputType P) const {
-    std::vector<vec> data;
-    for(const auto& I : int_pt) suanpan::append_to(data, I.m_material->record(P));
-    return data;
-}
+std::vector<vec> CP6::record(const OutputType P) const { return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P); }
 
 void CP6::print() {
     suanpan_info("CP6 element connects:", node_encoding);

@@ -18,6 +18,7 @@
 #include "B21H.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/Utility/IntegrationPoint.h>
 #include <Section/Section.h>
 #include <Toolbox/IntegrationPlan.h>
 
@@ -98,25 +99,19 @@ int B21H::update_status() {
 int B21H::commit_status() {
     b_trans->commit_status();
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->commit_status();
-    return code;
+    return suanpan::element::commit(int_pt, &IntegrationPoint::b_section);
 }
 
 int B21H::clear_status() {
     b_trans->clear_status();
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->clear_status();
-    return code;
+    return suanpan::element::clear(int_pt, &IntegrationPoint::b_section);
 }
 
 int B21H::reset_status() {
     b_trans->reset_status();
 
-    auto code = 0;
-    for(const auto& I : int_pt) code += I.b_section->reset_status();
-    return code;
+    return suanpan::element::reset(int_pt, &IntegrationPoint::b_section);
 }
 
 std::vector<vec> B21H::record(const OutputType P) const {
