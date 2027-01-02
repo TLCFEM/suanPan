@@ -100,21 +100,18 @@ int B21H::update_status() {
 
 int B21H::commit_status() {
     b_trans->commit_status();
-
     const auto code = suanpan::element::commit(int_pt, &IntegrationPoint::b_section);
     return code + suanpan::element::commit(elastic_int_pt, &IntegrationPoint::b_section);
 }
 
 int B21H::clear_status() {
     b_trans->clear_status();
-
     const auto code = suanpan::element::clear(int_pt, &IntegrationPoint::b_section);
     return code + suanpan::element::clear(elastic_int_pt, &IntegrationPoint::b_section);
 }
 
 int B21H::reset_status() {
     b_trans->reset_status();
-
     const auto code = suanpan::element::reset(int_pt, &IntegrationPoint::b_section);
     return code + suanpan::element::reset(elastic_int_pt, &IntegrationPoint::b_section);
 }

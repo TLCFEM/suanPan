@@ -84,19 +84,16 @@ int T2D2::update_status() {
 
 int T2D2::commit_status() {
     t_trans->commit_status();
-
     return t_material->commit_status();
 }
 
 int T2D2::clear_status() {
     t_trans->clear_status();
-
     return t_material->clear_status();
 }
 
 int T2D2::reset_status() {
     t_trans->reset_status();
-
     return t_material->reset_status();
 }
 

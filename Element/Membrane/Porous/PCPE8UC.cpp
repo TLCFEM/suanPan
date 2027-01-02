@@ -154,7 +154,6 @@ std::vector<vec> PCPE8UC::record(const OutputType P) const {
     data.reserve(int_pt.size());
     const auto t_disp = get_current_displacement();
     for(const auto& I : int_pt) data.emplace_back(1, fill::value(-alpha * q * suanpan::tensor::trace<2>(I.strain_mat * t_disp)));
-
     return data;
 }
 

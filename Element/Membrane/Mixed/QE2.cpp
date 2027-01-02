@@ -145,9 +145,9 @@ int QE2::clear_status() {
     current_alpha = trial_alpha.zeros();
     current_beta = trial_beta.zeros();
     current_qtifi = trial_qtifi.zeros();
-    pre_disp.zeros();
-
     current_qtitt = trial_qtitt = initial_qtitt;
+
+    pre_disp.zeros();
 
     return suanpan::element::clear(int_pt, &IntegrationPoint::m_material);
 }
@@ -158,6 +158,7 @@ int QE2::commit_status() {
     current_beta = trial_beta;
     current_qtifi = trial_qtifi;
     current_qtitt = trial_qtitt;
+
     pre_disp.zeros();
 
     return suanpan::element::commit(int_pt, &IntegrationPoint::m_material);
@@ -169,6 +170,7 @@ int QE2::reset_status() {
     trial_beta = current_beta;
     trial_qtifi = current_qtifi;
     trial_qtitt = current_qtitt;
+
     pre_disp.zeros();
 
     return suanpan::element::reset(int_pt, &IntegrationPoint::m_material);

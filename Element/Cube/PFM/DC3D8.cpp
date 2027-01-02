@@ -150,7 +150,6 @@ int DC3D8::reset_status() {
 
 std::vector<vec> DC3D8::record(const OutputType P) const {
     if(OutputType::DAMAGE == P) return {get_current_displacement()(d_dof)};
-
     return suanpan::element::record(int_pt, &IntegrationPoint::c_material, P);
 }
 

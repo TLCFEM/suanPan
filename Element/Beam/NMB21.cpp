@@ -70,7 +70,6 @@ int NMB21::reset_status() {
 std::vector<vec> NMB21::record(const OutputType P) const {
     if(P == OutputType::BEAME) return {b_section->get_current_deformation() * length};
     if(P == OutputType::BEAMS) return {b_section->get_current_resistance()};
-
     return b_section->record(P);
 }
 

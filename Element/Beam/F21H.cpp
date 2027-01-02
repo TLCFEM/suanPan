@@ -136,7 +136,6 @@ int F21H::update_status() {
 
 int F21H::clear_status() {
     b_trans->clear_status();
-
     trial_local_flexibility = current_local_flexibility = initial_local_flexibility;
     trial_local_deformation = current_local_deformation.zeros();
     trial_local_resistance = current_local_resistance.zeros();
@@ -145,7 +144,6 @@ int F21H::clear_status() {
 
 int F21H::commit_status() {
     b_trans->commit_status();
-
     current_local_flexibility = trial_local_flexibility;
     current_local_deformation = trial_local_deformation;
     current_local_resistance = trial_local_resistance;
@@ -154,7 +152,6 @@ int F21H::commit_status() {
 
 int F21H::reset_status() {
     b_trans->reset_status();
-
     trial_local_flexibility = current_local_flexibility;
     trial_local_deformation = current_local_deformation;
     trial_local_resistance = current_local_resistance;
@@ -164,7 +161,6 @@ int F21H::reset_status() {
 std::vector<vec> F21H::record(const OutputType P) const {
     if(P == OutputType::BEAME) return {current_local_deformation};
     if(P == OutputType::BEAMS) return {current_local_resistance};
-
     return suanpan::element::record(int_pt, &IntegrationPoint::b_section, P);
 }
 

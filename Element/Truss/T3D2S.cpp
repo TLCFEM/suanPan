@@ -67,19 +67,16 @@ int T3D2S::update_status() {
 
 int T3D2S::commit_status() {
     t_trans->commit_status();
-
     return t_section->commit_status();
 }
 
 int T3D2S::clear_status() {
     t_trans->clear_status();
-
     return t_section->clear_status();
 }
 
 int T3D2S::reset_status() {
     t_trans->reset_status();
-
     return t_section->reset_status();
 }
 

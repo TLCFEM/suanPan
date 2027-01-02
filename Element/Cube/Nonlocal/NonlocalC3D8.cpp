@@ -114,7 +114,6 @@ int NonlocalC3D8::reset_status() { return suanpan::element::reset(int_pt, &Integ
 
 std::vector<vec> NonlocalC3D8::record(const OutputType P) const {
     if(OutputType::NONLOCAL == P) return {get_current_displacement()(DD)};
-
     return suanpan::element::record(int_pt, &IntegrationPoint::c_material, P);
 }
 

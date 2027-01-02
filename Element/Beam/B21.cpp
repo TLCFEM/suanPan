@@ -88,19 +88,16 @@ int B21::update_status() {
 
 int B21::commit_status() {
     b_trans->commit_status();
-
     return suanpan::element::commit(int_pt, &IntegrationPoint::b_section);
 }
 
 int B21::clear_status() {
     b_trans->clear_status();
-
     return suanpan::element::clear(int_pt, &IntegrationPoint::b_section);
 }
 
 int B21::reset_status() {
     b_trans->reset_status();
-
     return suanpan::element::reset(int_pt, &IntegrationPoint::b_section);
 }
 

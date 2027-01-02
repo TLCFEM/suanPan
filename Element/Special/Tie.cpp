@@ -58,7 +58,6 @@ int Tie::update_status() {
 int Tie::clear_status() {
     trial_resistance.zeros(get_total_number());
     trial_resistance(t_span) -= pseudo_load * penalty * weight_pool;
-
     current_resistance = trial_resistance;
     return SUANPAN_SUCCESS;
 }

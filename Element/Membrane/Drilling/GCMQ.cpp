@@ -159,10 +159,9 @@ int GCMQ::clear_status() {
     trial_beta = current_beta.zeros();
     trial_alpha = current_alpha.zeros();
     trial_vif = current_vif.zeros();
+    current_viz = trial_viz = initial_viz;
 
     pre_disp.zeros();
-
-    current_viz = trial_viz = initial_viz;
 
     return SGCMQ::clear_status();
 }

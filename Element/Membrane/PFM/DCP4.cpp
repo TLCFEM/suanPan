@@ -165,7 +165,6 @@ int DCP4::reset_status() {
 
 std::vector<vec> DCP4::record(const OutputType P) const {
     if(OutputType::DAMAGE == P) return {get_current_displacement()(d_dof)};
-
     return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P);
 }
 

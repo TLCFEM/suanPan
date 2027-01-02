@@ -118,7 +118,6 @@ int NonlocalCP4::reset_status() { return suanpan::element::reset(int_pt, &Integr
 
 std::vector<vec> NonlocalCP4::record(const OutputType P) const {
     if(OutputType::NONLOCAL == P) return {get_current_displacement()(DD)};
-
     return suanpan::element::record(int_pt, &IntegrationPoint::m_material, P);
 }
 

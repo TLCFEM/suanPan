@@ -129,7 +129,6 @@ int DC3D4::reset_status() {
 
 std::vector<vec> DC3D4::record(const OutputType P) const {
     if(OutputType::DAMAGE == P) return {get_current_displacement()(d_dof)};
-
     return c_material->record(P);
 }
 
