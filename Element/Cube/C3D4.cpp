@@ -18,9 +18,9 @@
 #include "C3D4.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
-#include <Toolbox/tensor.h>
 
 C3D4::C3D4(const unsigned T, uvec&& N, const unsigned M, const bool F)
     : MaterialElement3D(T, c_node, c_dof, std::move(N), uvec{M}, F) {}
@@ -67,59 +67,16 @@ int C3D4::initialize(const shared_ptr<DomainBase>& D) {
 
 int C3D4::update_status() {
     if(nlgeom) {
-        const mat ele_disp = reshape(get_trial_displacement(), c_dof, c_node);
-
-        mat BN(6, c_size);
-
-        const mat gradient = ele_disp * pn_pxyz.t() + eye(c_dof, c_dof);
-        for(unsigned I{0}, J{0}, K{1}, L{2}; I < c_node; ++I, J += c_dof, K += c_dof, L += c_dof) {
-            BN(0, J) = pn_pxyz(0, I) * gradient(0, 0);
-            BN(1, J) = pn_pxyz(1, I) * gradient(0, 1);
-            BN(2, J) = pn_pxyz(2, I) * gradient(0, 2);
-            BN(0, K) = pn_pxyz(0, I) * gradient(1, 0);
-            BN(1, K) = pn_pxyz(1, I) * gradient(1, 1);
-            BN(2, K) = pn_pxyz(2, I) * gradient(1, 2);
-            BN(0, L) = pn_pxyz(0, I) * gradient(2, 0);
-            BN(1, L) = pn_pxyz(1, I) * gradient(2, 1);
-            BN(2, L) = pn_pxyz(2, I) * gradient(2, 2);
-            BN(3, J) = pn_pxyz(0, I) * gradient(0, 1) + pn_pxyz(1, I) * gradient(0, 0);
-            BN(4, J) = pn_pxyz(1, I) * gradient(0, 2) + pn_pxyz(2, I) * gradient(0, 1);
-            BN(5, J) = pn_pxyz(2, I) * gradient(0, 0) + pn_pxyz(0, I) * gradient(0, 2);
-            BN(3, K) = pn_pxyz(0, I) * gradient(1, 1) + pn_pxyz(1, I) * gradient(1, 0);
-            BN(4, K) = pn_pxyz(1, I) * gradient(1, 2) + pn_pxyz(2, I) * gradient(1, 1);
-            BN(5, K) = pn_pxyz(2, I) * gradient(1, 0) + pn_pxyz(0, I) * gradient(1, 2);
-            BN(3, L) = pn_pxyz(0, I) * gradient(2, 1) + pn_pxyz(1, I) * gradient(2, 0);
-            BN(4, L) = pn_pxyz(1, I) * gradient(2, 2) + pn_pxyz(2, I) * gradient(2, 1);
-            BN(5, L) = pn_pxyz(2, I) * gradient(2, 0) + pn_pxyz(0, I) * gradient(2, 2);
-        }
-
-        if(c_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
-
-        auto& t_stress = c_material->get_trial_stress();
-
-        trial_stiffness = volume * BN.t() * c_material->get_trial_stiffness() * BN;
-        trial_resistance = volume * BN.t() * t_stress;
-
         trial_geometry.zeros(c_size, c_size);
-        const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
 
-        for(unsigned I{0}, K{0}, M{1}, N{2}; I < c_node; ++I, K += c_dof, M += c_dof, N += c_dof) {
-            const vec t_vec = sigma * pn_pxyz.col(I);
-            auto t_factor = volume * dot(pn_pxyz.col(I), t_vec);
-            trial_geometry(K, K) += t_factor;
-            trial_geometry(M, M) += t_factor;
-            trial_geometry(N, N) += t_factor;
-            for(auto J = I + 1; J < c_node; ++J) {
-                t_factor = volume * dot(pn_pxyz.col(J), t_vec);
-                auto L = c_dof * J;
-                trial_geometry(L, K) += t_factor;
-                trial_geometry(K, L) += t_factor;
-                trial_geometry(++L, M) += t_factor;
-                trial_geometry(M, L) += t_factor;
-                trial_geometry(++L, N) += t_factor;
-                trial_geometry(N, L) += t_factor;
-            }
-        }
+        mat BN;
+        const mat ele_disp = reshape(get_trial_displacement(), c_dof, c_node);
+        if(c_material->update_trial_status(suanpan::element::form_green_strain<3>(BN, ele_disp, pn_pxyz)) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
+
+        const auto& stress = c_material->get_trial_stress();
+        suanpan::element::accumulate_geometric_stiffness<3>(trial_geometry, pn_pxyz, stress, volume);
+        trial_stiffness = volume * BN.t() * c_material->get_trial_stiffness() * BN;
+        trial_resistance = volume * BN.t() * stress;
     }
     else {
         if(c_material->update_trial_status(strain_mat * get_trial_displacement()) != SUANPAN_SUCCESS) return SUANPAN_FAIL;

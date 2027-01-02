@@ -19,7 +19,6 @@
 
 #include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
-#include <Toolbox/tensor.h>
 
 const uvec ShellBase::m_dof{0, 1, 5};
 const uvec ShellBase::p_dof{2, 3, 4};

@@ -22,7 +22,6 @@
 #include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
-#include <Toolbox/tensor.h>
 
 const field<vec> C3D8::h_mode{{1., 1., -1., -1., -1., -1., 1., 1.}, {1., -1., -1., 1., -1., 1., 1., -1.}, {1., -1., 1., -1., 1., -1., 1., -1.}, {-1., 1., -1., 1., 1., -1., 1., -1.}};
 
@@ -93,59 +92,17 @@ int C3D8::update_status() {
     trial_resistance.zeros(c_size);
 
     if(nlgeom) {
-        const mat ele_disp = reshape(t_disp, c_dof, c_node);
-
         trial_geometry.zeros(c_size, c_size);
 
-        mat BN(6, c_size);
+        mat BN;
+        const mat ele_disp = reshape(t_disp, c_dof, c_node);
         for(const auto& I : int_pt) {
-            const mat gradient = ele_disp * I.pn_pxyz.t() + eye(c_dof, c_dof);
-            for(unsigned J{0}, K{0}, L{1}, M{2}; J < c_node; ++J, K += c_dof, L += c_dof, M += c_dof) {
-                BN(0, K) = I.pn_pxyz(0, J) * gradient(0, 0);
-                BN(1, K) = I.pn_pxyz(1, J) * gradient(0, 1);
-                BN(2, K) = I.pn_pxyz(2, J) * gradient(0, 2);
-                BN(0, L) = I.pn_pxyz(0, J) * gradient(1, 0);
-                BN(1, L) = I.pn_pxyz(1, J) * gradient(1, 1);
-                BN(2, L) = I.pn_pxyz(2, J) * gradient(1, 2);
-                BN(0, M) = I.pn_pxyz(0, J) * gradient(2, 0);
-                BN(1, M) = I.pn_pxyz(1, J) * gradient(2, 1);
-                BN(2, M) = I.pn_pxyz(2, J) * gradient(2, 2);
-                BN(3, K) = I.pn_pxyz(0, J) * gradient(0, 1) + I.pn_pxyz(1, J) * gradient(0, 0);
-                BN(4, K) = I.pn_pxyz(1, J) * gradient(0, 2) + I.pn_pxyz(2, J) * gradient(0, 1);
-                BN(5, K) = I.pn_pxyz(2, J) * gradient(0, 0) + I.pn_pxyz(0, J) * gradient(0, 2);
-                BN(3, L) = I.pn_pxyz(0, J) * gradient(1, 1) + I.pn_pxyz(1, J) * gradient(1, 0);
-                BN(4, L) = I.pn_pxyz(1, J) * gradient(1, 2) + I.pn_pxyz(2, J) * gradient(1, 1);
-                BN(5, L) = I.pn_pxyz(2, J) * gradient(1, 0) + I.pn_pxyz(0, J) * gradient(1, 2);
-                BN(3, M) = I.pn_pxyz(0, J) * gradient(2, 1) + I.pn_pxyz(1, J) * gradient(2, 0);
-                BN(4, M) = I.pn_pxyz(1, J) * gradient(2, 2) + I.pn_pxyz(2, J) * gradient(2, 1);
-                BN(5, M) = I.pn_pxyz(2, J) * gradient(2, 0) + I.pn_pxyz(0, J) * gradient(2, 2);
-            }
+            if(I.c_material->update_trial_status(suanpan::element::form_green_strain<3>(BN, ele_disp, I.pn_pxyz)) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
-            if(I.c_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
-
-            auto& t_stress = I.c_material->get_trial_stress();
-
-            const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
-
-            for(unsigned J{0}, K{0}, L{1}, M{2}; J < c_node; ++J, K += c_dof, L += c_dof, M += c_dof) {
-                const vec t_vec = I.weight * sigma * I.pn_pxyz.col(J);
-                auto t_factor = dot(I.pn_pxyz.col(J), t_vec);
-                trial_geometry(K, K) += t_factor;
-                trial_geometry(L, L) += t_factor;
-                trial_geometry(M, M) += t_factor;
-                for(auto N = J + 1, O = c_dof * N, P = O + 1, Q = P + 1; N < c_node; ++N, O += c_dof, P += c_dof, Q += c_dof) {
-                    t_factor = dot(I.pn_pxyz.col(N), t_vec);
-                    trial_geometry(O, K) += t_factor;
-                    trial_geometry(P, L) += t_factor;
-                    trial_geometry(Q, M) += t_factor;
-                    trial_geometry(K, O) += t_factor;
-                    trial_geometry(L, P) += t_factor;
-                    trial_geometry(M, Q) += t_factor;
-                }
-            }
-
+            const auto& stress = I.c_material->get_trial_stress();
+            suanpan::element::accumulate_geometric_stiffness<3>(trial_geometry, I.pn_pxyz, stress, I.weight);
             trial_stiffness += I.weight * BN.t() * I.c_material->get_trial_stiffness() * BN;
-            trial_resistance += I.weight * BN.t() * t_stress;
+            trial_resistance += I.weight * BN.t() * stress;
         }
     }
     else

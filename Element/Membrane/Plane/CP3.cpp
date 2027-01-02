@@ -18,9 +18,9 @@
 #include "CP3.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
-#include <Toolbox/tensor.h>
 
 void CP3::stack_stiffness(mat& K, const mat& D, const mat& N, const double F) {
     const auto D11 = F * D(0, 0);
@@ -192,31 +192,15 @@ int CP3::update_status() {
     if(nlgeom) {
         trial_geometry.zeros(m_size, m_size);
 
-        const mat gradient = reshape(get_trial_displacement(), m_dof, m_node) * pn_pxy.t() + eye(m_dof, m_dof);
+        mat BN;
+        const mat ele_disp = reshape(get_trial_displacement(), m_dof, m_node);
+        if(m_material->update_trial_status(suanpan::element::form_green_strain<2>(BN, ele_disp, pn_pxy)) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
 
-        mat BN(3, m_size);
-        for(unsigned J{0}, K{0}, L{1}; J < m_node; ++J, K += m_dof, L += m_dof) {
-            BN(0, K) = pn_pxy(0, J) * gradient(0, 0);
-            BN(1, K) = pn_pxy(1, J) * gradient(0, 1);
-            BN(0, L) = pn_pxy(0, J) * gradient(1, 0);
-            BN(1, L) = pn_pxy(1, J) * gradient(1, 1);
-            BN(2, K) = pn_pxy(0, J) * gradient(0, 1) + pn_pxy(1, J) * gradient(0, 0);
-            BN(2, L) = pn_pxy(0, J) * gradient(1, 1) + pn_pxy(1, J) * gradient(1, 0);
-        }
-
-        if(m_material->update_trial_status(suanpan::tensor::strain::to_voigt(suanpan::tensor::strain::to_green(gradient))) != SUANPAN_SUCCESS) return SUANPAN_FAIL;
-
-        auto& t_stress = m_material->get_trial_stress();
-
-        const auto sigma = suanpan::tensor::stress::to_tensor(t_stress);
-        for(unsigned J{0}, L{0}, N{1}; J < m_node; ++J, L += m_dof, N += m_dof) {
-            const vec t_vec = sigma * pn_pxy.col(J);
-            trial_geometry(N, N) = trial_geometry(L, L) = area * thickness * dot(pn_pxy.col(J), t_vec);
-            for(auto K = J + 1, M = L + m_dof, P = M + 1; K < m_node; ++K, M += m_dof, P += m_dof) trial_geometry(M, L) = trial_geometry(P, N) = trial_geometry(L, M) = trial_geometry(N, P) = area * thickness * dot(pn_pxy.col(K), t_vec);
-        }
-
-        trial_stiffness = area * thickness * BN.t() * m_material->get_trial_stiffness() * BN;
-        trial_resistance = area * thickness * BN.t() * t_stress;
+        const auto weight = area * thickness;
+        const auto& stress = m_material->get_trial_stress();
+        suanpan::element::accumulate_geometric_stiffness<2>(trial_geometry, pn_pxy, stress, weight);
+        trial_stiffness = weight * BN.t() * m_material->get_trial_stiffness() * BN;
+        trial_resistance = weight * BN.t() * stress;
     }
     else {
         if(m_material->update_trial_status(strain_mat * get_trial_displacement()) != SUANPAN_SUCCESS) return SUANPAN_FAIL;

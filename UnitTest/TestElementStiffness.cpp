@@ -412,3 +412,73 @@ TEST_CASE("MVLEM propagates fibre and shear failures and assembles the elastic t
         REQUIRE(approx_equal(wall.get_trial_resistance(), wall.get_initial_stiffness() * displacement, "absdiff", 1E-10));
     }
 }
+
+TEST_CASE("Total Lagrangian strain and geometric stiffness", "[Element.Stiffness]") {
+    const auto check = []<unsigned D>() {
+        const mat pn = join_rows(-ones(D, 1), eye(D, D));
+        mat B;
+        suanpan::element::form_nonlinear_b_matrix<D>(B, eye(D, D), pn);
+        const mat linear(D == 2 ? suanpan::element::form_plane_b_matrix(pn) : suanpan::element::form_solid_b_matrix(pn));
+        REQUIRE(approx_equal(B, linear, "absdiff", 1E-14));
+
+        mat displacement(D, D + 1, fill::zeros);
+        displacement.submat(0, 1, 1, 2) = mat{{-1., -1.}, {1., -1.}};
+        REQUIRE(norm(suanpan::element::form_green_strain<D>(B, displacement, pn)) < 1E-14);
+
+        displacement = reshape(linspace<vec>(-.12, .17, pn.n_elem), D, D + 1);
+        const vec strain = suanpan::element::form_green_strain<D>(B, displacement, pn);
+        constexpr auto h = 1E-6;
+        mat scratch;
+        for(uword i = 0; i < displacement.n_elem; ++i) {
+            mat step(D, D + 1, fill::zeros);
+            step(i) = h;
+            const auto plus = suanpan::element::form_green_strain<D>(scratch, displacement + step, pn);
+            const auto minus = suanpan::element::form_green_strain<D>(scratch, displacement - step, pn);
+            REQUIRE(approx_equal(B.col(i), (plus - minus) / (2. * h), "absdiff", 1E-9));
+        }
+
+        const vec stress = linspace<vec>(-2., 3., strain.n_elem);
+        mat geometry(B.n_cols, B.n_cols, fill::zeros);
+        suanpan::element::accumulate_geometric_stiffness<D>(geometry, pn, stress, .5);
+        suanpan::element::accumulate_geometric_stiffness<D>(geometry, pn, stress, 2.);
+        REQUIRE(approx_equal(geometry, 2.5 * kron(pn.t() * suanpan::tensor::stress::to_tensor(stress) * pn, eye(D, D)), "absdiff", 1E-13));
+    };
+
+    check.operator()<2>();
+    check.operator()<3>();
+}
+
+TEST_CASE("Total Lagrangian tangent differentiates internal resistance", "[Element.Stiffness]") {
+    const auto check = [](const mat& coordinate, const std::string& type, const std::string& options) {
+        CAPTURE(type);
+        const auto dim = coordinate.n_cols;
+        const StiffnessFixture fixture(coordinate, type, options, dim == 3);
+        const auto& element = fixture.element;
+        REQUIRE(element->is_nlgeom());
+        const auto resistance = [&](const vec& u) {
+            for(unsigned i = 0; i < coordinate.n_rows; ++i) fixture.domain->get<Node>(i + 1)->update_trial_displacement(u.subvec(i * dim, (i + 1) * dim - 1));
+            REQUIRE(element->update_status() == SUANPAN_SUCCESS);
+            return element->get_trial_resistance();
+        };
+
+        const vec indices = regspace<vec>(1, static_cast<double>(coordinate.n_elem));
+        const vec u = .07 * sin(indices);
+        const vec direction = cos(indices);
+        constexpr auto h = 1E-6;
+        const vec plus = resistance(u + h * direction);
+        const vec minus = resistance(u - h * direction);
+        resistance(u);
+        const vec tangent = (element->get_trial_stiffness() + element->get_trial_geometry()) * direction;
+        REQUIRE(norm((plus - minus) / (2. * h) - tangent) < 1E-8 * norm(tangent));
+    };
+
+    check({{0., 0.}, {1., 0.}, {0., 1.}}, "CP3", " .7 true");
+    check(suanpan::geometry::quad_node(), "CP4", " .7 true true");
+    check(suanpan::geometry::quad_node(5), "CP5", " .7 true");
+    check({{0., 0.}, {1., 0.}, {0., 1.}, {.5, 0.}, {.5, .5}, {0., .5}}, "CP6", " .7 true");
+    check(suanpan::geometry::quad_node(7), "CP7", " .7 true");
+    check(suanpan::geometry::quad_node(8), "CP8", " .7 false true");
+    check({{0., 0., 0.}, {1., 0., 0.}, {0., 1., 0.}, {0., 0., 1.}}, "C3D4", " true");
+    check(suanpan::geometry::hex_node(), "C3D8", " R true");
+    check(suanpan::geometry::hex_node(20), "C3D20", " false true");
+}
