@@ -18,6 +18,7 @@
 #include "CP5.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>
@@ -28,12 +29,7 @@ CP5::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Mate
     , weight(W)
     , m_material(std::move(M))
     , pn_pxy(std::move(P))
-    , strain_mat(3, m_size) {
-    for(auto I = 0u, J = 0u, K = 1u; I < m_node; ++I, J += m_dof, K += m_dof) {
-        strain_mat(0, J) = strain_mat(2, K) = pn_pxy(0, I);
-        strain_mat(2, J) = strain_mat(1, K) = pn_pxy(1, I);
-    }
-}
+    , strain_mat(suanpan::element::form_plane_b_matrix(pn_pxy)) {}
 
 CP5::CP5(const unsigned T, uvec&& N, const unsigned M, const double TH, const bool F)
     : MaterialElement2D(T, m_node, m_dof, std::move(N), uvec{M}, F, {Node::DOF::U1, Node::DOF::U2})

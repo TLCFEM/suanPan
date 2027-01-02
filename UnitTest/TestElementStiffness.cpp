@@ -250,3 +250,11 @@ TEST_CASE("Continuum elements preserve committed integration point stresses", "[
         for(const auto& stress : cleared) REQUIRE(norm(stress) < 1E-12);
     }
 }
+
+TEST_CASE("Continuum strain matrices use engineering shear and nodal displacement order", "[Element.Stiffness]") {
+    const mat gradient{{1., -1.}, {2., -2.}, {3., -3.}};
+    const vec plane = suanpan::element::form_plane_b_matrix(gradient.head_rows(2)) * vec{4., 7., 2., 4.};
+    REQUIRE(approx_equal(plane, vec{2., 6., 7.}, "absdiff", 1E-12));
+    const vec solid = suanpan::element::form_solid_b_matrix(gradient) * vec{4., 7., 6., 2., 4., 1.};
+    REQUIRE(approx_equal(solid, vec{2., 6., 15., 7., 19., 11.}, "absdiff", 1E-12));
+}

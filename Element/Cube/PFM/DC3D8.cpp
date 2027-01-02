@@ -18,6 +18,7 @@
 #include "DC3D8.h"
 
 #include <Domain/DomainBase.h>
+#include <Element/ElementUtility.h>
 #include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>
@@ -31,13 +32,7 @@ DC3D8::IntegrationPoint::IntegrationPoint(vec&& C, const double W, unique_ptr<Ma
     , c_material(std::move(M))
     , n_mat(std::move(N))
     , pn_mat(std::move(P))
-    , strain_mat(6, 24) {
-    for(auto I = 0u, J = 0u, K = 1u, L = 2u; I < c_node; ++I, J += 3, K += 3, L += 3) {
-        strain_mat(0, J) = strain_mat(3, K) = strain_mat(5, L) = pn_mat(0, I);
-        strain_mat(3, J) = strain_mat(1, K) = strain_mat(4, L) = pn_mat(1, I);
-        strain_mat(5, J) = strain_mat(4, K) = strain_mat(2, L) = pn_mat(2, I);
-    }
-}
+    , strain_mat(suanpan::element::form_solid_b_matrix(pn_mat)) {}
 
 int DC3D8::IntegrationPoint::commit_status() {
     current_h = trial_h;

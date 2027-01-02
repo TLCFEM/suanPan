@@ -32,6 +32,29 @@
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 
+// Engineering strain order: xx, yy, xy.
+sp_mat suanpan::element::form_plane_b_matrix(const mat& gradient) {
+    sp_mat strain(3, 2 * gradient.n_cols);
+    for(uword i = 0; i < gradient.n_cols; ++i) {
+        const auto x = 2 * i, y = x + 1;
+        strain(0, x) = strain(2, y) = gradient(0, i);
+        strain(2, x) = strain(1, y) = gradient(1, i);
+    }
+    return strain;
+}
+
+// Engineering strain order: xx, yy, zz, xy, yz, zx.
+sp_mat suanpan::element::form_solid_b_matrix(const mat& gradient) {
+    sp_mat strain(6, 3 * gradient.n_cols);
+    for(uword i = 0; i < gradient.n_cols; ++i) {
+        const auto x = 3 * i, y = x + 1, z = x + 2;
+        strain(0, x) = strain(3, y) = strain(5, z) = gradient(0, i);
+        strain(3, x) = strain(1, y) = strain(4, z) = gradient(1, i);
+        strain(5, x) = strain(4, y) = strain(2, z) = gradient(2, i);
+    }
+    return strain;
+}
+
 // MITC4 interpolates the covariant transverse shear from edge midpoints.
 // This retains the bilinear deflection mode without locking thin plates.
 mat suanpan::element::quad_shear_stiffness(const mat& coor) {

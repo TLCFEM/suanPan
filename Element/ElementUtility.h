@@ -27,12 +27,16 @@
  * @{
  */
 
-#pragma once
+#ifndef SUANPAN_ELEMENT_UTILITY_H
+#define SUANPAN_ELEMENT_UTILITY_H
 
 #include <suanPan.h>
 #include <utility>
 
 namespace suanpan::element {
+    // Columns of the gradient are nodal shape derivatives in physical coordinates.
+    [[nodiscard]] sp_mat form_plane_b_matrix(const mat&);
+    [[nodiscard]] sp_mat form_solid_b_matrix(const mat&);
     [[nodiscard]] mat quad_shear_stiffness(const mat&);
     [[nodiscard]] const mat& quad_isoparametric_mapping();
     [[nodiscard]] mat form_strain_transformation(const mat&);
@@ -49,3 +53,5 @@ namespace suanpan::element {
 } // namespace suanpan::element
 
 //! @}
+
+#endif
