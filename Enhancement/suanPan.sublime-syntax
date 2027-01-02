@@ -242,7 +242,7 @@ contexts:
   - match: ^variable\.parameter$
     scope: variable.parameter
   global:
-  - match: (?i)^(?:(constraint)\s+)?(fix|penaltybc|fix2|multiplierbc|groupmultiplierbc|grouppenaltybc|\$\S+)\s+(\d+)\s+(\S+)\b
+  - match: (?i)^(?:(constraint)\s+)?(fix|penaltybc|fix2|multiplierbc|groupmultiplierbc|grouppenaltybc|groupuniformdisp|groupuniformdisplacement|uniformdisp|uniformdisplacement|\$\S+)\s+(\d+)\s+(\S+)\b
     push:
     - match: $
       pop: true

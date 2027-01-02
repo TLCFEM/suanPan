@@ -214,13 +214,13 @@
       "trigger": "Bar2D",
       "details": "2d reinforcing bar section",
       "kind": "type",
-      "contents": "section Bar2D ${1:(1)} ${2:(2)} ${3:(3)} ${4:[4]}\n# (1) int, unique section tag\n# (2) double, area\n# (3) int, material tag\n# [4] double, eccentricity, default: 0.0"
+      "contents": "section Bar2D ${1:(1)} ${2:(2)} ${3:(3)} ${4:[4]}\n# (1) int, unique section tag\n# (2) double, area\n# (3) int, material tag\n# [4] double, y coordinate relative to the reference axis, default: 0.0"
     },
     {
       "trigger": "Bar3D",
       "details": "3d reinforcing bar section",
       "kind": "type",
-      "contents": "section Bar3D ${1:(1)} ${2:(2)} ${3:(3)} ${4:[4]} ${5:[5]}\n# (1) int, unique section tag\n# (2) double, area\n# (3) int, material tag\n# [4] double, eccentricity along y axis, default: 0.0\n# [5] double, eccentricity along z axis, default: 0.0"
+      "contents": "section Bar3D ${1:(1)} ${2:(2)} ${3:(3)} ${4:[4]} ${5:[5]}\n# (1) int, unique section tag\n# (2) double, area\n# (3) int, material tag\n# [4] double, y coordinate relative to the reference axis, default: 0.0\n# [5] double, z coordinate relative to the reference axis, default: 0.0"
     },
     {
       "trigger": "BatheExplicit",
@@ -340,7 +340,7 @@
       "trigger": "C3D20",
       "details": "second order cube/brick",
       "kind": "type",
-      "contents": "element C3D20 ${1:(1)} ${2:(2...21)} ${22:(22)} ${23:[23]} ${24:[24]}\n# (1) int, unique element tag\n# (2...21) int, eight corner nodes with conventional order\n# (22) int, material tag\n# [23] bool string, reduced integration scheme switch, default: true\n# [24] bool string, nonlinear geometry switch, default: false"
+      "contents": "element C3D20 ${1:(1)} ${2:(2...21)} ${22:(22)} ${23:[23]} ${24:[24]}\n# (1) int, unique element tag\n# (2...21) int, twenty nodes with conventional order\n# (22) int, material tag\n# [23] bool string, reduced integration scheme switch, default: false\n# [24] bool string, nonlinear geometry switch, default: false"
     },
     {
       "trigger": "C3D4",
@@ -352,7 +352,7 @@
       "trigger": "C3D8",
       "details": "linear cube/brick",
       "kind": "type",
-      "contents": "element C3D8 ${1:(1)} ${2:(2...9)} ${10:(10)} ${11:[11]} ${12:[12]} ${13:[13]}\n# (1) int, unique element tag\n# (2...9) int, eight corner nodes with conventional order\n# (10) int, material tag\n# [11] string, integration scheme, default: 'I'\n# [12] bool string, nonlinear geometry switch, default: false\n# [13] double, hourglassing penalty multiplier, default: 1.0"
+      "contents": "element C3D8 ${1:(1)} ${2:(2...9)} ${10:(10)} ${11:[11]} ${12:[12]} ${13:[13]}\n# (1) int, unique element tag\n# (2...9) int, eight corner nodes with conventional order\n# (10) int, material tag\n# [11] string, integration scheme, default: 'G'\n# [12] bool string, nonlinear geometry switch, default: false\n# [13] double, hourglassing penalty multiplier, default: 1.0"
     },
     {
       "trigger": "C3D8I",
@@ -538,7 +538,7 @@
       "trigger": "Cell3DOS",
       "details": "3d fibre open section building block",
       "kind": "type",
-      "contents": "section Cell3DOS ${1:(1)} ${2:(2)} ${3:(3)} ${4:(4)} ${5:(5)} ${6:(6)} ${7:[7]} ${8:[8]}\n# (1) int, unique section tag\n# (2) double, area\n# (3) double, sectional coordinate\n# (4) double, py\n# (5) double, pz\n# (6) int, material tag\n# [7] double, eccentricity along y-axis, default: 0\n# [8] double, eccentricity along z-axis, default: 0"
+      "contents": "section Cell3DOS ${1:(1)} ${2:(2)} ${3:(3)} ${4:(4)} ${5:(5)} ${6:(6)} ${7:[7]} ${8:[8]}\n# (1) int, unique section tag\n# (2) double, area\n# (3) double, sectional coordinate\n# (4) double, py\n# (5) double, pz\n# (6) int, material tag\n# [7] double, y coordinate relative to the reference axis, default: 0\n# [8] double, z coordinate relative to the reference axis, default: 0"
     },
     {
       "trigger": "Circle1D",
@@ -1066,7 +1066,7 @@
       "trigger": "GCMQ",
       "details": "generalized conforming mixed quadrilateral with drilling dofs",
       "kind": "type",
-      "contents": "element GCMQI ${1:(1)} ${2:(2...5)} ${6:(6)} ${7:[7]} ${8:[8]}\nelement GCMQL ${1:(1)} ${2:(2...5)} ${6:(6)} ${7:[7]} ${8:[8]}\nelement GCMQG ${1:(1)} ${2:(2...5)} ${6:(6)} ${7:[7]} ${8:[8]}\n# (1) int, unique element tag\n# (2...5) int, node i, j, k, l\n# (6) int, material tag\n# [7] double, element thickness, default: 1.0\n# [8] double, objective length, default: -1.0 (disabled)"
+      "contents": "element GCMQ ${1:(1)} ${2:(2...5)} ${6:(6)} ${7:[7]} ${8:[8]}\n# (1) int, unique element tag\n# (2...5) int, node i, j, k, l\n# (6) int, material tag\n# [7] double, element thickness, default: 1.0\n# [8] string, integration scheme, default: G"
     },
     {
       "trigger": "GCMQG",
@@ -1151,6 +1151,18 @@
       "details": "boundary condition",
       "kind": "keyword",
       "contents": "grouppenaltybc ${1:(1)} ${2:(2)} ${3:(3...)}\n# (1) int, unique tag\n# (2) string, dof identifier\n# (3...) int, tags of groups to be constrained"
+    },
+    {
+      "trigger": "GroupUniformDisp",
+      "details": "uniform displacement constraint over node groups",
+      "kind": "keyword",
+      "contents": "groupuniformdisp ${1:(1)} ${2:(2)} ${3:(3...)}\n# (1) int, unique tag\n# (2) string, dof identifier\n# (3...) int, tags of groups sharing the same displacement"
+    },
+    {
+      "trigger": "GroupUniformDisplacement",
+      "details": "uniform displacement constraint over node groups",
+      "kind": "keyword",
+      "contents": "groupuniformdisplacement ${1:(1)} ${2:(2)} ${3:(3...)}\n# (1) int, unique tag\n# (2) string, dof identifier\n# (3...) int, tags of groups sharing the same displacement"
     },
     {
       "trigger": "HSection2D",
@@ -2305,6 +2317,18 @@
       "contents": "material Uniaxial ${1:(1)} ${2:(2)} ${3:[3]}\n# (1) int, unique material tag\n# (2) int, associated 3D material tag\n# [3] int, maximum iteration allowed, default: 1"
     },
     {
+      "trigger": "UniformDisp",
+      "details": "uniform displacement constraint",
+      "kind": "keyword",
+      "contents": "uniformdisp ${1:(1)} ${2:(2)} ${3:(3...)}\n# (1) int, unique tag\n# (2) string, dof identifier\n# (3...) int, tags of nodes sharing the same displacement"
+    },
+    {
+      "trigger": "UniformDisplacement",
+      "details": "uniform displacement constraint",
+      "kind": "keyword",
+      "contents": "uniformdisplacement ${1:(1)} ${2:(2)} ${3:(3...)}\n# (1) int, unique tag\n# (2) string, dof identifier\n# (3...) int, tags of nodes sharing the same displacement"
+    },
+    {
       "trigger": "VAFCRP",
       "details": "vafcrp material (v3.6 and later)",
       "kind": "type",
@@ -2726,7 +2750,7 @@
     },
     {
       "trigger": "reset",
-      "details": "reset domain",
+      "details": "Reset the model (default) or any combination of model, warning(s) and error(s). Example: reset warnings errors",
       "kind": "keyword",
       "contents": "reset"
     },
