@@ -23,10 +23,13 @@
 RelDisp::RelDisp(const unsigned T, const double E, const unsigned M, const bool P)
     : Converger::Clone<RelDisp>(T, E, M, P) {}
 
-bool RelDisp::is_converged(unsigned) {
+bool RelDisp::is_converged(const unsigned counter) {
     auto& W = get_domain().lock()->get_factory();
 
-    const auto rel_disp = suanpan::inf_norm(W->get_incre_displacement() + W->get_ninja()) / suanpan::inf_norm(W->get_trial_displacement());
+    const auto denominator = suanpan::inf_norm(W->get_trial_displacement());
+    if(0u == counter) check_relative_reference(denominator);
+
+    const auto rel_disp = suanpan::inf_norm(W->get_incre_displacement() + W->get_ninja()) / denominator;
     set_error(std::isfinite(rel_disp) ? rel_disp : 1.);
     set_conv_flag(get_tolerance() > get_error());
 

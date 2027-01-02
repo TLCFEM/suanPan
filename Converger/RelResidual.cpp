@@ -22,7 +22,7 @@ RelResidual::RelResidual(const unsigned T, const double E, const unsigned M, con
 
 bool RelResidual::is_converged(const unsigned counter) {
     const auto residual = suanpan::inf_norm(get_residual());
-    if(0u == counter) ref_residual = residual;
+    if(0u == counter) check_relative_reference(ref_residual = residual);
     set_error(residual / ref_residual);
     set_conv_flag(get_tolerance() > get_error());
 

@@ -113,3 +113,13 @@ vec Converger::get_residual() const {
  * \return `print_flag`
  */
 bool Converger::is_print() const { return print_flag; }
+
+/**
+ * \brief Check whether the reference quantity is too small for the tolerance.
+ * \param denominator reference quantity used to normalise the error.
+ */
+void Converger::check_relative_reference(const double reference) const {
+    static constexpr auto minimum{1E-13};
+
+    if(reference * tolerance < minimum) suanpan_warning("The reference quantity ({:.5E}) is too small for the relative tolerance ({:.5E}), the target error ({:.5E}) is close to the machine precision, convergence may not be achievable. Increase the tolerance or use an absolute converger.\n", reference, tolerance, reference * tolerance);
+}

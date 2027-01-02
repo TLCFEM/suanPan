@@ -34,10 +34,13 @@ RelError::RelError(const unsigned T, const double E, const unsigned M, const boo
  * \brief Method to return `conv_flag`.
  * \return `conv_flag`
  */
-bool RelError::is_converged(unsigned) {
+bool RelError::is_converged(const unsigned counter) {
     auto& W = get_domain().lock()->get_factory();
 
-    const auto rel_error = std::fabs(W->get_error()) / suanpan::inf_norm(W->get_trial_displacement());
+    const auto denominator = suanpan::inf_norm(W->get_trial_displacement());
+    if(0u == counter) check_relative_reference(denominator);
+
+    const auto rel_error = std::fabs(W->get_error()) / denominator;
     set_error(std::isfinite(rel_error) ? rel_error : 1.);
     set_conv_flag(get_tolerance() > get_error());
 

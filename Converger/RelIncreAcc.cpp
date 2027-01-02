@@ -23,10 +23,13 @@
 RelIncreAcc::RelIncreAcc(const unsigned T, const double E, const unsigned M, const bool P)
     : Converger::Clone<RelIncreAcc>(T, E, M, P) {}
 
-bool RelIncreAcc::is_converged(unsigned) {
+bool RelIncreAcc::is_converged(const unsigned counter) {
     auto& W = get_domain().lock()->get_factory();
 
-    const auto rel_incre_disp = suanpan::inf_norm(W->get_ninja()) / suanpan::inf_norm(W->get_incre_acceleration() + W->get_ninja());
+    const auto denominator = suanpan::inf_norm(W->get_incre_acceleration() + W->get_ninja());
+    if(0u == counter) check_relative_reference(denominator);
+
+    const auto rel_incre_disp = suanpan::inf_norm(W->get_ninja()) / denominator;
     set_error(std::isfinite(rel_incre_disp) ? rel_incre_disp : 1.);
     set_conv_flag(get_tolerance() > get_error());
 

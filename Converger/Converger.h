@@ -58,6 +58,17 @@ protected:
 
     [[nodiscard]] bool is_print() const;
 
+    /**
+     * \brief Check whether the reference quantity is too small for the tolerance.
+     *
+     * Relative convergers normalise the error by a reference quantity. If the
+     * product of the reference quantity and the tolerance is below \f$10^{-13}\f$,
+     * the target error approaches the machine epsilon and the round-off error
+     * of material models, thus convergence is unlikely to be reached. A warning
+     * is emitted to suggest a larger tolerance or an absolute converger.
+     */
+    void check_relative_reference(double) const;
+
 public:
     template<typename Derived, typename Base> class Cloneable : public Base {
     public:
