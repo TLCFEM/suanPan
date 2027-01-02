@@ -656,7 +656,6 @@ jobs:
     if: ${{ always() && !failure() && !cancelled() && github.event_name == 'push' }}
     needs:
       - build-linux-dev
-      - build-macos-dev
       - build-windows-gcc-dev
       - build-windows-msvc-dev
     secrets:
