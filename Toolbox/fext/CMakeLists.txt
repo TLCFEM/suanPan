@@ -26,9 +26,7 @@ set_target_properties(fext PROPERTIES
 
 if (BUILD_SHARED_LIBS)
     install(TARGETS fext
-            RUNTIME DESTINATION bin
-            LIBRARY DESTINATION lib
-            ARCHIVE DESTINATION lib
-            COMPONENT core
+            RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+            LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     )
 endif ()

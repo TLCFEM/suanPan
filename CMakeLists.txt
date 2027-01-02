@@ -13,11 +13,13 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.19)
 
 cmake_policy(SET CMP0076 NEW)
 
 project(suanPan C CXX)
+
+include(GNUInstallDirs)
 
 if (CMAKE_GNUtoMS_VCVARS AND MINGW)
     set(CMAKE_GNUtoMS ON)
@@ -621,29 +623,8 @@ if (MINGW AND NOT BUILD_SHARED_LIBS AND NOT SP_BUILD_PARALLEL)
     target_link_options(${PROJECT_NAME} PRIVATE -static)
 endif ()
 
-# need further work
-install(TARGETS ${PROJECT_NAME} DESTINATION bin COMPONENT core)
-if (COMPILER_IDENTIFIER MATCHES "(linux|mac)")
-    install(FILES
-            Resource/suanPan-ua.svg
-            DESTINATION share/icons/hicolor/scalable/apps
-            RENAME suanPan.svg
-            COMPONENT Support
-    )
-    install(FILES
-            Enhancement/suanPan.sublime-completions
-            Enhancement/suanPan.sublime-syntax
-            DESTINATION share/${PROJECT_NAME}
-            COMPONENT Support
-    )
-    install(FILES
-            CHANGELOG.md
-            LICENSE
-            README.md
-            DESTINATION share/doc/${PROJECT_NAME}
-            COMPONENT Support
-    )
-else ()
+install(TARGETS ${PROJECT_NAME})
+if (WIN32)
     install(FILES
             CHANGELOG.md
             Enhancement/AddAssociation.bat
@@ -652,17 +633,26 @@ else ()
             LICENSE
             README.md
             Resource/suanPan-ua.svg
-            DESTINATION bin
-            COMPONENT Support
+            TYPE BIN
     )
 endif ()
 if (COMPILER_IDENTIFIER MATCHES "(linux|mac)")
-    install(PROGRAMS Enhancement/suanPan.sh DESTINATION . COMPONENT Support)
+    install(FILES CHANGELOG.md LICENSE README.md TYPE DOC)
+    install(FILES Resource/suanPan-ua.svg
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+            RENAME suanPan.svg
+    )
+    install(FILES
+            Enhancement/suanPan.sublime-completions
+            Enhancement/suanPan.sublime-syntax
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}"
+    )
+    install(PROGRAMS Enhancement/suanPan.sh DESTINATION .)
     file(GLOB MIMALLOC_FILES Libs/${SP_EXTERNAL_LIB_PATH}/libmimalloc*)
-    install(PROGRAMS ${MIMALLOC_FILES} TYPE LIB COMPONENT core)
+    install(PROGRAMS ${MIMALLOC_FILES} TYPE LIB)
     if (SP_BUILD_PARALLEL AND NOT SP_ENABLE_SYSLIB)
         file(GLOB TBB_FILES Libs/${SP_EXTERNAL_LIB_PATH}/libtbb*)
-        install(PROGRAMS ${TBB_FILES} TYPE LIB COMPONENT core)
+        install(PROGRAMS ${TBB_FILES} TYPE LIB)
     endif ()
     set(DECOR ".")
     set(SUFFIX "")
@@ -673,7 +663,7 @@ if (COMPILER_IDENTIFIER MATCHES "(linux|mac)")
         set(DECOR "")
         set(SUFFIX ".dylib")
         file(GLOB OPENBLAS_FILES Libs/${SP_EXTERNAL_LIB_PATH}/libopenblas*)
-        install(PROGRAMS ${OPENBLAS_FILES} TYPE LIB COMPONENT core)
+        install(PROGRAMS ${OPENBLAS_FILES} TYPE LIB)
     endif ()
     if (SP_ENABLE_MKL)
         if (SP_ENABLE_SHARED_MKL)
@@ -682,23 +672,23 @@ if (COMPILER_IDENTIFIER MATCHES "(linux|mac)")
                     ${MKL_ROOT}/lib/intel64/libmkl_def${DECOR}*${SUFFIX}
                     ${MKL_ROOT}/lib/intel64/libmkl_avx*${DECOR}*${SUFFIX}
             )
-            install(PROGRAMS ${MKL_FILES} TYPE LIB COMPONENT core)
+            install(PROGRAMS ${MKL_FILES} TYPE LIB)
             if (SP_ENABLE_64BIT_INDEXING)
                 file(GLOB MKL_FILES ${MKL_ROOT}/lib/intel64/libmkl_intel_ilp64${DECOR}*${SUFFIX})
             else ()
                 file(GLOB MKL_FILES ${MKL_ROOT}/lib/intel64/libmkl_intel_lp64${DECOR}*${SUFFIX})
             endif ()
-            install(PROGRAMS ${MKL_FILES} TYPE LIB COMPONENT core)
+            install(PROGRAMS ${MKL_FILES} TYPE LIB)
             if (SP_ENABLE_IOMP)
                 file(GLOB MKL_FILES ${MKL_ROOT}/lib/intel64/libmkl_intel_thread${DECOR}*${SUFFIX})
             else ()
                 file(GLOB MKL_FILES ${MKL_ROOT}/lib/intel64/libmkl_gnu_thread${DECOR}*${SUFFIX})
             endif ()
-            install(PROGRAMS ${MKL_FILES} TYPE LIB COMPONENT core)
+            install(PROGRAMS ${MKL_FILES} TYPE LIB)
         endif ()
         if (SP_ENABLE_IOMP)
             file(GLOB MKL_FILES ${IOMPPATH}/libiomp5${DECOR}*${SUFFIX})
-            install(PROGRAMS ${MKL_FILES} TYPE LIB COMPONENT core)
+            install(PROGRAMS ${MKL_FILES} TYPE LIB)
         endif ()
     endif ()
     if (CMAKE_CXX_COMPILER_ID MATCHES "IntelLLVM")
@@ -714,17 +704,17 @@ if (COMPILER_IDENTIFIER MATCHES "(linux|mac)")
                     ${ONEAPI_PATH}/libiomp5${DECOR}*${SUFFIX}
                     ${ONEAPI_PATH}/libsvml${DECOR}*${SUFFIX}
             )
-            install(PROGRAMS ${ONEAPI_FILES} TYPE LIB COMPONENT core)
+            install(PROGRAMS ${ONEAPI_FILES} TYPE LIB)
         endforeach ()
     endif ()
     if (SP_ENABLE_MAGMA)
         file(GLOB MAGMA_FILES ${MAGMA_PATH}/lib/libmagma*.so)
-        install(PROGRAMS ${MAGMA_FILES} TYPE LIB COMPONENT core)
+        install(PROGRAMS ${MAGMA_FILES} TYPE LIB)
     endif ()
 elseif (COMPILER_IDENTIFIER MATCHES "win")
     if (SP_BUILD_PARALLEL)
         file(GLOB TBB_FILES Libs/${SP_EXTERNAL_LIB_PATH}/libtbb*.dll)
-        install(FILES ${TBB_FILES} DESTINATION bin COMPONENT core)
+        install(FILES ${TBB_FILES} TYPE BIN)
     endif ()
     if (SP_ENABLE_MKL)
         file(GLOB MKL_FILES
@@ -739,14 +729,14 @@ elseif (COMPILER_IDENTIFIER MATCHES "win")
                 ${MKL_ROOT}/bin/mkl_avx*
                 ${MKL_ROOT}/bin/mkl_intel_thread.*
         )
-        install(FILES ${MKL_FILES} DESTINATION bin COMPONENT core)
+        install(FILES ${MKL_FILES} TYPE BIN)
     endif ()
     file(GLOB DLL_FILES Libs/${SP_EXTERNAL_LIB_PATH}/lib*.dll)
-    install(FILES ${DLL_FILES} DESTINATION bin COMPONENT core)
+    install(FILES ${DLL_FILES} TYPE BIN)
 elseif (COMPILER_IDENTIFIER MATCHES "vs")
     if (SP_BUILD_PARALLEL OR SP_ENABLE_MKL)
         file(GLOB TBB_FILES Libs/${SP_EXTERNAL_LIB_PATH}/tbb*.dll)
-        install(FILES ${TBB_FILES} DESTINATION bin COMPONENT core)
+        install(FILES ${TBB_FILES} TYPE BIN)
     endif ()
     if (SP_ENABLE_MKL)
         if (SP_ENABLE_SHARED_MKL)
@@ -760,18 +750,18 @@ elseif (COMPILER_IDENTIFIER MATCHES "vs")
                     ${MKL_ROOT}/bin/mkl_avx*
                     ${MKL_ROOT}/bin/mkl_intel_thread.*
             )
-            install(FILES ${MKL_FILES} DESTINATION bin COMPONENT core)
+            install(FILES ${MKL_FILES} TYPE BIN)
         endif ()
         foreach (IOMP_DLL libifcoremd libiomp5md libmmd svml_dispmd)
             find_file(IOMP_${IOMP_DLL} ${IOMP_DLL}.dll PATHS ${MKL_ROOT}/../../ ${MKL_ROOT}/../../compiler/latest/bin/ REQUIRED NO_DEFAULT_PATH)
-            install(FILES ${IOMP_${IOMP_DLL}} DESTINATION bin COMPONENT core)
+            install(FILES ${IOMP_${IOMP_DLL}} TYPE BIN)
         endforeach ()
     else ()
         file(GLOB DLL_FILES Libs/win/lib*.dll)
-        install(FILES ${DLL_FILES} DESTINATION bin COMPONENT core)
+        install(FILES ${DLL_FILES} TYPE BIN)
     endif ()
     file(GLOB VC_FILES Libs/vc/*.dll)
-    install(FILES ${VC_FILES} DESTINATION bin COMPONENT core)
+    install(FILES ${VC_FILES} TYPE BIN)
 endif ()
 
 message(STATUS "Flags and Dirs:")
@@ -811,15 +801,15 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux" OR CMAKE_SYSTEM_NAME MATCHES "Android")
         set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
         set(CPACK_PACKAGE_FILE_NAME "${PROJECT_NAME}-${CPACK_PACKAGE_VERSION}-${CPACK_PACKAGE_RELEASE}.${CMAKE_SYSTEM_PROCESSOR}")
         set(CPACK_THREADS 0)
-        set(CPACK_COMPONENTS_ALL core)
+        set(CPACK_SP_DATADIR "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}")
+        set(CPACK_PRE_BUILD_SCRIPTS "${CMAKE_CURRENT_SOURCE_DIR}/Script/CPackPreBuild.cmake")
         if (CMAKE_SYSTEM_NAME MATCHES "Android" AND DEFINED ENV{PREFIX})
             set(CPACK_PACKAGING_INSTALL_PREFIX "$ENV{PREFIX}")
         endif ()
 
-        if ((DIST STREQUAL "ubuntu") OR (DIST STREQUAL "debian") OR (BUILD_PACKAGE MATCHES "DEB"))
+        if (BUILD_PACKAGE STREQUAL "DEB" OR (NOT BUILD_PACKAGE AND DIST MATCHES "ubuntu|debian"))
             message(STATUS "Build DEB Package For Distribution: ${DIST}")
             set(CPACK_GENERATOR "DEB")
-            set(CPACK_DEB_COMPONENT_INSTALL ON)
             if (CMAKE_SYSTEM_NAME MATCHES "Linux")
                 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
             else ()
@@ -827,10 +817,9 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux" OR CMAKE_SYSTEM_NAME MATCHES "Android")
                 set(CPACK_DEBIAN_PACKAGE_DEPENDS "libc++ (>= 30), libhdf5, libopenblas, libtbb")
             endif ()
             set(CPACK_DEBIAN_COMPRESSION_TYPE "xz")
-        elseif ((DIST STREQUAL "fedora") OR (BUILD_PACKAGE MATCHES "RPM"))
+        elseif (BUILD_PACKAGE STREQUAL "RPM" OR DIST STREQUAL "fedora")
             message(STATUS "Build RPM Package For Distribution: ${DIST}")
             set(CPACK_GENERATOR "RPM")
-            set(CPACK_RPM_COMPONENT_INSTALL ON)
             set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0")
         endif ()
 

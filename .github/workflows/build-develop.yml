@@ -125,6 +125,17 @@ jobs:
           cmake --build build --target package
           ./Script/linux-patcher.sh ./build/dist/bin/suanPan
           cp updater build/dist/bin
+      - name: Check portable and Debian package contents
+        run: |
+          test -x build/dist/suanPan.sh
+          test -f build/dist/share/suanPan/suanPan.sublime-syntax
+          dpkg-deb --fsys-tarfile build/*.deb | tar -tf - > build/deb-files.txt
+          grep -Fx ./usr/bin/suanPan build/deb-files.txt
+          grep -Fx ./usr/share/doc/suanPan/LICENSE build/deb-files.txt
+          grep -Fx ./usr/share/icons/hicolor/scalable/apps/suanPan.svg build/deb-files.txt
+          if grep -E '/suanPan[.](sh$|sublime-)' build/deb-files.txt; then
+            exit 1
+          fi
       - name: Sign artifacts with Sigstore
         uses: ./.github/actions/sign-artifacts
       - name: Package artifacts

@@ -28,5 +28,8 @@ function(suanpan_add_developer_module name)
 
     target_link_libraries(${name} PRIVATE suanPan)
 
-    install(TARGETS ${name})
+    install(TARGETS ${name}
+            RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+            LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    )
 endfunction()

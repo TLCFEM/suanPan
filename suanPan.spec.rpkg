@@ -21,7 +21,7 @@ License:        GPL-3.0+
 URL:            https://github.com/TLCFEM/suanPan
 Source:         {{{ git_dir_pack }}}
 VCS:            {{{ git_dir_vcs }}}
-BuildRequires:  cmake
+BuildRequires:  cmake >= 3.19
 BuildRequires:  gcc-c++
 %if 0%{?fedora}
 BuildRequires:  gcc-gfortran
@@ -55,6 +55,7 @@ ls -halt && rm -rf Libs
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF \
   -DCMAKE_INSTALL_PREFIX=%{_prefix} \
+  -DCMAKE_INSTALL_DOCDIR=%{_docdir}/suanPan \
   -DSP_ENABLE_SYSLIB=ON \
   -DSP_BUILD_PARALLEL=ON \
   -DSP_ENABLE_AVX2=OFF
@@ -62,10 +63,18 @@ ls -halt && rm -rf Libs
 
 %install
 rm -rf %{buildroot}
-%cmake_install --component Main
+%cmake_install
+rm -f %{buildroot}%{_prefix}/suanPan.sh
+rm -f %{buildroot}%{_datadir}/suanPan/suanPan.sublime-*
+rmdir %{buildroot}%{_datadir}/suanPan
 
 %files
 %{_bindir}/suanPan
+%{_datadir}/icons/hicolor/scalable/apps/suanPan.svg
+%dir %{_docdir}/suanPan
+%license %{_docdir}/suanPan/LICENSE
+%doc %{_docdir}/suanPan/CHANGELOG.md
+%doc %{_docdir}/suanPan/README.md
 
 %changelog
 {{{ git_dir_changelog }}}

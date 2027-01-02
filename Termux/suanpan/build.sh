@@ -22,7 +22,11 @@ TERMUX_PKG_SRCURL="git+https://github.com/TLCFEM/suanPan"
 TERMUX_PKG_DEPENDS="libc++ (>= 30), libhdf5, libopenblas, libtbb"
 TERMUX_PKG_GROUPS="science"
 TERMUX_PKG_EXCLUDED_ARCHES="arm, i686"
-TERMUX_PKG_RM_AFTER_INSTALL="suanPan.sh"
+TERMUX_PKG_RM_AFTER_INSTALL="
+suanPan.sh
+share/suanPan/suanPan.sublime-completions
+share/suanPan/suanPan.sublime-syntax
+"
 TERMUX_PKG_EXTRA_CONFIGURE_ARGS="
 -DSP_BUILD_PARALLEL=ON
 -DSP_ENABLE_AVX2=OFF

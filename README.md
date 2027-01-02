@@ -142,7 +142,7 @@ Execute the application out of the box in a terminal using one of the following 
 See the details below.
 
 ```bash
-# in folder bin/ for linux portable tarball
+# from the root of the Linux portable archive
 ./suanPan.sh
 # for linux packages and snap
 suanPan
@@ -345,7 +345,7 @@ It also adds file associations for `.sp` and `.supan` files; please run `AddAsso
 Autocompletion and syntax highlighting files for [Sublime Text](https://www.sublimetext.com/) are also provided.
 Please install Sublime Text first and then execute the batch file with administrator privileges.
 
-On Linux, a script named `suanPan.sh` is provided.
+The Linux and macOS portable archives include `suanPan.sh` and the Sublime Text files. DEB and RPM packages omit them.
 
 ```bash
 ./suanPan.sh --install

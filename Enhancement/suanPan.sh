@@ -86,8 +86,8 @@ if [[ $# == 1 ]] && [[ $1 == "--create-link" || $1 == "--install" ]]; then
 
   # install the files
   if [[ $INSTALLED == true ]]; then
-    echo "{\"cmd\":[\"suanpan\",\"-f\",\"\$file\"],\"selector\":\"source.supan\",\"file_patterns\":[\"*.supan\",\"*.sp\"]}" >share/suanPan/suanPan.sublime-build
-    cp share/suanPan/suanPan.sublime* "$ST_DIR"
+    echo "{\"cmd\":[\"suanpan\",\"-f\",\"\$file\"],\"selector\":\"source.supan\",\"file_patterns\":[\"*.supan\",\"*.sp\"]}" >"$ST_DIR/suanPan.sublime-build"
+    cp "$CURRENT_PATH/share/suanPan"/suanPan.sublime-* "$ST_DIR"
     echo "Sublime Text installed, configuration files are copied to default folder $ST_DIR."
     echo ""
   fi
