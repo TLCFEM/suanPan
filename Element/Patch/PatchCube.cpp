@@ -18,8 +18,8 @@
 #include "PatchCube.h"
 
 #include <Domain/DomainBase.h>
-#include <Element/Utility/IGA/NURBSVolume.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/IGA/NURBSVolume.h>
 #include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material3D/Material3D.h>

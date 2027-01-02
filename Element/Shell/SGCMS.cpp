@@ -19,7 +19,6 @@
 
 #include <Domain/DomainBase.h>
 #include <Element/ElementUtility.h>
-#include <Material/Material.h>
 #include <Toolbox/IntegrationPlan.h>
 #include <Toolbox/shape.h>
 

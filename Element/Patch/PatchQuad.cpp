@@ -18,8 +18,8 @@
 #include "PatchQuad.h"
 
 #include <Domain/DomainBase.h>
-#include <Element/Utility/IGA/NURBSSurface.h>
 #include <Element/ElementUtility.h>
+#include <Element/Utility/IGA/NURBSSurface.h>
 #include <Element/Utility/IntegrationPoint.h>
 #include <Element/Utility/MatrixModifier.hpp>
 #include <Material/Material2D/Material2D.h>

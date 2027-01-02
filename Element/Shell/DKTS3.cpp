@@ -21,7 +21,6 @@
 #include <Element/ElementUtility.h>
 #include <Element/Plate/DKT3.h>
 #include <Element/Utility/MatrixModifier.hpp>
-#include <Material/Material.h>
 
 DKTS3::IntegrationPoint::IntegrationPoint(vec&& C)
     : coor(std::move(C))
